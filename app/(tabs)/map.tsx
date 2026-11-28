@@ -612,13 +612,8 @@ export default function MapScreen() {
           zIndex: 0,
         }}
       >
-        {location.areaLabel ? (
-          <View className="px-2 py-1 border rounded-full border-line bg-surface">
-            <Text variant="caption" tone="muted">
-              {location.areaLabel}
-            </Text>
-          </View>
-        ) : null}
+        {/* No position label above Kartlag (user 2026-11-29, 0603: "Remove
+            the my position text above the map layer icon"). */}
         <IconButton
           icon="layers-outline"
           label="Kartlag"
