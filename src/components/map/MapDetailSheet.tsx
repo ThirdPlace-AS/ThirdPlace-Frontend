@@ -1,7 +1,6 @@
 import BottomSheet, {
   type BottomSheetBackdropProps,
   type BottomSheetBackgroundProps,
-  BottomSheetFooter,
   type BottomSheetFooterProps,
   type BottomSheetHandleProps,
   BottomSheetScrollView,
@@ -100,6 +99,8 @@ const EXIT_EASE = Easing.bezier(...easing.exit);
 const SHEET_SPRING = { ...spring.sheet };
 // The backdrop under the full-screen page: not read by TalkBack (null, not
 // undefined, or gorhom puts back its English default label).
+// The page sheet's handle; the floating card is placed under it (0581).
+const PAGE_HANDLE_H = 24;
 const BACKDROP_SILENT = {
   accessible: false,
   accessibilityLabel: null,
@@ -506,10 +507,16 @@ export const MapDetailSheet = memo(
 
     // Keep this callback stable (no page state in its deps): gorhom renders it
     // as a component type, so a new identity remounts the card.
+    // Not gorhom's BottomSheetFooter (0581): it lays the footer out at the
+    // sheet's top and moves it down with a transform, and Android orders
+    // screen-reader focus by layout boxes, which leave transforms out, so
+    // TalkBack read the card before the page's top bar and content. The card
+    // shows only on the full-screen page, so a box at the sheet's bottom is
+    // where gorhom put it there.
     const renderFooter = useCallback(
-      (props: BottomSheetFooterProps) =>
+      (_props: BottomSheetFooterProps) =>
         footerKind && footerId ? (
-          <BottomSheetFooter {...props}>
+          <PageFooterBox winH={winH}>
             <PageActionCard
               kind={footerKind}
               id={footerId}
@@ -519,9 +526,10 @@ export const MapDetailSheet = memo(
               compact={compact}
               onManage={() => pushRef.current({ kind: "host", id: footerId })}
             />
-          </BottomSheetFooter>
+          </PageFooterBox>
         ) : null,
       [
+        winH,
         footerKind,
         footerId,
         animatedIndex,
@@ -754,7 +762,11 @@ function PageHandle({ animatedIndex }: BottomSheetHandleProps) {
   }));
   return (
     <View
-      style={{ height: 24, alignItems: "center", justifyContent: "center" }}
+      style={{
+        height: PAGE_HANDLE_H,
+        alignItems: "center",
+        justifyContent: "center",
+      }}
       {...a11y}
     >
       <Animated.View
@@ -871,6 +883,38 @@ function PageTopBar({
           </View>
         </View>
       </Animated.View>
+    </View>
+  );
+}
+
+// The floating card's box (0581). gorhom's own footer box sits at the sheet's
+// top and moves down with a transform, and Android orders screen-reader focus
+// by layout boxes, which leave transforms out: TalkBack read the card before
+// the page's top bar. This box is laid out where the card shows instead. The
+// card shows only on the full-screen page, where the sheet's content starts
+// under the handle at the screen top, so the card's bottom meets the
+// window's bottom as gorhom placed it.
+function PageFooterBox({
+  winH,
+  children,
+}: {
+  winH: number;
+  children: React.ReactNode;
+}) {
+  // Until measured it waits a screen lower, out of sight.
+  const [h, setH] = useState<number | null>(null);
+  return (
+    <View
+      pointerEvents="box-none"
+      style={{
+        position: "absolute",
+        left: 0,
+        right: 0,
+        top: h === null ? winH * 2 : winH - PAGE_HANDLE_H - h,
+      }}
+      onLayout={(e) => setH(Math.round(e.nativeEvent.layout.height))}
+    >
+      {children}
     </View>
   );
 }
