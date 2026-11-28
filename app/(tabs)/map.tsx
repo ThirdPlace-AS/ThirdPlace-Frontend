@@ -480,6 +480,7 @@ export default function MapScreen() {
         fill
         focusPadding={pinPadding}
         markers={loading ? NO_ITEMS : items}
+        popKey={discovery.mode}
         selectedMarkerId={selection.selectedMarkerId}
         onSelectMarker={handleSelectMarker}
         onMapPress={handleMapPress}

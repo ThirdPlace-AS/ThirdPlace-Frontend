@@ -71,6 +71,9 @@ type MapProps = {
   // Room around a centred pin, below the top controls and above the detail
   // sheet's peek (services/pinCamera.ts). SoftMap ignores it.
   focusPadding?: FocusPadding;
+  // The view the pins show (the discovery mode): when it changes, the native
+  // map's pins pop up again (services/pinPop.ts). SoftMap ignores it.
+  popKey?: string;
 };
 
 // User-location puck for the SoftMap fallback: an ember dot with a white ring
@@ -380,6 +383,7 @@ export const MapCanvas = memo(function MapCanvas({
   ornamentBottom,
   darkBasemap = false,
   focusPadding,
+  popKey,
   height = 160,
   fill = false,
 }: MapProps & { height?: number; fill?: boolean }) {
@@ -408,6 +412,7 @@ export const MapCanvas = memo(function MapCanvas({
           ornamentBottom={ornamentBottom}
           darkBasemap={darkBasemap}
           focusPadding={focusPadding}
+          popKey={popKey}
         />
       ) : (
         <SoftMap

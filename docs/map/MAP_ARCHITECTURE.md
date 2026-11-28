@@ -165,6 +165,17 @@ composing hooks and components under `src/components/map/`.
   Fabric keeps a native-set prop only until React's own value for it changes.
   `onSelectMarker` returns whether the screen took the selection, so a
   declined press puts the old filter back.
+- Pins pop up (0584, user 2026-11-28: "the markers should smoothly pop up"):
+  `PinsSource` drops the whole set to size 0 (no transition) and grows it back
+  over 320 ms with paint transitions (radius and stroke width through
+  `popSize`, opacity for glyphs, titles and clusters; layout sizes cannot
+  transition). It pops on the first view (held at 0 until the style has
+  loaded, then grown in that same render: a timer there fired a second late),
+  on another discovery mode (`popKey` from `map.tsx`) and when pins the map was
+  not showing arrive (`services/pinPop.ts` `popsUp`). A set that only shrinks
+  or re-sorts (a GPS fix) stays still. Not covered: cluster splits while
+  zooming (Mapbox places them per tile, no per-feature animation). Selected
+  layers do not pop. Reduce motion: no pop.
 
 ## Camera
 
