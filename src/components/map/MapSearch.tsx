@@ -78,14 +78,20 @@ export function MapSearch({
       >
         {/* Header: back + search field */}
         <View className="flex-row items-center gap-2 px-gutter pb-2">
-          <IconButton
-            icon={BACK_ICON}
-            label="Tilbake"
-            onPress={() => {
-              Keyboard.dismiss();
-              onBack();
-            }}
-          />
+          {/* Søk opens as a transparent modal (app/_layout.tsx, 0590). There
+              the plain back button (no background) drew no arrow on the
+              phone (Android 10), even after a cold start; sitting on the
+              page's own colour it does, still with no circle. */}
+          <View className="rounded-full bg-background">
+            <IconButton
+              icon={BACK_ICON}
+              label="Tilbake"
+              onPress={() => {
+                Keyboard.dismiss();
+                onBack();
+              }}
+            />
+          </View>
           <View className="flex-1">
             <SearchBar
               placeholder="Søk steder, opplevelser, grupper"

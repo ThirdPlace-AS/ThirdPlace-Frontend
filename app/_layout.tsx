@@ -119,6 +119,22 @@ function RootStack() {
         contentStyle: { backgroundColor: c.background },
       }}
     >
+      {/* Søk opens from the map's search bar, which sits where the page's
+          field is: the page fades in over the map, so the field seems to
+          stay put (user 2026-11-28, 0590: "clicking in and out on the search
+          need to have a smooth and natural transition"). A transparent modal
+          keeps the map drawn under it: a plain stack fade also faded the map
+          out, and Mapbox's SurfaceView cannot fade, so it went white at once. */}
+      <Stack.Screen
+        name="search"
+        options={{ presentation: "transparentModal", animation: "fade" }}
+      />
+      {/* Varsler slides in from the right and back out to it, the way back
+          goes (0590). */}
+      <Stack.Screen
+        name="notifications"
+        options={{ animation: "ios_from_right" }}
+      />
       {/* Account switcher link (PDF p27): a guest gets its lock here; signed in, it opens Profil's account sheet (0526). */}
       <Stack.Screen
         name="account-switch"
