@@ -9,7 +9,7 @@ import {
 } from "react-native";
 
 import { useReducedMotion } from "@/hooks/useReducedMotion";
-import { duration, gutterPx, useElevation } from "@/theme";
+import { gutterPx, useElevation } from "@/theme";
 
 import {
   DISCOVERY_MODE_LABELS,
@@ -28,10 +28,11 @@ import { Pressable, Text } from "@/components/ui";
 // between the pills"): the strip keeps its own selected pill, so the tapped
 // pill fills on the next frame while the map screen renders the new mode
 // (map.tsx sets it in a transition); before, the pill waited about 170 ms for
-// that render and then swapped colours at once. The ink fill crossfades over
-// duration.fast on the native driver (no Reanimated value per pill, see
-// ui/Pressable), both layers use the same weight so the pill never changes
-// width, and a pill cut off at the edge scrolls fully into view.
+// that render and then swapped colours at once. The ink fill switches in the
+// same frame (user 2026-11-29, 0605: the pill and the markers "need to
+// instantly update"; 0585 crossfaded it over duration.fast), both layers use
+// the same weight so the pill never changes width, and a pill cut off at the
+// edge scrolls fully into view.
 // Room for the pills' shadows (user 2026-11-28, 0589: "the shadows need to
 // respect the radius of its container"). Android clips a ScrollView's
 // content to its box, so the shadow under each pill ended in a straight
@@ -122,7 +123,6 @@ export const DiscoveryModeTabs = memo(function DiscoveryModeTabs({
           key={m}
           mode={m}
           selected={m === active}
-          reduced={reduced}
           onPress={handlePress}
           onPillLayout={handlePillLayout}
         />
@@ -134,13 +134,11 @@ export const DiscoveryModeTabs = memo(function DiscoveryModeTabs({
 const ModePill = memo(function ModePill({
   mode,
   selected,
-  reduced,
   onPress,
   onPillLayout,
 }: {
   mode: DiscoveryMode;
   selected: boolean;
-  reduced: boolean;
   onPress: (m: DiscoveryMode) => void;
   onPillLayout: (m: DiscoveryMode, x: number, w: number) => void;
 }) {
@@ -148,12 +146,8 @@ const ModePill = memo(function ModePill({
   const label = DISCOVERY_MODE_LABELS[mode];
   const [fill] = useState(() => new RNAnimated.Value(selected ? 1 : 0));
   useEffect(() => {
-    RNAnimated.timing(fill, {
-      toValue: selected ? 1 : 0,
-      duration: reduced ? 0 : duration.fast,
-      useNativeDriver: true,
-    }).start();
-  }, [fill, selected, reduced]);
+    fill.setValue(selected ? 1 : 0);
+  }, [fill, selected]);
 
   return (
     <Pressable

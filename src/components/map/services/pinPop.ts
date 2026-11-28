@@ -20,6 +20,12 @@
 // bubble's count changes with the data and Mapbox cannot animate it, so on a
 // switch they swap with the pins, and only fade in on the first view. Reduce
 // motion: the set swaps at once.
+//
+// Since 0605 (user 2026-11-29: the markers "need to instantly update when a
+// pill is clicked") the map uses the out/in steps only for the first view:
+// MapboxMap swaps any new set at once (as for Reduce motion) once the
+// first grow has settled, so a mode pill, a filter or a search swaps the
+// pins in one frame.
 
 /** How long arriving pins take to grow in. */
 export const POP_MS = 320;
