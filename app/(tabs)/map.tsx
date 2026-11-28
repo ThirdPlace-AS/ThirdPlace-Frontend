@@ -19,8 +19,11 @@ import {
   View,
   type LayoutChangeEvent,
 } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
 import { useSharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+import { media } from "@/theme";
 
 import {
   ErrorState,
@@ -484,7 +487,12 @@ export default function MapScreen() {
       importantForAccessibility={pageUp ? "no-hide-descendants" : "auto"}
       accessibilityElementsHidden={pageUp}
     >
-      <StatusBarStyle style={darkBasemap ? "light" : "auto"} />
+      {/* The clock and icons sit on the map, so they follow the basemap,
+          not the app theme: dark theme over the day map drew white icons on
+          a light map (user 2026-11-28, 0598: "hard to see"). */}
+      <StatusBarStyle
+        style={canUseMapbox ? (darkBasemap ? "light" : "dark") : "auto"}
+      />
       <MapCanvas
         fill
         focusPadding={pinPadding}
@@ -502,6 +510,19 @@ export default function MapScreen() {
         darkBasemap={darkBasemap}
         cameraTarget={camera.target}
         center={initialCenter}
+      />
+      {/* A soft fade behind the status bar, as Google Maps has, so the clock
+          and icons read over streets, labels and pins (0598). */}
+      <LinearGradient
+        pointerEvents="none"
+        colors={darkBasemap ? media.statusFadeNight : media.statusFadeDay}
+        style={{
+          position: "absolute",
+          top: 0,
+          left: 0,
+          right: 0,
+          height: insets.top + 16,
+        }}
       />
 
       {/* Floating top controls: search + notifications, then discovery modes.
