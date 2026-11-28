@@ -55,6 +55,9 @@ export function SearchBar({
           fontFamily: fontFamilyFor("regular"),
           fontSize: size === "sm" ? 15 : 16,
           paddingVertical: 10,
+          // Android's own 4 dp text inset off, so the text starts one gap
+          // after the leading icon, as on the map's search bar (0595).
+          paddingHorizontal: 0,
         }}
         placeholder={placeholder}
         placeholderTextColor={c.muted}

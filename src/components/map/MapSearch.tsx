@@ -95,7 +95,8 @@ export function MapSearch({
                 label="Tilbake"
                 size="sm"
                 tone="ink"
-                className="-ml-2"
+                // Centred where the map bar's magnifier is (0595).
+                className="-ml-3"
                 onPress={() => {
                   Keyboard.dismiss();
                   onBack();

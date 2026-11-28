@@ -1,4 +1,4 @@
-import { router, useSegments } from "expo-router";
+import { router, useIsFocused, useSegments } from "expo-router";
 
 import { Tabs } from "expo-router/js-tabs";
 import { type ColorValue, Pressable } from "react-native";
@@ -45,6 +45,8 @@ export default function TabsLayout() {
   // Under the map's full-screen page the buttons leave the screen reader's
   // tree, or TalkBack read the whole bar before the page (0580).
   const covered = usePageCovers() && segments.includes("map");
+  // False while a root-stack page (Søk, a transparent modal) is in front.
+  const onTop = useIsFocused();
   const colors = onSwipe ? palette.dark : themeColors;
   // Chats with unread messages (Phase 16, the WhatsApp / Instagram tab badge).
   const demoUnread = useUnreadChatCount();
@@ -67,7 +69,10 @@ export default function TabsLayout() {
         // or the navigator's light default flashed white in dark (0586).
         sceneStyle: { backgroundColor: themeColors.background },
         // The bar would ride on top of the keyboard (Add steps, chat search).
-        tabBarHideOnKeyboard: true,
+        // Only while the tabs are in front: under Søk (a transparent modal,
+        // 0590) the bar came back over the page when its keyboard closed,
+        // Chat and Profil drawn on top of it (user 2026-11-28, 0595).
+        tabBarHideOnKeyboard: onTop,
         // Active tab icon + label in Airbnb pink #FF385C (founder 2026-11-06);
         // the filled glyph marks the active tab too, so colour isn't alone.
         tabBarActiveTintColor: colors.ember,

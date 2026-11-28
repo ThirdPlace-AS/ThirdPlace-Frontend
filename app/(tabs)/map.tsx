@@ -533,7 +533,10 @@ export default function MapScreen() {
                 } as Href)
               }
               className="flex-1"
-              contentClassName="flex-row items-center h-full gap-2 pl-3"
+              // Text starts where Søk's field starts it, and the magnifier
+              // sits where its back arrow does, so the bar stays still as
+              // the page fades in (Google Maps' search, user 2026-11-28, 0595).
+              contentClassName="flex-row items-center h-full gap-4 pl-3"
             >
               <Icon name="search" size="md" tone="muted" />
               <Text
