@@ -32,6 +32,21 @@ import { Pressable, Text } from "@/components/ui";
 // duration.fast on the native driver (no Reanimated value per pill, see
 // ui/Pressable), both layers use the same weight so the pill never changes
 // width, and a pill cut off at the edge scrolls fully into view.
+// Room for the pills' shadows (user 2026-11-28, 0589: "the shadows need to
+// respect the radius of its container"). Android clips a ScrollView's
+// content to its box, so the shadow under each pill ended in a straight
+// cut; the row now pads round the pills for the shadow and takes the same
+// space back with a negative margin, so nothing below it moves.
+const SHADOW_ROOM = { top: 8, bottom: 20 } as const;
+const ROW_STYLE = {
+  marginTop: -SHADOW_ROOM.top,
+  marginBottom: -SHADOW_ROOM.bottom,
+} as const;
+const ROW_CONTENT = {
+  paddingTop: 4 + SHADOW_ROOM.top,
+  paddingBottom: 4 + SHADOW_ROOM.bottom,
+} as const;
+
 export const DiscoveryModeTabs = memo(function DiscoveryModeTabs({
   mode,
   onChange,
@@ -94,7 +109,9 @@ export const DiscoveryModeTabs = memo(function DiscoveryModeTabs({
       ref={scrollRef}
       horizontal
       showsHorizontalScrollIndicator={false}
-      contentContainerClassName="items-center gap-2 px-gutter py-1"
+      contentContainerClassName="items-center gap-2 px-gutter"
+      contentContainerStyle={ROW_CONTENT}
+      style={ROW_STYLE}
       accessibilityRole="tablist"
       onScroll={handleScroll}
       scrollEventThrottle={32}

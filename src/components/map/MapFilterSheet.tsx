@@ -20,7 +20,7 @@ import {
   Sheet,
   useSheetSettled,
 } from "@/components/ui";
-import { useElevation } from "@/theme";
+import { gutterPx, useElevation } from "@/theme";
 import { Calendar } from "@/components/Calendar";
 import { CheckboxRow } from "@/components/CheckboxRow";
 import { PriceHistogram } from "./PriceHistogram";
@@ -483,6 +483,13 @@ function SearchRow({
     </UIPressable>
   );
 }
+
+const SCROLL_BLEED = { marginHorizontal: -gutterPx } as const;
+const SCROLL_CONTENT = {
+  gap: 16,
+  paddingBottom: 8,
+  paddingHorizontal: gutterPx,
+} as const;
 
 export function MapFilterSheet({
   visible,
@@ -1359,7 +1366,12 @@ function FilterBody({
     <View className="flex-1 gap-4">
       <ScrollView
         className="flex-1"
-        contentContainerStyle={{ gap: 16, paddingBottom: 8 }}
+        // The scroll reaches out over the sheet's gutter and pads it back,
+        // so the cards' shadows keep their round corners: Android clips a
+        // ScrollView's content to its box, which cut them straight at the
+        // card's sides (user 2026-11-28, 0589).
+        style={SCROLL_BLEED}
+        contentContainerStyle={SCROLL_CONTENT}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         scrollEventThrottle={32}
