@@ -1,8 +1,8 @@
 import { router, useIsFocused, useSegments } from "expo-router";
 
 import { Tabs } from "expo-router/js-tabs";
-import { useEffect, useState } from "react";
-import { type ColorValue, Pressable } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import { type ColorValue, Keyboard, Pressable } from "react-native";
 
 import { AddTabIcon } from "@/components/AddTabIcon";
 import { useGuestMode } from "@/components/map/hooks/useGuestMode";
@@ -51,6 +51,28 @@ export default function TabsLayout() {
   const covered = usePageCovers() && segments.includes("map");
   // False while a root-stack page (Søk, a transparent modal) is in front.
   const onTop = useIsFocused();
+  // A keyboard that opened while a root-stack page was in front (Søk's) is
+  // that page's: the bar does not hide for it. Back from Søk with its
+  // keyboard still up, the tabs were on top again first, so the bar hid,
+  // the map grew taller (browse sheet and map buttons moved) and all of it
+  // jumped back as the keyboard closed (user 2026-11-29, 0604).
+  const onTopRef = useRef(onTop);
+  useEffect(() => {
+    onTopRef.current = onTop;
+  }, [onTop]);
+  const [foreignKeyboard, setForeignKeyboard] = useState(false);
+  useEffect(() => {
+    const show = Keyboard.addListener("keyboardDidShow", () =>
+      setForeignKeyboard(!onTopRef.current),
+    );
+    const hide = Keyboard.addListener("keyboardDidHide", () =>
+      setForeignKeyboard(false),
+    );
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
   // Under Søk (a transparent modal, 0590) the tabs stay drawn, and what
   // redrew there (the keyboard closing moved the map's browse sheet and the
   // bar, a tab tint changed) was drawn over the page: Chat, Profil and the
@@ -98,7 +120,7 @@ export default function TabsLayout() {
         // Only while the tabs are in front: under Søk (a transparent modal,
         // 0590) the bar came back over the page when its keyboard closed,
         // Chat and Profil drawn on top of it (user 2026-11-28, 0595).
-        tabBarHideOnKeyboard: onTop,
+        tabBarHideOnKeyboard: onTop && !foreignKeyboard,
         // Active tab icon + label in Airbnb pink #FF385C (founder 2026-11-06);
         // the filled glyph marks the active tab too, so colour isn't alone.
         tabBarActiveTintColor: colors.ember,
