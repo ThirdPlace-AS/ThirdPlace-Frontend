@@ -19,12 +19,13 @@ const LIGHT_TIER: Pick<ViewStyle, "boxShadow"> = {
 
 // Dark mode has shadows too (user 2026-11-27). The light tier's 2–10 % black
 // cannot be seen on the #121212 background, so the same three layers are
-// drawn in a deeper black. Softer and spread wider than the first take
-// (user 2026-11-27, 0567): lower alpha, larger blur, so it reads as a glow
-// under the card rather than a dark rim.
+// drawn in a deeper black. Same offsets and blur as the light tier (user
+// 2026-11-28, 0597: "the shadows on dark mode need to respect radius and not
+// cover more than needed"): 0567's 40 px blur reached far past the card, so
+// rows and sheets cut it off straight and it darkened what sat beside it.
 const DARK_TIER: Pick<ViewStyle, "boxShadow"> = {
   boxShadow:
-    "0px 0px 0px 1px rgba(0, 0, 0, 0.2), 0px 4px 16px rgba(0, 0, 0, 0.25), 0px 12px 40px rgba(0, 0, 0, 0.3)",
+    "0px 0px 0px 1px rgba(0, 0, 0, 0.2), 0px 2px 6px rgba(0, 0, 0, 0.3), 0px 4px 8px rgba(0, 0, 0, 0.35)",
 };
 
 function tiers(tier: Pick<ViewStyle, "boxShadow">): Elevation {
