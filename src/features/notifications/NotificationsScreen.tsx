@@ -187,13 +187,8 @@ function NotificationsContent() {
     const first = entry.items[0];
     if (!first) return;
     entry.items.forEach((n) => markRead(n.id));
-    // A message opens its thread over the Chat tab, so back from the thread
-    // goes to the chat list as in any messaging app (review 2026-11-18 JR2).
-    if (first.target.kind === "chat") {
-      router.dismissTo("/chat");
-      router.push(notificationHref(first.target));
-      return;
-    }
+    // A message opens its thread on top of Varsler, so back returns here,
+    // the step before (user 2026-11-28, 0582; was the chat list, JR2).
     // Several new followers open the Følgere list; anything else opens what
     // the newest notice names.
     router.push(

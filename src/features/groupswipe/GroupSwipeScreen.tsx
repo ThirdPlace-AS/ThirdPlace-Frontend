@@ -35,6 +35,7 @@ import {
   type MockPerson,
 } from "@/fixtures";
 import { useFollowing } from "@/lib/following";
+import { useStepBack } from "@/lib/useStepBack";
 import { libImage, libThumb } from "@/fixtures/images";
 import { media } from "@/theme";
 
@@ -107,11 +108,16 @@ export default function GroupSwipeScreen() {
     return () => clearTimeout(t);
   }, [phase, ready, friends]);
 
+  // Each step's back returns to the step before it: match → the deck (the
+  // card that matched), deck → lobby, lobby → setup (0582). System back
+  // takes the same steps; on setup it leaves the screen.
   const back = () => {
     if (phase === "setup") router.back();
     else if (phase === "lobby") setPhase("setup");
+    else if (phase === "match") setPhase("swipe");
     else setPhase("lobby");
   };
+  useStepBack(phase !== "setup", back);
 
   return (
     <Screen>

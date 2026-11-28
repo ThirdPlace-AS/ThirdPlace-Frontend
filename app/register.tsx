@@ -16,6 +16,7 @@ import { Logo } from "@/components/Logo";
 import { ScreenHeader } from "@/components/ScreenHeader";
 import { resetTo } from "@/lib/navigation";
 import { startSession } from "@/lib/startSession";
+import { useBackToSignInSpot } from "@/lib/useBackToSignInSpot";
 import {
   getSignupEmail,
   markAccountCreated,
@@ -28,6 +29,8 @@ import {
 // follows the code. BLOCKED_CONTRACT_GAP: no auth backend.
 export default function Register() {
   const { onboarded } = useSignupProgress();
+  // Opened from a guest's sign-in prompt: back returns to that spot (0582).
+  useBackToSignInSpot();
   // Typed values stay on the device; nothing is checked or sent.
   // Prefilled from business onboarding's e-mail (review 2026-11-18 #17).
   const [email, setEmail] = useState(getSignupEmail);

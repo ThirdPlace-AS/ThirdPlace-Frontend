@@ -14,6 +14,7 @@ import { SocialAuthButtons } from "@/components/auth/SocialAuthButtons";
 import { Logo } from "@/components/Logo";
 import { ScreenHeader } from "@/components/ScreenHeader";
 import { startSession } from "@/lib/startSession";
+import { useBackToSignInSpot } from "@/lib/useBackToSignInSpot";
 
 // Sign-in. BLOCKED_CONTRACT_GAP: no auth backend; signing in leaves guest mode.
 export default function Login() {
@@ -23,6 +24,8 @@ export default function Login() {
   // Short phones (< 700 dp): tighter rhythm and a smaller mark, so "Logg
   // inn" clears the fold without changing the PDF order (social first).
   const short = useWindowDimensions().height < 700;
+  // Opened from a guest's sign-in prompt: back returns to that spot (0582).
+  useBackToSignInSpot();
   // Back where sign-in was asked for, else the map (founder 2026-11-19 Q1).
   const signIn = startSession;
   return (

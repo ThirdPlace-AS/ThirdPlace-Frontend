@@ -39,6 +39,7 @@ import {
   unreadOf,
 } from "@/lib/chatReads";
 import { haptics } from "@/lib/haptics";
+import { useStepBack } from "@/lib/useStepBack";
 import { claimHint, markHintSeen, useHintSeen } from "@/lib/hints";
 import { HintBanner } from "@/components/HintBanner";
 import {
@@ -117,6 +118,13 @@ export default function ChatThreadScreen() {
     setReplyTo({ author: m.mine ? "deg selv" : m.author, text: m.text });
   }, []);
   const cancelReply = useCallback(() => setReplyTo(null), []);
+  // System back undoes the last step first (0582): an open reaction row
+  // closes, then a reply being written is dropped (the typed text stays),
+  // and only then does back leave the thread.
+  useStepBack(menuFor !== null || replyTo !== null, () => {
+    if (menuFor !== null) setMenuFor(null);
+    else setReplyTo(null);
+  });
   const send = useCallback(
     (text: string) => {
       if (!chatId) return;

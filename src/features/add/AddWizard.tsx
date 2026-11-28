@@ -39,6 +39,7 @@ import {
 } from "@/components/experience/ExperiencePage";
 import { haptics } from "@/lib/haptics";
 import { getMyProfile } from "@/lib/myProfile";
+import { goBackOr } from "@/lib/navigation";
 import { useStepBack } from "@/lib/useStepBack";
 import {
   CategoryArt,
@@ -272,6 +273,13 @@ export function AddWizard() {
     setEditing(false);
     setFromReview(false);
   };
+  // Back from the first step: a new draft returns to "Hva vil du legge til?";
+  // an edit came from Kalender's «Rediger», so it goes back there (0582).
+  const leaveFirstStep = () => {
+    const wasEditing = editing;
+    clear();
+    if (wasEditing) goBackOr("/map");
+  };
   const toReview = () => {
     setFromReview(false);
     setStepIndex(steps.indexOf("review"));
@@ -289,10 +297,11 @@ export function AddWizard() {
       setAskDiscard(true);
       return;
     }
-    clear();
+    leaveFirstStep();
   };
   // System back goes to the step before, like the header ←; on the first
-  // step it returns to "Hva vil du legge til?" (0454). Called before the
+  // step it returns to "Hva vil du legge til?" (0454), or out of an edit to
+  // where «Rediger» was pressed (0582). Called before the
   // early returns so the hook order stays fixed.
   useStepBack(!submitted && !!draft.kind, back);
   // Leaving the success screen ends it (0464): the tab stays mounted, so the
@@ -423,7 +432,7 @@ export function AddWizard() {
         onDiscard={() => {
           setAskDiscard(false);
           // After the sheet's exit, so the step does not swap under it.
-          setTimeout(clear, 240);
+          setTimeout(leaveFirstStep, 240);
         }}
       />
     </Screen>
