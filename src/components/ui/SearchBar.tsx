@@ -15,6 +15,7 @@ export function SearchBar({
   placeholder = "Søk",
   value,
   onChangeText,
+  left,
   right,
   onFocus,
   onSubmit,
@@ -26,6 +27,8 @@ export function SearchBar({
   placeholder?: string;
   value?: string;
   onChangeText?: (t: string) => void;
+  /** Leading control in place of the magnifier (e.g. Søk's back arrow). */
+  left?: ReactNode;
   /** Trailing control inside the field (e.g. a filter button). */
   right?: ReactNode;
   onFocus?: () => void;
@@ -43,7 +46,9 @@ export function SearchBar({
       className={searchShellClass}
       style={{ minHeight: size === "sm" ? 44 : 48 }}
     >
-      <Icon name="search" size={size === "sm" ? "sm" : "md"} tone="muted" />
+      {left ?? (
+        <Icon name="search" size={size === "sm" ? "sm" : "md"} tone="muted" />
+      )}
       <TextInput
         className={searchFieldClass}
         style={{
