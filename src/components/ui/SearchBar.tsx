@@ -22,6 +22,7 @@ export function SearchBar({
   autoFocus = false,
   editable = true,
   size = "md",
+  outline = false,
   accessibilityLabel,
 }: {
   placeholder?: string;
@@ -37,13 +38,19 @@ export function SearchBar({
   editable?: boolean;
   /** "sm" for pickers inside sheets. */
   size?: "sm" | "md";
+  /** Border only, the page shows through (Søk, 0601). */
+  outline?: boolean;
   accessibilityLabel?: string;
 }) {
   const c = useThemeColors();
   const hasText = !!value && value.length > 0 && !!onChangeText;
   return (
     <View
-      className={searchShellClass}
+      className={
+        outline
+          ? searchShellClass.replace("bg-surface", "bg-transparent")
+          : searchShellClass
+      }
       style={{ minHeight: size === "sm" ? 44 : 48 }}
     >
       {left ?? (

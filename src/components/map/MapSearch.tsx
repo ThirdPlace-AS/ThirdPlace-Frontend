@@ -86,6 +86,14 @@ export function MapSearch({
             onChangeText={setQuery}
             onSubmit={submit}
             autoFocus={autoFocus}
+            // No fill of its own (user 2026-11-28, 0601: "Fix the flickering
+            // color change of the search"): while the map is drawn under
+            // this transparent modal, Android dropped the field's fill as
+            // soon as the page redrew (the keyboard, the cursor), so in dark
+            // mode the field flicked between #1E1E1E and the page's #121212
+            // as the map was hidden and shown again. With a border only, the
+            // field is the page's colour in every frame.
+            outline
             left={
               // Søk opens as a transparent modal (app/_layout.tsx, 0590):
               // a plain back button drew its arrow there only on a painted
