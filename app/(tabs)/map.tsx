@@ -37,6 +37,7 @@ import { MapLayerSheet } from "@/components/map/MapLayerSheet";
 import { MapLocationSheet } from "@/components/map/MapLocationSheet";
 import { basemapFor } from "@/components/map/mapStyles";
 import { setMapType, useMapChoice } from "@/lib/mapChoice";
+import { setPageCovers } from "@/lib/pageCover";
 import { StatusBarStyle } from "@/components/ui/StatusBarStyle";
 import type {
   DiscoveryItem,
@@ -211,7 +212,10 @@ export default function MapScreen() {
   const handlePageChange = useCallback((isPage: boolean) => {
     detailIsPage.current = isPage;
     setPageUp(isPage);
+    setPageCovers(isPage);
   }, []);
+  // The tab bar stays readable when the map screen goes away under a page.
+  useEffect(() => () => setPageCovers(false), []);
   useFocusEffect(
     useCallback(() => {
       const sub = BackHandler.addEventListener("hardwareBackPress", () => {

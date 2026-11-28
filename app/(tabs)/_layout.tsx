@@ -9,6 +9,7 @@ import { Icon, type IconName } from "@/components/ui";
 import { useUnreadChatCount } from "@/lib/chatReads";
 import { openAccountSheet } from "@/components/AccountSwitcher";
 import { markHintSeen } from "@/lib/hints";
+import { usePageCovers } from "@/lib/pageCover";
 import { media, palette, useThemeColors } from "@/theme";
 import { SchemeScope } from "@/theme/ThemeRoot";
 import { fontFamilyFor } from "@/theme/fonts";
@@ -38,7 +39,11 @@ export default function TabsLayout() {
   // On Sveip the bar is black, part of the dark deck (user 2026-11-25): the
   // page's own black (media.black, behind the deck) with the dark theme's
   // tints, whatever the app theme, so bar and page are one colour.
-  const onSwipe = (useSegments() as string[]).includes("swipe");
+  const segments = useSegments() as string[];
+  const onSwipe = segments.includes("swipe");
+  // Under the map's full-screen page the buttons leave the screen reader's
+  // tree, or TalkBack read the whole bar before the page (0580).
+  const covered = usePageCovers() && segments.includes("map");
   const colors = onSwipe ? palette.dark : themeColors;
   // Chats with unread messages (Phase 16, the WhatsApp / Instagram tab badge).
   const demoUnread = useUnreadChatCount();
@@ -69,7 +74,17 @@ export default function TabsLayout() {
           href: _href,
           ref: _ref,
           ...props
-        }) => <Pressable {...props} />,
+        }) => (
+          <Pressable
+            {...props}
+            importantForAccessibility={
+              covered ? "no-hide-descendants" : props.importantForAccessibility
+            }
+            accessibilityElementsHidden={
+              covered || props.accessibilityElementsHidden
+            }
+          />
+        ),
         tabBarStyle: {
           backgroundColor: onSwipe ? media.black : colors.surface,
           borderTopColor: onSwipe ? media.black : colors.line,
