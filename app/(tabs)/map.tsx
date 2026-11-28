@@ -45,6 +45,8 @@ import type {
 } from "@/components/map/types/mapPresentation";
 import { locateFly, useMapCamera } from "@/components/map/hooks/useMapCamera";
 import { focusPadding } from "@/components/map/services/pinCamera";
+import { preOpenSheet } from "@/components/map/services/sheetPreOpen";
+import { isPageKind } from "@/components/map/pageTarget";
 import { useTimeOfDayStyle } from "@/components/map/hooks/useTimeOfDayStyle";
 import { useMapLocation } from "@/components/map/hooks/useMapLocation";
 import { USER_PUCK } from "@/components/map/userPuck";
@@ -347,6 +349,9 @@ export default function MapScreen() {
     (markerId: string): boolean => {
       const item = itemByMarker.get(markerId);
       if (!item) return false;
+      // The loading state (0583): the waiting page sheet starts up now, on
+      // the UI thread, before this selection's render holds the JS thread.
+      if (isPageKind(item.kind)) preOpenSheet();
       setZoomToPick(false);
       selectMarker(item);
       return true;

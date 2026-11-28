@@ -43,7 +43,10 @@ import {
   IconButton,
   RootPortal,
   SheetHeader,
+  Skeleton,
   StatusBarStyle,
+  startPulse,
+  stopPulse,
   Text,
   useSheetChrome,
 } from "@/components/ui";
@@ -73,6 +76,7 @@ import { useGuestMode } from "./hooks/useGuestMode";
 import { useMapSaved } from "./hooks/useMapSaved";
 import { markViewed } from "./hooks/useRecentlyViewed";
 import { pagePeekHeight } from "./services/pinCamera";
+import { registerSheetPreOpen } from "./services/sheetPreOpen";
 import {
   STAGE_FALLBACK_MS,
   STAGE_REST_DELAY_MS,
@@ -408,6 +412,29 @@ export const MapDetailSheet = memo(
     // user 2026-11-11: "stay up, swap content") has nothing to animate, so
     // no snap event comes: it is at rest once FadeSwap has faded it in.
     const wasOpen = useRef(false);
+    // A pin tap's loading state (0583, services/sheetPreOpen.ts): the press
+    // starts the waiting sheet up before the selection renders; it slides on
+    // the UI thread with its skeleton peek while the content mounts.
+    const pulse = useSharedValue(0.55);
+    const preOpened = useRef(false);
+    const emptyRef = useRef(true);
+    const hasTop = !!top;
+    useEffect(() => {
+      emptyRef.current = !hasTop;
+      if (hasTop) stopPulse(pulse);
+    }, [hasTop, pulse]);
+    useEffect(
+      () =>
+        registerSheetPreOpen(() => {
+          // Only the closed, empty, waiting sheet; an open one swaps content.
+          if (openRef.current || !emptyRef.current) return;
+          if (animatedIndex.get() > -0.99) return;
+          preOpened.current = true;
+          if (!reduced) startPulse(pulse);
+          sheetRef.current?.snapToIndex(0, openConfig);
+        }),
+      [animatedIndex, openConfig, pulse, reduced],
+    );
     useEffect(() => {
       if (!open) {
         wasOpen.current = false;
@@ -419,10 +446,16 @@ export const MapDetailSheet = memo(
         sheetRef.current?.close(closeConfig);
         return;
       }
+      // Started by the press (preOpened): already on its way to the peek, or
+      // there, so no second ease from where it is now.
+      const started = preOpened.current;
+      preOpened.current = false;
       const resting =
-        wasOpen.current && Math.abs(animatedIndex.value - openIndex) < 0.01;
+        (wasOpen.current || started) &&
+        Math.abs(animatedIndex.value - openIndex) < 0.01;
       wasOpen.current = true;
-      sheetRef.current?.snapToIndex(openIndex, openConfig);
+      if (!started || openIndex !== 0)
+        sheetRef.current?.snapToIndex(openIndex, openConfig);
       if (!resting) return;
       const key = rootKeyRef.current;
       const t = setTimeout(() => setSettledKey(key), STAGE_SWAP_MS);
@@ -450,6 +483,7 @@ export const MapDetailSheet = memo(
           tryScrollBack();
         } else {
           scrollY.current = 0;
+          preOpened.current = false;
           setRestore(null);
           clearShown();
         }
@@ -697,7 +731,7 @@ export const MapDetailSheet = memo(
                 </BottomSheetScrollView>
               </>
             ) : (
-              <View />
+              <PeekSkeleton pulse={pulse} />
             )}
           </BottomSheet>
         </BackdropContext.Provider>
@@ -915,6 +949,40 @@ function PageFooterBox({
       onLayout={(e) => setH(Math.round(e.nativeEvent.layout.height))}
     >
       {children}
+    </View>
+  );
+}
+
+// The waiting page sheet's body (0583): the peek's shape, the header row and
+// the top of the gallery, as placeholder blocks. It shows only while a pin
+// tap has started the sheet up and the content has not mounted yet; the
+// pulse runs from the press (startPulse) and stops once the content is in,
+// so the hidden waiting sheet animates nothing. Not read by TalkBack.
+function PeekSkeleton({ pulse }: { pulse: SharedValue<number> }) {
+  const { width } = useWindowDimensions();
+  return (
+    <View
+      importantForAccessibility="no-hide-descendants"
+      accessibilityElementsHidden
+      pointerEvents="none"
+    >
+      <View
+        className="h-12 flex-row items-center gap-3 pb-2"
+        style={{ paddingHorizontal: gutterPx }}
+      >
+        <Skeleton pulse={pulse} height={14} width={112} rounded="full" />
+        <View className="flex-1" />
+        <Skeleton pulse={pulse} height={28} width={28} rounded="full" />
+        <Skeleton pulse={pulse} height={28} width={28} rounded="full" />
+        <Skeleton pulse={pulse} height={28} width={28} rounded="full" />
+      </View>
+      <View className="px-6 pt-8">
+        <Skeleton
+          pulse={pulse}
+          height={Math.round((width - 48) * 0.9)}
+          rounded="lg"
+        />
+      </View>
     </View>
   );
 }

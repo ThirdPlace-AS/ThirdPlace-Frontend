@@ -185,6 +185,12 @@ composing hooks and components under `src/components/map/`.
 - Pin tap (user 2026-11-10 and 2026-11-11: "only zoom to a cearten zoom level
   after that just move the screen to the next marker"): the camera moves from
   the press itself, before the selection renders.
+  - Loading state (user 2026-11-28, 0583): on a place or experience pin the
+    press also starts the closed, empty page sheet up (`services/sheetPreOpen.ts`,
+    called from `map.tsx` before `selectMarker`), so it slides on the UI thread
+    while the selection renders. Until the content mounts it shows `PeekSkeleton`
+    (header row and gallery blocks, pulse started from the press, stopped once
+    content is in). No minimum time; an open sheet swaps content as before.
   - Zoom: `pinTapZoom` / `FOCUS_ZOOM` = 13.6 once, then only a pan; at 13.6 or
     closer the zoom stays, never out. The user picked the device screenshot
     "about 1 km across"; it was labelled 14.5 but measured 13.6 (0381). At
