@@ -1,6 +1,7 @@
 import { router, useIsFocused, useSegments } from "expo-router";
 
 import { Tabs } from "expo-router/js-tabs";
+import { useEffect, useState } from "react";
 import { type ColorValue, Pressable } from "react-native";
 
 import { AddTabIcon } from "@/components/AddTabIcon";
@@ -14,6 +15,9 @@ import { usePageCovers } from "@/lib/pageCover";
 import { media, palette, useThemeColors } from "@/theme";
 import { SchemeScope } from "@/theme/ThemeRoot";
 import { fontFamilyFor } from "@/theme/fonts";
+
+// Søk's fade (react-native-screens' Android fade) is over by then.
+const SEARCH_COVER_MS = 450;
 
 // Outline when idle, filled when active — the usual iOS/Android tab convention.
 function icon(idle: IconName, active: IconName) {
@@ -47,6 +51,25 @@ export default function TabsLayout() {
   const covered = usePageCovers() && segments.includes("map");
   // False while a root-stack page (Søk, a transparent modal) is in front.
   const onTop = useIsFocused();
+  // Under Søk (a transparent modal, 0590) the tabs stay drawn, and what
+  // redrew there (the keyboard closing moved the map's browse sheet and the
+  // bar, a tab tint changed) was drawn over the page: Chat, Profil and the
+  // weather chip showed at its foot (user 2026-11-28, 0595). The scenes and
+  // the bar go see-through once Søk's fade has covered them and are back the
+  // moment Søk closes, so they show as the page fades out.
+  const searchOver = segments[0] === "search";
+  const [coverDone, setCoverDone] = useState(false);
+  const [lastOver, setLastOver] = useState(searchOver);
+  if (lastOver !== searchOver) {
+    setLastOver(searchOver);
+    setCoverDone(false);
+  }
+  useEffect(() => {
+    if (!searchOver) return;
+    const t = setTimeout(() => setCoverDone(true), SEARCH_COVER_MS);
+    return () => clearTimeout(t);
+  }, [searchOver]);
+  const barHidden = searchOver && coverDone;
   const colors = onSwipe ? palette.dark : themeColors;
   // Chats with unread messages (Phase 16, the WhatsApp / Instagram tab badge).
   const demoUnread = useUnreadChatCount();
@@ -67,7 +90,10 @@ export default function TabsLayout() {
         headerShown: false,
         // What shows behind a tab while it fades in: the theme's background,
         // or the navigator's light default flashed white in dark (0586).
-        sceneStyle: { backgroundColor: themeColors.background },
+        sceneStyle: {
+          backgroundColor: themeColors.background,
+          opacity: barHidden ? 0 : 1,
+        },
         // The bar would ride on top of the keyboard (Add steps, chat search).
         // Only while the tabs are in front: under Søk (a transparent modal,
         // 0590) the bar came back over the page when its keyboard closed,
@@ -102,6 +128,7 @@ export default function TabsLayout() {
         tabBarStyle: {
           backgroundColor: onSwipe ? media.black : colors.surface,
           borderTopColor: onSwipe ? media.black : colors.line,
+          opacity: barHidden ? 0 : 1,
         },
       }}
     >
