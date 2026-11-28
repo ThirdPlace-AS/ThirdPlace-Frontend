@@ -174,17 +174,24 @@ composing hooks and components under `src/components/map/`.
   Fabric keeps a native-set prop only until React's own value for it changes.
   `onSelectMarker` returns whether the screen took the selection, so a
   declined press puts the old filter back.
-- Pins pop up (0584, user 2026-11-28: "the markers should smoothly pop up"):
-  `PinsSource` drops the whole set to size 0 (no transition) and grows it back
-  over 320 ms with paint transitions (radius and stroke width through
-  `popSize`, opacity for glyphs, titles and clusters; layout sizes cannot
-  transition). It pops on the first view (held at 0 until the style has
-  loaded, then grown in that same render: a timer there fired a second late),
-  on another discovery mode (`popKey` from `map.tsx`) and when pins the map was
-  not showing arrive (`services/pinPop.ts` `popsUp`). A set that only shrinks
-  or re-sorts (a GPS fix) stays still. Not covered: cluster splits while
-  zooming (Mapbox places them per tile, no per-feature animation). Selected
-  layers do not pop. Reduce motion: no pop.
+- Pins pop in and out (0584, 0588; user 2026-11-28: "only the new markers
+  should pop in or out"): a pin that stays in view never moves. Mapbox
+  transitions only a layer's own values (a per-feature value snaps), so each
+  pin layer (shadow, edge, circle, glyph) has a twin (`-pop`) on the same
+  clustered source that draws only the moving pins, picked by `markerId`;
+  the main layers leave them out and keep one style built from the paint
+  only. A change runs out, then in (`services/pinPop.ts`, a pure state
+  machine): the leaving pins shrink over 150 ms while the old shape stays,
+  then the new shape is drawn and the arriving pins grow over 320 ms; each
+  step starts from a still frame (40 ms). Gone pins stay filtered out until
+  the pop ends, since Mapbox parses a new shape off the main thread and the
+  old data can still be on screen. The first view grows every pin once the
+  style has loaded (in the render that sees it: a timer there fired a second
+  late); a re-sort (a GPS fix) stays still. Titles are one layer (splitting
+  it changes which title wins a collision) and fade by Mapbox's own symbol
+  fade; clusters swap with the data (their size follows their count) and
+  fade in only on the first view. Not covered: cluster splits while zooming.
+  Selected layers do not pop. Reduce motion: the set swaps at once.
 
 ## Camera
 

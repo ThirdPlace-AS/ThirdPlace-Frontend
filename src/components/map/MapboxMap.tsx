@@ -62,7 +62,19 @@ import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { getOrigin } from "@/lib/origin";
 import { setNativeCoord, useUserLocation } from "@/lib/userLocation";
 import { USER_PUCK } from "./userPuck";
-import { POP_DELAY_MS, POP_MS, popSize, popsUp } from "./services/pinPop";
+import {
+  EXIT_MS,
+  POP_DELAY_MS,
+  POP_MS,
+  SETTLE_MS,
+  firstPop,
+  popHidden,
+  popMove,
+  popNewPins,
+  popSettle,
+  popSize,
+  popTwin,
+} from "./services/pinPop";
 import { allPinGlyphs, markerIcon } from "./services/markerIcon";
 import type { DiscoveryItem } from "./types/mapPresentation";
 
@@ -171,7 +183,6 @@ export const MapboxMap = memo(function MapboxMap({
   ornamentBottom = 8,
   darkBasemap = false,
   focusPadding,
-  popKey = "",
 }: {
   markers: DiscoveryItem[];
   selectedMarkerId?: string | null;
@@ -199,8 +210,6 @@ export const MapboxMap = memo(function MapboxMap({
   /** Room around a centred pin: below the top controls, above the detail
    *  sheet's peek (services/pinCamera.ts, measured by the map screen). */
   focusPadding?: FocusPadding;
-  /** The view the pins show (the discovery mode): a new one pops them. */
-  popKey?: string;
 }) {
   const paint = useMemo(() => pinPaint(pin, darkBasemap), [darkBasemap]);
   const relief = useMemo(() => terrainPaint(darkBasemap), [darkBasemap]);
@@ -538,7 +547,6 @@ export const MapboxMap = memo(function MapboxMap({
           selectedLayers={selectedLayers}
           onPress={handlePinPress}
           reduced={reduced}
-          popKey={popKey}
           ready={loadedStyle !== null}
         />
         <UserPuck />
@@ -706,18 +714,125 @@ const HIT_STYLE: CircleStyle = {
 };
 
 type PinStyles = {
-  shadow: CircleStyle;
-  edge: CircleStyle;
-  points: CircleStyle;
   title: SymbolStyle;
   clusters: CircleStyle;
   clusterCount: SymbolStyle;
-  icon: SymbolStyle;
   selectedRing: CircleStyle;
   selectedPoint: CircleStyle;
   selectedIcon: SymbolStyle;
   selectedTitle: SymbolStyle;
 };
+
+// A pin's body (shadow, white edge, circle, glyph) at a size: the main
+// layers draw it at 1, the twin layers at the pop's size (services/pinPop.ts).
+type PinBody = {
+  shadow: CircleStyle;
+  edge: CircleStyle;
+  points: CircleStyle;
+  icon: SymbolStyle;
+};
+type Transition = { duration: number; delay: number };
+const NO_TRANSITION: Transition = { duration: 0, delay: 0 };
+
+function pinBodyStyles(
+  paint: PinPaint,
+  size: number,
+  move: Transition,
+): PinBody {
+  return {
+    // A soft dark edge under every pin, so light fills (yellow, sky blue)
+    // stand off pale map areas (user 2026-11-11). Self-lit like the pins.
+    shadow: {
+      circleColor: paint.shadow,
+      circleRadius: byZoom(popSize(PIN_EDGE_RADIUS.shadow, size)),
+      circleRadiusTransition: move,
+      circleOpacity: PIN_SHADOW.opacity,
+      circleBlur: PIN_SHADOW.blur,
+      circleEmissiveStrength: 1,
+    },
+    // Experiences: a thin white edge outside their ink ring, which alone
+    // vanished on the night basemap (user 2026-11-11).
+    edge: {
+      circleColor: paint.edge,
+      circleRadius: byZoom(popSize(PIN_EDGE_RADIUS.edge, size)),
+      circleRadiusTransition: move,
+      circleStrokeWidth: byZoom(popSize(PIN_SIZE.edge, size)),
+      circleStrokeWidthTransition: move,
+      circleStrokeColor: paint.edge,
+      circleEmissiveStrength: 1,
+    },
+    // Unclustered points, filled by pin group (what the pin is). A thick
+    // white stroke keeps every pin legible on any basemap
+    // (light/dark/satellite) — the fill is a fixed value and never derives
+    // from the map. circleEmissiveStrength:1 makes the pin fully self-lit
+    // so the Mapbox Standard light preset (day/dusk/night) can't dim it
+    // toward the dark basemap — without it, circle layers default to
+    // emissive 0 and the night preset renders them near-black.
+    points: {
+      circleColor: paint.pointFill,
+      // Small dots when zoomed far out (Phase 19: pins across Akershus),
+      // full pins from zoom 11.
+      circleRadius: byZoom(popSize(PIN_SIZE.radius, size)),
+      circleRadiusTransition: move,
+      circleStrokeWidth: byZoom(popSize(PIN_SIZE.ring, size)),
+      circleStrokeWidthTransition: move,
+      circleStrokeColor: paint.pointStroke,
+      circleEmissiveStrength: 1,
+    },
+    // The pin's glyph, centred on its circle. Emissive like the circles
+    // so dusk/night presets never dim it.
+    icon: {
+      iconImage: ["get", "icon"],
+      iconAllowOverlap: true,
+      // Pins claim their space, so titles never draw over another pin.
+      iconIgnorePlacement: false,
+      iconEmissiveStrength: 1,
+      // A glyph's size is a layout value (no transition): it fades.
+      iconOpacity: size,
+      iconOpacityTransition: move,
+    },
+  };
+}
+
+// Which pins the main and twin layers draw: the main ones leave the moving
+// pins out by id, the twins draw only them.
+type PinFilters = {
+  hit: Filter;
+  main: Filter;
+  mainEdge: Filter;
+  twin: Filter;
+  twinEdge: Filter;
+};
+const IS_EXPERIENCE: Filter = ["==", ["get", "kind"], "experience"];
+
+function pinFilters(
+  hidden: readonly string[],
+  moving: readonly string[],
+  gone: readonly string[],
+): PinFilters {
+  const inList = (ids: readonly string[]): Filter => [
+    "in",
+    ["get", "markerId"],
+    ["literal", [...ids]],
+  ];
+  const main: Filter =
+    hidden.length === 0
+      ? UNCLUSTERED
+      : ["all", UNCLUSTERED, ["!", inList(hidden)]];
+  const twin: Filter = ["all", UNCLUSTERED, inList(moving)];
+  return {
+    // Leaving pins take no taps; arriving ones do.
+    hit:
+      gone.length === 0
+        ? UNCLUSTERED
+        : ["all", UNCLUSTERED, ["!", inList(gone)]],
+    main,
+    mainEdge:
+      hidden.length === 0 ? EXPERIENCE_PINS : ["all", main, IS_EXPERIENCE],
+    twin,
+    twinEdge: ["all", twin, IS_EXPERIENCE],
+  };
+}
 
 // The layers that draw the selected pin (the ring, then the pin, its glyph
 // and its title again on top).
@@ -746,7 +861,6 @@ const PinsSource = memo(function PinsSource({
   selectedLayers,
   onPress,
   reduced,
-  popKey,
   ready,
 }: {
   sourceRef: RefObject<ShapeSource | null>;
@@ -756,90 +870,67 @@ const PinsSource = memo(function PinsSource({
   selectedLayers: SelectedLayers;
   onPress: (e: PinPress) => void;
   reduced: boolean;
-  /** The view the pins show: a new one pops them (services/pinPop.ts). */
-  popKey: string;
   /** The style has loaded, so the pins are drawn: the first pop waits for
    *  it (it ran unseen behind the loading map before). */
   ready: boolean;
 }) {
-  // Pins pop up (0584, services/pinPop.ts): on the first view, another view
-  // (popKey) or pins the map was not showing, the set drops to size 0 at
-  // once, then grows back over POP_MS.
-  const ids = useMemo(() => shape.features.map((f) => String(f.id)), [shape]);
-  const seen = useRef<Set<string> | null>(null);
-  // Before the style loads the pins sit at 0; the render that sees `ready`
-  // grows them straight away (a timer there fired over a second late, the
-  // JS thread busy with the map's start, so the map stood empty).
-  const [pop, setPop] = useState(1);
-  const [popFor, setPopFor] = useState({ ids, popKey });
-  if (popFor.ids !== ids || popFor.popKey !== popKey) {
-    setPopFor({ ids, popKey });
-    if (!reduced && popsUp(seen.current, ids, popFor.popKey !== popKey))
-      setPop(0);
+  // Pins pop in and out (0584, 0588, services/pinPop.ts): a pin that stays
+  // never moves; the twin layers below draw only the moving ones, growing
+  // the new pins in after shrinking the leaving ones out.
+  const [pop, setPop] = useState(() => firstPop(shape));
+  const [popFor, setPopFor] = useState(shape);
+  if (popFor !== shape) {
+    setPopFor(shape);
+    setPop((s) => popNewPins(s, shape, reduced));
   }
-  const shown = ready ? pop : 0;
+  // Each step starts from a still frame, then moves; its end swaps (out) or
+  // settles (in). The first view's grow waits for the style (`ready`): the
+  // pins sit at 0 until then and grow in the render that sees it (a timer
+  // there fired over a second late, the JS thread busy with the map's start).
   useEffect(() => {
-    seen.current = new Set(ids);
-  }, [ids]);
-  useEffect(() => {
-    if (pop === 1) return;
-    if (reduced) {
-      setPop(1);
-      return;
+    if (pop.step === "idle") return;
+    if (!pop.moving) {
+      const t = setTimeout(() => setPop(popMove), POP_DELAY_MS);
+      return () => clearTimeout(t);
     }
-    const t = setTimeout(() => setPop(1), POP_DELAY_MS);
+    if (pop.step === "in" && !ready) return;
+    const t = setTimeout(
+      () => setPop(popSettle),
+      (pop.step === "out" ? EXIT_MS : POP_MS) + SETTLE_MS,
+    );
     return () => clearTimeout(t);
-  }, [pop, reduced]);
-  // Down to 0 at once, up over POP_MS.
+  }, [pop.step, pop.moving, ready]);
+  const twin = useMemo(() => popTwin(pop, ready), [pop, ready]);
+  const hidden = useMemo(() => popHidden(pop), [pop]);
   const grow = useMemo(
-    () => ({ duration: shown === 1 && !reduced ? POP_MS : 0, delay: 0 }),
-    [shown, reduced],
+    () => ({ duration: twin.duration, delay: 0 }),
+    [twin.duration],
+  );
+  // Clusters and titles fade in on the first view only (they swap with the
+  // data on a switch; Mapbox fades titles itself).
+  const appear = useMemo(
+    () => ({ duration: ready && !reduced ? POP_MS : 0, delay: 0 }),
+    [ready, reduced],
+  );
+  const shown = ready ? 1 : 0;
+  const filters = useMemo(
+    () => pinFilters(hidden, twin.ids, pop.leave),
+    [hidden, twin.ids, pop.leave],
   );
   const isSelected = useMemo<Filter>(
     () => selectionFilter(selectedMarkerId),
     [selectedMarkerId],
   );
+  // The main pins at full size: built from the paint only, so a pop never
+  // rebuilds them.
+  const full = useMemo(() => pinBodyStyles(paint, 1, NO_TRANSITION), [paint]);
+  // The moving pins, at the pop's size.
+  const moving = useMemo(
+    () => pinBodyStyles(paint, twin.size, grow),
+    [paint, twin.size, grow],
+  );
   const styles = useMemo<PinStyles>(
     () => ({
-      // A soft dark edge under every pin, so light fills (yellow, sky blue)
-      // stand off pale map areas (user 2026-11-11). Self-lit like the pins.
-      shadow: {
-        circleColor: paint.shadow,
-        circleRadius: byZoom(popSize(PIN_EDGE_RADIUS.shadow, shown)),
-        circleRadiusTransition: grow,
-        circleOpacity: PIN_SHADOW.opacity,
-        circleBlur: PIN_SHADOW.blur,
-        circleEmissiveStrength: 1,
-      },
-      // Experiences: a thin white edge outside their ink ring, which alone
-      // vanished on the night basemap (user 2026-11-11).
-      edge: {
-        circleColor: paint.edge,
-        circleRadius: byZoom(popSize(PIN_EDGE_RADIUS.edge, shown)),
-        circleRadiusTransition: grow,
-        circleStrokeWidth: byZoom(popSize(PIN_SIZE.edge, shown)),
-        circleStrokeWidthTransition: grow,
-        circleStrokeColor: paint.edge,
-        circleEmissiveStrength: 1,
-      },
-      // Unclustered points, filled by pin group (what the pin is). A thick
-      // white stroke keeps every pin legible on any basemap
-      // (light/dark/satellite) — the fill is a fixed value and never derives
-      // from the map. circleEmissiveStrength:1 makes the pin fully self-lit
-      // so the Mapbox Standard light preset (day/dusk/night) can't dim it
-      // toward the dark basemap — without it, circle layers default to
-      // emissive 0 and the night preset renders them near-black.
-      points: {
-        circleColor: paint.pointFill,
-        // Small dots when zoomed far out (Phase 19: pins across Akershus),
-        // full pins from zoom 11.
-        circleRadius: byZoom(popSize(PIN_SIZE.radius, shown)),
-        circleRadiusTransition: grow,
-        circleStrokeWidth: byZoom(popSize(PIN_SIZE.ring, shown)),
-        circleStrokeWidthTransition: grow,
-        circleStrokeColor: paint.pointStroke,
-        circleEmissiveStrength: 1,
-      },
       // Per-marker title under each un-clustered pin: ink on a white halo by
       // day, light on a dark halo at dusk/night (founder: easier to read at
       // night). Self-lit so the light preset never dims it; Mapbox drops a
@@ -861,7 +952,7 @@ const PinsSource = memo(function PinsSource({
         textAllowOverlap: false,
         textOptional: true,
         textOpacity: shown,
-        textOpacityTransition: grow,
+        textOpacityTransition: appear,
       },
       clusters: {
         circleColor: paint.clusterFill,
@@ -876,17 +967,14 @@ const PinsSource = memo(function PinsSource({
           100,
           28,
         ],
-        // The ring thins with the pop too: by opacity alone it stayed a frame
-        // as a white circle when the set dropped to 0.
-        circleStrokeWidth: 3 * shown,
-        circleStrokeWidthTransition: grow,
+        circleStrokeWidth: 3,
         circleStrokeColor: paint.clusterStroke,
         // The bubble's size depends on its count, which Mapbox cannot
-        // transition: clusters fade in with the pop instead.
+        // transition: clusters fade in on the first view instead.
         circleOpacity: shown,
-        circleOpacityTransition: grow,
+        circleOpacityTransition: appear,
         circleStrokeOpacity: shown,
-        circleStrokeOpacityTransition: grow,
+        circleStrokeOpacityTransition: appear,
         // Fully self-emissive so the Mapbox Standard light preset
         // (day/dusk/night) never dims the bubble — see `points` below.
         circleEmissiveStrength: 1,
@@ -898,7 +986,7 @@ const PinsSource = memo(function PinsSource({
         // Self-lit like the bubble, so dusk/night never dims the count.
         textEmissiveStrength: 1,
         textOpacity: shown,
-        textOpacityTransition: grow,
+        textOpacityTransition: appear,
         // Always draw the count: label collision dropped it when a pin
         // title ran into the bubble, leaving an empty circle.
         textAllowOverlap: true,
@@ -907,18 +995,6 @@ const PinsSource = memo(function PinsSource({
         iconImage: "cluster-box",
         iconAllowOverlap: true,
         iconIgnorePlacement: false,
-      },
-      // The pin's glyph, centred on its circle. Emissive like the circles
-      // so dusk/night presets never dim it.
-      icon: {
-        iconImage: ["get", "icon"],
-        iconAllowOverlap: true,
-        // Pins claim their space, so titles never draw over another pin.
-        iconIgnorePlacement: false,
-        iconEmissiveStrength: 1,
-        // A glyph's size is a layout value (no transition): it fades in.
-        iconOpacity: shown,
-        iconOpacityTransition: grow,
       },
       // Selected-point highlight ring
       selectedRing: {
@@ -957,14 +1033,14 @@ const PinsSource = memo(function PinsSource({
         textIgnorePlacement: true,
       },
     }),
-    [paint, shown, grow],
+    [paint, shown, appear],
   );
 
   return (
     <ShapeSource
       ref={sourceRef}
       id="discovery"
-      shape={shape}
+      shape={pop.drawn}
       cluster
       // Only pins that would overlap merge (a pin is ~26 dp wide); at the
       // fitted city view the old 50 px folded whole neighbourhoods.
@@ -972,18 +1048,35 @@ const PinsSource = memo(function PinsSource({
       clusterMaxZoomLevel={15}
       onPress={onPress}
     >
-      <CircleLayer id="points-hit" filter={UNCLUSTERED} style={HIT_STYLE} />
+      <CircleLayer id="points-hit" filter={filters.hit} style={HIT_STYLE} />
+      {/* Each pin layer has a twin (-pop) that draws only the pins popping
+          in or out (services/pinPop.ts); the main one leaves them out. */}
       <CircleLayer
         id="points-shadow"
-        filter={UNCLUSTERED}
-        style={styles.shadow}
+        filter={filters.main}
+        style={full.shadow}
+      />
+      <CircleLayer
+        id="points-shadow-pop"
+        filter={filters.twin}
+        style={moving.shadow}
       />
       <CircleLayer
         id="points-edge"
-        filter={EXPERIENCE_PINS}
-        style={styles.edge}
+        filter={filters.mainEdge}
+        style={full.edge}
       />
-      <CircleLayer id="points" filter={UNCLUSTERED} style={styles.points} />
+      <CircleLayer
+        id="points-edge-pop"
+        filter={filters.twinEdge}
+        style={moving.edge}
+      />
+      <CircleLayer id="points" filter={filters.main} style={full.points} />
+      <CircleLayer
+        id="points-pop"
+        filter={filters.twin}
+        style={moving.points}
+      />
       <SymbolLayer
         id="point-title"
         filter={UNCLUSTERED}
@@ -1000,10 +1093,16 @@ const PinsSource = memo(function PinsSource({
       />
       <SymbolLayer
         id="point-icon"
-        filter={UNCLUSTERED}
+        filter={filters.main}
         // Glyphs from zoom 11, when the pins are full size.
         minZoomLevel={11}
-        style={styles.icon}
+        style={full.icon}
+      />
+      <SymbolLayer
+        id="point-icon-pop"
+        filter={filters.twin}
+        minZoomLevel={11}
+        style={moving.icon}
       />
       <CircleLayer
         ref={selectedLayers.ring}
