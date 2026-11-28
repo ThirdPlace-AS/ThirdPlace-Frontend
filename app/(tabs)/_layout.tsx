@@ -63,6 +63,9 @@ export default function TabsLayout() {
       )}
       screenOptions={{
         headerShown: false,
+        // What shows behind a tab while it fades in: the theme's background,
+        // or the navigator's light default flashed white in dark (0586).
+        sceneStyle: { backgroundColor: themeColors.background },
         // The bar would ride on top of the keyboard (Add steps, chat search).
         tabBarHideOnKeyboard: true,
         // Active tab icon + label in Airbnb pink #FF385C (founder 2026-11-06);
