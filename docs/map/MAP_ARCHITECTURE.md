@@ -90,6 +90,15 @@ composing hooks and components under `src/components/map/`.
   heading counts after a 4° turn and 200 ms, `headingCounts`), returns the fix
   as of its last render, and its `pause` / `resume` stop the GPS and compass
   watches while the map tab is not focused (the tab stays mounted).
+- Mode pills (0585, user 2026-11-28: "make it smoother to switch between the
+  pills"): `DiscoveryModeTabs` keeps its own selected pill, and `map.tsx` sets
+  the mode in `startTransition`, so the pill fills in the press frame while
+  the map, list and pins render after it. Without the transition the pill
+  waited about 270 ms for that render (emulator, production JS); the map now
+  lands about two frames later than without it. The ink fill crossfades over
+  `duration.fast` on the native driver (instant under reduce motion), both
+  layers use one weight so no pill changes width, and a pill cut off at an
+  edge scrolls fully into view. Keep the mode update a transition.
 
 ## Mapbox and the basemap
 

@@ -4,7 +4,14 @@ import {
   useLocalSearchParams,
   type Href,
 } from "expo-router";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  startTransition,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   BackHandler,
   Keyboard,
@@ -396,7 +403,9 @@ export default function MapScreen() {
 
   const handleModeChange = useCallback(
     (m: DiscoveryMode) => {
-      setDiscoveryMode(m);
+      // A transition (0585): the pill strip shows the pick on its own first,
+      // then the map, list and pins render the new mode.
+      startTransition(() => setDiscoveryMode(m));
     },
     [setDiscoveryMode],
   );
