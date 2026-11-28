@@ -9,6 +9,7 @@ import { Icon, type IconName } from "@/components/ui";
 import { useUnreadChatCount } from "@/lib/chatReads";
 import { openAccountSheet } from "@/components/AccountSwitcher";
 import { markHintSeen } from "@/lib/hints";
+import { TabFade } from "@/components/TabFade";
 import { usePageCovers } from "@/lib/pageCover";
 import { media, palette, useThemeColors } from "@/theme";
 import { SchemeScope } from "@/theme/ThemeRoot";
@@ -55,6 +56,11 @@ export default function TabsLayout() {
       // System back returns to the tab you came from (0454), not to Kart
       // each time; on Kart with no history left it closes the app.
       backBehavior="history"
+      // The tab you open fades in (0586, src/components/TabFade.tsx); the
+      // navigator itself still switches at once.
+      screenLayout={({ route, children }) => (
+        <TabFade tab={route.name}>{children}</TabFade>
+      )}
       screenOptions={{
         headerShown: false,
         // The bar would ride on top of the keyboard (Add steps, chat search).
@@ -93,7 +99,10 @@ export default function TabsLayout() {
     >
       <Tabs.Screen
         name="map"
-        options={{ title: "Kart", tabBarIcon: icon("map-outline", "map") }}
+        options={{
+          title: "Kart",
+          tabBarIcon: icon("map-outline", "map"),
+        }}
       />
       <Tabs.Screen
         name="swipe"
@@ -102,6 +111,9 @@ export default function TabsLayout() {
           // Ionicons' stacked cards, drawn like the other tabs' icons (user
           // 2026-11-26: the tilted custom glyph did not match them).
           tabBarIcon: icon("albums-outline", "albums"),
+          // The page's black behind it, so it fades in from black, not from
+          // the theme's background (0586).
+          sceneStyle: { backgroundColor: media.black },
         }}
       />
       <Tabs.Screen
