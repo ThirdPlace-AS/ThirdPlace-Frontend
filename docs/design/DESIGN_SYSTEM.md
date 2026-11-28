@@ -112,14 +112,15 @@ Component sizes from the same design: `Button` md is 48 px tall (sm 40, lg 60) w
 
 ### Elevation
 
-| Level | Use                                              |
-| ----- | ------------------------------------------------ |
-| `e0`  | Flat (most content on `bg`)                      |
-| `e1`  | Cards on imagery or map                          |
-| `e2`  | Floating controls: search pill, map buttons, FAB |
-| `e3`  | Sheets, modals, toasts                           |
+| Level  | Use                                                                     |
+| ------ | ----------------------------------------------------------------------- |
+| `e0`   | Flat (most content on `bg`)                                             |
+| `card` | A card or control inside a page or sheet: lifted in light, flat in dark |
+| `e1`   | Cards on imagery or map                                                 |
+| `e2`   | Floating controls: search pill, map buttons, FAB                        |
+| `e3`   | Sheets, modals, toasts                                                  |
 
-The design has one shadow tier (a 1 px hairline ring at 2 %, 0 2 6 at 4 %, 0 4 8 at 10 %), so `e1`–`e3` render the same `boxShadow`; the names stay to say what a surface is. Dark mode has its own tier with the light tier's geometry in a deeper black (a 1 px ring at 20 %, 0 2 6 at 30 %, 0 4 8 at 35 %), since the light tier cannot be seen on `#121212` (user 2026-11-27, 0558). 0567 spread it to a 40 px blur, which rows and sheets cut off straight and which darkened what sat beside a card; 0597 brought it back to the light geometry (user 2026-11-28: "respect radius and not cover more than needed"). Shadows come only from `useElevation()` in `src/theme/elevation.ts` (cross-platform `boxShadow`), which picks the tier for the active theme; the guard rejects `boxShadow` and `shadow*` props elsewhere. A raised card (the pages' floating action card, «Om verten») takes its edge from `useRaisedEdge()`: no border in light, where the shadow alone lifts it as in Airbnb's light frames, and the `line` hairline in dark with the dark shadow under it (0556).
+The design has one shadow tier (a 1 px hairline ring at 2 %, 0 2 6 at 4 %, 0 4 8 at 10 %), so `e1`–`e3` render the same `boxShadow`; the names stay to say what a surface is. Dark mode has its own tier with the light tier's geometry in a deeper black (a 1 px ring at 20 %, 0 2 6 at 30 %, 0 4 8 at 35 %), since the light tier cannot be seen on `#121212` (user 2026-11-27, 0558). 0567 spread it to a 40 px blur, which rows and sheets cut off straight and which darkened what sat beside a card; 0597 brought it back to the light geometry (user 2026-11-28: "respect radius and not cover more than needed"). In dark mode a shadow only makes a surface float (user 2026-11-28, 0599: "The shadows on dark mode must only be used to make it look like the containers are floating"): `e1`–`e3` (map pills and cards, floating buttons, the page action card, sheets, toasts) keep the dark tier, while `card` (Filtre's Hvor/Når/Hvem cards, «Om verten», HintBanner, slider thumbs) has no shadow in dark and keeps its `line` border. Shadows come only from `useElevation()` in `src/theme/elevation.ts` (cross-platform `boxShadow`), which picks the tier for the active theme; the guard rejects `boxShadow` and `shadow*` props elsewhere. A raised card (the pages' floating action card, «Om verten») takes its edge from `useRaisedEdge()`: no border in light, where the shadow alone lifts it as in Airbnb's light frames, and the `line` hairline in dark with the dark shadow under it (0556).
 
 ### Icons
 

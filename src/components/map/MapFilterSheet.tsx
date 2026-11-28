@@ -434,7 +434,7 @@ function SearchRow({
 }) {
   // Soft card shadow for the Where/When/Who cards (className can't express
   // an arbitrary cross-platform shadow, so it lives in a style object).
-  const cardShadow = useElevation().e1;
+  const cardShadow = useElevation().card;
   if (open) {
     return (
       <View

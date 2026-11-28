@@ -6,7 +6,7 @@ import type { ViewStyle } from "react-native";
 
 import { useScheme, type Scheme } from "./scheme";
 
-export type ElevationLevel = "e0" | "e1" | "e2" | "e3";
+export type ElevationLevel = "e0" | "card" | "e1" | "e2" | "e3";
 export type Elevation = Record<ElevationLevel, Pick<ViewStyle, "boxShadow">>;
 
 // One shadow tier, shadcn.io's Airbnb DESIGN.md (user 2026-11-15): a hairline
@@ -28,11 +28,21 @@ const DARK_TIER: Pick<ViewStyle, "boxShadow"> = {
     "0px 0px 0px 1px rgba(0, 0, 0, 0.2), 0px 2px 6px rgba(0, 0, 0, 0.3), 0px 4px 8px rgba(0, 0, 0, 0.35)",
 };
 
-function tiers(tier: Pick<ViewStyle, "boxShadow">): Elevation {
+// In dark mode a shadow only makes a container float (user 2026-11-28,
+// 0599: "The shadows on dark mode must only be used to make it look like the
+// containers are floating"): a card inside a page or sheet is flat there,
+// its hairline edge (useRaisedEdge) marks it; in light it keeps its lift.
+function tiers(
+  tier: Pick<ViewStyle, "boxShadow">,
+  card: Pick<ViewStyle, "boxShadow">,
+): Elevation {
   return {
     /** Flat — most content on the background. */
     e0: {},
-    /** Cards on imagery or the map. */
+    /** A card or control inside a page or sheet (Filtre's cards, the host
+     *  card, a slider thumb): lifted in light, flat in dark. */
+    card,
+    /** Cards floating on imagery or the map. */
     e1: tier,
     /** Floating controls: search pill, map buttons, FAB. */
     e2: tier,
@@ -42,8 +52,8 @@ function tiers(tier: Pick<ViewStyle, "boxShadow">): Elevation {
 }
 
 const ELEVATION: Record<Scheme, Elevation> = {
-  light: tiers(LIGHT_TIER),
-  dark: tiers(DARK_TIER),
+  light: tiers(LIGHT_TIER, LIGHT_TIER),
+  dark: tiers(DARK_TIER, {}),
 };
 
 /** The shadows for a scheme (outside React, e.g. a test). */

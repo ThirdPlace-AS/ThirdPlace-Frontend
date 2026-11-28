@@ -524,7 +524,7 @@ export function ExperiencePage({
               }
               pressedScale={0.99}
               contentClassName={`items-center gap-2 rounded-lg ${edge} bg-surface px-4 py-6`}
-              contentStyle={elev.e1}
+              contentStyle={elev.card}
             >
               <Avatar
                 name={hostName}

@@ -136,7 +136,7 @@ function RangeSliderBody({
   const elev = useElevation();
   const thumbBase = {
     ...thumbShape,
-    ...elev.e1,
+    ...elev.card,
     backgroundColor: colors.surfaceRaised,
     borderColor: colors.line,
   };

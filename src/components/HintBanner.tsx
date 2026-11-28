@@ -29,7 +29,7 @@ export function HintBanner({
       <View
         accessibilityLiveRegion="polite"
         className="flex-row items-center gap-3 rounded-md border border-line bg-surface p-3"
-        style={elev.e1}
+        style={elev.card}
       >
         <View className="h-9 w-9 items-center justify-center rounded-full bg-surfaceMuted">
           <Icon name={icon} size="md" tone="ink" />

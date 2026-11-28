@@ -219,7 +219,7 @@ export function SteppedSlider({
               backgroundColor: colors.surface,
               borderWidth: 1,
               borderColor: colors.line,
-              ...elev.e1,
+              ...elev.card,
             },
             thumbStyle,
           ]}
