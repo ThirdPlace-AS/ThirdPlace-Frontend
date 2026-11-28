@@ -577,18 +577,23 @@ export default function MapScreen() {
               count={filters.extraCount}
               onPress={() => setFilterOpen(true)}
             />
+            {/* Varsler sits inside the search bar, after Filtre (user
+                2026-11-28, 0591: "Put the notification bell in the map page
+                inside the search"). A divider stays between Filtre and
+                Varsler only (user 2026-11-28, 0594). Back inside after 0600 (user
+                2026-11-29, 0602: "Put the bell inside the search again"). */}
+            <View className="w-px h-6 bg-line" />
+            <IconButton
+              icon="notifications-outline"
+              label="Varsler"
+              size="sm"
+              tone="ink"
+              className="mx-1"
+              // A guest has no notices of their own (IJ2).
+              badge={isGuest ? 0 : unreadNotifs}
+              onPress={() => router.push("/notifications" as Href)}
+            />
           </View>
-          {/* Varsler sits beside the search bar again (user 2026-11-28,
-              0600: "separate the bell from the search back to how it was"). */}
-          <IconButton
-            icon="notifications-outline"
-            label="Varsler"
-            variant="outline"
-            size="lg"
-            // A guest has no notices of their own (IJ2).
-            badge={isGuest ? 0 : unreadNotifs}
-            onPress={() => router.push("/notifications" as Href)}
-          />
         </View>
 
         <DiscoveryModeTabs mode={discovery.mode} onChange={handleModeChange} />
