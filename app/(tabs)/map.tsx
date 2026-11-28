@@ -545,8 +545,8 @@ export default function MapScreen() {
                 {filters.query || "Søk steder, opplevelser …"}
               </Text>
             </UIPressable>
-            {/* No dividers between search, Filtre and Varsler (user
-                2026-11-28, 0593). Applied filters show only as this number (founder
+            {/* No divider between search and Filtre (user 2026-11-28,
+                0593). Applied filters show only as this number (founder
                 2026-11-08: no filter chips on the map). */}
             <MapFilterButton
               filters={filters.filters}
@@ -555,7 +555,9 @@ export default function MapScreen() {
             />
             {/* Varsler sits inside the search bar, after Filtre (user
                 2026-11-28, 0591: "Put the notification bell in the map page
-                inside the search"). */}
+                inside the search"). A divider stays between Filtre and
+                Varsler only (user 2026-11-28, 0594). */}
+            <View className="w-px h-6 bg-line" />
             <IconButton
               icon="notifications-outline"
               label="Varsler"
