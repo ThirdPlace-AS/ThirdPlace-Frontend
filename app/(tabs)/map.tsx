@@ -614,7 +614,10 @@ export default function MapScreen() {
       {/* First visit: tap a pin (D5, once per phone). Below the measured top
           controls, not inside them: topH sizes the camera padding and the
           browse list's full snap, and must not change when the tip shows. */}
-      {topH != null ? (
+      {/* Hidden while a detail sheet is open: the sheet's layer takes the
+          tip's taps there (phone and emulator, 0636), and the tip is about
+          tapping a pin anyway; it comes back when the sheet closes. */}
+      {topH != null && selection.selectedMarkerId == null ? (
         <View
           pointerEvents="box-none"
           className="absolute left-0 right-0"
