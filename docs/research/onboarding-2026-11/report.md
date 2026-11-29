@@ -17,7 +17,7 @@ How to read the evidence:
 - **fact**: a source shows or says it (the app note cites it).
 - **inference**: our reading of a screen or source.
 - **unverified**: no source found; the claim is not relied on.
-- Source depth: every app note has at least three dated sources, but DoorDash and Calm are thin. DoorDash: TechCrunch 2025-09-30, its App Store release 2026-11-28 and one 2026 article dated by year only. Calm: one 2023+ teardown with an inferred date, plus 2016 and 2017 Amplitude posts kept as the origin of the reminder technique.
+- Source depth, against the brief's bar (dated 2023 or later; earlier only as a technique's origin): ten of the eleven apps meet it. **Calm does not:** its 2023+ sources carry inferred dates only (a screensdesign teardown recorded about 2025-04, an Appcues page on a site published 2025 that shows about-2019 UI); its two Amplitude posts (2016, 2017) are kept as the origin of the reminder technique. **DoorDash just meets it:** TechCrunch 2025-09-30, its App Store release 2026-11-28 and one 2026 article dated by year only. Fastic's 2022 podcast is pre-2023 and not a technique origin; its three 2023+ sources (Adapty 2026, Reteno 2025-07-21, App Store 2026-11-08) meet the bar without it.
 - Most A (pre-app) material is one Mobbin recording per app (free tier: onboarding flows only, often no recording date). Most B (in-app) material is store art, help-centre images, e-mails and teardowns, not a recorded first session. §3's tables therefore have a fourth mark, "not observed", for points the material does not cover.
 
 ---
@@ -117,7 +117,7 @@ Across the first session there is **no notification ask anywhere** (founder #6 w
 Part A:
 
 - **F-A1** Velkommen gives one line ("Finn ditt neste stamsted i nabolaget.") and three choices. Nothing says what is inside (places, experiences, groups, people), and the guest path has the same weight as sign-up.
-- **F-A2** The first question is a role choice. Utforsker is already preselected, so it costs one tap, but Skaper is shown locked ("Åpnes senere") and "Du kan endre dette senere" has no screen behind it. Housekeeping: drop that line until a screen can change the role.
+- **F-A2** The first question is a role choice. Utforsker is already preselected, so it costs one tap, but Skaper is shown locked ("Åpnes senere") and "Du kan endre dette senere" has no screen behind it. Dropping that PDF line until a screen can change the role is decision D7.
 - **F-A3** The birthday sits in "Dette er deg", but founder #3 puts the 18+ check at account creation. The keyboard covered Fødselsdag for 44 s in JR1 (O1). Input types changed in 0489; not re-checked.
 - **F-A4** "Legg til profilbilde" sets a bundled portrait (no media contract, O3). Minor.
 - **F-A5** Three of eight steps (A4, A5, A7) produce nothing the user sees (O5). The founder kept them on 2026-11-17.
@@ -128,7 +128,7 @@ Part A:
 - **F-A10** Account and code come after eight steps. The register form had no validation (A4), and any 6 digits pass the code step (A8).
 - **F-A11** Landing gives no next step.
 - **F-A12** The guest lands on the map with no hint of what an account would add.
-- **F-A13** Total: 12 screens, 32 taps and about 191 s before the map; about 100 s before anything of value.
+- **F-A13** Total: 12 screens, 32 taps measured (16 on the minimum path) and about 191 s before the map; about 100 s before anything of value.
 
 Part B:
 
@@ -274,7 +274,7 @@ Ranked by impact on the confirmed goal. Strava, Spotify and Slack weigh most bec
 **R4. Shorter path before value: move Sosialt and Preferanser to Profil.** (A, effort M, **decision D1**)
 
 - **Problem:**
-  - 12 screens, 32 taps and about 191 s before the map (F-A13).
+  - 12 screens, 32 taps measured (16 on the minimum path) and about 191 s before the map (F-A13).
   - Three steps feed nothing the user sees (F-A5).
   - Alkohol, Kjønn and Nasjonalitet are asked before any value (F-A7).
 - **Technique:**
@@ -421,3 +421,4 @@ Ranked by impact on the confirmed goal. Strava, Spotify and Slack weigh most bec
 - **D4. Reminder copy and timing.** #6 names a day before and an hour before. The OS prompt needs `expo-notifications` (a new dependency), so approve that dependency or keep the ask out until push exists. (R3)
 - **D5. Map first-visit hint copy.** «Trykk på en nål for å se hva som skjer» is new copy. (R7)
 - **D6. Guest weight on Velkommen.** Demote «Fortsett som gjest» to a text link, per the account-first goal? (R9)
+- **D7. «Du kan endre dette senere» on Hvem er du?** The PDF line promises a role change that no screen offers. Drop it until one does? (F-A2)
