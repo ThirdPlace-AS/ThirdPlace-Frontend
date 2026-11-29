@@ -564,7 +564,8 @@ export function MeetingMap({
 }) {
   const { width } = useWindowDimensions();
   const w = Math.min(640, Math.round(width - 48));
-  const h = 200;
+  // As tall as wide, like the Airbnb app's meeting map (phone, 2026-11-29).
+  const h = w;
   const uri = useStaticMap(coord, w, h, 14.5);
   const [full, setFull] = useState(false);
   return (

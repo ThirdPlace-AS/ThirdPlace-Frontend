@@ -537,7 +537,7 @@ export function ExperiencePage({
                   : undefined
               }
               pressedScale={0.99}
-              contentClassName={`items-center gap-2 rounded-lg ${edge} bg-surface px-4 py-6`}
+              contentClassName={`items-center gap-2 rounded-lg ${edge} bg-surface px-4 py-8`}
               contentStyle={elev.card}
             >
               <Avatar
@@ -546,7 +546,9 @@ export function ExperiencePage({
                 size="xl"
                 decorative
               />
-              <Text variant="title" className="text-center">
+              {/* The name as big as the page title, as on the Airbnb app's
+                  host card (phone, 2026-11-29). */}
+              <Text variant="display" weight="semibold" className="text-center">
                 {hostName}
               </Text>
               <Text variant="caption" tone="muted">
