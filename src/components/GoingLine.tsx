@@ -2,13 +2,14 @@ import { View } from "react-native";
 
 import { FaceStack } from "@/components/FaceStack";
 import { useGoing } from "@/components/map/hooks/useGoing";
+import { Text } from "@/components/ui";
 import { experienceById } from "@/fixtures";
-import { goingLine } from "@/lib/going";
+import { goingLine, spotsLeftLabel } from "@/lib/going";
 
 /** Who is going on experience cards (Sveip, the map's browse list): the
- *  faces and the number only (user 2026-11-29: no "5 skal · 3 plasser
- *  igjen" text), live with the viewer's own join (Phase 16). A screen
- *  reader still hears the whole line. */
+ *  faces and the number, then the places left (user 2026-11-29: no "5 skal"
+ *  text, keep the places left), live with the viewer's own join (Phase 16).
+ *  A screen reader hears the whole line. */
 export function GoingLine({
   id,
   onMedia = false,
@@ -18,17 +19,24 @@ export function GoingLine({
 }) {
   const going = useGoing(id);
   const exp = experienceById(id);
-  if (!exp || going.count === 0) return null;
+  if (!exp) return null;
+  const spots = { capacity: exp.capacity, going: going.count };
   return (
     <View
-      className="flex-row items-center"
+      className="flex-row items-center gap-2"
       accessible
-      accessibilityLabel={goingLine({
-        capacity: exp.capacity,
-        going: going.count,
-      })}
+      accessibilityLabel={goingLine(spots)}
     >
       <FaceStack faces={going.faces} count={going.count} onMedia={onMedia} />
+      <Text
+        variant="label"
+        weight={onMedia ? undefined : "semibold"}
+        tone={onMedia ? "onMedia" : "ink"}
+        numberOfLines={1}
+        className="flex-1"
+      >
+        {spotsLeftLabel(spots)}
+      </Text>
     </View>
   );
 }

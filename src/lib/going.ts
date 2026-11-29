@@ -64,12 +64,15 @@ export function goingFor(
 /** "5 skal" (Facebook's Norwegian "Skal" for going). */
 export const goingLabel = (count: number) => `${count} skal`;
 
+/** "3 plasser igjen" or "ingen ledige plasser". */
+export function spotsLeftLabel(e: { capacity: number; going: number }): string {
+  const left = Math.max(0, e.capacity - e.going);
+  return left > 0 ? `${left} plasser igjen` : "ingen ledige plasser";
+}
+
 /** Cards: "5 skal · 3 plasser igjen" or "8 skal · ingen ledige plasser". */
 export function goingLine(e: { capacity: number; going: number }): string {
-  const left = Math.max(0, e.capacity - e.going);
-  return left > 0
-    ? `${goingLabel(e.going)} · ${left} plasser igjen`
-    : `${goingLabel(e.going)} · ingen ledige plasser`;
+  return `${goingLabel(e.going)} · ${spotsLeftLabel(e)}`;
 }
 
 // The viewer's own "Vis meg som deltaker" (Personvern). Off by default and,
