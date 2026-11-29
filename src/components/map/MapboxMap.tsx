@@ -310,7 +310,8 @@ export const MapboxMap = memo(function MapboxMap({
   const flownAt = useRef(new Map<number, number>());
   const handleTouchStart = useCallback(() => {
     touchedAt.current = Date.now();
-  }, []);
+    levels.release();
+  }, [levels]);
   useEffect(() => {
     if (!cameraTarget) return;
     const flown = flownAt.current;
@@ -318,6 +319,7 @@ export const MapboxMap = memo(function MapboxMap({
       return;
     flown.set(cameraTarget.seq, Date.now());
     if (flown.size > 8) flown.delete(flown.keys().next().value as number);
+    levels.aim(cameraTarget.zoom);
     cameraRef.current?.setCamera({
       centerCoordinate: cameraTarget.coord,
       zoomLevel: cameraTarget.zoom,
@@ -325,7 +327,7 @@ export const MapboxMap = memo(function MapboxMap({
       animationMode: cameraTarget.followUp !== undefined ? "easeTo" : "flyTo",
       animationDuration: reducedRef.current ? 0 : motion.duration.recenter,
     });
-  }, [cameraTarget]);
+  }, [cameraTarget, levels]);
 
   useEffect(() => {
     if (fittedThisSession || loadedStyle === null) return;
@@ -339,6 +341,7 @@ export const MapboxMap = memo(function MapboxMap({
       FIT_PADDING,
     );
     zoomRef.current = cam.zoom;
+    levels.aim(cam.zoom);
     cameraRef.current?.setCamera({
       centerCoordinate: cam.center,
       zoomLevel: cam.zoom,
@@ -350,13 +353,17 @@ export const MapboxMap = memo(function MapboxMap({
       },
       animationDuration: motion.duration.recenter,
     });
-  }, [loadedStyle, markers]);
+  }, [loadedStyle, markers, levels]);
 
   // The zoom at rest, for the next pin tap.
-  const handleMapIdle = useCallback((s: MapIdle) => {
-    const z = s?.properties?.zoom;
-    if (typeof z === "number" && Number.isFinite(z)) zoomRef.current = z;
-  }, []);
+  const handleMapIdle = useCallback(
+    (s: MapIdle) => {
+      const z = s?.properties?.zoom;
+      if (typeof z === "number" && Number.isFinite(z)) zoomRef.current = z;
+      levels.release();
+    },
+    [levels],
+  );
 
   // Every camera frame: the cluster level follows the zoom while it moves, so
   // clusters split and merge during a pinch, not after it.
@@ -405,13 +412,15 @@ export const MapboxMap = memo(function MapboxMap({
       flownRef.current = null;
     }
     let cancelled = false;
-    const go = (zoomLevel?: number) =>
+    const go = (zoomLevel?: number) => {
+      if (zoomLevel !== undefined) levels.aim(zoomLevel);
       cameraRef.current?.setCamera({
         centerCoordinate: focusCoord,
         ...(zoomLevel !== undefined ? { zoomLevel } : {}),
         padding: paddingRef.current,
         animationDuration: reducedRef.current ? 0 : motion.duration.recenter,
       });
+    };
     if (!focusZoomIn) {
       go();
       return;
@@ -477,9 +486,11 @@ export const MapboxMap = memo(function MapboxMap({
                 : undefined;
             // An ease into the split (user 2026-11-29: smoother clusters),
             // not the short jump it was.
+            const zoomLevel = clusterZoom(expansion, current) + SPLIT_MARGIN;
+            levels.aim(zoomLevel);
             cameraRef.current?.setCamera({
               centerCoordinate: coords as [number, number],
-              zoomLevel: clusterZoom(expansion, current) + SPLIT_MARGIN,
+              zoomLevel,
               animationMode: "easeTo",
               animationDuration: reducedRef.current
                 ? 0
@@ -503,6 +514,7 @@ export const MapboxMap = memo(function MapboxMap({
           const from = zoomRef.current;
           const zoom = pinTapZoom(from);
           flownRef.current = target;
+          levels.aim(zoom);
           cameraRef.current?.setCamera({
             centerCoordinate: target,
             zoomLevel: zoom,
@@ -522,7 +534,7 @@ export const MapboxMap = memo(function MapboxMap({
           );
       }
     },
-    [selectedLayers],
+    [selectedLayers, levels],
   );
 
   // Tap on empty map (a marker tap is consumed by the ShapeSource below and

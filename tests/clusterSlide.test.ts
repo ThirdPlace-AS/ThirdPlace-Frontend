@@ -2,11 +2,13 @@ import { describe, expect, it } from "@jest/globals";
 import type { FeatureCollection, Point } from "geojson";
 import {
   buildClusterIndex,
+  createLevelStore,
   easeOut,
   fidOf,
   LEAF_LEVEL,
   levelFor,
   MAX_MOVERS,
+  MAX_SLIDE_LEVELS,
   moversAt,
   newClusters,
   slidePlan,
@@ -59,7 +61,7 @@ describe("buildClusterIndex", () => {
     const owners = index.owners(10);
     expect(owners.get("a")).toBe(owners.get("b"));
     expect(owners.get("c")).toBe("c");
-    const cluster = index.at(10).find((f) => f.properties?.cluster)!;
+    const cluster = index.at(13).find((f) => f.properties?.cluster)!;
     const z = index.expansionZoom(Number(cluster.properties!.cluster_id));
     expect(z).toBeGreaterThan(10);
     expect(index.expansionZoom(-1)).toBeUndefined();
@@ -68,12 +70,12 @@ describe("buildClusterIndex", () => {
 
 describe("slidePlan", () => {
   const index = buildClusterIndex(shape);
-  const cluster = index.at(10).find((f) => f.properties?.cluster)!;
+  const cluster = index.at(13).find((f) => f.properties?.cluster)!;
   const cFid = fidOf(cluster);
   const cCoord = cluster.geometry.coordinates;
 
   it("zoom in: the parts slide out of their cluster", () => {
-    const plan = slidePlan(index, 10, LEAF_LEVEL, null, false);
+    const plan = slidePlan(index, 13, LEAF_LEVEL, null, false);
     expect(plan.movers.map((m) => fidOf(m.feature)).sort()).toEqual(["a", "b"]);
     for (const m of plan.movers) {
       expect(m.from).toEqual(cCoord);
@@ -83,33 +85,46 @@ describe("slidePlan", () => {
   });
 
   it("zoom out: the parts slide into the cluster, which waits", () => {
-    const plan = slidePlan(index, LEAF_LEVEL, 10, null, false);
+    const plan = slidePlan(index, LEAF_LEVEL, 13, null, false);
     expect(plan.movers.map((m) => fidOf(m.feature)).sort()).toEqual(["a", "b"]);
     for (const m of plan.movers) expect(m.to).toEqual(cCoord);
     expect(plan.hidden).toEqual([cFid]);
   });
 
-  it("spans several levels at once (a cluster tap)", () => {
-    const plan = slidePlan(index, 3, LEAF_LEVEL, null, false);
-    expect(plan.movers.length).toBeGreaterThan(0);
+  it("spans a few levels at once (a cluster tap), swaps a far jump", () => {
+    const near = slidePlan(
+      index,
+      LEAF_LEVEL - MAX_SLIDE_LEVELS,
+      LEAF_LEVEL,
+      null,
+      false,
+    );
+    expect(near.movers.length).toBeGreaterThan(0);
+    expect(slidePlan(index, 3, LEAF_LEVEL, null, false).movers).toEqual([]);
   });
 
   it("does nothing with reduce motion or on the same level", () => {
-    expect(slidePlan(index, 10, LEAF_LEVEL, null, true).movers).toEqual([]);
+    expect(slidePlan(index, 13, LEAF_LEVEL, null, true).movers).toEqual([]);
     expect(slidePlan(index, 12, 12, null, false).movers).toEqual([]);
   });
 
   it("slides only movers near the view", () => {
     const farAway = { west: 20, south: 40, east: 20.01, north: 40.01 };
-    expect(slidePlan(index, 10, LEAF_LEVEL, farAway, false).movers).toEqual([]);
+    expect(slidePlan(index, 13, LEAF_LEVEL, farAway, false).movers).toEqual([]);
   });
 
   it("caps the movers", () => {
     const many: PinFeature[] = [];
     for (let i = 0; i < 400; i++)
-      many.push(pin(`p${i}`, 10.7 + (i % 20) * 0.003, 59.9 + i * 0.0002));
+      many.push(pin(`p${i}`, 10.7 + (i % 20) * 0.0003, 59.9 + i * 0.00002));
     const big = buildClusterIndex(fc(many));
-    const plan = slidePlan(big, 8, LEAF_LEVEL, null, false);
+    const plan = slidePlan(
+      big,
+      LEAF_LEVEL - MAX_SLIDE_LEVELS,
+      LEAF_LEVEL,
+      null,
+      false,
+    );
     expect(plan.movers.length).toBe(MAX_MOVERS);
   });
 });
@@ -146,7 +161,7 @@ describe("counts fade and clusters match by their pins", () => {
       0,
     );
     expect(
-      slidePlan(buildClusterIndex(shape), LEAF_LEVEL, 10, null, false).zoomIn,
+      slidePlan(buildClusterIndex(shape), LEAF_LEVEL, 13, null, false).zoomIn,
     ).toBe(false);
   });
   it("names a cluster by its pins, whatever the input order", () => {
@@ -159,5 +174,39 @@ describe("counts fade and clusters match by their pins", () => {
     expect(newClusters(one, two)).toEqual([]);
     expect(newClusters(null, one)).toEqual(["a,b"]);
     expect(newClusters(one, buildClusterIndex(fc([A, C])).at(10))).toEqual([]);
+  });
+});
+
+describe("createLevelStore", () => {
+  it("follows the zoom a level at a time", () => {
+    const s = createLevelStore(9.5);
+    const seen: number[] = [];
+    s.subscribe(() => seen.push(s.get()));
+    for (const z of [10.5, 11.5, 12.5]) s.update(z, null);
+    expect(seen).toEqual([10, 11, 12]);
+  });
+  it("skips the levels on the way to an aimed zoom", () => {
+    const s = createLevelStore(7.2);
+    const seen: number[] = [];
+    s.subscribe(() => seen.push(s.get()));
+    s.aim(15.5);
+    for (const z of [8.5, 10.5, 12.5, 14.5, 15.5]) s.update(z, null);
+    expect(seen).toEqual([15]);
+  });
+  it("a touch or rest ends the aim where the camera is", () => {
+    const s = createLevelStore(7.2);
+    s.aim(15.5);
+    s.update(11.4, null);
+    expect(s.get()).toBe(7);
+    s.release();
+    expect(s.get()).toBe(11);
+    s.update(12.5, null);
+    expect(s.get()).toBe(12);
+  });
+  it("aiming at the current level holds nothing", () => {
+    const s = createLevelStore(13.3);
+    s.aim(13.6);
+    s.update(14.5, null);
+    expect(s.get()).toBe(14);
   });
 });

@@ -213,7 +213,16 @@ composing hooks and components under `src/components/map/`.
   mover's start and end, also across several levels. Only movers near the
   view slide (at most 60), one slide at a time: a level reached during one
   lands the running one at once and slides on from there (0626; queued
-  slides lagged behind a pinch). A mover's count fades in as it leaves a
+  slides lagged behind a pinch). A camera move the app makes (a pin tap, a
+  pick from the list or a link, a cluster tap, Posisjon, the first view)
+  aims the level store at its zoom first (`levels.aim`): the levels on the
+  way are skipped and the level changes once, when the camera gets there; a
+  touch or the map at rest (`release`) ends the aim (0629, user 2026-11-29:
+  "the clustering is slow when you go from a really zoomed out map to a
+  specific marker"; a list pick from zoom 7 drew four levels with a slide
+  each and the last at +780 ms, now one at +680 ms). A jump over more than
+  three levels (`MAX_SLIDE_LEVELS`) swaps instead of sliding. A pinch never
+  aims, so it keeps a level per step. A mover's count fades in as it leaves a
   cluster and out as it joins one, so two stacked counts never read as one
   number. A filter switch ends a running slide, and clusters pop with the
   pins (0626, user 2026-11-29 "make it work well with the filtering

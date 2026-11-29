@@ -37,6 +37,9 @@ export const SLIDE_DELAY_MS = 40;
 /** After landing, the main layers show the movers again; the movers clear
  *  this much later (an overlap, not a blink). */
 export const SLIDE_SETTLE_MS = 80;
+/** A jump over more levels than this swaps instead of sliding (from far out
+ *  the clusters the parts would leave sit off screen). */
+export const MAX_SLIDE_LEVELS = 3;
 
 const WORLD: [number, number, number, number] = [-180, -85, 180, 85];
 
@@ -209,7 +212,8 @@ export function slidePlan(
   view: Bounds | null,
   reduced: boolean,
 ): SlidePlan {
-  if (reduced || from === to) return NO_SLIDE;
+  if (reduced || from === to || Math.abs(to - from) > MAX_SLIDE_LEVELS)
+    return NO_SLIDE;
   const zoomIn = to > from;
   // Zoom in: the new level's elements leave the old ones; zoom out: the old
   // level's elements join the new ones.
@@ -249,18 +253,38 @@ export function slidePlan(
 }
 
 /** The camera's level and view, written on every camera change (no render)
- *  and read by the pins, which render only when the level changes. */
+ *  and read by the pins, which render only when the level changes.
+ *
+ *  A camera move made by the app (a pin tap, a pick from the list, a cluster
+ *  tap, Posisjon) names its zoom first (`aim`): the levels it passes on the
+ *  way are skipped and the level changes once, when the camera reaches the
+ *  one it aims at (user 2026-11-29: "the clustering is slow when you go from
+ *  a really zoomed out map to a specific marker": every level on the way sent
+ *  the whole set to Mapbox and started a slide the next one cut short). A
+ *  touch or the camera coming to rest (`release`) ends the aim. A pinch
+ *  never aims, so it keeps a level per step. */
 export type LevelStore = {
   get(): number;
   view(): Bounds | null;
   subscribe(listener: () => void): () => void;
   update(zoom: number, view: Bounds | null): void;
+  aim(zoom: number): void;
+  release(): void;
 };
 
 export function createLevelStore(zoom: number): LevelStore {
   let level = levelFor(zoom, null);
   let bounds: Bounds | null = null;
+  let aimed: number | null = null;
+  let last = zoom;
   const listeners = new Set<() => void>();
+  const follow = () => {
+    if (!Number.isFinite(last)) return;
+    const next = levelFor(last, level);
+    if (next === level) return;
+    level = next;
+    listeners.forEach((l) => l());
+  };
   return {
     get: () => level,
     view: () => bounds,
@@ -271,10 +295,23 @@ export function createLevelStore(zoom: number): LevelStore {
     update(z, v) {
       if (v) bounds = v;
       if (!Number.isFinite(z)) return;
-      const next = levelFor(z, level);
-      if (next === level) return;
-      level = next;
-      listeners.forEach((l) => l());
+      last = z;
+      if (aimed !== null) {
+        // On the way: hold until the camera is at the aimed level.
+        if (levelFor(z, aimed) !== aimed) return;
+        aimed = null;
+      }
+      follow();
+    },
+    aim(z) {
+      if (!Number.isFinite(z)) return;
+      const target = levelFor(z, null);
+      aimed = target === level ? null : target;
+    },
+    release() {
+      if (aimed === null) return;
+      aimed = null;
+      follow();
     },
   };
 }
