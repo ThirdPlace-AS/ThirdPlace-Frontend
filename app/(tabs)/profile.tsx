@@ -18,6 +18,7 @@ import {
   LINK_SLOP,
 } from "@/components/ui";
 import { GuestLock } from "@/components/GuestLock";
+import { Illustration } from "@/components/illustrations/Illustration";
 import { AccountSheet } from "@/components/AccountSwitcher";
 import { SignInPrompt } from "@/components/SignInPrompt";
 import { useGuestMode } from "@/components/map/hooks/useGuestMode";
@@ -203,6 +204,11 @@ function HeaderIcon({
 function GuestProfile({ onSignIn }: { onSignIn: () => void }) {
   return (
     <View className="gap-4">
+      {/* A scene above the note (user 2026-11-29, 0609: "Profile need an
+          illustration"), as on the pages a guest cannot open (0608). */}
+      <View className="items-center pt-4">
+        <Illustration name="guestProfile" width={200} />
+      </View>
       <GuestLock message="Du utforsker som gjest. Opprett en konto for å få en profil, lagre steder og bli med på opplevelser." />
       <Button label="Logg inn" variant="ink" onPress={onSignIn} />
     </View>

@@ -26,7 +26,8 @@ export type IllustrationName =
   | "guestInvite"
   | "guestShop"
   | "guestWallet"
-  | "guestCreate";
+  | "guestCreate"
+  | "guestProfile";
 
 type Palette = {
   ink: string;
@@ -501,6 +502,38 @@ function GuestCreate({ p }: { p: Palette }) {
   );
 }
 
+/** Profil (guest) — a member card on its lanyard, photo still a view. */
+function GuestProfile({ p }: { p: Palette }) {
+  return (
+    <>
+      <Path d="M68 14l12 22 12-22" fill="none" {...stroke(p.ember, 3)} />
+      <Rect
+        x={46}
+        y={34}
+        width={68}
+        height={66}
+        rx={8}
+        fill={p.surface}
+        {...stroke(p.ink)}
+      />
+      <Rect x={72} y={30} width={16} height={8} rx={2} fill={p.ink} />
+      <Rect
+        x={56}
+        y={46}
+        width={26}
+        height={30}
+        rx={4}
+        fill={p.fill}
+        {...stroke(p.ink, 2)}
+      />
+      <Path d="M58 74l8-10 6 6 4-4 5 8" fill="none" {...stroke(p.ink, 2)} />
+      <Circle cx={75} cy={54} r={2.5} fill={p.muted} />
+      <Path d="M90 52h14m-14 10h10m-14 26h32" {...stroke(p.line, 3)} />
+      <Ground p={p} />
+    </>
+  );
+}
+
 const SCENES: Record<
   IllustrationName,
   (props: { p: Palette }) => React.JSX.Element
@@ -519,6 +552,7 @@ const SCENES: Record<
   guestShop: GuestShop,
   guestWallet: GuestWallet,
   guestCreate: GuestCreate,
+  guestProfile: GuestProfile,
 };
 
 export function Illustration({

@@ -49,6 +49,7 @@ const ILLUSTRATIONS: IllustrationName[] = [
   "guestShop",
   "guestWallet",
   "guestCreate",
+  "guestProfile",
 ];
 
 const SAMPLE_BODY = "Finn ditt neste stamsted i nabolaget.";
