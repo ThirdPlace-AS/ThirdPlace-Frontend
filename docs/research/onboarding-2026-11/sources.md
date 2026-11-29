@@ -8,10 +8,11 @@ Skipped sources are logged at the end of each app section (logins or paywalls no
 
 ## ThirdPlace (our app)
 
-| File                                          | Source                                                                   | Date       |
-| --------------------------------------------- | ------------------------------------------------------------------------ | ---------- |
-| screens/thirdplace/A-pre-app/02-welcome.png   | Android emulator dev build, fresh install (`pm clear`), Velkommen screen | 2026-11-29 |
-| screens/thirdplace/A-pre-app/10-guest-map.png | Same, after «Fortsett som gjest»                                         | 2026-11-29 |
+| File                                          | Source                                                                                                                                                                                         | Date       |
+| --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| screens/thirdplace/A-pre-app/01-guest-map.png | Android emulator dev build, fresh install (`pm clear`), the map after «Fortsett som gjest». The top 122 px (status bar, the dev client's "Refreshing…" banner and dev-menu button) cropped off | 2026-11-29 |
+
+The walk also saved a `02-welcome.png`, but it showed the map loading, not Velkommen, so it was dropped. Velkommen is described from `app/(auth)/welcome.tsx` instead.
 
 Other ThirdPlace numbers come from `docs/reviews/FULL_REVIEW_2026-11-18.md` (JR1, O.md; phone, 2026-11-18) and the code paths named in `report.md`.
 
