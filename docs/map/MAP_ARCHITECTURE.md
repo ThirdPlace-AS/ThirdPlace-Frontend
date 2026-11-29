@@ -163,7 +163,9 @@ composing hooks and components under `src/components/map/`.
   after mount: the interests' glyphs and each place's kind glyph, each in its
   pin group's tone (100 images).
 - Dense maps: titles from zoom 13 with `symbolSortKey` = list rank, glyphs
-  from zoom 11 (plain dots below), cluster bubbles step at 10/50/100, and the
+  from zoom 11 (plain dots below), cluster bubbles grow smoothly with their count
+  (`CLUSTER_RADIUS`, with a soft shadow and a halo in their own colour under
+  them, 0621), and the
   selected pin and its title are redrawn on top. Titles sit below the glyph
   layer (Mapbox places upper symbol layers first) and turn light on a dark halo
   at dusk/night. `thirdplace://_sandbox/pins` shows all 84.
@@ -204,8 +206,8 @@ composing hooks and components under `src/components/map/`.
   (`firstViewCamera` in `services/bounds.ts`: centred on the origin, the
   nearest 30 pins in view, zoom 11.5–14). In Grünerløkka on the emulator it is
   about 12.6.
-- Cluster tap: zooms to where the cluster splits
-  (`ShapeSource.getClusterExpansionZoom`, at most 16).
+- Cluster tap: eases (`motion.duration.cluster`, 600 ms) to where the cluster
+  splits (`ShapeSource.getClusterExpansionZoom`, at most 16).
 - List pick or `/map?focus=` link: zooms to 15.5 when the map is below 15, so
   the pin leaves its cluster (`focusZoomIn`, `selectionZoom`; clusters end at
   15).

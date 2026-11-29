@@ -34,6 +34,16 @@ describe("FaceStack", () => {
     expect(screen.getByText("+5", H)).toBeTruthy();
   });
 
+  it("counts everyone not shown, also at three or fewer", () => {
+    render(<FaceStack faces={[face(1), face(2)]} count={3} />);
+    expect(screen.getByText("+1", H)).toBeTruthy();
+  });
+
+  it("with no faces, the plain number", () => {
+    render(<FaceStack faces={[]} count={4} />);
+    expect(screen.getByText("4", H)).toBeTruthy();
+  });
+
   it("without a count, only the faces", () => {
     render(<FaceStack faces={three} />);
     expect(screen.queryByText(/^\+/, H)).toBeNull();

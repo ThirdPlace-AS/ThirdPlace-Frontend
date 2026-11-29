@@ -2,12 +2,13 @@ import { View } from "react-native";
 
 import { FaceStack } from "@/components/FaceStack";
 import { useGoing } from "@/components/map/hooks/useGoing";
-import { Text } from "@/components/ui";
 import { experienceById } from "@/fixtures";
 import { goingLine } from "@/lib/going";
 
-/** "[faces] 5 skal · 3 plasser igjen" on experience cards (Sveip, the map's
- *  browse list), live with the viewer's own join (Phase 16). */
+/** Who is going on experience cards (Sveip, the map's browse list): the
+ *  faces and the number only (user 2026-11-29: no "5 skal · 3 plasser
+ *  igjen" text), live with the viewer's own join (Phase 16). A screen
+ *  reader still hears the whole line. */
 export function GoingLine({
   id,
   onMedia = false,
@@ -17,19 +18,17 @@ export function GoingLine({
 }) {
   const going = useGoing(id);
   const exp = experienceById(id);
-  if (!exp) return null;
+  if (!exp || going.count === 0) return null;
   return (
-    <View className="flex-row items-center gap-2">
+    <View
+      className="flex-row items-center"
+      accessible
+      accessibilityLabel={goingLine({
+        capacity: exp.capacity,
+        going: going.count,
+      })}
+    >
       <FaceStack faces={going.faces} count={going.count} onMedia={onMedia} />
-      <Text
-        variant="label"
-        weight={onMedia ? undefined : "semibold"}
-        tone={onMedia ? "onMedia" : "ink"}
-        numberOfLines={1}
-        className="flex-1"
-      >
-        {goingLine({ capacity: exp.capacity, going: going.count })}
-      </Text>
     </View>
   );
 }

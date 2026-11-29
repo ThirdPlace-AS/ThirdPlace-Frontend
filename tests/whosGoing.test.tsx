@@ -97,11 +97,13 @@ describe("goingFor", () => {
       { wrapper },
     );
     expect(
-      screen.getByText(goingLine({ capacity: e1.capacity, going: e1.going })),
+      screen.getByLabelText(
+        goingLine({ capacity: e1.capacity, going: e1.going }),
+      ),
     ).toBeTruthy();
     fireEvent.press(screen.getByLabelText("Bli med"));
     expect(
-      screen.getByText(
+      screen.getByLabelText(
         goingLine({ capacity: e1.capacity, going: e1.going + 1 }),
       ),
     ).toBeTruthy();

@@ -1,5 +1,7 @@
 // Swipeable photo strip for a browse card (Phase 8, benchmark B3): pages
-// horizontally with dots at the bottom; a single photo renders without dots.
+// horizontally with dots at the bottom (or the top, `dotsAt`, where the
+// browse card keeps its vibe pills at the bottom); a single photo renders
+// without dots.
 // Bundled demo art only (no media contract).
 import { useState } from "react";
 import {
@@ -18,6 +20,8 @@ export function PhotoPager({
   photos,
   width: knownWidth,
   onIndexChange,
+  dotsAt = "bottom",
+  dotsRow,
 }: {
   photos: ImageSourcePropType[];
   /** The pager's width when the parent already knows it (the browse list
@@ -26,6 +30,10 @@ export function PhotoPager({
   width?: number;
   /** Reports the page after each swipe (e.g. to open the viewer there). */
   onIndexChange?: (index: number) => void;
+  /** Where the dots sit; "top" centres them on a row `dotsRow` dp tall
+   *  from 12 dp down (the browse card's bookmark row). */
+  dotsAt?: "bottom" | "top";
+  dotsRow?: number;
 }) {
   const [measured, setMeasured] = useState(0);
   const width = knownWidth ?? measured;
@@ -87,7 +95,10 @@ export function PhotoPager({
           pointerEvents="none"
           accessibilityElementsHidden
           importantForAccessibility="no-hide-descendants"
-          className="absolute inset-x-0 bottom-3 flex-row justify-center gap-2"
+          className={`absolute inset-x-0 flex-row items-center justify-center gap-2 ${
+            dotsAt === "top" ? "top-3" : "bottom-3"
+          }`}
+          style={dotsAt === "top" && dotsRow ? { height: dotsRow } : undefined}
         >
           {photos.slice(0, 5).map((_, i) => (
             <View

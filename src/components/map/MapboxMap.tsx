@@ -33,6 +33,9 @@ import { motion, palette } from "@/theme";
 
 import type { MapStylePeriod } from "./mapStyles";
 import {
+  CLUSTER_HALO,
+  CLUSTER_RADIUS,
+  CLUSTER_SHADOW,
   markerPaint,
   PIN_EDGE_RADIUS,
   PIN_SELECTED_RING,
@@ -137,6 +140,16 @@ function windowPadding(): FocusPadding {
   return paddingFor({ windowH: height, mapH: height, top: 0 });
 }
 type PinPaint = ReturnType<typeof pinPaint>;
+
+// A cluster bubble's radius by its count (CLUSTER_RADIUS), plus `extra` dp
+// for the halo and shadow drawn around it.
+const clusterRadius = (extra = 0) =>
+  [
+    "interpolate",
+    ["linear"],
+    ["get", "point_count"],
+    ...CLUSTER_RADIUS.flatMap(([n, r]) => [n, r + extra]),
+  ] as unknown as number;
 type Filter = NonNullable<ComponentProps<typeof CircleLayer>["filter"]>;
 type CircleStyle = NonNullable<ComponentProps<typeof CircleLayer>["style"]>;
 type SymbolStyle = NonNullable<ComponentProps<typeof SymbolLayer>["style"]>;
@@ -415,10 +428,15 @@ export const MapboxMap = memo(function MapboxMap({
               expansion === undefined
                 ? await mapRef.current?.getZoom().catch(() => undefined)
                 : undefined;
+            // An ease into the split (user 2026-11-29: smoother clusters),
+            // not the short jump it was.
             cameraRef.current?.setCamera({
               centerCoordinate: coords as [number, number],
               zoomLevel: clusterZoom(expansion, current),
-              animationDuration: motion.duration.base,
+              animationMode: "easeTo",
+              animationDuration: reducedRef.current
+                ? 0
+                : motion.duration.cluster,
             });
           })();
         }
@@ -720,6 +738,8 @@ const HIT_STYLE: CircleStyle = {
 
 type PinStyles = {
   title: SymbolStyle;
+  clusterShadow: CircleStyle;
+  clusterHalo: CircleStyle;
   clusters: CircleStyle;
   clusterCount: SymbolStyle;
   selectedRing: CircleStyle;
@@ -959,20 +979,28 @@ const PinsSource = memo(function PinsSource({
         textOpacity: shown,
         textOpacityTransition: appear,
       },
+      // Under the bubble: a soft dark shadow like the pins' edge, then a
+      // halo in the bubble's own colour (user 2026-11-29: "more premium").
+      clusterShadow: {
+        circleColor: paint.shadow,
+        circleRadius: clusterRadius(CLUSTER_SHADOW.extra),
+        circleOpacity: shown * CLUSTER_SHADOW.opacity,
+        circleOpacityTransition: appear,
+        circleBlur: CLUSTER_SHADOW.blur,
+        circleEmissiveStrength: 1,
+      },
+      clusterHalo: {
+        circleColor: paint.clusterFill,
+        circleRadius: clusterRadius(CLUSTER_HALO.extra),
+        circleOpacity: shown * CLUSTER_HALO.opacity,
+        circleOpacityTransition: appear,
+        circleEmissiveStrength: 1,
+      },
       clusters: {
         circleColor: paint.clusterFill,
-        circleRadius: [
-          "step",
-          ["get", "point_count"],
-          16,
-          10,
-          20,
-          50,
-          24,
-          100,
-          28,
-        ],
-        circleStrokeWidth: 3,
+        // Grows smoothly with the count (CLUSTER_RADIUS).
+        circleRadius: clusterRadius(),
+        circleStrokeWidth: 2.5,
         circleStrokeColor: paint.clusterStroke,
         // The bubble's size depends on its count, which Mapbox cannot
         // transition: clusters fade in on the first view instead.
@@ -986,7 +1014,7 @@ const PinsSource = memo(function PinsSource({
       },
       clusterCount: {
         textField: ["get", "point_count_abbreviated"],
-        textSize: 12,
+        textSize: 13,
         textColor: paint.clusterText,
         // Self-lit like the bubble, so dusk/night never dims the count.
         textEmissiveStrength: 1,
@@ -1090,6 +1118,16 @@ const PinsSource = memo(function PinsSource({
         style={styles.title}
       />
       {/* Cluster bubbles, above the titles (placed first, see point-title). */}
+      <CircleLayer
+        id="clusters-shadow"
+        filter={CLUSTERED}
+        style={styles.clusterShadow}
+      />
+      <CircleLayer
+        id="clusters-halo"
+        filter={CLUSTERED}
+        style={styles.clusterHalo}
+      />
       <CircleLayer id="clusters" filter={CLUSTERED} style={styles.clusters} />
       <SymbolLayer
         id="cluster-count"

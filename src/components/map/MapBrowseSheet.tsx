@@ -491,6 +491,10 @@ export const BrowseCard = memo(function BrowseCard({
           {photos.length > 0 ? (
             <PhotoPager
               photos={photos}
+              // Dots at the top, on the bookmark's row; the vibe pills sit
+              // at the bottom (user 2026-11-29).
+              dotsAt="top"
+              dotsRow={BOOKMARK_PX}
               // The selected card's 2 px ink border sits inside the photo box.
               width={
                 width === undefined ? undefined : width - (selected ? 4 : 0)
@@ -499,6 +503,22 @@ export const BrowseCard = memo(function BrowseCard({
           ) : (
             <Icon name="image-outline" size="2xl" tone="muted" />
           )}
+          {/* Vibe pills on the photo's bottom edge, one row (user
+              2026-11-29); touches pass through to the photos. */}
+          {tags.length > 0 ? (
+            <View
+              pointerEvents="none"
+              className="absolute inset-x-3 bottom-3 flex-row gap-2 overflow-hidden"
+            >
+              {tags.map((t) => (
+                <View key={t} className="rounded-full bg-surface/90 px-3 py-1">
+                  <Text variant="caption" weight="medium" numberOfLines={1}>
+                    {t}
+                  </Text>
+                </View>
+              ))}
+            </View>
+          ) : null}
         </View>
 
         {/* Body (founder 2026-11-08): title + rating, then what it is
@@ -506,7 +526,8 @@ export const BrowseCard = memo(function BrowseCard({
             experience's activity; "Organisasjon") with a Bedrift's or
             Byrom's distance (2026-11-09), an Organisasjon's opening or an
             experience's time; for an experience who is going and its price
-            (places show no price); tag chips. No pin category or area. */}
+            (places show no price). The vibe pills sit on the photo. No pin
+            category or area. */}
         <View className="gap-1">
           <View className="flex-row items-center gap-2">
             <Text
@@ -546,20 +567,6 @@ export const BrowseCard = memo(function BrowseCard({
                 </Text>
               ) : null}
             </>
-          ) : null}
-          {tags.length > 0 ? (
-            <View className="flex-row flex-wrap gap-2 mt-1">
-              {tags.map((t) => (
-                <View
-                  key={t}
-                  className="px-2 py-1 rounded-full bg-surfaceMuted"
-                >
-                  <Text variant="caption" tone="muted">
-                    {t}
-                  </Text>
-                </View>
-              ))}
-            </View>
           ) : null}
         </View>
       </UIPressable>

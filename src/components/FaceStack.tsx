@@ -4,13 +4,16 @@ import { Avatar, Text } from "@/components/ui";
 import { libImage } from "@/fixtures/images";
 import { MAX_FACES, type GoingFace } from "@/lib/going";
 
-// The "+N" circle, the size of an xs avatar (24 px).
-const MORE = { width: 24, height: 24 };
+// The count circle, the size of an xs avatar (24 px); a pill when the number
+// is wider.
+const MORE = { minWidth: 24, height: 24, paddingHorizontal: 4 };
 
 /** Overlapping faces of people going who chose to be shown (Phase 16). A
- *  ring in the surface colour (white over photos) keeps them apart. With
- *  `count` above three, a last circle says how many more are going ("+2",
- *  user 2026-11-27). Decorative: the line next to it says how many go. */
+ *  ring in the surface colour (white over photos) keeps them apart. With a
+ *  `count`, a last circle counts everyone going who is not shown ("+2", user
+ *  2026-11-27; with no faces, the plain number, user 2026-11-29: cards show
+ *  only the faces and the number). Decorative: the row around it carries the
+ *  spoken count. */
 export function FaceStack({
   faces,
   count,
@@ -22,8 +25,7 @@ export function FaceStack({
   onMedia?: boolean;
 }) {
   const shown = faces.slice(0, MAX_FACES);
-  const more =
-    count !== undefined && count > MAX_FACES ? count - shown.length : 0;
+  const more = count === undefined ? 0 : Math.max(0, count - shown.length);
   if (shown.length === 0 && more === 0) return null;
   const ring = `rounded-full border-2 ${
     onMedia ? "border-onMedia" : "border-surface"
@@ -64,7 +66,7 @@ export function FaceStack({
             style={MORE}
           >
             <Text variant="micro" weight="semibold">
-              {`+${more}`}
+              {shown.length > 0 ? `+${more}` : String(more)}
             </Text>
           </View>
         </View>
