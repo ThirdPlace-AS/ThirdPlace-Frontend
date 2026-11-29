@@ -3,7 +3,10 @@ import { resetCreated } from "@/fixtures/created";
 import { resetActiveAccount } from "@/lib/activeAccount";
 import { resetBlocked } from "@/lib/blocked";
 import { resetCollabDeal } from "@/lib/collabDeal";
+import { resetFollowing } from "@/lib/following";
 import { resetMyProfile } from "@/lib/myProfile";
+import { resetNewAccount } from "@/lib/newAccount";
+import { resetNotificationReads } from "@/hooks/useNotificationReads";
 import { resetMyRatings } from "@/lib/myRatings";
 import { resetTo } from "@/lib/navigation";
 import { resetNotificationPrefs } from "@/lib/notificationPrefs";
@@ -22,6 +25,11 @@ import { resetSignupProgress } from "@/lib/signupProgress";
  */
 export function signOut() {
   resetSignupProgress();
+  // The next sign-in is a returning person until a new account is made
+  // (0637), with the demo follows and notices back.
+  resetNewAccount();
+  resetFollowing();
+  resetNotificationReads();
   resetMyProfile();
   resetActiveAccount();
   resetPreferences();

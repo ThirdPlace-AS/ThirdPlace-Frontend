@@ -23,7 +23,6 @@ import {
   AREAS,
   areaNameLabel,
   places,
-  profile,
   type CancellationOption,
   type DurationOption,
   type EnergyLevel,
@@ -39,6 +38,10 @@ import {
   type RepeatOption,
   type TimeWindow,
 } from "./index";
+import { getMyProfile } from "@/lib/myProfile";
+import { viewer } from "@/lib/newAccount";
+
+const viewerActivity = () => viewer().activity;
 
 const store = createStore(() => ({ version: 0 }));
 const selectVersion = (s: { version: number }) => s.version;
@@ -69,7 +72,7 @@ export function useCreatedVersion(): number {
 export function hostedExperiences(): MockExperience[] {
   const ids = [
     ...[...createdIds.experiences].reverse(),
-    ...profile.activity
+    ...viewerActivity()
       .filter((a) => a.role === "Arrangert")
       .map((a) => a.experienceId),
   ];
@@ -159,7 +162,7 @@ export function createListing(draft: ListingDraft): string {
     terms: "",
     cover: like.cover,
     photos: like.photos,
-    owner: profile.name,
+    owner: getMyProfile().name,
     ownerMeta: "",
     tags: [],
     details: [],
@@ -218,7 +221,7 @@ export function createGroup(input: NewGroupInput): {
     name: input.name.trim(),
     about: input.about.trim() || `En gruppe på ${input.area}.`,
     memberCount: 1,
-    members: [initialsOf(input.hostName ?? profile.name)],
+    members: [initialsOf(input.hostName ?? getMyProfile().name)],
     cover: input.photos[0]!,
     photos: input.photos,
     mine: true,
@@ -345,7 +348,7 @@ export function buildExperience(
   const exp: MockExperience = {
     id,
     title: input.title.trim(),
-    host: hostLabel(input.hostName ?? profile.name),
+    host: hostLabel(input.hostName ?? getMyProfile().name),
     when: `${WEEKDAY_SHORT[date.getDay()]} ${input.startTime}`,
     firstDate: input.date,
     placeId: place?.id,

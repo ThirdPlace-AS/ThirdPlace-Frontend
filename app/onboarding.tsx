@@ -189,6 +189,7 @@ export default function Onboarding() {
         name: name.trim(),
         ...(age.status === "ok" ? { age: age.age } : {}),
         bio: bio.trim(),
+        languages: "",
         interests,
         avatar: photo ? OWN_PORTRAIT : null,
       });

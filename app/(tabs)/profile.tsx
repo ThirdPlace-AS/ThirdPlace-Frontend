@@ -22,7 +22,8 @@ import { AccountSheet } from "@/components/AccountSwitcher";
 import { SignInPrompt } from "@/components/SignInPrompt";
 import { useGuestMode } from "@/components/map/hooks/useGuestMode";
 import { tagIcon } from "@/components/swipe/SwipeCard";
-import { experienceById, placeById, profile } from "@/fixtures";
+import { experienceById, placeById } from "@/fixtures";
+import { useViewer } from "@/lib/newAccount";
 import { useProfileCounts } from "@/lib/following";
 import { useMyProfile, type MyProfile } from "@/lib/myProfile";
 import { openProfileSteps, PROFILE_STEP_COUNT } from "@/lib/profileSteps";
@@ -332,7 +333,7 @@ function StepsCard({
 // with its "when" label as written. Phase 16 (founder, after the section
 // benchmark) adds the countdown chip from Mine planer; still no reminder copy.
 function NextPlanCard() {
-  const next = profile.plans.find((p) => p.state === "upcoming");
+  const next = useViewer().plans.find((p) => p.state === "upcoming");
   const exp = next ? experienceById(next.experienceId) : undefined;
   if (!exp) return null;
   const countdown = planCountdown(exp);
@@ -439,10 +440,24 @@ function experienceIcon(tags: readonly string[]): IconName {
   return pick ? tagIcon(pick) : "tp-experience";
 }
 
+// A new account has nothing here yet (0637): one plain line says so.
+function EmptyLine({ text }: { text: string }) {
+  return (
+    <Text variant="label" tone="muted" className="py-4 text-center">
+      {text}
+    </Text>
+  );
+}
+
 function ActivityList() {
+  const { activity } = useViewer();
+  if (activity.length === 0)
+    return (
+      <EmptyLine text="Opplevelser du blir med på eller arrangerer, vises her." />
+    );
   return (
     <View className="gap-2">
-      {profile.activity.map((a) => {
+      {activity.map((a) => {
         const exp = experienceById(a.experienceId);
         if (!exp) return null;
         return (
@@ -459,9 +474,12 @@ function ActivityList() {
 }
 
 function PlacesList() {
+  const { visited } = useViewer();
+  if (visited.length === 0)
+    return <EmptyLine text="Steder du har vært på, vises her." />;
   return (
     <View className="gap-2">
-      {profile.visited.map((v) => {
+      {visited.map((v) => {
         const place = placeById(v.placeId);
         if (!place) return null;
         return (
@@ -487,9 +505,12 @@ function PlacesList() {
 }
 
 function ReviewsList() {
+  const { reviews } = useViewer();
+  if (reviews.length === 0)
+    return <EmptyLine text="Anmeldelsene dine vises her." />;
   return (
     <View className="gap-2">
-      {profile.reviews.map((r) => {
+      {reviews.map((r) => {
         const place = placeById(r.placeId);
         if (!place) return null;
         return (

@@ -1,0 +1,68 @@
+import { afterEach, describe, expect, it } from "@jest/globals";
+import { act, renderHook } from "@testing-library/react-native";
+
+import { chats, MOCK_NOTIFICATIONS, profile } from "@/fixtures";
+import {
+  resetNotificationReads,
+  useNotificationReads,
+} from "@/hooks/useNotificationReads";
+import { followerPeople, resetFollowing, useFollowing } from "@/lib/following";
+import { isMember, joinChat, resetJoinedChats } from "@/lib/joinedChats";
+import {
+  isNewAccount,
+  markNewAccount,
+  resetNewAccount,
+  viewer,
+} from "@/lib/newAccount";
+import { markAccountCreated, resetSignupProgress } from "@/lib/signupProgress";
+
+// Onboarding review 2026-11-29 (0637): a brand-new account showed the demo
+// person's followers, plans, hosted experiences, chats and notices. A new
+// account starts empty; Logg inn keeps the demo world.
+
+afterEach(() => {
+  resetNewAccount();
+  resetFollowing();
+  resetNotificationReads();
+  resetJoinedChats();
+  resetSignupProgress();
+});
+
+describe("new account (0637)", () => {
+  it("a returning person keeps the demo world", () => {
+    expect(isNewAccount()).toBe(false);
+    expect(viewer().plans).toBe(profile.plans);
+    expect(followerPeople().length).toBeGreaterThan(0);
+  });
+
+  it("creating the account starts it empty", () => {
+    markAccountCreated();
+    expect(isNewAccount()).toBe(true);
+    const v = viewer();
+    expect(v.followerIds).toEqual([]);
+    expect(v.plans).toEqual([]);
+    expect(v.activity).toEqual([]);
+    expect(v.visited).toEqual([]);
+    expect(v.reviews).toEqual([]);
+    expect(followerPeople()).toEqual([]);
+    const { result } = renderHook(() => useFollowing());
+    expect(result.current.size).toBe(0);
+  });
+
+  it("a new account is in no demo chat, only the ones it joins", () => {
+    const demoMember = chats.find((c) => c.member !== false)!;
+    expect(isMember(demoMember, new Set())).toBe(true);
+    act(() => markNewAccount());
+    expect(isMember(demoMember, new Set())).toBe(false);
+    act(() => joinChat(demoMember.id));
+    expect(isMember(demoMember, new Set([demoMember.id]))).toBe(true);
+  });
+
+  it("a new account has no notices and no bell count", () => {
+    const { result } = renderHook(() => useNotificationReads());
+    expect(MOCK_NOTIFICATIONS.length).toBeGreaterThan(0);
+    act(() => markNewAccount());
+    expect(result.current.items).toEqual([]);
+    expect(result.current.unread).toBe(0);
+  });
+});

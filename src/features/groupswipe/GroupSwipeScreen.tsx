@@ -30,11 +30,11 @@ import {
   experienceById,
   experiences,
   people,
-  profile,
   type MockExperience,
   type MockPerson,
 } from "@/fixtures";
 import { useFollowing } from "@/lib/following";
+import { viewer } from "@/lib/newAccount";
 import { useStepBack } from "@/lib/useStepBack";
 import { libImage, libThumb } from "@/fixtures/images";
 import { media } from "@/theme";
@@ -66,7 +66,7 @@ export default function GroupSwipeScreen() {
   // catalogue host joins it once you follow them).
   const following = useFollowing();
   const network = people.filter(
-    (p) => following.has(p.id) || profile.followerIds.includes(p.id),
+    (p) => following.has(p.id) || viewer().followerIds.includes(p.id),
   );
   // /group-swipe?from=saved (approved addition, 2026-11-06): the deck is the
   // user's saved experiences, it ends instead of looping, and the simulated

@@ -1,6 +1,8 @@
 import { createStore, useStore } from "zustand";
 
 import type { MockChat } from "@/fixtures";
+import { isCreatedChat } from "@/fixtures/created";
+import { isNewAccount } from "@/lib/newAccount";
 
 // Chats the viewer joined this session (experience or place chats marked
 // `member: false` in the fixtures) and chats they left (Forlat, Phase 15:
@@ -50,5 +52,9 @@ export function isMember(
   set: ReadonlySet<string>,
 ) {
   if (store.getState().left.has(chat.id)) return false;
-  return chat.member !== false || set.has(chat.id);
+  if (set.has(chat.id)) return true;
+  // A new account is in no demo chat, only the ones it joins or starts
+  // (0637).
+  if (isNewAccount()) return isCreatedChat(chat.id);
+  return chat.member !== false;
 }
