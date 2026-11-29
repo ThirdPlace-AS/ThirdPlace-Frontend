@@ -66,3 +66,16 @@ describe("new account (0637)", () => {
     expect(result.current.unread).toBe(0);
   });
 });
+
+describe("a new business has no demo listings (0642)", () => {
+  it("Mine listings and the hub's waitlist start empty", () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { myListingEntries } = require("@/fixtures/created");
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { hubToday } = require("@/features/workspace/hubToday");
+    expect(myListingEntries().length).toBeGreaterThan(0);
+    markNewAccount();
+    expect(myListingEntries()).toEqual([]);
+    expect(hubToday([], new Date()).waiting).toBe(0);
+  });
+});

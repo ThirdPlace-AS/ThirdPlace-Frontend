@@ -40,7 +40,7 @@ import {
   type TimeWindow,
 } from "./index";
 import { getMyProfile } from "@/lib/myProfile";
-import { viewer } from "@/lib/newAccount";
+import { isNewAccount, viewer } from "@/lib/newAccount";
 
 const viewerActivity = () => viewer().activity;
 
@@ -95,6 +95,17 @@ export function isHostedByMe(id: string): boolean {
  *  direct message): only its creator is in it so far, nothing shared (0470). */
 export function isCreatedChat(id: string): boolean {
   return createdIds.chats.has(id);
+}
+
+/** The signed-in person's Marketplace listings and their state. A new
+ *  account has only what it published this session; the demo person's
+ *  listings belong to the returning account (onboarding walk 2026-11-30,
+ *  0642: a new business showed «6 på venteliste»). */
+export function myListingEntries(): [string, string][] {
+  const all = Object.entries(myListingStates) as [string, string][];
+  return isNewAccount()
+    ? all.filter(([id]) => createdIds.listings.has(id))
+    : all;
 }
 
 /** Forget everything created this session (tests, and Logg ut: the next

@@ -4,13 +4,13 @@ import {
   collabHistory,
   listingById,
   listingStats,
-  myListingStates,
   ratingOf,
   replyHours,
   type MockCollab,
   type MockListing,
   type StatsRange,
 } from "@/fixtures";
+import { myListingEntries } from "@/fixtures/created";
 
 const RANGE_DAYS: Readonly<Record<StatsRange, number>> = {
   Uke: 7,
@@ -20,7 +20,7 @@ const RANGE_DAYS: Readonly<Record<StatsRange, number>> = {
 
 /** Your published listings (state "Aktive" in Mine listings). */
 export function publishedListings(): MockListing[] {
-  return Object.entries(myListingStates)
+  return myListingEntries()
     .filter(([, s]) => s === "Aktive")
     .map(([id]) => listingById(id))
     .filter((l): l is MockListing => !!l);

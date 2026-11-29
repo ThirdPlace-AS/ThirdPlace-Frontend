@@ -13,8 +13,8 @@ import {
   LINK_SLOP,
 } from "@/components/ui";
 import { RouteHeader } from "@/components/RouteHeader";
-import { listingById, myListingStates } from "@/fixtures";
-import { useCreatedVersion } from "@/fixtures/created";
+import { listingById } from "@/fixtures";
+import { myListingEntries, useCreatedVersion } from "@/fixtures/created";
 
 // Mine listings, per the design (PDF p16); Ny / Rediger listing are form
 // pages (/my-listings/new, /my-listings/[id]/edit, Phase 12 H4c).
@@ -27,7 +27,7 @@ const TABS = ["Aktive", "Utkast", "Avsluttede"] as const;
 // The same list Marketplace-analyse counts (fixtures `myListingStates`),
 // read again when a listing is published or edited (H-04): newest first.
 function mine() {
-  return Object.entries(myListingStates)
+  return myListingEntries()
     .flatMap(([id, state]) => {
       const l = listingById(id);
       return l ? [{ ...l, state }] : [];
