@@ -9,7 +9,6 @@ import {
   Sheet,
   Text,
 } from "@/components/ui";
-import { businesses } from "@/fixtures";
 import { libImage } from "@/fixtures/images";
 import {
   switchToBusiness,
@@ -17,6 +16,7 @@ import {
   useActiveBusinessId,
 } from "@/lib/activeAccount";
 import { useMyProfile } from "@/lib/myProfile";
+import { useBusinessAccount } from "@/lib/ownedBusinesses";
 
 // The account switcher (review 2026-11-18 PR-08, 0526): a long press on the
 // Profil tab (PDF p27) opens one sheet; the chip at Profil's top that also
@@ -49,8 +49,9 @@ export function useAccountSheetOpen(): boolean {
 function useActiveAccount() {
   const me = useMyProfile();
   const activeId = useActiveBusinessId();
-  const biz = activeId ? businesses.find((b) => b.id === activeId) : undefined;
-  return { me, biz };
+  const acct = useBusinessAccount();
+  const biz = acct && activeId === acct.business.id ? acct.business : undefined;
+  return { me, biz, acct };
 }
 
 type Row = {
@@ -67,8 +68,10 @@ type Row = {
  *  stays on Profil. */
 export function AccountSheet() {
   const open = useAccountSheetOpen();
-  const { me, biz: active } = useActiveAccount();
-  const biz = businesses[0];
+  const { me, biz: active, acct } = useActiveAccount();
+  // The business this person runs (0638): the demo person's first one, or
+  // what a new account set up in business onboarding; none, no row.
+  const biz = acct?.business;
   const afterClose = (go: () => void) => {
     closeAccountSheet();
     // The sheet leaves first (its exit is 200 ms), then the page opens.
@@ -97,11 +100,16 @@ export function AccountSheet() {
   if (biz) {
     rows.push({
       key: biz.id,
-      title: biz.name,
-      subtitle: "Bedrift",
+      title: acct?.title ?? biz.name,
+      subtitle: acct?.kind ?? "Bedrift",
       active: active?.id === biz.id,
       avatar: (
-        <Avatar name={biz.name} icon="tp-business" size="md" decorative />
+        <Avatar
+          name={acct?.title ?? biz.name}
+          icon="tp-business"
+          size="md"
+          decorative
+        />
       ),
       onPress: () => {
         switchToBusiness(biz.id);

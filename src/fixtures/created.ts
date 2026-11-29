@@ -14,6 +14,7 @@ import { media } from "@/theme/media";
 import { interestForLabel, type InterestId } from "./catalog/interests";
 import type { LibraryKey } from "./images";
 import {
+  businesses,
   chats,
   experiences,
   groups,
@@ -46,6 +47,7 @@ const viewerActivity = () => viewer().activity;
 const store = createStore(() => ({ version: 0 }));
 const selectVersion = (s: { version: number }) => s.version;
 const createdIds = {
+  businesses: new Set<string>(),
   groups: new Set<string>(),
   chats: new Set<string>(),
   experiences: new Set<string>(),
@@ -108,6 +110,8 @@ export function resetCreated() {
   for (const id of createdIds.listings) delete myListingStates[id];
   drop(listings, createdIds.listings);
   drop(experiences, createdIds.experiences);
+  drop(businesses, createdIds.businesses);
+  organization = null;
   submittedPlaceNames.length = 0;
   seq = 0;
   bump();
@@ -133,6 +137,58 @@ export function submitPlace(name: string, area: string | null) {
   const title = name.trim();
   submittedPlaceNames.unshift(area ? `${title}, ${area}` : title);
   bump();
+}
+
+// The business (or organisation's locations) set up in business onboarding
+// and Lokasjoner's «Legg til lokasjon» (onboarding review 2026-11-29, 0638).
+// Registered into `businesses` so Arbeidsflate, Lokasjoner and Verifisering
+// find it, but run no place: it is not on the map or in search until a
+// business contract exists (BLOCKED_CONTRACT_GAP). Waiting on verification.
+let organization: string | null = null;
+
+export type NewBusinessInput = {
+  name: string;
+  category: string | null;
+  about: string;
+  street: string;
+  area: string | null;
+};
+
+export function createOwnBusiness(input: NewBusinessInput): string {
+  seq += 1;
+  const id = `b-own-${seq}`;
+  businesses.push({
+    id,
+    name: input.name.trim(),
+    category: input.category ?? "",
+    verified: false,
+    about: input.about.trim(),
+    address: [input.street.trim(), input.area].filter(Boolean).join(", "),
+    hours: "",
+    placeId: "",
+  });
+  createdIds.businesses.add(id);
+  bump();
+  return id;
+}
+
+/** Businesses set up this session, in the order they were added. */
+export function createdBusinessIds(): readonly string[] {
+  return [...createdIds.businesses];
+}
+
+export function isCreatedBusiness(id: string): boolean {
+  return createdIds.businesses.has(id);
+}
+
+/** Enterprise: the organisation's name, set in its onboarding. */
+export function setOrganization(name: string | null) {
+  organization = name?.trim() || null;
+  bump();
+}
+
+export function organizationName(): string | null {
+  return organization;
 }
 
 /** The places sent in this session, newest first. */

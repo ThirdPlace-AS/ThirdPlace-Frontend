@@ -1,10 +1,6 @@
 import { isHostedByMe } from "@/fixtures/created";
-import {
-  OWNED_BUSINESS_IDS,
-  businesses,
-  experiences,
-  type MockExperience,
-} from "@/fixtures";
+import { ownedBusinesses } from "@/lib/ownedBusinesses";
+import { experiences, type MockExperience } from "@/fixtures";
 
 /**
  * The business's own experiences for Arbeidsflate's I dag and Kalender
@@ -15,9 +11,11 @@ import {
  */
 export function ownExperiences(): MockExperience[] {
   const places = new Set(
-    businesses
-      .filter((b) => OWNED_BUSINESS_IDS.includes(b.id))
-      .map((b) => b.placeId),
+    // The places this person's businesses run (0638: a new account runs
+    // only the one it set up, which runs no place yet).
+    ownedBusinesses()
+      .map((b) => b.placeId)
+      .filter(Boolean),
   );
   return experiences.filter(
     (e) =>

@@ -18,7 +18,8 @@ import { byStart } from "@/features/workspace/calendarOrder";
 import { hubToday } from "@/features/workspace/hubToday";
 import { clock } from "@/lib/dates";
 import { RouteHeader } from "@/components/RouteHeader";
-import { OWNED_BUSINESS_IDS, businesses, type MockBusiness } from "@/fixtures";
+import { type MockBusiness } from "@/fixtures";
+import { useBusinessAccount, useOwnedBusinesses } from "@/lib/ownedBusinesses";
 
 import { switchToPersonal } from "@/lib/activeAccount";
 import { useMyProfile } from "@/lib/myProfile";
@@ -31,20 +32,21 @@ import {
 } from "@/features/workspace/businessSteps";
 import { useDevSimulation } from "@/lib/devSimulation";
 
-const ownBusinesses = () =>
-  businesses.filter((b) => OWNED_BUSINESS_IDS.includes(b.id));
-
 // Business workspace, per the design (PDF p13–p15): the business
 // profile hub (Dashbord, Marketplace, linked personal account, "Kom i gang"),
 // Analyse, Kalender and Lokasjoner. BLOCKED_CONTRACT_GAP: no business
 // account, analytics, scheduling, location billing or subscription contract —
 // every number is an example and is badged as such.
-const BIZ = businesses[0];
-
+// The business this person runs (0638): the active one, else the first. A
+// business set up in onboarding this session is new: waiting on
+// verification, nothing published or measured, so no Dashbord.
 function WorkspaceHubContent() {
   const me = useMyProfile();
+  const acct = useBusinessAccount();
+  const BIZ = acct?.business;
   const verified = useBusinessVerified(BIZ);
   const { newBusiness } = useDevSimulation();
+  const isNew = newBusiness || !!acct?.isNew;
   const steps = BIZ
     ? businessSteps({
         businessId: BIZ.id,
@@ -54,7 +56,7 @@ function WorkspaceHubContent() {
     : [];
   return (
     <Screen edges={["top"]}>
-      <RouteHeader title={BIZ?.name ?? "Bedrift"} />
+      <RouteHeader title={acct?.title ?? "Bedrift"} />
       <ScrollView contentContainerClassName={pageBody.list}>
         <View className="flex-row items-center gap-2">
           <Icon
@@ -70,12 +72,14 @@ function WorkspaceHubContent() {
             once everything is done. */}
         <StartSteps steps={steps} />
         <TodayCard />
-        <HubCard
-          icon="trending-up-outline"
-          title="Dashbord"
-          hint="Visninger, chat, anmeldelser"
-          onPress={() => router.push("/workspace/analytics")}
-        />
+        {isNew ? null : (
+          <HubCard
+            icon="trending-up-outline"
+            title="Dashbord"
+            hint="Visninger, chat, anmeldelser"
+            onPress={() => router.push("/workspace/analytics")}
+          />
+        )}
         <HubCard
           icon="calendar-outline"
           title="Kalender"
@@ -388,6 +392,11 @@ function WorkspaceCalendarContent() {
         <Text variant="title" accessibilityRole="header">
           Kommende
         </Text>
+        {upcoming.length === 0 ? (
+          <Text variant="label" tone="muted" className="py-4 text-center">
+            Opplevelser du legger til, vises her.
+          </Text>
+        ) : null}
         {upcoming.map((e) => (
           <View
             key={e.id}
@@ -431,25 +440,29 @@ function WorkspaceCalendarContent() {
 }
 
 function WorkspaceLocationsContent() {
+  const owned = useOwnedBusinesses();
   return (
     <Screen edges={["top"]}>
       <RouteHeader title="Lokasjoner" />
       <ScrollView contentContainerClassName={pageBody.list}>
         <Text variant="caption" tone="muted">
-          {ownBusinesses().length} lokasjoner
+          {owned.length === 1 ? "1 lokasjon" : `${owned.length} lokasjoner`}
         </Text>
-        {ownBusinesses().map((b) => (
+        {owned.map((b) => (
           <LocationCard key={b.id} business={b} />
         ))}
-        <View
+        {/* Another location runs the business wizard's place steps (0638):
+            it waits on verification like the first. */}
+        <UIPressable
           accessibilityRole="button"
-          accessibilityState={{ disabled: true }}
-          className="items-center rounded-md border border-dashed border-line py-4 opacity-50"
+          onPress={() => router.push("/business-onboarding?add=1" as Href)}
+          pressedScale={0.99}
+          contentClassName="items-center rounded-md border border-dashed border-line py-4"
         >
-          <Text variant="caption" weight="semibold" tone="muted">
+          <Text variant="label" weight="semibold">
             + Legg til lokasjon
           </Text>
-        </View>
+        </UIPressable>
       </ScrollView>
     </Screen>
   );

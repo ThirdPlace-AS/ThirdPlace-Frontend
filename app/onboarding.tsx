@@ -165,7 +165,11 @@ export default function Onboarding() {
   const next = () => {
     // Bedrift / Enterprise continue in the business branch (PDF p3–p5).
     if (step === 0 && (role === "business" || role === "enterprise")) {
-      router.push("/business-onboarding");
+      router.push(
+        role === "enterprise"
+          ? "/business-onboarding?kind=enterprise"
+          : "/business-onboarding",
+      );
       return;
     }
     if (step === 1 && age.status === "underage") {
