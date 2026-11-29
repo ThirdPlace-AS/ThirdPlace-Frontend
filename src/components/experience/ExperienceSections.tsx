@@ -91,7 +91,7 @@ export function ItinerarySection({ exp }: { exp: MockExperience }) {
                 thumb
                 source={s.photo}
                 contentFit="cover"
-                style={{ width: 64, height: 64, borderRadius: 8 }}
+                style={{ width: 80, height: 80, borderRadius: 14 }}
               />
               {/* The thin line joining the steps, as in the reference. */}
               {i < steps.length - 1 ? (
@@ -101,11 +101,18 @@ export function ItinerarySection({ exp }: { exp: MockExperience }) {
                 />
               ) : null}
             </View>
-            <View className="flex-1 gap-1 pb-4">
-              <Text variant="label" weight="semibold">
+            {/* Airbnb's steps: an 80 px photo, the title and text both
+                14 px, the text muted (benchmark 2026-11-29, 0611). */}
+            <View className="flex-1 justify-center pb-6">
+              <Text variant="label" weight="medium">
                 {s.title}
               </Text>
-              <Text variant="caption" tone="muted" numberOfLines={3}>
+              <Text
+                variant="label"
+                weight="regular"
+                tone="muted"
+                numberOfLines={3}
+              >
                 {s.text}
               </Text>
             </View>

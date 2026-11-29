@@ -4,7 +4,7 @@
 
 // Mirrors tokens.js fontSize (Tailwind: text-display … text-micro).
 export const fontSize = {
-  display: 28,
+  display: 26,
   h1: 22,
   h2: 20,
   title: 16,

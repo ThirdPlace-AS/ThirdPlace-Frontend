@@ -62,7 +62,7 @@ One family, weight-led hierarchy. Use the `Text` primitive's `variant`, not raw 
 
 | Variant   | Size / line | Weight        | Tracking |
 | --------- | ----------- | ------------- | -------- |
-| `display` | 28 / 39     | 700           |          |
+| `display` | 26 / 30     | 700           | −0.52 px |
 | `h1`      | 22 / 26     | 600           | −0.44 px |
 | `h2`      | 20 / 24     | 600           | −0.18 px |
 | `title`   | 16 / 20     | 600           |          |
@@ -71,7 +71,7 @@ One family, weight-led hierarchy. Use the `Text` primitive's `variant`, not raw 
 | `caption` | 13 / 16     | 400           |          |
 | `micro`   | 11 / 13     | 600, capitals | 0.32 px  |
 
-Sizes, line heights and tracking follow shadcn.io's Airbnb DESIGN.md (user 2026-11-15), rounded to whole px. One change: `h1` is 600, not the design's 500, which read weaker than the 600 `h2` below it on the emulator. Button labels are 500 (`body`, `label` for `sm`).
+Sizes, line heights and tracking follow shadcn.io's Airbnb DESIGN.md (user 2026-11-15), rounded to whole px. One change: `h1` is 600, not the design's 500, which read weaker than the 600 `h2` below it on the emulator. `display` is 26 / 30 with −0.52 px tracking, the title of airbnb.no's experience page as measured (user 2026-11-29, 0611; it was 28 / 39). Button labels are 500 (`body`, `label` for `sm`).
 
 No `font-*` weight classes: on Android they rendered Roboto (2026-11-15). Set weight with the `Text` primitive's `weight`, and give a raw `TextInput` `fontFamily: fontFamilyFor("regular")` (the design guard checks). No arbitrary sizes (`text-[10px]`). Note: NativeWind uses rem = 14 px on native, so legacy Tailwind classes render smaller than their names suggest (`text-sm` ≈ 12 px, `text-base` = 14 px). The scale above is in real px, so migrated text is intentionally larger; migrate a screen as a whole rather than mixing old and new text in one block.
 

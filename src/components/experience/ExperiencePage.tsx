@@ -237,20 +237,23 @@ export function ExperiencePage({
     // 32 between sections (Airbnb tap-through 2026-11-26: more air around
     // the dividers than our 24).
     <View className="gap-8">
-      {hideGallery ? null : (
-        <HeroGallery title={exp.title} photos={exp.photos} />
-      )}
-      {preview ? (
-        <EditLinks
-          links={[
-            { label: "bildene", onPress: () => preview.onEdit("photos") },
-          ]}
-        />
-      ) : null}
+      {/* The photo and the title 24 apart, as on Airbnb's experience page
+          (benchmark 2026-11-29, 0611); the sections keep 32. */}
+      <View className="gap-6">
+        {hideGallery ? null : (
+          <HeroGallery title={exp.title} photos={exp.photos} />
+        )}
+        {preview ? (
+          <EditLinks
+            links={[
+              { label: "bildene", onPress: () => preview.onEdit("photos") },
+            ]}
+          />
+        ) : null}
 
-      {first ? (
-        <>
-          {/* Title block, centred as in the reference. */}
+        {/* Title block, centred as in the reference: the 26 px title, the
+            description and rating line at Airbnb's smaller sizes. */}
+        {first ? (
           <View className="items-center gap-2 px-2">
             <Text
               variant="display"
@@ -260,7 +263,12 @@ export function ExperiencePage({
             >
               {exp.title}
             </Text>
-            <Text variant="body" tone="muted" className="text-center">
+            <Text
+              variant="label"
+              weight="regular"
+              tone="muted"
+              className="text-center"
+            >
               {exp.about}
             </Text>
             {count > 0 ? (
@@ -269,16 +277,16 @@ export function ExperiencePage({
                 accessibilityLabel={`${formatRating(score)} av 5, ${count} vurderinger. Gå til vurderingene`}
                 onPress={toReviews}
                 hitSlop={LINK_SLOP}
-                contentClassName="mt-1 flex-row items-center gap-1"
+                contentClassName="flex-row items-center gap-1"
               >
                 <Icon name="star" size="sm" tone="ink" />
-                <Text variant="label" weight="semibold">
+                <Text variant="caption" weight="semibold">
                   {formatRating(score)}
                 </Text>
-                <Text variant="label" tone="muted">
+                <Text variant="caption" tone="muted">
                   ·
                 </Text>
-                <Text variant="label" weight="semibold" className="underline">
+                <Text variant="caption" weight="semibold" className="underline">
                   {count} vurderinger
                 </Text>
               </UIPressable>
@@ -289,6 +297,11 @@ export function ExperiencePage({
               ))}
             </View>
           </View>
+        ) : null}
+      </View>
+
+      {first ? (
+        <>
           {preview ? (
             <EditLinks
               links={[
@@ -670,10 +683,11 @@ export function HeroGallery({
           accessibilityLabel={`${title}, ${photos.length} ${photos.length === 1 ? "bilde" : "bilder"}. Åpne bildene`}
           accessibilityActions={[{ name: "activate" }]}
           onAccessibilityAction={open}
-          className="overflow-hidden rounded-lg bg-surfaceMuted"
-          // Inside the page's 24 dp sides, a little taller than before
-          // (Airbnb's listing photo).
-          style={{ height: Math.round((width - 48) * 0.9) }}
+          className="-mx-1 overflow-hidden rounded-lg bg-surfaceMuted"
+          // 20 from the screen edges, 4 wider than the page's 24 dp sides,
+          // and 0.95 as tall as wide: Airbnb's experience photo (benchmark
+          // 2026-11-29, 0611).
+          style={{ height: Math.round((width - 40) * 0.95) }}
         >
           <PhotoPager photos={photos} onIndexChange={setPage} />
         </View>
@@ -709,17 +723,17 @@ export function InfoRow({
 }) {
   const body = (
     <>
-      {/* Airbnb's fact rows: a bigger icon, the title in medium weight and
-          the subtitle at the same size, muted (tap-through 2026-11-26). */}
+      {/* Airbnb's fact rows: a big icon, the title 14 px medium, the
+          subtitle smaller and muted (benchmark 2026-11-29, 0611). */}
       <View className="h-12 w-12 items-center justify-center">
         {leading ?? (icon ? <Icon name={icon} size="xl" tone="ink" /> : null)}
       </View>
       <View className="flex-1">
-        <Text variant="body" weight="medium" numberOfLines={1}>
+        <Text variant="label" weight="medium" numberOfLines={1}>
           {title}
         </Text>
         {subtitle ? (
-          <Text variant="body" tone="muted" numberOfLines={lines}>
+          <Text variant="caption" tone="muted" numberOfLines={lines}>
             {subtitle}
           </Text>
         ) : null}

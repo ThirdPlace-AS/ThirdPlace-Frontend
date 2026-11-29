@@ -197,7 +197,7 @@ const spacing = {
  * (user 2026-11-15), rounded to whole px; weights live in the Text primitive.
  */
 const fontSize = {
-  display: ["28px", { lineHeight: "39px" }],
+  display: ["26px", { lineHeight: "30px", letterSpacing: "-0.52px" }],
   h1: ["22px", { lineHeight: "26px", letterSpacing: "-0.44px" }],
   h2: ["20px", { lineHeight: "24px", letterSpacing: "-0.18px" }],
   title: ["16px", { lineHeight: "20px" }],
