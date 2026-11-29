@@ -1,0 +1,129 @@
+import { describe, expect, it } from "@jest/globals";
+import type { FeatureCollection, Point } from "geojson";
+import {
+  buildClusterIndex,
+  easeOut,
+  fidOf,
+  LEAF_LEVEL,
+  levelFor,
+  MAX_MOVERS,
+  moversAt,
+  slidePlan,
+  type PinFeature,
+} from "@/components/map/services/clusterSlide";
+
+const pin = (id: string, lng: number, lat: number): PinFeature => ({
+  type: "Feature",
+  id,
+  properties: { markerId: id },
+  geometry: { type: "Point", coordinates: [lng, lat] },
+});
+const fc = (features: PinFeature[]): FeatureCollection<Point> => ({
+  type: "FeatureCollection",
+  features,
+});
+
+// Two pins ~60 m apart in Oslo (one cluster until street level) and one far
+// away in Lillestrøm.
+const A = pin("a", 10.7522, 59.9139);
+const B = pin("b", 10.7532, 59.9139);
+const C = pin("c", 11.049, 59.956);
+const shape = fc([A, B, C]);
+
+describe("levelFor", () => {
+  it("floors the zoom, capped at the leaf level", () => {
+    expect(levelFor(13.6, null)).toBe(13);
+    expect(levelFor(19, null)).toBe(LEAF_LEVEL);
+    expect(levelFor(-1, null)).toBe(0);
+  });
+  it("holds the current level near its edges", () => {
+    expect(levelFor(13.95, 12)).toBe(13);
+    expect(levelFor(12.95, 13)).toBe(13);
+    expect(levelFor(14.05, 13)).toBe(13);
+    expect(levelFor(14.2, 13)).toBe(14);
+    expect(levelFor(12.8, 13)).toBe(12);
+    expect(levelFor(18, LEAF_LEVEL)).toBe(LEAF_LEVEL);
+  });
+});
+
+describe("buildClusterIndex", () => {
+  const index = buildClusterIndex(shape);
+  it("clusters near pins far out and draws every pin past the last level", () => {
+    const far = index.at(10);
+    expect(far.filter((f) => f.properties?.cluster)).toHaveLength(1);
+    expect(far).toHaveLength(2);
+    expect(index.at(LEAF_LEVEL).map(fidOf).sort()).toEqual(["a", "b", "c"]);
+  });
+  it("names each pin's element and the zoom a cluster splits at", () => {
+    const owners = index.owners(10);
+    expect(owners.get("a")).toBe(owners.get("b"));
+    expect(owners.get("c")).toBe("c");
+    const cluster = index.at(10).find((f) => f.properties?.cluster)!;
+    const z = index.expansionZoom(Number(cluster.properties!.cluster_id));
+    expect(z).toBeGreaterThan(10);
+    expect(index.expansionZoom(-1)).toBeUndefined();
+  });
+});
+
+describe("slidePlan", () => {
+  const index = buildClusterIndex(shape);
+  const cluster = index.at(10).find((f) => f.properties?.cluster)!;
+  const cFid = fidOf(cluster);
+  const cCoord = cluster.geometry.coordinates;
+
+  it("zoom in: the parts slide out of their cluster", () => {
+    const plan = slidePlan(index, 10, LEAF_LEVEL, null, false);
+    expect(plan.movers.map((m) => fidOf(m.feature)).sort()).toEqual(["a", "b"]);
+    for (const m of plan.movers) {
+      expect(m.from).toEqual(cCoord);
+      expect(m.to).toEqual(m.feature.geometry.coordinates);
+    }
+    expect(plan.hidden.sort()).toEqual(["a", "b"]);
+  });
+
+  it("zoom out: the parts slide into the cluster, which waits", () => {
+    const plan = slidePlan(index, LEAF_LEVEL, 10, null, false);
+    expect(plan.movers.map((m) => fidOf(m.feature)).sort()).toEqual(["a", "b"]);
+    for (const m of plan.movers) expect(m.to).toEqual(cCoord);
+    expect(plan.hidden).toEqual([cFid]);
+  });
+
+  it("spans several levels at once (a cluster tap)", () => {
+    const plan = slidePlan(index, 3, LEAF_LEVEL, null, false);
+    expect(plan.movers.length).toBeGreaterThan(0);
+  });
+
+  it("does nothing with reduce motion or on the same level", () => {
+    expect(slidePlan(index, 10, LEAF_LEVEL, null, true).movers).toEqual([]);
+    expect(slidePlan(index, 12, 12, null, false).movers).toEqual([]);
+  });
+
+  it("slides only movers near the view", () => {
+    const farAway = { west: 20, south: 40, east: 20.01, north: 40.01 };
+    expect(slidePlan(index, 10, LEAF_LEVEL, farAway, false).movers).toEqual([]);
+  });
+
+  it("caps the movers", () => {
+    const many: PinFeature[] = [];
+    for (let i = 0; i < 400; i++)
+      many.push(pin(`p${i}`, 10.7 + (i % 20) * 0.003, 59.9 + i * 0.0002));
+    const big = buildClusterIndex(fc(many));
+    const plan = slidePlan(big, 8, LEAF_LEVEL, null, false);
+    expect(plan.movers.length).toBe(MAX_MOVERS);
+  });
+});
+
+describe("moversAt", () => {
+  it("eases each mover from its start to its end", () => {
+    const m = {
+      feature: A,
+      from: [0, 0] as [number, number],
+      to: [10, 20] as [number, number],
+    };
+    expect(moversAt([m], 0).features[0]!.geometry.coordinates).toEqual([0, 0]);
+    expect(moversAt([m], 1).features[0]!.geometry.coordinates).toEqual([
+      10, 20,
+    ]);
+    expect(easeOut(0.5)).toBeCloseTo(0.875);
+  });
+});

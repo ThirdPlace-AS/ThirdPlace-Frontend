@@ -73,8 +73,8 @@ composing hooks and components under `src/components/map/`.
 
 ## Rendering and memo boundaries
 
-- `MapCanvas` picks the native `MapboxMap` (clustered `ShapeSource`) or the
-  `SoftMap` fallback.
+- `MapCanvas` picks the native `MapboxMap` (pins clustered in JS per zoom
+  level, see "Clusters slide" below) or the `SoftMap` fallback.
 - Memo boundaries (speed pass 0345): `MapCanvas`, `MapboxMap` (with its
   `PinImages`, `PinsSource` and `UserPuck` parts), `MapBrowseSheet`,
   `MapDetailSheet` and `DetailContent` are memoised. Keep every prop from
@@ -192,8 +192,29 @@ composing hooks and components under `src/components/map/`.
   late); a re-sort (a GPS fix) stays still. Titles are one layer (splitting
   it changes which title wins a collision) and fade by Mapbox's own symbol
   fade; clusters swap with the data (their size follows their count) and
-  fade in only on the first view. Not covered: cluster splits while zooming.
-  Selected layers do not pop. Reduce motion: the set swaps at once.
+  fade in only on the first view. Selected layers do not pop. Reduce motion:
+  the set swaps at once.
+- Clusters slide (0623, user 2026-11-29: "Make the clustering smoothly slide
+  in or out of each other based on zoom"): Mapbox's own clustering swaps a
+  cluster for its parts at once, so the pins are clustered in JS
+  (`services/clusterSlide.ts`, Supercluster, the algorithm Mapbox uses, with
+  its radius 24 and last cluster zoom 15) and the `discovery` source draws
+  the set for the current level. `onCameraChanged` writes the zoom and view
+  to a level store on every camera frame (no render); `PinsSource` renders
+  only when the level changes (floor of the zoom, held 0.1 past each edge so
+  a pinch resting on an edge does not flap). On a change the elements that
+  split or merge are drawn by a second source (`discovery-moving`, under the
+  selected pin), its shape set natively each frame (`setNativeProps`, about
+  60 updates a second, 300 ms ease out, `motion.duration.clusterSlide`):
+  zoom in, the parts slide out of the cluster they were in; zoom out, they
+  slide into the cluster they join, which waits hidden until they land. The
+  levels are nested, so each pin's element at the two levels gives a
+  mover's start and end, also across several levels. Only movers near the
+  view slide (at most 60), one slide at a time (a level reached during one
+  gets its own slide after it lands); at the end the main layers show them
+  again 60 ms before the movers clear (an overlap, not a blink). The pop
+  above still diffs the pins themselves (the index is built from its drawn
+  set). Reduce motion: the level swaps at once.
 
 ## Camera
 
@@ -207,7 +228,8 @@ composing hooks and components under `src/components/map/`.
   nearest 30 pins in view, zoom 11.5–14). In Grünerløkka on the emulator it is
   about 12.6.
 - Cluster tap: eases (`motion.duration.cluster`, 600 ms) to where the cluster
-  splits (`ShapeSource.getClusterExpansionZoom`, at most 16).
+  splits (the JS index's `expansionZoom`, at most 16), plus 0.2 so it lands
+  past the level hysteresis (on the edge itself the cluster stayed whole).
 - List pick or `/map?focus=` link: zooms to 15.5 when the map is below 15, so
   the pin leaves its cluster (`focusZoomIn`, `selectionZoom`; clusters end at
   15).

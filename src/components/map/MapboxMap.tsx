@@ -22,6 +22,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type ComponentProps,
   type RefObject,
 } from "react";
@@ -80,10 +81,22 @@ import {
 } from "./services/pinPop";
 import { allPinGlyphs, markerIcon } from "./services/markerIcon";
 import type { DiscoveryItem } from "./types/mapPresentation";
+import {
+  buildClusterIndex,
+  createLevelStore,
+  slidePlan,
+  moversAt,
+  SPLIT_MARGIN,
+  fidOf,
+  type ClusterIndex,
+  type LevelStore,
+  type Mover,
+} from "./services/clusterSlide";
 
 // Real Mapbox map. ONLY required from MapCanvas in a native dev/EAS build with a
-// token — never in Expo Go / web. Markers come from MOCK DiscoveryItems. Uses a
-// clustered ShapeSource (NV-3, native-verification-outstanding).
+// token — never in Expo Go / web. Markers come from MOCK DiscoveryItems,
+// clustered per zoom level in JS so clusters can slide apart and together
+// (services/clusterSlide.ts, 0623).
 //
 // Speed pass (0345): the map and its parts are memoised and get stable
 // props, styles and handlers. rnmapbox serialises a ShapeSource's whole
@@ -133,6 +146,9 @@ type NativeLocation = Parameters<
 type MapIdle = Parameters<
   NonNullable<ComponentProps<typeof MapView>["onMapIdle"]>
 >[0];
+type CameraChange = Parameters<
+  NonNullable<ComponentProps<typeof MapView>["onCameraChanged"]>
+>[0];
 
 // Until the map screen has measured itself: the whole window, nothing on top.
 function windowPadding(): FocusPadding {
@@ -178,6 +194,14 @@ const byZoom = (v: readonly [number, number]) =>
     v[1],
   ] as unknown as number;
 const CLUSTERED: Filter = ["has", "point_count"];
+// Nothing hidden, no movers (stable values for the slide state).
+const NONE: readonly string[] = [];
+const NO_FEATURES: FeatureCollection<Point> = {
+  type: "FeatureCollection",
+  features: [],
+};
+const NO_FEATURES_JSON = JSON.stringify(NO_FEATURES);
+const MOVING_ID = "discovery-moving";
 const HAS_HEADING: Filter = ["has", "heading"];
 const INDEX_ONLY: Filter = [">=", ["get", "index"], INDEX_CONTOUR];
 
@@ -228,7 +252,11 @@ export const MapboxMap = memo(function MapboxMap({
   const relief = useMemo(() => terrainPaint(darkBasemap), [darkBasemap]);
   const cameraRef = useRef<Camera>(null);
   const mapRef = useRef<MapView>(null);
-  const sourceRef = useRef<ShapeSource>(null);
+  // The pins' cluster index (services/clusterSlide.ts), for a cluster tap.
+  const indexRef = useRef<ClusterIndex | null>(null);
+  // The camera's cluster level and view: written on every camera change, the
+  // pins render only when the level changes.
+  const [levels] = useState(() => createLevelStore(13));
   // The four layers that draw the selected pin, for a filter set from the
   // press itself (setSelectedFilter).
   const [selectedLayers] = useState<SelectedLayers>(() => ({
@@ -329,6 +357,24 @@ export const MapboxMap = memo(function MapboxMap({
     if (typeof z === "number" && Number.isFinite(z)) zoomRef.current = z;
   }, []);
 
+  // Every camera frame: the cluster level follows the zoom while it moves, so
+  // clusters split and merge during a pinch, not after it.
+  const handleCameraChanged = useCallback(
+    (s: CameraChange) => {
+      const p = s?.properties;
+      if (!p) return;
+      const ne = p.bounds?.ne;
+      const sw = p.bounds?.sw;
+      levels.update(
+        p.zoom,
+        ne && sw
+          ? { west: sw[0]!, south: sw[1]!, east: ne[0]!, north: ne[1]! }
+          : null,
+      );
+    },
+    [levels],
+  );
+
   // The map engine's own position updates (OS permission granted) go to the
   // location store; only the puck reads them (speed pass 0346).
   const handleNativeLocation = useCallback(
@@ -421,9 +467,9 @@ export const MapboxMap = memo(function MapboxMap({
         const coords = (f.geometry as Point | undefined)?.coordinates;
         if (coords) {
           void (async () => {
-            const expansion = await sourceRef.current
-              ?.getClusterExpansionZoom(f)
-              .catch(() => undefined);
+            const expansion = indexRef.current?.expansionZoom(
+              Number(props.cluster_id),
+            );
             const current =
               expansion === undefined
                 ? await mapRef.current?.getZoom().catch(() => undefined)
@@ -432,7 +478,7 @@ export const MapboxMap = memo(function MapboxMap({
             // not the short jump it was.
             cameraRef.current?.setCamera({
               centerCoordinate: coords as [number, number],
-              zoomLevel: clusterZoom(expansion, current),
+              zoomLevel: clusterZoom(expansion, current) + SPLIT_MARGIN,
               animationMode: "easeTo",
               animationDuration: reducedRef.current
                 ? 0
@@ -526,6 +572,7 @@ export const MapboxMap = memo(function MapboxMap({
         attributionPosition={attributionPosition}
         onPress={handleMapPress}
         onMapIdle={handleMapIdle}
+        onCameraChanged={handleCameraChanged}
         onDidFinishLoadingStyle={handleStyleLoaded}
       >
         {/* Hide the basemap's own POI icons/labels (hospital crosses, theatre
@@ -563,7 +610,8 @@ export const MapboxMap = memo(function MapboxMap({
         <Camera ref={cameraRef} defaultSettings={firstView} />
         <PinImages />
         <PinsSource
-          sourceRef={sourceRef}
+          indexRef={indexRef}
+          levels={levels}
           shape={shape}
           paint={paint}
           selectedMarkerId={selectedMarkerId ?? null}
@@ -879,7 +927,8 @@ function setSelectedFilter(layers: SelectedLayers, filter: Filter): void {
 // The pins: one clustered source with its layers. Renders only when the pins,
 // their paint or the selection change.
 const PinsSource = memo(function PinsSource({
-  sourceRef,
+  indexRef,
+  levels,
   shape,
   paint,
   selectedMarkerId,
@@ -888,7 +937,8 @@ const PinsSource = memo(function PinsSource({
   reduced,
   ready,
 }: {
-  sourceRef: RefObject<ShapeSource | null>;
+  indexRef: RefObject<ClusterIndex | null>;
+  levels: LevelStore;
   shape: FeatureCollection<Point>;
   paint: PinPaint;
   selectedMarkerId: string | null;
@@ -925,6 +975,92 @@ const PinsSource = memo(function PinsSource({
     );
     return () => clearTimeout(t);
   }, [pop.step, pop.moving, ready]);
+  // Clusters slide in and out of each other with the zoom
+  // (services/clusterSlide.ts): the pins are clustered here, per level, and
+  // the ones that split or merge are drawn by the moving source below.
+  const index = useMemo(() => buildClusterIndex(pop.drawn), [pop.drawn]);
+  useEffect(() => {
+    indexRef.current = index;
+  }, [index, indexRef]);
+  const level = useSyncExternalStore(levels.subscribe, levels.get);
+  // The level drawn, and the elements the main layers leave out while a
+  // slide runs.
+  const [drawnLevel, setDrawnLevel] = useState(level);
+  const [slideHidden, setSlideHidden] = useState<readonly string[]>(NONE);
+  const movingRef = useRef<ShapeSource>(null);
+  // The running slide (one at a time: a level reached during it gets its own
+  // slide once it lands) and a tick that re-checks the level after one.
+  const slide = useRef<{
+    raf: number;
+    settle?: ReturnType<typeof setTimeout>;
+  } | null>(null);
+  const [slideTick, setSlideTick] = useState(0);
+  useEffect(() => {
+    if (slide.current || level === drawnLevel) return;
+    const plan = slidePlan(index, drawnLevel, level, levels.view(), reduced);
+    setDrawnLevel(level);
+    if (plan.movers.length === 0) {
+      setSlideHidden(NONE);
+      return;
+    }
+    setSlideHidden(plan.hidden);
+    const movers: readonly Mover[] = plan.movers;
+    const total = motion.duration.clusterSlide;
+    const draw = (k: number) =>
+      movingRef.current?.setNativeProps({
+        id: MOVING_ID,
+        shape: JSON.stringify(moversAt(movers, k)),
+      });
+    const run: { raf: number; settle?: ReturnType<typeof setTimeout> } = {
+      raf: 0,
+    };
+    slide.current = run;
+    let start = 0;
+    draw(0);
+    const step = (t: number) => {
+      if (!start) start = t;
+      const k = Math.min(1, (t - start) / total);
+      draw(k);
+      if (k < 1) {
+        run.raf = requestAnimationFrame(step);
+        return;
+      }
+      // Landed: the main layers show them again first, then the movers go
+      // (an overlap, not a blink).
+      setSlideHidden(NONE);
+      run.settle = setTimeout(() => {
+        movingRef.current?.setNativeProps({
+          id: MOVING_ID,
+          shape: NO_FEATURES_JSON,
+        });
+        slide.current = null;
+        setSlideTick((n) => n + 1);
+      }, SETTLE_MS);
+    };
+    run.raf = requestAnimationFrame(step);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs per level change; slideTick re-checks after a slide
+  }, [level, slideTick]);
+  // Unmount: stop a running slide.
+  useEffect(
+    () => () => {
+      const run = slide.current;
+      if (!run) return;
+      cancelAnimationFrame(run.raf);
+      if (run.settle) clearTimeout(run.settle);
+      slide.current = null;
+    },
+    [],
+  );
+  const drawnShape = useMemo<FeatureCollection<Point>>(() => {
+    const all = index.at(drawnLevel);
+    if (slideHidden.length === 0)
+      return { type: "FeatureCollection", features: all };
+    const out = new Set(slideHidden);
+    return {
+      type: "FeatureCollection",
+      features: all.filter((f) => !out.has(fidOf(f))),
+    };
+  }, [index, drawnLevel, slideHidden]);
   const twin = useMemo(() => popTwin(pop, ready), [pop, ready]);
   const hidden = useMemo(() => popHidden(pop), [pop]);
   const grow = useMemo(
@@ -1070,110 +1206,162 @@ const PinsSource = memo(function PinsSource({
   );
 
   return (
-    <ShapeSource
-      ref={sourceRef}
-      id="discovery"
-      shape={pop.drawn}
-      cluster
-      // Only pins that would overlap merge (a pin is ~26 dp wide); at the
-      // fitted city view the old 50 px folded whole neighbourhoods.
-      clusterRadius={24}
-      clusterMaxZoomLevel={15}
-      onPress={onPress}
-    >
-      <CircleLayer id="points-hit" filter={filters.hit} style={HIT_STYLE} />
-      {/* Each pin layer has a twin (-pop) that draws only the pins popping
+    <>
+      <ShapeSource
+        id="discovery"
+        // Clustered here per level (services/clusterSlide.ts, the radius and
+        // last cluster zoom Mapbox had: only pins that would overlap merge).
+        shape={drawnShape}
+        onPress={onPress}
+      >
+        <CircleLayer id="points-hit" filter={filters.hit} style={HIT_STYLE} />
+        {/* Each pin layer has a twin (-pop) that draws only the pins popping
           in or out (services/pinPop.ts); the main one leaves them out. */}
-      <CircleLayer
-        id="points-shadow"
-        filter={filters.main}
-        style={full.shadow}
-      />
-      <CircleLayer
-        id="points-shadow-pop"
-        filter={filters.twin}
-        style={moving.shadow}
-      />
-      <CircleLayer
-        id="points-edge"
-        filter={filters.mainEdge}
-        style={full.edge}
-      />
-      <CircleLayer
-        id="points-edge-pop"
-        filter={filters.twinEdge}
-        style={moving.edge}
-      />
-      <CircleLayer id="points" filter={filters.main} style={full.points} />
-      <CircleLayer
-        id="points-pop"
-        filter={filters.twin}
-        style={moving.points}
-      />
-      <SymbolLayer
-        id="point-title"
-        filter={UNCLUSTERED}
-        // Titles from street level only; earlier they only collide.
-        minZoomLevel={13}
-        style={styles.title}
-      />
-      {/* Cluster bubbles, above the titles (placed first, see point-title). */}
-      <CircleLayer
-        id="clusters-shadow"
-        filter={CLUSTERED}
-        style={styles.clusterShadow}
-      />
-      <CircleLayer
-        id="clusters-halo"
-        filter={CLUSTERED}
-        style={styles.clusterHalo}
-      />
-      <CircleLayer id="clusters" filter={CLUSTERED} style={styles.clusters} />
-      <SymbolLayer
-        id="cluster-count"
-        filter={CLUSTERED}
-        style={styles.clusterCount}
-      />
-      <SymbolLayer
-        id="point-icon"
-        filter={filters.main}
-        // Glyphs from zoom 11, when the pins are full size.
-        minZoomLevel={11}
-        style={full.icon}
-      />
-      <SymbolLayer
-        id="point-icon-pop"
-        filter={filters.twin}
-        minZoomLevel={11}
-        style={moving.icon}
-      />
-      <CircleLayer
-        ref={selectedLayers.ring}
-        id="selected"
-        filter={isSelected}
-        style={styles.selectedRing}
-      />
-      {/* The selected pin, its glyph and its title drawn again on top, so
+        <CircleLayer
+          id="points-shadow"
+          filter={filters.main}
+          style={full.shadow}
+        />
+        <CircleLayer
+          id="points-shadow-pop"
+          filter={filters.twin}
+          style={moving.shadow}
+        />
+        <CircleLayer
+          id="points-edge"
+          filter={filters.mainEdge}
+          style={full.edge}
+        />
+        <CircleLayer
+          id="points-edge-pop"
+          filter={filters.twinEdge}
+          style={moving.edge}
+        />
+        <CircleLayer id="points" filter={filters.main} style={full.points} />
+        <CircleLayer
+          id="points-pop"
+          filter={filters.twin}
+          style={moving.points}
+        />
+        <SymbolLayer
+          id="point-title"
+          filter={UNCLUSTERED}
+          // Titles from street level only; earlier they only collide.
+          minZoomLevel={13}
+          style={styles.title}
+        />
+        {/* Cluster bubbles, above the titles (placed first, see point-title). */}
+        <CircleLayer
+          id="clusters-shadow"
+          filter={CLUSTERED}
+          style={styles.clusterShadow}
+        />
+        <CircleLayer
+          id="clusters-halo"
+          filter={CLUSTERED}
+          style={styles.clusterHalo}
+        />
+        <CircleLayer id="clusters" filter={CLUSTERED} style={styles.clusters} />
+        <SymbolLayer
+          id="cluster-count"
+          filter={CLUSTERED}
+          style={styles.clusterCount}
+        />
+        <SymbolLayer
+          id="point-icon"
+          filter={filters.main}
+          // Glyphs from zoom 11, when the pins are full size.
+          minZoomLevel={11}
+          style={full.icon}
+        />
+        <SymbolLayer
+          id="point-icon-pop"
+          filter={filters.twin}
+          minZoomLevel={11}
+          style={moving.icon}
+        />
+        <CircleLayer
+          ref={selectedLayers.ring}
+          id="selected"
+          filter={isSelected}
+          style={styles.selectedRing}
+        />
+        {/* The selected pin, its glyph and its title drawn again on top, so
           neighbours never hide them (Phase 19: dense maps). */}
-      <CircleLayer
-        ref={selectedLayers.point}
-        id="selected-point"
-        filter={isSelected}
-        style={styles.selectedPoint}
-      />
-      <SymbolLayer
-        ref={selectedLayers.icon}
-        id="selected-icon"
-        filter={isSelected}
-        style={styles.selectedIcon}
-      />
-      <SymbolLayer
-        ref={selectedLayers.title}
-        id="selected-title"
-        filter={isSelected}
-        style={styles.selectedTitle}
-      />
-    </ShapeSource>
+        <CircleLayer
+          ref={selectedLayers.point}
+          id="selected-point"
+          filter={isSelected}
+          style={styles.selectedPoint}
+        />
+        <SymbolLayer
+          ref={selectedLayers.icon}
+          id="selected-icon"
+          filter={isSelected}
+          style={styles.selectedIcon}
+        />
+        <SymbolLayer
+          ref={selectedLayers.title}
+          id="selected-title"
+          filter={isSelected}
+          style={styles.selectedTitle}
+        />
+      </ShapeSource>
+      {/* The pins and clusters sliding between two levels (services/
+        clusterSlide.ts), under the selected pin. Its shape is set natively
+        each frame; the prop stays empty. */}
+      <ShapeSource id={MOVING_ID} ref={movingRef} shape={NO_FEATURES}>
+        <CircleLayer
+          id="moving-shadow"
+          belowLayerID="selected"
+          filter={UNCLUSTERED}
+          style={full.shadow}
+        />
+        <CircleLayer
+          id="moving-edge"
+          belowLayerID="selected"
+          filter={EXPERIENCE_PINS}
+          style={full.edge}
+        />
+        <CircleLayer
+          id="moving-points"
+          belowLayerID="selected"
+          filter={UNCLUSTERED}
+          style={full.points}
+        />
+        <SymbolLayer
+          id="moving-icon"
+          belowLayerID="selected"
+          filter={UNCLUSTERED}
+          minZoomLevel={11}
+          style={full.icon}
+        />
+        <CircleLayer
+          id="moving-clusters-shadow"
+          belowLayerID="selected"
+          filter={CLUSTERED}
+          style={styles.clusterShadow}
+        />
+        <CircleLayer
+          id="moving-clusters-halo"
+          belowLayerID="selected"
+          filter={CLUSTERED}
+          style={styles.clusterHalo}
+        />
+        <CircleLayer
+          id="moving-clusters"
+          belowLayerID="selected"
+          filter={CLUSTERED}
+          style={styles.clusters}
+        />
+        <SymbolLayer
+          id="moving-cluster-count"
+          belowLayerID="selected"
+          filter={CLUSTERED}
+          style={styles.clusterCount}
+        />
+      </ShapeSource>
+    </>
   );
 });
 

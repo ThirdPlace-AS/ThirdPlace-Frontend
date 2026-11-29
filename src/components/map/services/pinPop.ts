@@ -5,7 +5,7 @@
 //
 // Mapbox paints a layer as a whole and transitions only a layer's own values
 // (a per-feature value snaps), so the moving pins are drawn by twin layers of
-// the same clustered source: the main layers leave them out by id, the twins
+// the same source: the main layers leave them out by id, the twins
 // draw only them at a size that transitions. A change runs in two steps:
 //   out: the shown pins stay; the leaving ones shrink to 0 over EXIT_MS
 //        (skipped when nothing leaves);
@@ -18,8 +18,9 @@
 // The first view grows every pin (all are new) once the style has loaded. A
 // set that only re-sorts (a GPS fix) stays still. Clusters do not pop: a
 // bubble's count changes with the data and Mapbox cannot animate it, so on a
-// switch they swap with the pins, and only fade in on the first view. Reduce
-// motion: the set swaps at once.
+// switch they swap with the pins, and only fade in on the first view (a zoom's
+// splits and merges slide instead: services/clusterSlide.ts). Reduce motion:
+// the set swaps at once.
 
 /** How long arriving pins take to grow in. */
 export const POP_MS = 320;

@@ -16,6 +16,7 @@ export const duration = {
   focus: 450, // map camera to a tapped pin (centred above the sheet; a pan, or a short zoom to street level)
   focusFar: 650, // the same when the tap also zooms in (the first one): the sheet arrives before the map rests
   cluster: 600, // map camera into a tapped cluster: an ease, not a jump (user 2026-11-29)
+  clusterSlide: 300, // map pins and clusters sliding apart or together as the zoom crosses a cluster level
   shimmer: 800, // skeleton pulse
 } as const;
 
