@@ -337,7 +337,11 @@ export function moversAt(
   const e = easeOut(k);
   // A cluster count shows only while its bubble is apart: it fades in as the
   // parts leave and out as they join (stacked counts read as one number).
-  const countOpacity = zoomIn ? e : 1 - e;
+  // The fade takes the first half of the slide only: a fast pinch cuts each
+  // slide short, and with the full slide the split bubbles went without
+  // numbers until the zoom stopped (0631).
+  const half = Math.min(1, 2 * e);
+  const countOpacity = zoomIn ? half : 1 - half;
   return {
     type: "FeatureCollection",
     features: movers.map((m) => ({

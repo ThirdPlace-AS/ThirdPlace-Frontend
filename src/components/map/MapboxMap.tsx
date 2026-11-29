@@ -999,13 +999,19 @@ const PinsSource = memo(function PinsSource({
   // slide runs.
   const [drawnLevel, setDrawnLevel] = useState(level);
   const [slideHidden, setSlideHidden] = useState<readonly string[]>(NONE);
+  // Bumped when a slide lands: the movers go after the render that shows the
+  // main layers again has committed, not on a timer racing it.
+  const [landed, setLanded] = useState(0);
   const movingRef = useRef<ShapeSource>(null);
+  // When the level last changed.
+  const lastLevelAt = useRef(0);
   // The running slide. A new level cuts it short (user 2026-11-29: the
   // queued slides lagged behind a pinch and read as glitches): its movers
   // land at once and the next slide starts from there.
   const slide = useRef<{
     raf: number;
     timer?: ReturnType<typeof setTimeout>;
+    landed?: boolean;
   } | null>(null);
   const endSlide = useCallback(() => {
     const run = slide.current;
@@ -1019,15 +1025,30 @@ const PinsSource = memo(function PinsSource({
     });
   }, []);
   useEffect(() => {
-    if (level === drawnLevel) return;
+    // A slide still waiting to start (its level not drawn yet) is dropped
+    // here too, so a level that comes back during the wait draws nothing.
+    // A cut slide's elements show again in the main layers at once.
     endSlide();
+    setSlideHidden(NONE);
+    const now = Date.now();
+    const sinceLast = now - lastLevelAt.current;
+    lastLevelAt.current = now;
+    if (level === drawnLevel) return;
     // No slide while the pins pop or before the style is up (the first
-    // view's fit moves the level while every pin is still growing in).
-    const still = reduced || !ready || pop.step !== "idle";
+    // view's fit moves the level while every pin is still growing in), nor
+    // while the levels come faster than a slide: on a quick pinch each slide
+    // was cut before it moved and its movers sat stacked on their parent
+    // (0631); there the level swaps, as with Reduser bevegelse.
+    const still =
+      reduced ||
+      !ready ||
+      pop.step !== "idle" ||
+      sinceLast < SLIDE_DELAY_MS + motion.duration.clusterSlide;
     const plan = slidePlan(index, drawnLevel, level, levels.view(), still);
-    setDrawnLevel(level);
-    setSlideHidden(plan.movers.length === 0 ? NONE : plan.hidden);
-    if (plan.movers.length === 0) return;
+    if (plan.movers.length === 0) {
+      setDrawnLevel(level);
+      return;
+    }
     const movers: readonly Mover[] = plan.movers;
     const total = motion.duration.clusterSlide;
     const draw = (k: number) =>
@@ -1035,9 +1056,11 @@ const PinsSource = memo(function PinsSource({
         id: MOVING_ID,
         shape: JSON.stringify(moversAt(movers, k, plan.zoomIn)),
       });
-    const run: { raf: number; timer?: ReturnType<typeof setTimeout> } = {
-      raf: 0,
-    };
+    const run: {
+      raf: number;
+      timer?: ReturnType<typeof setTimeout>;
+      landed?: boolean;
+    } = { raf: 0 };
     slide.current = run;
     let start = 0;
     draw(0);
@@ -1050,25 +1073,38 @@ const PinsSource = memo(function PinsSource({
         return;
       }
       // Landed: the main layers show them again first, then the movers go
-      // (an overlap, not a blink).
+      // (an overlap, not a blink; the effect below).
+      run.landed = true;
       setSlideHidden(NONE);
-      run.timer = setTimeout(() => {
-        if (slide.current === run) endSlide();
-      }, SLIDE_SETTLE_MS);
+      setLanded((n) => n + 1);
     };
-    // A still frame first, then the slide.
+    // A still frame first, then the slide. The movers are drawn before the
+    // main layers swap to the new level and hide them (an overlap, not a
+    // gap): the moving source's data lands a beat after a filter change, and
+    // on a fast pinch the map went empty for ~200 ms in between.
     run.timer = setTimeout(() => {
       run.timer = undefined;
+      setDrawnLevel(level);
+      setSlideHidden(plan.hidden);
       run.raf = requestAnimationFrame(step);
     }, SLIDE_DELAY_MS);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs per level change
   }, [level]);
+  useEffect(() => {
+    const run = slide.current;
+    if (!run?.landed) return;
+    run.timer = setTimeout(() => {
+      if (slide.current === run) endSlide();
+    }, SLIDE_SETTLE_MS);
+  }, [landed, endSlide]);
   // A filter switch (new pins) or unmount ends a running slide: its movers
-  // belong to the old set.
+  // belong to the old set. The level a cut slide was waiting to draw is
+  // drawn at once.
   useEffect(() => {
     endSlide();
     setSlideHidden(NONE);
-  }, [index, endSlide]);
+    setDrawnLevel(levels.get());
+  }, [index, endSlide, levels]);
   useEffect(() => endSlide, [endSlide]);
   // Clusters pop with the pins on a filter switch (user 2026-11-29: "make it
   // work well with the filtering pills"): a cluster whose pins change shrinks
@@ -1458,15 +1494,18 @@ const PinsSource = memo(function PinsSource({
           minZoomLevel={11}
           style={moverIcon}
         />
+        {/* The moving bubbles sit under the main counts (0631): a mover on a
+            main cluster (a split waiting to start, a slide settling) hid
+            that cluster's number behind its own fading one. */}
         <CircleLayer
           id="moving-clusters-shadow"
-          belowLayerID="selected"
+          belowLayerID="cluster-count"
           filter={CLUSTERED}
           style={styles.clusterShadow}
         />
         <CircleLayer
           id="moving-clusters"
-          belowLayerID="selected"
+          belowLayerID="cluster-count"
           filter={CLUSTERED}
           style={styles.clusters}
         />

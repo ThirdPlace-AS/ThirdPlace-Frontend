@@ -160,6 +160,13 @@ describe("counts fade and clusters match by their pins", () => {
     expect(moversAt([m], 1, false).features[0]!.properties!.countOpacity).toBe(
       0,
     );
+    // Full by half way (eased), so a slide cut short still shows its counts.
+    const mid = moversAt([m], 0.5, true).features[0]!.properties!
+      .countOpacity as number;
+    expect(mid).toBe(1);
+    expect(
+      moversAt([m], 0.5, false).features[0]!.properties!.countOpacity,
+    ).toBe(0);
     expect(
       slidePlan(buildClusterIndex(shape), LEAF_LEVEL, 13, null, false).zoomIn,
     ).toBe(false);

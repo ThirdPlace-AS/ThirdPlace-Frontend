@@ -233,12 +233,21 @@ composing hooks and components under `src/components/map/`.
   (`motion.duration.cluster`, was 600). The main shape changes once per level;
   the waiting elements are hidden by filter (pins through the pop's hidden
   list, clusters by their `fid`, titles too). A slide starts from a still
-  frame (40 ms, while the new shape reaches the map) and at the end the main
-  layers show them again 80 ms before the movers clear (an overlap, not a
-  blink). The movers' glyphs and counts ignore symbol placement, so they
-  neither push titles around nor trail their circles. No slide while the
-  pins pop or before the style has loaded (the first view's fit changes the
-  level while every pin grows in). The pop above still diffs the pins
+  frame: the movers are drawn first and the main layers swap to the new
+  level and hide them 40 ms later (0631: hiding first left the map empty for
+  ~200 ms on a quick zoom, as the moving source's data lands a beat after a
+  filter change). At the end the main layers show them again and the movers
+  clear 80 ms after that render commits (an overlap, not a blink). The
+  moving bubbles sit under the main counts, so a mover on a main cluster
+  never hides its number, and a mover's count fades over the first half of
+  its slide only (0631: the bubbles went without numbers on a pinch). The
+  movers' glyphs and counts ignore symbol placement, so they neither push
+  titles around nor trail their circles. No slide while the pins pop, before
+  the style has loaded (the first view's fit changes the level while every
+  pin grows in), or when the level changed less than a slide ago (0631: on a
+  quick pinch each slide was cut before it moved and its movers sat stacked
+  on their parent; there the level swaps, so a fast zoom reads like Reduser
+  bevegelse and a slow one slides). The pop above still diffs the pins
   themselves (the index is built from its drawn set). Cost on the phone
   (0624, dev JS, 8 pans): JS thread 23–24 ticks against 19 before, the
   per-frame camera event; Mapbox's render thread unchanged. Reduce motion:
