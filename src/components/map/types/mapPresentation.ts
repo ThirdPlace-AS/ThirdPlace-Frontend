@@ -53,6 +53,12 @@ export type DiscoveryItem = {
   type?: ItemType;
   typeLabel?: string;
   area?: string;
+  // The catalogue interest the place or experience is for (Phase 19). For
+  // deg lists what matches a picked interest first (src/lib/likedInterests.ts).
+  interestId?: string;
+  // Why For deg lists it early: «Du valgte Klatring» when it matches an
+  // interest the person picked (D3). Set only in For deg.
+  reason?: string;
   // Metres from the person (src/lib/origin.ts) to the place or the meeting
   // point; the lists are nearest first (Phase 19). A Bedrift's or Byrom's
   // browse card shows it after the type ("Bedrift · 1,2 km", 2026-11-09).

@@ -198,6 +198,7 @@ export function modeResult(
   filters: MapFilters,
   savedIds: readonly string[],
   origin: Origin = getOrigin(),
+  liked?: ReadonlySet<string>,
 ) {
   return resultForMode({
     mode,
@@ -206,6 +207,7 @@ export function modeResult(
     savedIds,
     filters,
     origin,
+    liked,
   });
 }
 
@@ -215,17 +217,29 @@ export function deckForMode(
   filters: MapFilters,
   savedIds: readonly string[],
   origin: Origin = getOrigin(),
+  liked?: ReadonlySet<string>,
 ): { items: DeckItem[]; emptyMessage: string } {
-  const result = modeResult(mode, filters, savedIds, origin);
+  const result = modeResult(mode, filters, savedIds, origin, liked);
   const items: DeckItem[] = [];
   for (const it of result.items) {
+    let card: DeckItem | undefined;
     if (it.kind === "place") {
       const p = placeById(it.id);
-      if (p) items.push(placeToDeckItem(p));
+      if (p) card = placeToDeckItem(p);
     } else if (it.kind === "experience") {
       const e = experienceById(it.id);
-      if (e) items.push(experienceToDeckItem(e));
+      if (e) card = experienceToDeckItem(e);
     }
+    if (!card) continue;
+    // For deg says why a card comes early (D3), as its first line.
+    items.push(
+      it.reason
+        ? {
+            ...card,
+            lines: [{ icon: "heart-outline", text: it.reason }, ...card.lines],
+          }
+        : card,
+    );
   }
   return { items, emptyMessage: result.emptyMessage };
 }

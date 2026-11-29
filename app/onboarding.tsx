@@ -21,9 +21,11 @@ import {
   Input,
 } from "@/components/ui";
 import { InterestPicker } from "@/components/pickers/InterestPicker";
-import { experiences, PERSONAS, type MockPersonaKey } from "@/fixtures";
+import { PERSONAS, type MockPersonaKey } from "@/fixtures";
 import { checkBirthday, formatBirthdayInput } from "@/features/onboarding/age";
 import { UnderageScreen } from "@/features/onboarding/UnderageScreen";
+import { PickedForYou, pickedForYou } from "@/features/onboarding/PickedForYou";
+import { hasSignInReturn, rememberSignInReturn } from "@/lib/signInReturn";
 import { startSession } from "@/lib/startSession";
 import { OWN_PORTRAIT, updateMyProfile } from "@/lib/myProfile";
 import {
@@ -40,7 +42,8 @@ import { confirmToast } from "@/copy";
 // Onboarding, 8 steps per the design (PDF p2–p3): role → "Dette er
 // deg" (with the 18+ birthday gate, TP-D-001) → "Hvem er du?" → "Hva ser du
 // etter?" → "Hva liker du?" (min 5) → "Dine preferanser" → "Nesten i mål"
-// (permissions) → feed preview. Reached after the (inert) register form.
+// (permissions) → «Valgt for deg» (D3, 2026-11-29: nearby items sharing a
+// picked interest, replacing the feed preview).
 // Optional steps can be passed with nothing chosen — skipped means unknown
 // (REG §9); their button reads "Hopp over" until something is picked.
 // Founder regroup (2026-11-17, 0455): one topic per screen. Step 2 "Slik er
@@ -138,6 +141,8 @@ export default function Onboarding() {
   const [blocked, setBlocked] = useState(false);
 
   const age = checkBirthday(birthday);
+  // The last step's picks, from the interests chosen on step 4.
+  const picked = step === STEP_COUNT - 1 ? pickedForYou(interests) : null;
 
   const canContinue = (() => {
     switch (step) {
@@ -168,6 +173,13 @@ export default function Onboarding() {
       return;
     }
     if (step === STEP_COUNT - 1) {
+      // «Se det på kartet»: the map opens on the first pick once the
+      // account is made, unless a guest's own spot is waiting (founder
+      // 2026-11-19 Q1 wins).
+      const first = picked?.items[0];
+      if (first && !hasSignInReturn()) {
+        rememberSignInReturn(`/map?focus=${first.markerId}&at=${Date.now()}`);
+      }
       // Answers stay on this screen underneath: back from "Lag kontoen
       // din" returns here. With an account already made, the session starts.
       // What was picked carries over: Profil, Rediger profil and
@@ -191,28 +203,32 @@ export default function Onboarding() {
   if (blocked) return <UnderageScreen />;
 
   // Optional steps with nothing picked offer "Hopp over" instead.
-  const picked = (rows: readonly { label: string }[], from: object) =>
+  const answered = (rows: readonly { label: string }[], from: object) =>
     rows.some((r) => !!(from as Record<string, string>)[r.label]);
   const stepIsEmpty =
     step === 2
-      ? !picked(SOCIAL_STYLE, identity) && !picked(ONBOARDING_SOCIAL, prefs)
+      ? !answered(SOCIAL_STYLE, identity) && !answered(ONBOARDING_SOCIAL, prefs)
       : step === 3
         ? intents.length === 0
         : step === 5
-          ? !picked(ONBOARDING_PREFERENCES, prefs) &&
+          ? !answered(ONBOARDING_PREFERENCES, prefs) &&
             diet.length === 0 &&
-            !picked(ABOUT_YOU, identity) &&
+            !answered(ABOUT_YOU, identity) &&
             nationality.trim().length === 0
           : false;
+  // Hva liker du?: the button says how many are left (report R6).
+  const interestsLeft = MIN_INTERESTS - interests.length;
 
   const cta =
     step === 6
       ? "Gi tillatelser"
       : step === STEP_COUNT - 1
-        ? "Utforsk byen din"
-        : stepIsEmpty
-          ? "Hopp over"
-          : "Fortsett";
+        ? "Se det på kartet"
+        : step === 4 && interestsLeft > 0
+          ? `Velg ${interestsLeft} til`
+          : stepIsEmpty
+            ? "Hopp over"
+            : "Fortsett";
 
   return (
     <Screen>
@@ -235,7 +251,9 @@ export default function Onboarding() {
             {step === 0 ? (
               <Shell
                 title="Hvem er du?"
-                subtitle="Velg hvordan du vil bruke ThirdPlace. Du kan endre dette senere."
+                // No screen changes the role yet, so no promise that it can
+                // (D7, 2026-11-29).
+                subtitle="Velg hvordan du vil bruke ThirdPlace."
               >
                 {PERSONAS.map((p) => {
                   const active = role === p.key;
@@ -511,34 +529,17 @@ export default function Onboarding() {
               </Shell>
             ) : null}
 
-            {step === 7 ? (
-              <View className="gap-4 pt-6">
-                {experiences.slice(0, 3).map((e) => (
-                  <View
-                    key={e.id}
-                    className="flex-row items-center gap-3 rounded-md border border-line bg-surface p-4"
-                  >
-                    <View className="h-10 w-10 items-center justify-center rounded-sm bg-surfaceMuted">
-                      <Icon name="tp-experience" size="md" tone="ink" />
-                    </View>
-                    <View className="flex-1">
-                      <Text variant="body" weight="semibold" numberOfLines={1}>
-                        {e.title}
-                      </Text>
-                      <Text variant="caption" tone="muted">
-                        {e.when}
-                      </Text>
-                    </View>
-                  </View>
-                ))}
-                <Text
-                  variant="body"
-                  tone="muted"
-                  className="px-4 pt-2 text-center"
-                >
-                  Her er noen ting som skjer i byen din.
-                </Text>
-              </View>
+            {step === 7 && picked ? (
+              <Shell
+                title="Valgt for deg"
+                subtitle={
+                  picked.matched
+                    ? "I nærheten, ut fra det du liker."
+                    : "Her er noen ting som skjer i byen din."
+                }
+              >
+                <PickedForYou items={picked.items} />
+              </Shell>
             ) : null}
           </ScrollView>
         </FadeSwap>

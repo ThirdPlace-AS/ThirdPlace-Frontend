@@ -57,15 +57,22 @@ export default function Welcome() {
             // its verification come at the end (src/lib/signupProgress.ts).
             onPress={() => router.push("/onboarding")}
           />
-          <Button
-            label="Fortsett som gjest"
-            variant="secondary"
+          {/* Guest is the secondary path (founder 2026-11-29, D6): a text
+              link, not a second button. */}
+          <Pressable
+            accessibilityRole="link"
+            hitSlop={LINK_SLOP}
+            className="self-center py-1"
             onPress={() => {
               setGuest(true);
               forgetSignInReturn();
               resetTo("/map");
             }}
-          />
+          >
+            <Text variant="label" weight="semibold">
+              Fortsett som gjest
+            </Text>
+          </Pressable>
           <View className="flex-row flex-wrap items-center justify-center">
             <Text variant="caption" tone="muted">
               Allerede medlem?{" "}

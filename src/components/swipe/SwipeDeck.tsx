@@ -77,6 +77,7 @@ import {
 } from "@/components/map/services/mapFilters";
 import { useSwipeDeck } from "./useSwipeDeck";
 import { deckForMode, modeResult, type DeckItem } from "./deckItems";
+import { useLikedInterests } from "@/lib/likedInterests";
 import { useMapSaved } from "@/components/map/hooks/useMapSaved";
 import { Illustration } from "@/components/illustrations/Illustration";
 import { useAfterPaint } from "@/hooks/useAfterPaint";
@@ -144,7 +145,10 @@ export function SwipeDeck() {
   // One deck for every tab (H5d): experiences or places as the same card
   // model, after the same filters as the map. Switching tab or filters resets
   // the deck to its top.
-  const filterKey = `${mode}:${JSON.stringify(filters)}`;
+  // For deg puts what matches a picked interest first (D3); a change in
+  // the picks rebuilds the deck like a filter change.
+  const liked = useLikedInterests();
+  const filterKey = `${mode}:${JSON.stringify(filters)}:${[...liked].join(",")}`;
   // What is saved: Lagret is built from this when the tab is chosen, and not
   // rebuilt by a swipe-save.
   const { savedIds } = useMapSaved();
@@ -156,7 +160,7 @@ export function SwipeDeck() {
   // Nearest first from where the person is when the deck is built (Phase 19);
   // the origin is read, not tracked, so a move never reshuffles the deck.
   const built = useMemo(
-    () => deckForMode(mode, filters, savedIds),
+    () => deckForMode(mode, filters, savedIds, undefined, liked),
     [filterKey], // eslint-disable-line react-hooks/exhaustive-deps
   );
   const items = built.items;
