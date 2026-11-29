@@ -9,13 +9,12 @@ import {
   Sheet,
   Text,
 } from "@/components/ui";
-import { libImage } from "@/fixtures/images";
 import {
   switchToBusiness,
   switchToPersonal,
   useActiveBusinessId,
 } from "@/lib/activeAccount";
-import { useMyProfile } from "@/lib/myProfile";
+import { photoSource, useMyProfile } from "@/lib/myProfile";
 import { useBusinessAccount } from "@/lib/ownedBusinesses";
 
 // The account switcher (review 2026-11-18 PR-08, 0526): a long press on the
@@ -86,7 +85,7 @@ export function AccountSheet() {
       avatar: (
         <Avatar
           name={me.name}
-          source={me.avatar ? libImage(me.avatar) : undefined}
+          source={photoSource(me.avatar)}
           size="md"
           decorative
         />

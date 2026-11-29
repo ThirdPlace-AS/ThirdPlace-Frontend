@@ -80,6 +80,38 @@ async function ours(n: NotificationsModule) {
   );
 }
 
+async function ensureChannel(n: NotificationsModule) {
+  if (Platform.OS === "android") {
+    // Android 13+ asks only once a channel exists.
+    await n.setNotificationChannelAsync(CHANNEL, {
+      name: "Påminnelser",
+      importance: n.AndroidImportance.HIGH,
+    });
+  }
+}
+
+async function ensurePermission(n: NotificationsModule): Promise<boolean> {
+  await ensureChannel(n);
+  const current = await n.getPermissionsAsync();
+  if (current.granted) return true;
+  if (!current.canAskAgain) return false;
+  return (await n.requestPermissionsAsync()).granted;
+}
+
+/** Onboarding's «Nesten i mål» (0639): ask for notifications when its
+ *  Varsler switch is on. Never throws. */
+export async function askNotificationPermission(): Promise<
+  "granted" | "denied" | "unavailable"
+> {
+  const n = loadNotifications();
+  if (!n) return "unavailable";
+  try {
+    return (await ensurePermission(n)) ? "granted" : "denied";
+  } catch {
+    return "unavailable";
+  }
+}
+
 /** Asks the OS once (in context), then schedules the reminders still ahead
  *  for one joined time. Resolves with what happened; never throws. */
 export async function setReminders({
@@ -106,20 +138,7 @@ export async function setReminders({
       existing.some((r) => (r.content.data as ReminderData).reminderKey === key)
     )
       return "already";
-    if (Platform.OS === "android") {
-      // Android 13+ asks only once a channel exists.
-      await n.setNotificationChannelAsync(CHANNEL, {
-        name: "Påminnelser",
-        importance: n.AndroidImportance.HIGH,
-      });
-    }
-    const current = await n.getPermissionsAsync();
-    const granted = current.granted
-      ? true
-      : current.canAskAgain
-        ? (await n.requestPermissionsAsync()).granted
-        : false;
-    if (!granted) return "denied";
+    if (!(await ensurePermission(n))) return "denied";
     for (const t of times) {
       await n.scheduleNotificationAsync({
         content: {

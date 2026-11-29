@@ -27,15 +27,20 @@ import { UnderageScreen } from "@/features/onboarding/UnderageScreen";
 import { PickedForYou, pickedForYou } from "@/features/onboarding/PickedForYou";
 import { hasSignInReturn, rememberSignInReturn } from "@/lib/signInReturn";
 import { startSession } from "@/lib/startSession";
-import { OWN_PORTRAIT, updateMyProfile } from "@/lib/myProfile";
+import {
+  photoSource,
+  updateMyProfile,
+  type ProfilePhoto,
+} from "@/lib/myProfile";
+import { pickProfilePhoto } from "@/lib/photoPicker";
 import {
   ONBOARDING_PREFERENCES,
   ONBOARDING_SOCIAL,
   setPreferences,
 } from "@/lib/preferences";
 import { markOnboarded } from "@/lib/signupProgress";
+import { askOnboardingPermissions } from "@/lib/permissions";
 import { useStepBack } from "@/lib/useStepBack";
-import { libThumb } from "@/fixtures/images";
 import { showToast } from "@/components/Toast";
 import { confirmToast } from "@/copy";
 
@@ -100,14 +105,9 @@ const PERMISSIONS: {
     hint: "Få beskjed om plasser, venner og hendelser",
     icon: "notifications-outline",
   },
-  {
-    key: "contacts",
-    label: "Kontakter",
-    tag: "VALGFRITT",
-    hint: "Finn venner som allerede er her",
-    icon: "people-outline",
-  },
 ];
+// Kontakter left this step (0639): the app has no contacts module, so its
+// switch could ask the phone nothing.
 
 const toggleIn = (list: string[], v: string) =>
   list.includes(v) ? list.filter((x) => x !== v) : [...list, v];
@@ -121,10 +121,16 @@ export default function Onboarding() {
   }, [step]);
   const [role, setRole] = useState<MockPersonaKey>("explorer");
   const [name, setName] = useState("");
-  // Photo upload is not wired (no picker in the demo): the tap answers inline.
-  // "Legg til profilbilde" sets the profile portrait from the bundled
-  // library (BLOCKED_CONTRACT_GAP: no media upload contract).
-  const [photo, setPhoto] = useState(false);
+  // «Legg til profilbilde» opens the phone's photo picker (0639; it used to
+  // attach a bundled stock portrait). The file stays on the phone
+  // (BLOCKED_CONTRACT_GAP: no media upload contract).
+  const [photo, setPhoto] = useState<ProfilePhoto>(null);
+  const choosePhoto = () =>
+    void pickProfilePhoto().then((r) => {
+      if (r.status === "picked") setPhoto({ uri: r.uri });
+      else if (r.status === "unavailable")
+        showToast(confirmToast.photoUnavailable);
+    });
   const [birthday, setBirthday] = useState("");
   const [bio, setBio] = useState("");
   const [identity, setIdentity] = useState<Record<string, string>>({});
@@ -136,8 +142,8 @@ export default function Onboarding() {
   const [perms, setPerms] = useState<Record<string, boolean>>({
     location: true,
     notifications: true,
-    contacts: false,
   });
+  const [asking, setAsking] = useState(false);
   const [blocked, setBlocked] = useState(false);
 
   const age = checkBirthday(birthday);
@@ -176,6 +182,19 @@ export default function Onboarding() {
       setBlocked(true);
       return;
     }
+    if (step === 6) {
+      // «Gi tillatelser» asks the phone for each switch that is on (0639),
+      // then moves on whatever the answers were.
+      setAsking(true);
+      void askOnboardingPermissions({
+        location: !!perms.location,
+        notifications: !!perms.notifications,
+      }).finally(() => {
+        setAsking(false);
+        setStep((s) => s + 1);
+      });
+      return;
+    }
     if (step === STEP_COUNT - 1) {
       // «Se det på kartet»: the map opens on the first pick once the
       // account is made, unless a guest's own spot is waiting (founder
@@ -195,7 +214,7 @@ export default function Onboarding() {
         bio: bio.trim(),
         languages: "",
         interests,
-        avatar: photo ? OWN_PORTRAIT : null,
+        avatar: photo,
       });
       const nextHref = markOnboarded();
       if (nextHref === "/map") startSession();
@@ -224,9 +243,12 @@ export default function Onboarding() {
   // Hva liker du?: the button says how many are left (report R6).
   const interestsLeft = MIN_INTERESTS - interests.length;
 
+  const anyPermission = !!perms.location || !!perms.notifications;
   const cta =
     step === 6
-      ? "Gi tillatelser"
+      ? anyPermission
+        ? "Gi tillatelser"
+        : "Hopp over"
       : step === STEP_COUNT - 1
         ? "Se det på kartet"
         : step === 4 && interestsLeft > 0
@@ -317,16 +339,13 @@ export default function Onboarding() {
                   accessibilityLabel={
                     photo ? "Bytt profilbilde" : "Legg til profilbilde"
                   }
-                  onPress={() => {
-                    if (!photo) showToast(confirmToast.photoAdded);
-                    setPhoto(true);
-                  }}
+                  onPress={choosePhoto}
                   className="items-center gap-2 self-center"
                 >
                   <View className="h-24 w-24 items-center justify-center overflow-hidden rounded-full bg-surfaceMuted">
                     {photo ? (
                       <Image
-                        source={libThumb("person-ola")}
+                        source={photoSource(photo)}
                         contentFit="cover"
                         style={{ width: 96, height: 96 }}
                       />
@@ -494,7 +513,7 @@ export default function Onboarding() {
             {step === 6 ? (
               <Shell
                 title="Nesten i mål"
-                subtitle="ThirdPlace fungerer best med disse tillatelsene."
+                subtitle="ThirdPlace fungerer best med disse. Telefonen spør deg om hver av dem, og du kan endre svaret i telefonens innstillinger."
               >
                 {PERMISSIONS.map((p) => (
                   <View
@@ -553,7 +572,7 @@ export default function Onboarding() {
           <Button
             label={cta}
             variant="ink"
-            disabled={!canContinue}
+            disabled={!canContinue || asking}
             onPress={next}
           />
         </StickyFooter>

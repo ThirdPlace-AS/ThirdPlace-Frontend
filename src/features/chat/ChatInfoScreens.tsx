@@ -45,9 +45,14 @@ import { toggleMutedChat, useIsChatMuted } from "@/lib/mutedChats";
 import { libImage, smallImage } from "@/fixtures/images";
 import { chatInviteSlug } from "@/lib/entityRoutes";
 import { leaveChat } from "@/lib/joinedChats";
-import { getMyProfile, useMyProfile, type MyProfile } from "@/lib/myProfile";
+import {
+  getMyProfile,
+  photoSource,
+  useMyProfile,
+  type MyProfile,
+  type ProfilePhoto,
+} from "@/lib/myProfile";
 import { isCreatedChat } from "@/fixtures/created";
-import type { LibraryKey } from "@/fixtures/images";
 import { whenLabel } from "@/lib/whenLabel";
 
 const ROLES = ["Vert · Admin", "Deltar", "Venn", "Kun i chatten"];
@@ -63,7 +68,7 @@ function chatInterest(chat: MockChat): string | undefined {
 }
 
 type Member = {
-  person: { id: string; name: string; avatar: LibraryKey | null };
+  person: { id: string; name: string; avatar: ProfilePhoto };
   role: string;
 };
 
@@ -387,7 +392,7 @@ function MemberRow({ person, role }: Member) {
       leading={
         <Avatar
           name={person.name}
-          source={person.avatar ? libImage(person.avatar) : undefined}
+          source={photoSource(person.avatar)}
           size="sm"
           decorative
         />

@@ -25,13 +25,12 @@ import { tagIcon } from "@/components/swipe/SwipeCard";
 import { experienceById, placeById } from "@/fixtures";
 import { useViewer } from "@/lib/newAccount";
 import { useProfileCounts } from "@/lib/following";
-import { useMyProfile, type MyProfile } from "@/lib/myProfile";
+import { photoSource, useMyProfile, type MyProfile } from "@/lib/myProfile";
 import { openProfileSteps, PROFILE_STEP_COUNT } from "@/lib/profileSteps";
 import { useStarterSteps, type StarterStep } from "@/lib/starterSteps";
 import { whenLabel } from "@/lib/whenLabel";
 import {
   coverForPlace,
-  libImage,
   libThumb,
   smallImage,
 } from "@/fixtures/images";
@@ -102,7 +101,7 @@ export default function ProfileScreen() {
             >
               <Avatar
                 name={me.name}
-                source={me.avatar ? libImage(me.avatar) : undefined}
+                source={photoSource(me.avatar)}
                 size="xl"
                 decorative
               />
