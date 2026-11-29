@@ -37,7 +37,6 @@ import { usePageScroll } from "@/components/pageScroll";
 import { ReviewsSection } from "@/components/reviews/ReviewsSection";
 import { sortReviews } from "@/components/reviews/reviewSort";
 import {
-  Chip,
   Icon,
   LoadingImage,
   Text,
@@ -82,8 +81,8 @@ function VerifiedChip() {
     <View
       accessible
       accessibilityLabel="Verifisert bedrift"
-      className="flex-row items-center gap-1 rounded-full bg-success/15 px-3"
-      style={{ minHeight: 32 }}
+      // The same small pill as the tags beside it (0614).
+      className="flex-row items-center gap-1 rounded-sm bg-success/15 px-2 py-1"
     >
       <Icon name="checkmark-circle" size="sm" tone="success" />
       <Text variant="caption" weight="semibold" tone="success">
@@ -256,7 +255,8 @@ export function PlacePage({
 
       {first ? (
         <>
-          <View className="items-center gap-2 px-2">
+          {/* The experience page's title block (Airbnb app sizes, 0614). */}
+          <View className="items-center gap-3 px-2">
             <Text
               variant="display"
               weight="semibold"
@@ -265,7 +265,12 @@ export function PlacePage({
             >
               {place.name}
             </Text>
-            <Text variant="body" tone="muted" className="text-center">
+            <Text
+              variant="label"
+              weight="regular"
+              tone="muted"
+              className="text-center"
+            >
               {place.about}
             </Text>
             {count > 0 ? (
@@ -282,13 +287,13 @@ export function PlacePage({
                 contentClassName="flex-row items-center gap-1 py-3"
               >
                 <Icon name="star" size="sm" tone="ink" />
-                <Text variant="label" weight="semibold">
+                <Text variant="caption" weight="semibold">
                   {formatRating(score)}
                 </Text>
-                <Text variant="label" tone="muted">
+                <Text variant="caption" tone="muted">
                   ·
                 </Text>
-                <Text variant="label" weight="semibold" className="underline">
+                <Text variant="caption" weight="semibold" className="underline">
                   {`${count} ${count === 1 ? "vurdering" : "vurderinger"}`}
                 </Text>
               </UIPressable>
@@ -299,7 +304,11 @@ export function PlacePage({
               it. */}
               {business?.verified ? <VerifiedChip /> : null}
               {placeChips(place).map((c) => (
-                <Chip key={c} label={c} size="sm" />
+                <View key={c} className="rounded-sm bg-surfaceMuted px-2 py-1">
+                  <Text variant="caption" weight="medium" tone="muted">
+                    {c}
+                  </Text>
+                </View>
               ))}
             </View>
           </View>
