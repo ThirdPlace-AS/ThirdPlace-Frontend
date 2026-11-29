@@ -874,16 +874,14 @@ const PinsSource = memo(function PinsSource({
    *  it (it ran unseen behind the loading map before). */
   ready: boolean;
 }) {
-  // Pins grow in on the first view (0584, services/pinPop.ts). After that a
-  // new set (a mode pill, a filter, a search) swaps in at once, no shrink or
-  // grow (user 2026-11-29, 0605: the markers "need to instantly update";
-  // 0588 shrank the leaving pins out first, so the new ones came about
-  // 200 ms after the tap). A re-sort during the first grow lets it finish.
+  // Pins pop in and out (0584, 0588, services/pinPop.ts): a pin that stays
+  // never moves; the twin layers below draw only the moving ones, growing
+  // the new pins in after shrinking the leaving ones out.
   const [pop, setPop] = useState(() => firstPop(shape));
   const [popFor, setPopFor] = useState(shape);
   if (popFor !== shape) {
     setPopFor(shape);
-    setPop((s) => popNewPins(s, shape, reduced || s.step === "idle"));
+    setPop((s) => popNewPins(s, shape, reduced));
   }
   // Each step starts from a still frame, then moves; its end swaps (out) or
   // settles (in). The first view's grow waits for the style (`ready`): the
