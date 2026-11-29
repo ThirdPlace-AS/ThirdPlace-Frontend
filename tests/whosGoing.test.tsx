@@ -138,7 +138,9 @@ describe("Se deltakere", () => {
     // The attendee list writes the count; the join card says it in its label.
     expect(screen.getAllByText(new RegExp(goingLabel(total))).length).toBe(1);
     expect(
-      screen.getByLabelText(new RegExp(`^${goingLabel(total)}$`)),
+      // One row since 0614: the count sits in the bar's label among the
+      // price and time.
+      screen.getByLabelText(new RegExp(`, ${goingLabel(total)}(,|$)`)),
     ).toBeTruthy();
     expect(screen.queryByText("Du")).toBeNull();
     expect(screen.getByText(`og ${total - named} andre`)).toBeTruthy();
@@ -158,14 +160,14 @@ describe("join card and Personvern", () => {
   it("the join card counts the viewer once joined", () => {
     const e1 = experienceById("e1")!;
     render(<ExperienceJoinBar id="e1" />, { wrapper });
-    // The count is no longer written (the faces end in "+N"); the row's
-    // label still says it (user 2026-11-27, 0562).
+    // The count is not written; the bar's label says it (0562; one row
+    // since 0614).
     expect(
-      screen.getByLabelText(new RegExp(`^${goingLabel(e1.going)}`)),
+      screen.getByLabelText(new RegExp(`, ${goingLabel(e1.going)}(,|$)`)),
     ).toBeTruthy();
     fireEvent.press(screen.getByLabelText("Bli med"));
     expect(
-      screen.getByLabelText(new RegExp(`^${goingLabel(e1.going + 1)}$`)),
+      screen.getByLabelText(new RegExp(`, ${goingLabel(e1.going + 1)}(,|$)`)),
     ).toBeTruthy();
   });
 

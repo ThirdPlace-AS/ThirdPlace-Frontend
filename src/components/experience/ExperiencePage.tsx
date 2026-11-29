@@ -7,11 +7,12 @@
 // appears twice; everything a creator enters in Legg til shows once. The join
 // action lives in the host's floating ExperienceJoinBar card.
 import type { Href } from "expo-router";
-import { useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   useSheetStageFirst,
   useSheetStageReady,
 } from "@/components/map/sheetStage";
+import { useSharedValue } from "react-native-reanimated";
 import {
   View,
   useWindowDimensions,
@@ -29,17 +30,20 @@ import {
   ReportSheet,
 } from "@/components/actions/ActionSheets";
 import { useGuestGate } from "@/components/useGuestGate";
+import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { usePageScroll } from "@/components/pageScroll";
 import { ReviewsSection } from "@/components/reviews/ReviewsSection";
 import { sortReviews } from "@/components/reviews/reviewSort";
 import {
   Avatar,
-  Chip,
   Icon,
   LoadingImage,
   PhotoViewer,
   Text,
   Pressable as UIPressable,
+  Skeleton,
+  startPulse,
+  stopPulse,
   type IconName,
   type Rect,
   Button,
@@ -293,12 +297,20 @@ export function ExperiencePage({
               </UIPressable>
             ) : null}
             <View className="mt-1 flex-row flex-wrap justify-center gap-2">
+              {/* Small grey tags, like the Airbnb app's pill under the
+                  rating (user 2026-11-29, 0614). */}
               {experienceChips(exp).map((c) => (
-                <Chip key={c} label={c} size="sm" />
+                <View key={c} className="rounded-sm bg-surfaceMuted px-2 py-1">
+                  <Text variant="caption" weight="medium" tone="muted">
+                    {c}
+                  </Text>
+                </View>
               ))}
             </View>
           </View>
-        ) : null}
+        ) : (
+          <ExperienceSkeleton />
+        )}
       </View>
 
       {first ? (
@@ -478,7 +490,7 @@ export function ExperiencePage({
               <RailScrollView
                 horizontal
                 showsHorizontalScrollIndicator={false}
-                snapToInterval={188}
+                snapToInterval={162}
                 decelerationRate="fast"
                 // Plain style: the gap and fixed card width must hold on a
                 // cold start (className on the scroll content was dropped).
@@ -491,7 +503,8 @@ export function ExperiencePage({
                       accessibilityRole="button"
                       accessibilityLabel={`${e.title}, ${e.category}`}
                       onPress={() => onNavigate(`/experience/${e.id}` as Href)}
-                      style={{ width: 176 }}
+                      // 150 wide, as in the Airbnb app's rail (0614).
+                      style={{ width: 150 }}
                       contentClassName="gap-2"
                       pressedScale={0.98}
                     >
@@ -500,7 +513,7 @@ export function ExperiencePage({
                         source={e.photos[0]}
                         contentFit="cover"
                         transition={150}
-                        style={{ width: 176, height: 176, borderRadius: 14 }}
+                        style={{ width: 150, height: 150, borderRadius: 14 }}
                       />
                       <Text variant="label" weight="semibold" numberOfLines={2}>
                         {e.title}
@@ -652,7 +665,49 @@ export function ExperiencePage({
   );
 }
 
-// Inset gallery (radius 20) that pages with dots; a tap opens the full-screen
+/**
+ * What shows under the photo while the map's page sheet slides up (stage
+ * 0, before the title and rows mount): the Airbnb app's loading page, bars
+ * for the title and description and three rows of a circle and two lines
+ * (user 2026-11-29, 0614). One pulse for every block.
+ */
+function ExperienceSkeleton() {
+  const pulse = useSharedValue(0.55);
+  const reduced = useReducedMotion();
+  useEffect(() => {
+    if (reduced) return;
+    startPulse(pulse);
+    return () => stopPulse(pulse);
+  }, [pulse, reduced]);
+  return (
+    <View
+      accessible
+      accessibilityLabel="Laster"
+      accessibilityState={{ busy: true }}
+      className="gap-8"
+    >
+      <View className="items-center gap-3 px-2">
+        <Skeleton pulse={pulse} height={26} width="85%" rounded="sm" />
+        <Skeleton pulse={pulse} height={26} width="95%" rounded="sm" />
+        <Skeleton pulse={pulse} height={14} width="40%" rounded="sm" />
+      </View>
+      <View className="h-px bg-line" />
+      <View className="gap-6">
+        {[0, 1, 2].map((i) => (
+          <View key={i} className="flex-row items-center gap-4">
+            <Skeleton pulse={pulse} height={40} width={40} rounded="full" />
+            <View className="flex-1 gap-2">
+              <Skeleton pulse={pulse} height={14} width="45%" rounded="sm" />
+              <Skeleton pulse={pulse} height={12} width="75%" rounded="sm" />
+            </View>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+// Inset gallery (radius 24) that pages with dots; a tap opens the full-screen
 // viewer at the shown photo, grown out of the gallery (0457).
 export function HeroGallery({
   title,
@@ -686,11 +741,16 @@ export function HeroGallery({
           accessibilityLabel={`${title}, ${photos.length} ${photos.length === 1 ? "bilde" : "bilder"}. Åpne bildene`}
           accessibilityActions={[{ name: "activate" }]}
           onAccessibilityAction={open}
-          className="-mx-1 overflow-hidden rounded-lg bg-surfaceMuted"
+          className="-mx-1 overflow-hidden bg-surfaceMuted"
           // 20 from the screen edges, 4 wider than the page's 24 dp sides,
           // and 0.95 as tall as wide: Airbnb's experience photo (benchmark
           // 2026-11-29, 0611).
-          style={{ height: Math.round((width - 40) * 0.95) }}
+          // Radius 24, the Airbnb app's photo corner (0614): between our lg
+          // (20) and xl (32), so set here rather than as a token.
+          style={{
+            height: Math.round((width - 40) * 0.95),
+            borderRadius: 24,
+          }}
         >
           <PhotoPager photos={photos} onIndexChange={setPage} />
         </View>

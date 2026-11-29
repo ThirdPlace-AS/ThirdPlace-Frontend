@@ -8,7 +8,6 @@ import {
   WaitlistSheet,
 } from "@/components/actions/ActionSheets";
 import { JoinedSheet } from "@/components/experience/JoinedSheet";
-import { FaceStack } from "@/components/FaceStack";
 import { SignInPrompt } from "@/components/SignInPrompt";
 import { Text, Button } from "@/components/ui";
 import { chatForExperience, experienceById } from "@/fixtures";
@@ -26,9 +25,8 @@ import { useGuestMode } from "../hooks/useGuestMode";
 // one) and its places left on the left, the pink join pill on the right.
 // Join / waitlist / leave act on the picked time; they are local demo state
 // only (BLOCKED_CONTRACT_GAP); guests get the sign-in prompt.
-// Phase 16 (founder, after the section benchmark): above it, who is going:
-// faces of people who chose "Vis meg som deltaker" (the viewer once joined
-// and opted in) and "N skal", which counts everyone.
+// Phase 16's faces of who is going sat above it until 0614 (one row, as
+// in the Airbnb app); Se deltakere shows them.
 // 0464: the host of an experience they published sees "Administrer" (the
 // host view) instead of Bli med; onManage opens it where the bar sits.
 export function ExperienceJoinBar({
@@ -95,36 +93,34 @@ export function ExperienceJoinBar({
   })();
 
   return (
-    <View className="gap-2">
-      {/* The faces end in "+N", so the count is not written out (user
-          2026-11-27); a screen reader still hears it from the row's label. */}
-      <View
-        accessible
-        accessibilityLabel={`${goingLabel(going.count)}${
-          user === "none" ? `, ${left > 0 ? `${left} igjen` : "Fullt"}` : ""
-        }`}
-        className="flex-row items-center gap-2"
-      >
-        <FaceStack faces={going.faces} count={going.count} />
-        {user === "none" ? (
-          <Text
-            variant="caption"
-            tone="muted"
-            numberOfLines={1}
-            className="flex-1"
-          >
-            {left > 0 ? `${left} igjen` : "Fullt"}
-          </Text>
-        ) : null}
-      </View>
+    // One row, as in the Airbnb app (user 2026-11-29, 0614: "Fix all"):
+    // price, the time and its places left on the left, the pill on the
+    // right. The faces of who is going moved off the bar; they stay in Se
+    // deltakere, and a screen reader still hears the count here.
+    <View>
       <View className="flex-row items-center gap-3">
-        <View className="flex-1">
+        <View
+          className="flex-1"
+          accessible
+          accessibilityLabel={[
+            experience.priceNok ? `${experience.priceNok} kr` : "Gratis",
+            user === "joined"
+              ? `Du er påmeldt, ${when}`
+              : user === "waitlisted"
+                ? `Venteliste, ${when}`
+                : when,
+            goingLabel(going.count),
+            user === "none" ? (left > 0 ? `${left} igjen` : "Fullt") : "",
+          ]
+            .filter(Boolean)
+            .join(", ")}
+        >
           <Text variant="body" weight="bold" numberOfLines={1}>
             {experience.priceNok ? `${experience.priceNok} kr` : "Gratis"}
           </Text>
-          {/* Places left sit on the faces row (0557): beside the button the
-              date and the count wrapped on a 360 dp phone. Two lines stay
-              for the longer joined and waitlist texts (0461). */}
+          {/* Two lines stay for the longer joined and waitlist texts
+              (0461); the places left get their own line (0557: beside the
+              date they wrapped on a 360 dp phone). */}
           <Text variant="caption" tone="muted" numberOfLines={2}>
             {user === "joined"
               ? `Du er påmeldt · ${when}`
@@ -132,6 +128,11 @@ export function ExperienceJoinBar({
                 ? `Venteliste · ${when}`
                 : when}
           </Text>
+          {user === "none" ? (
+            <Text variant="caption" tone="muted" numberOfLines={1}>
+              {left > 0 ? `${left} igjen` : "Fullt"}
+            </Text>
+          ) : null}
         </View>
         <View style={{ minWidth: 150 }}>
           <Button

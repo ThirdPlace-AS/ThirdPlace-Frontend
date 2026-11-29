@@ -5,9 +5,12 @@
 // Opens out of the tapped thumbnail when the caller passes its rect (`from`,
 // see useOriginRect) and shrinks back into it if closed on the same photo;
 // after paging to another photo it fades out (0457).
+// Since 0614 (user 2026-11-29, the Airbnb app's viewer): the page's own
+// background, not black, and each photo inset 8 dp with radius 24.
 import { useState } from "react";
 import {
   FlatList,
+  Image,
   type ImageSourcePropType,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
@@ -24,7 +27,7 @@ import Animated, {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { smallImage } from "@/fixtures/images";
-import { media } from "@/theme";
+import { useThemeColors } from "@/theme";
 import { motion } from "@/theme/motion";
 
 import { IconButton } from "./IconButton";
@@ -33,6 +36,19 @@ import type { Rect } from "./originMotion";
 import { Overlay } from "./Overlay";
 import { StatusBarStyle } from "./StatusBarStyle";
 import { Text } from "./Text";
+
+/** The photo's size inside the box, keeping its proportions (a bundled
+ *  photo knows its size); the whole box when it does not. */
+function fitted(
+  source: ImageSourcePropType,
+  maxW: number,
+  maxH: number,
+): { width: number; height: number } {
+  const r = Image.resolveAssetSource(source);
+  if (!r?.width || !r?.height) return { width: maxW, height: maxH };
+  const k = Math.min(maxW / r.width, maxH / r.height);
+  return { width: Math.round(r.width * k), height: Math.round(r.height * k) };
+}
 
 /** Drag (dp) or downward speed (dp/s) that closes the viewer. */
 const CLOSE_DRAG = 120;
@@ -59,6 +75,7 @@ export function PhotoViewer({
   // Still on the photo it opened at: closing shrinks back into the thumbnail.
   const [atStart, setAtStart] = useState(true);
   if (index !== null && index !== shown) setShown(index);
+  const c = useThemeColors();
   const [wasOpen, setWasOpen] = useState(index !== null);
   if ((index !== null) !== wasOpen) {
     setWasOpen(index !== null);
@@ -70,7 +87,7 @@ export function PhotoViewer({
       onClose={onClose}
       enter={atStart ? "zoom" : "fade"}
       from={from}
-      backdrop={media.black}
+      backdrop={c.background}
       statusBarTranslucent
       accessibilityLabel={label ?? "Bilder"}
     >
@@ -135,7 +152,7 @@ function ViewerBody({
   }));
   return (
     <View className="flex-1">
-      <StatusBarStyle style="light" />
+      <StatusBarStyle style="auto" />
       <GestureDetector gesture={pan}>
         <Animated.View style={[{ flex: 1 }, photoStyle]}>
           <FlatList
@@ -159,20 +176,23 @@ function ViewerBody({
             renderItem={({ item, index: i }) => (
               <View
                 style={{ width, height }}
-                className="justify-center"
+                className="items-center justify-center"
                 accessible
                 accessibilityRole="image"
                 accessibilityLabel={`Bilde ${i + 1} av ${n}`}
               >
                 <LoadingImage
                   source={item}
-                  contentFit="contain"
+                  contentFit="cover"
                   // The small file the thumbnail just drew (in memory) paints on
                   // the first frame, so the photo grows from the start (0457).
                   placeholder={smallImage(item)}
-                  placeholderContentFit="contain"
+                  placeholderContentFit="cover"
                   transition={150}
-                  style={{ width, height: height * 0.8 }}
+                  style={[
+                    fitted(item, width - 16, height * 0.8),
+                    { borderRadius: 24 },
+                  ]}
                 />
               </View>
             )}
@@ -191,15 +211,10 @@ function ViewerBody({
           className="flex-row items-center justify-between px-gutter"
         >
           <View className="w-10" />
-          <Text variant="label" weight="semibold" tone="onMedia">
+          <Text variant="label" weight="semibold">
             {`${current + 1} av ${n}`}
           </Text>
-          <IconButton
-            icon="close"
-            label="Lukk"
-            variant="mediaSubtle"
-            onPress={onClose}
-          />
+          <IconButton icon="close" label="Lukk" onPress={onClose} />
         </View>
       </Animated.View>
     </View>
