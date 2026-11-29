@@ -1,6 +1,6 @@
-# ThirdPlace onboarding walk (PARTIAL, interrupted 2026-11-29)
+# ThirdPlace onboarding walk (2026-11-29: first run interrupted; retry covers sign-up and the new account's tabs)
 
-Status: the walk was stopped because another actor drives the same emulator. Only the guest path was captured.
+Status: the first run stopped because another session drove the same emulator; it captured only the guest path. A retry in an agreed window walked sign-up and the new account's five tabs (section "Retry 2026-11-29" below). Still not walked: the guest's other tabs, login, a pin tap, a chat thread, the Legg til wizard.
 
 ## Interference (blocker)
 
@@ -25,7 +25,7 @@ Mapbox tile errors (ERR_QUIC_PROTOCOL_ERROR) show as a red dev toast on the emul
 
 8 steps: role, "Dette er deg" (birthday 18+ gate), social style, intents, interests (min 5), preferences, permissions ("Gi tillatelser"), feed preview ("Utforsk byen din"). Steps 2, 3, 5 are optional ("Hopp over" until something is picked). Business/Enterprise roles branch to /business-onboarding. Then register, then code, then map.
 
-## Not done
+## Not done (first run; superseded by the retry below)
 
 A2 sign-up, A3 login, all of B, wall-clock seconds.
 

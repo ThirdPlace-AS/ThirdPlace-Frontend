@@ -71,7 +71,7 @@ Each row is a screen in the order a new Utforsker meets it. Rows A1 to A12 and G
 **Totals.**
 
 - Guest (walked 2026-11-29): 2 screens before the map (splash, Velkommen), 1 tap.
-- Sign-up (code count): 12 screens (A0 to A11) before the map, 8 of them onboarding steps. They hold 19 inputs: role; photo, name, birthday, bio; four social rows; intents; interests; five preference rows; three permission switches. Required: role, name, birthday, 5 interests, e-mail and password (or Google/Apple), the code.
+- Sign-up (code count, confirmed by the 2026-11-29 walk): 12 screens (A0 to A11) before the map, 8 of them onboarding steps. They hold 19 inputs: role; photo, name, birthday, bio; four social rows; intents; interests; five preference rows; three permission switches. Required: role, name, birthday, 5 interests, e-mail and password (or Google/Apple), the code.
 - Minimum path today (code count, typing and field taps left out): **16 taps**: Kom i gang; Fortsett (Utforsker is already preselected); Fortsett; Hopp over twice; 5 interests and Fortsett; Hopp over; Gi tillatelser; Utforsk byen din; Opprett konto; Bekreft.
 - Walked on the emulator 2026-11-29: the same **16 taps** and 12 screens, no OS permission dialog. 202 s from Velkommen to the map, including about 60 to 90 s of the walker's own detours (the walker's estimate for a clean run, 110 to 130 s, was not measured).
 - Measured on the phone in the 2026-11-18 review (JR1): Welcome to map was **32 taps and about 191 s**, 44 s of it with the keyboard over Fødselsdag. Onboarding time before anything of value was about 100 s (O15).
@@ -126,7 +126,7 @@ Part A:
 - **F-A5** Three of eight steps (A4, A5, A7) produce nothing the user sees (O5). The founder kept them on 2026-11-17.
 - **F-A6** Interests need 5 picks. The button is disabled with no count shown until then (O7, O8).
 - **F-A7** Alkohol, Kjønn and Nasjonalitet are asked before the user has seen any value.
-- **F-A8** "Nesten i mål" switches start on, ask the OS for nothing and change nothing (O2). It contradicts founder #6.
+- **F-A8** On "Nesten i mål" the Posisjon and Varsler switches start on (Kontakter starts off); the switches ask the OS for nothing and change nothing (O2). It contradicts founder #6.
 - **F-A9** The preview, the one moment that could prove the answers worked, is generic.
 - **F-A10** Account and code come after eight steps. The register form had no validation (A4), and any 6 digits pass the code step (A8).
 - **F-A11** Landing gives no next step.
@@ -143,7 +143,7 @@ Part B:
 - **F-B6** Kom i gang is on Profil only.
 - **F-B7** There is no notification ask, and push is not wired (no `expo-notifications`).
 - **F-B8** The `profileSwitch` hint is dead, and the account switch is a hidden long-press.
-- **F-B9** In Sveip a right swipe opens «Bli med i samtalen»; the «Slik sveiper du» card says only that right means like (walked).
+- **F-B9** In Sveip a right swipe opens «Bli med i samtalen»; the «Slik sveiper du» card says only that right means like (walked). Observed only; no recommendation in §3.3.
 - **F-B10** A new account's Profil shows 6 følgere, 3 følger, 2 venner and a Neste plan from the fixtures (walked). Like F-B5, this is the demo persona's data, not the new user's.
 
 ---
@@ -247,7 +247,7 @@ Ranked by impact on the confirmed goal. Strava, Spotify and Slack weigh most bec
 
 **R2. Remove the cosmetic permission step; ask in context.** (A, effort S, fix aligned with founder #6; changes the step count, see D1)
 
-- **Problem:** A8's switches start on, ask the OS for nothing and change nothing (F-A8, O2). They contradict founder #6.
+- **Problem:** A8's Posisjon and Varsler switches start on; the switches ask the OS for nothing and change nothing (F-A8, O2). They contradict founder #6.
 - **Technique:**
   - Drop A8.
   - Location stays where it already is: the map asks on the location button (`useMapLocation.ts`). Add a reason line where the map shows distances from the default origin.
@@ -332,7 +332,7 @@ Ranked by impact on the confirmed goal. Strava, Spotify and Slack weigh most bec
 
 **R8. Chat's empty state for a new account.** (B, effort S to M, fix within founder #5)
 
-- **Problem:** "Her starter praten" exists, but a new account owns every fixture chat not marked `member: false` (`src/lib/joinedChats.ts` `isMember`), so it never shows (F-B5; checked in code 2026-11-29).
+- **Problem:** "Her starter praten" exists, but a new account owns every fixture chat not marked `member: false` (`src/lib/joinedChats.ts` `isMember`), so it never shows (F-B5; checked in code and walked 2026-11-29). The same fixture identity fills the rest of a new account: followers, friends and a Neste plan on Profil (F-B10), 3 unread on the bell and 2 on the Chat tab (walked). The fix is the same: a new account starts with none of the demo persona's data.
 - **Technique:** a new account owns no chats until it joins or messages, so the honest empty state and «Finn en opplevelse» show.
 - **Source apps:** Slack (quiet empty states, self-DM "(you)"), Notion (seeded but owned content).
 - **Risk:** the Chat tab looks empty in demos. That is the founder's choice (#5).
@@ -375,7 +375,7 @@ Ranked by impact on the confirmed goal. Strava, Spotify and Slack weigh most bec
 
 **Part A (launch to the main app).**
 
-- **Today:** 12 screens (splash, Velkommen, 8 onboarding steps, Lag kontoen din, Sjekk innboksen), 32 taps measured, about 191 s (JR1, phone, 2026-11-18); 16 taps on the minimum path (code count, typing left out).
+- **Today:** 12 screens (splash, Velkommen, 8 onboarding steps, Lag kontoen din, Sjekk innboksen), 32 taps measured, about 191 s (JR1, phone, 2026-11-18); 16 taps on the minimum path (walked 2026-11-29, typing left out).
 - **Range across the eleven:**
   - Notion is the shortest: about 6 screens and 4 taps.
   - Noom and Fastic are the longest, at 68 to 113 steps, but they are paid quiz funnels.
