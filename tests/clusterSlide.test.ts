@@ -8,6 +8,7 @@ import {
   levelFor,
   MAX_MOVERS,
   moversAt,
+  newClusters,
   slidePlan,
   type PinFeature,
 } from "@/components/map/services/clusterSlide";
@@ -125,5 +126,38 @@ describe("moversAt", () => {
       10, 20,
     ]);
     expect(easeOut(0.5)).toBeCloseTo(0.875);
+  });
+});
+
+describe("counts fade and clusters match by their pins", () => {
+  const m = {
+    feature: A,
+    from: [0, 0] as [number, number],
+    to: [1, 1] as [number, number],
+  };
+  it("fades a mover's count in on zoom in and out on zoom out", () => {
+    expect(moversAt([m], 0, true).features[0]!.properties!.countOpacity).toBe(
+      0,
+    );
+    expect(moversAt([m], 1, true).features[0]!.properties!.countOpacity).toBe(
+      1,
+    );
+    expect(moversAt([m], 1, false).features[0]!.properties!.countOpacity).toBe(
+      0,
+    );
+    expect(
+      slidePlan(buildClusterIndex(shape), LEAF_LEVEL, 10, null, false).zoomIn,
+    ).toBe(false);
+  });
+  it("names a cluster by its pins, whatever the input order", () => {
+    const one = buildClusterIndex(fc([A, B, C])).at(10);
+    const two = buildClusterIndex(fc([C, B, A])).at(10);
+    const sig = (fs: PinFeature[]) =>
+      fs.find((f) => f.properties?.cluster)!.properties!.sig;
+    expect(sig(one)).toBe("a,b");
+    expect(sig(two)).toBe("a,b");
+    expect(newClusters(one, two)).toEqual([]);
+    expect(newClusters(null, one)).toEqual(["a,b"]);
+    expect(newClusters(one, buildClusterIndex(fc([A, C])).at(10))).toEqual([]);
   });
 });

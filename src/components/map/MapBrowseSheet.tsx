@@ -550,6 +550,9 @@ export const BrowseCard = memo(function BrowseCard({
         // No long-press menu on the cards (user 2026-11-09); Lagret and
         // Chat rows keep theirs.
         contentClassName="gap-3"
+        // The text under the photo opens the item without a press effect
+        // (user 2026-11-29: "the info … dont need press effect").
+        feedback="none"
       >
         {/* Body (founder 2026-11-08): title + rating, then what it is
             (a business's or city space's kind, "Buldresenter", "Park"; an

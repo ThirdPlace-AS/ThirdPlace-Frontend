@@ -94,16 +94,28 @@ export function buildClusterIndex(
       fs =
         l >= LEAF_LEVEL
           ? points
-          : (sc.getClusters(WORLD, l) as PinFeature[]).map((f) =>
-              f.properties?.cluster
-                ? {
-                    ...f,
-                    id: fidOf(f),
-                    // Cluster layers hide a waiting cluster by this.
-                    properties: { ...f.properties, fid: fidOf(f) },
-                  }
-                : (f as PinFeature),
-            );
+          : (sc.getClusters(WORLD, l) as PinFeature[]).map((f) => {
+              if (!f.properties?.cluster) return f as PinFeature;
+              const leaves = sc.getLeaves(
+                Number(f.properties.cluster_id),
+                Infinity,
+              ) as PinFeature[];
+              return {
+                ...f,
+                id: fidOf(f),
+                properties: {
+                  ...f.properties,
+                  // Cluster layers hide a waiting cluster by this.
+                  fid: fidOf(f),
+                  // The same pins make the same cluster, whatever its id
+                  // (ids follow the input order): a filter switch keeps it.
+                  sig: leaves
+                    .map((leaf) => String(leaf.id))
+                    .sort()
+                    .join(","),
+                },
+              };
+            });
       drawn.set(l, fs);
     }
     return fs;
@@ -140,6 +152,24 @@ export function buildClusterIndex(
   };
 }
 
+/** The clusters (by their pins, `sig`) drawn at a level in `next` and not in
+ *  `prev`: the ones a filter switch adds. */
+export function newClusters(
+  prev: readonly PinFeature[] | null,
+  next: readonly PinFeature[],
+): string[] {
+  const was = new Set<string>();
+  for (const f of prev ?? [])
+    if (f.properties?.cluster) was.add(String(f.properties.sig));
+  const out: string[] = [];
+  for (const f of next)
+    if (f.properties?.cluster) {
+      const sig = String(f.properties.sig);
+      if (!was.has(sig)) out.push(sig);
+    }
+  return out;
+}
+
 /** One slide: a drawn element moving between two points. */
 export type Mover = { feature: PinFeature; from: Coord; to: Coord };
 
@@ -147,9 +177,11 @@ export type SlidePlan = {
   movers: Mover[];
   /** Element ids the main layers leave out while the slide runs. */
   hidden: string[];
+  /** Parts leave a cluster (zoom in) or join one (zoom out). */
+  zoomIn: boolean;
 };
 
-const NO_SLIDE: SlidePlan = { movers: [], hidden: [] };
+const NO_SLIDE: SlidePlan = { movers: [], hidden: [], zoomIn: true };
 
 function inView(c: Coord, b: Bounds | null): boolean {
   if (!b) return true;
@@ -213,7 +245,7 @@ export function slidePlan(
     );
     hidden.add(zoomIn ? fid : otherFid);
   }
-  return { movers, hidden: [...hidden] };
+  return { movers, hidden: [...hidden], zoomIn };
 }
 
 /** The camera's level and view, written on every camera change (no render)
@@ -257,12 +289,17 @@ export function easeOut(k: number): number {
 export function moversAt(
   movers: readonly Mover[],
   k: number,
+  zoomIn = true,
 ): FeatureCollection<Point> {
   const e = easeOut(k);
+  // A cluster count shows only while its bubble is apart: it fades in as the
+  // parts leave and out as they join (stacked counts read as one number).
+  const countOpacity = zoomIn ? e : 1 - e;
   return {
     type: "FeatureCollection",
     features: movers.map((m) => ({
       ...m.feature,
+      properties: { ...m.feature.properties, countOpacity },
       geometry: {
         type: "Point",
         coordinates: [

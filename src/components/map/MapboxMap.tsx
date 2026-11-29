@@ -86,6 +86,7 @@ import {
   createLevelStore,
   slidePlan,
   moversAt,
+  newClusters,
   SPLIT_MARGIN,
   SLIDE_DELAY_MS,
   SLIDE_SETTLE_MS,
@@ -160,12 +161,12 @@ type PinPaint = ReturnType<typeof pinPaint>;
 
 // A cluster bubble's radius by its count (CLUSTER_RADIUS), plus `extra` dp
 // for the halo and shadow drawn around it.
-const clusterRadius = (extra = 0) =>
+const clusterRadius = (extra = 0, scale = 1) =>
   [
     "interpolate",
     ["linear"],
     ["get", "point_count"],
-    ...CLUSTER_RADIUS.flatMap(([n, r]) => [n, r + extra]),
+    ...CLUSTER_RADIUS.flatMap(([n, r]) => [n, (r + extra) * scale]),
   ] as unknown as number;
 type Filter = NonNullable<ComponentProps<typeof CircleLayer>["filter"]>;
 type CircleStyle = NonNullable<ComponentProps<typeof CircleLayer>["style"]>;
@@ -989,33 +990,42 @@ const PinsSource = memo(function PinsSource({
   const [drawnLevel, setDrawnLevel] = useState(level);
   const [slideHidden, setSlideHidden] = useState<readonly string[]>(NONE);
   const movingRef = useRef<ShapeSource>(null);
-  // The running slide (one at a time: a level reached during it gets its own
-  // slide once it lands) and a tick that re-checks the level after one.
+  // The running slide. A new level cuts it short (user 2026-11-29: the
+  // queued slides lagged behind a pinch and read as glitches): its movers
+  // land at once and the next slide starts from there.
   const slide = useRef<{
     raf: number;
-    settle?: ReturnType<typeof setTimeout>;
+    timer?: ReturnType<typeof setTimeout>;
   } | null>(null);
-  const [slideTick, setSlideTick] = useState(0);
+  const endSlide = useCallback(() => {
+    const run = slide.current;
+    if (!run) return;
+    cancelAnimationFrame(run.raf);
+    if (run.timer) clearTimeout(run.timer);
+    slide.current = null;
+    movingRef.current?.setNativeProps({
+      id: MOVING_ID,
+      shape: NO_FEATURES_JSON,
+    });
+  }, []);
   useEffect(() => {
-    if (slide.current || level === drawnLevel) return;
+    if (level === drawnLevel) return;
+    endSlide();
     // No slide while the pins pop or before the style is up (the first
     // view's fit moves the level while every pin is still growing in).
     const still = reduced || !ready || pop.step !== "idle";
     const plan = slidePlan(index, drawnLevel, level, levels.view(), still);
     setDrawnLevel(level);
-    if (plan.movers.length === 0) {
-      setSlideHidden(NONE);
-      return;
-    }
-    setSlideHidden(plan.hidden);
+    setSlideHidden(plan.movers.length === 0 ? NONE : plan.hidden);
+    if (plan.movers.length === 0) return;
     const movers: readonly Mover[] = plan.movers;
     const total = motion.duration.clusterSlide;
     const draw = (k: number) =>
       movingRef.current?.setNativeProps({
         id: MOVING_ID,
-        shape: JSON.stringify(moversAt(movers, k)),
+        shape: JSON.stringify(moversAt(movers, k, plan.zoomIn)),
       });
-    const run: { raf: number; settle?: ReturnType<typeof setTimeout> } = {
+    const run: { raf: number; timer?: ReturnType<typeof setTimeout> } = {
       raf: 0,
     };
     slide.current = run;
@@ -1032,33 +1042,59 @@ const PinsSource = memo(function PinsSource({
       // Landed: the main layers show them again first, then the movers go
       // (an overlap, not a blink).
       setSlideHidden(NONE);
-      run.settle = setTimeout(() => {
-        movingRef.current?.setNativeProps({
-          id: MOVING_ID,
-          shape: NO_FEATURES_JSON,
-        });
-        slide.current = null;
-        setSlideTick((n) => n + 1);
+      run.timer = setTimeout(() => {
+        if (slide.current === run) endSlide();
       }, SLIDE_SETTLE_MS);
     };
     // A still frame first, then the slide.
-    run.settle = setTimeout(() => {
-      run.settle = undefined;
+    run.timer = setTimeout(() => {
+      run.timer = undefined;
       run.raf = requestAnimationFrame(step);
     }, SLIDE_DELAY_MS);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs per level change; slideTick re-checks after a slide
-  }, [level, slideTick]);
-  // Unmount: stop a running slide.
-  useEffect(
-    () => () => {
-      const run = slide.current;
-      if (!run) return;
-      cancelAnimationFrame(run.raf);
-      if (run.settle) clearTimeout(run.settle);
-      slide.current = null;
-    },
-    [],
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs per level change
+  }, [level]);
+  // A filter switch (new pins) or unmount ends a running slide: its movers
+  // belong to the old set.
+  useEffect(() => {
+    endSlide();
+    setSlideHidden(NONE);
+  }, [index, endSlide]);
+  useEffect(() => endSlide, [endSlide]);
+  // Clusters pop with the pins on a filter switch (user 2026-11-29: "make it
+  // work well with the filtering pills"): a cluster whose pins change shrinks
+  // out with the leaving pins and the new ones grow in with the arriving
+  // ones; a cluster of the same pins stays put. Matched by their pins (sig).
+  const latestIndex = useMemo(
+    () => (pop.latest === pop.drawn ? index : buildClusterIndex(pop.latest)),
+    [pop.latest, pop.drawn, index],
   );
+  const [indexes, setIndexes] = useState<{
+    now: ClusterIndex;
+    before: ClusterIndex | null;
+  }>({ now: index, before: null });
+  if (indexes.now !== index) setIndexes({ now: index, before: indexes.now });
+  const clusterPop = useMemo(() => {
+    if (pop.step === "out") {
+      const sigs = newClusters(
+        latestIndex.at(drawnLevel),
+        index.at(drawnLevel),
+      );
+      return {
+        sigs,
+        size: pop.moving ? 0 : 1,
+        duration: pop.moving ? EXIT_MS : 0,
+      };
+    }
+    if (pop.step === "in") {
+      const sigs = newClusters(
+        indexes.before?.at(drawnLevel) ?? null,
+        index.at(drawnLevel),
+      );
+      const size = ready && pop.moving ? 1 : 0;
+      return { sigs, size, duration: size === 1 ? POP_MS : 0 };
+    }
+    return { sigs: NONE, size: 1, duration: 0 };
+  }, [pop.step, pop.moving, ready, latestIndex, index, indexes, drawnLevel]);
   // The level's whole set: its shape changes once per level, a slide hides
   // its elements by filter.
   const drawnShape = useMemo<FeatureCollection<Point>>(
@@ -1071,22 +1107,27 @@ const PinsSource = memo(function PinsSource({
     return slideHidden.length === 0 ? popping : [...popping, ...slideHidden];
   }, [pop, slideHidden]);
   const slideFilters = useMemo(() => {
-    if (slideHidden.length === 0)
-      return { clusters: CLUSTERED, titles: UNCLUSTERED };
-    const out: Filter = ["literal", [...slideHidden]];
+    const popping: Filter = ["literal", [...clusterPop.sigs]];
+    const waiting: Filter = ["literal", [...slideHidden]];
+    const clusters: Filter[] = [CLUSTERED];
+    if (slideHidden.length > 0)
+      clusters.push(["!", ["in", ["get", "fid"], waiting]] as Filter);
+    if (clusterPop.sigs.length > 0)
+      clusters.push(["!", ["in", ["get", "sig"], popping]] as Filter);
     return {
-      clusters: [
-        "all",
-        CLUSTERED,
-        ["!", ["in", ["get", "fid"], out]],
-      ] as Filter,
-      titles: [
-        "all",
-        UNCLUSTERED,
-        ["!", ["in", ["get", "markerId"], out]],
-      ] as Filter,
+      clusters:
+        clusters.length === 1 ? CLUSTERED : (["all", ...clusters] as Filter),
+      clusterPop: ["all", CLUSTERED, ["in", ["get", "sig"], popping]] as Filter,
+      titles:
+        slideHidden.length === 0
+          ? UNCLUSTERED
+          : ([
+              "all",
+              UNCLUSTERED,
+              ["!", ["in", ["get", "markerId"], waiting]],
+            ] as Filter),
     };
-  }, [slideHidden]);
+  }, [slideHidden, clusterPop.sigs]);
   const grow = useMemo(
     () => ({ duration: twin.duration, delay: 0 }),
     [twin.duration],
@@ -1237,8 +1278,41 @@ const PinsSource = memo(function PinsSource({
 
   const moverCount = useMemo<SymbolStyle>(() => {
     const { iconImage: _box, ...count } = styles.clusterCount;
-    return { ...count, textIgnorePlacement: true };
+    return {
+      ...count,
+      textIgnorePlacement: true,
+      textOpacity: ["get", "countOpacity"] as unknown as number,
+    };
   }, [styles.clusterCount]);
+  // The clusters popping with a filter switch, at the pop's size.
+  const clusterTwin = useMemo(() => {
+    const move = { duration: clusterPop.duration, delay: 0 };
+    const k = clusterPop.size;
+    return {
+      shadow: {
+        ...styles.clusterShadow,
+        circleRadius: clusterRadius(CLUSTER_SHADOW.extra, k),
+        circleRadiusTransition: move,
+      },
+      halo: {
+        ...styles.clusterHalo,
+        circleRadius: clusterRadius(CLUSTER_HALO.extra, k),
+        circleRadiusTransition: move,
+      },
+      clusters: {
+        ...styles.clusters,
+        circleRadius: clusterRadius(0, k),
+        circleRadiusTransition: move,
+        circleStrokeWidth: 2.5 * k,
+        circleStrokeWidthTransition: move,
+      },
+      count: {
+        ...styles.clusterCount,
+        textOpacity: k,
+        textOpacityTransition: move,
+      },
+    } satisfies Record<string, CircleStyle | SymbolStyle>;
+  }, [styles, clusterPop.size, clusterPop.duration]);
 
   return (
     <>
@@ -1305,6 +1379,27 @@ const PinsSource = memo(function PinsSource({
           id="cluster-count"
           filter={slideFilters.clusters}
           style={styles.clusterCount}
+        />
+        {/* Clusters popping with a filter switch (their pins changed). */}
+        <CircleLayer
+          id="clusters-shadow-pop"
+          filter={slideFilters.clusterPop}
+          style={clusterTwin.shadow}
+        />
+        <CircleLayer
+          id="clusters-halo-pop"
+          filter={slideFilters.clusterPop}
+          style={clusterTwin.halo}
+        />
+        <CircleLayer
+          id="clusters-pop"
+          filter={slideFilters.clusterPop}
+          style={clusterTwin.clusters}
+        />
+        <SymbolLayer
+          id="cluster-count-pop"
+          filter={slideFilters.clusterPop}
+          style={clusterTwin.count}
         />
         <SymbolLayer
           id="point-icon"

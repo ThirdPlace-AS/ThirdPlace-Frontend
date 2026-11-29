@@ -205,13 +205,22 @@ composing hooks and components under `src/components/map/`.
   a pinch resting on an edge does not flap). On a change the elements that
   split or merge are drawn by a second source (`discovery-moving`, under the
   selected pin), its shape set natively each frame (`setNativeProps`, about
-  60 updates a second, 300 ms ease out, `motion.duration.clusterSlide`):
+  60 updates a second, 260 ms ease out, `motion.duration.clusterSlide`):
   zoom in, the parts slide out of the cluster they were in; zoom out, they
   slide into the cluster they join, which waits hidden until they land. The
   levels are nested, so each pin's element at the two levels gives a
   mover's start and end, also across several levels. Only movers near the
-  view slide (at most 60), one slide at a time (a level reached during one
-  gets its own slide after it lands). The main shape changes once per level;
+  view slide (at most 60), one slide at a time: a level reached during one
+  lands the running one at once and slides on from there (0626; queued
+  slides lagged behind a pinch). A mover's count fades in as it leaves a
+  cluster and out as it joins one, so two stacked counts never read as one
+  number. A filter switch ends a running slide, and clusters pop with the
+  pins (0626, user 2026-11-29 "make it work well with the filtering
+  pills"): clusters carry `sig`, their pins' ids, so a cluster of the same
+  pins stays put while one whose pins change shrinks out with the leaving
+  pins and the new one grows in with the arriving ones (twin cluster layers
+  `clusters-*-pop`). A cluster tap eases in over 350 ms
+  (`motion.duration.cluster`, was 600). The main shape changes once per level;
   the waiting elements are hidden by filter (pins through the pop's hidden
   list, clusters by their `fid`, titles too). A slide starts from a still
   frame (40 ms, while the new shape reaches the map) and at the end the main
