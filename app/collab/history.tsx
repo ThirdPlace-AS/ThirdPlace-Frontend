@@ -7,6 +7,7 @@ export default function Route() {
   return (
     <GuestPage
       title="Samarbeidshistorikk"
+      illustration="guestShop"
       message="Logg inn for å se samarbeidene dine."
       action="se samarbeidene dine"
     >

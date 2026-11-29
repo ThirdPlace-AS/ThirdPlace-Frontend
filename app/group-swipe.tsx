@@ -7,6 +7,7 @@ export default function Route() {
   return (
     <GuestPage
       title="Gruppe-sveip"
+      illustration="guestInvite"
       message="Logg inn for å sveipe sammen med venner."
       action="sveipe sammen med venner"
     >

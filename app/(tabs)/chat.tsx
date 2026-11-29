@@ -71,6 +71,7 @@ export default function ChatScreen() {
   return (
     <GuestPage
       title="Chat"
+      illustration="guestChat"
       tab
       message="Logg inn for å se chattene dine."
       action="se chattene dine"

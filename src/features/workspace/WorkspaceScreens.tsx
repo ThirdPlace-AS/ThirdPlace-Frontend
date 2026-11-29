@@ -497,6 +497,7 @@ export function WorkspaceHub() {
   return (
     <GuestPage
       title="Bedrift"
+      illustration="guestShop"
       message="Logg inn for å se arbeidsflaten."
       action="se arbeidsflaten"
     >
@@ -510,6 +511,7 @@ export function WorkspaceAnalytics() {
   return (
     <GuestPage
       title="Analyse"
+      illustration="guestShop"
       message="Logg inn for å se analysen."
       action="se analysen"
     >
@@ -523,6 +525,7 @@ export function WorkspaceCalendar() {
   return (
     <GuestPage
       title="Kalender"
+      illustration="emptyPlans"
       message="Logg inn for å se kalenderen."
       action="se kalenderen"
     >
@@ -536,6 +539,7 @@ export function WorkspaceLocations() {
   return (
     <GuestPage
       title="Lokasjoner"
+      illustration="guestShop"
       message="Logg inn for å se lokasjonene."
       action="se lokasjonene"
     >

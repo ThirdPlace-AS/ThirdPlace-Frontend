@@ -1,10 +1,13 @@
 import { useState, type ReactNode } from "react";
-import { ScrollView, View } from "react-native";
+import { ScrollView } from "react-native";
 
-import { GuestLock } from "@/components/GuestLock";
+import {
+  Illustration,
+  type IllustrationName,
+} from "@/components/illustrations/Illustration";
 import { useGuestMode } from "@/components/map/hooks/useGuestMode";
 import { SignInPrompt } from "@/components/SignInPrompt";
-import { Button, Header, Page, Screen } from "@/components/ui";
+import { EmptyState, Header, Page, Screen } from "@/components/ui";
 
 /**
  * An account-only page (review 2026-11-18, IJ2/IJ22/F-04): a guest, or the
@@ -12,12 +15,16 @@ import { Button, Header, Page, Screen } from "@/components/ui";
  * inn", never the demo account's plans, chats or notices. Visual only, like
  * GuestLock: no authorization exists (BLOCKED_CONTRACT_GAP). Which screens
  * a guest may see is founder question A-Q3; these are the personal ones.
+ * The lock shows as a state with a scene for the kind of page (user
+ * 2026-11-29, 0608: "Add illustrations to the pages that the guest users
+ * can't access"): the scene, the lock note and Logg inn.
  */
 export function GuestPage({
   title,
   message,
   action,
   tab = false,
+  illustration = "guestKey",
   children,
 }: {
   title: string;
@@ -27,6 +34,8 @@ export function GuestPage({
   action: string;
   /** A tab (Chat): the large tab header, no back. */
   tab?: boolean;
+  /** The scene above the note; a key on its hook by default. */
+  illustration?: IllustrationName;
   /** The signed-in page. */
   children: ReactNode;
 }) {
@@ -35,14 +44,14 @@ export function GuestPage({
   if (!isGuest) return <>{children}</>;
   const body = (
     <>
-      <View className="gap-4">
-        <GuestLock message={message} />
-        <Button
-          label="Logg inn"
-          variant="ink"
-          onPress={() => setSignIn(true)}
-        />
-      </View>
+      <EmptyState
+        icon="lock-closed-outline"
+        illustration={<Illustration name={illustration} width={200} />}
+        title={message}
+        actionLabel="Logg inn"
+        onAction={() => setSignIn(true)}
+        fill={false}
+      />
       <SignInPrompt
         visible={signIn}
         onClose={() => setSignIn(false)}

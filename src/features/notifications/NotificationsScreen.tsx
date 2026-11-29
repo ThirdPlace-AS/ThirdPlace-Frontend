@@ -97,6 +97,7 @@ export default function NotificationsScreen() {
   return (
     <GuestPage
       title="Varsler"
+      illustration="guestBell"
       message="Logg inn for å se varslene dine."
       action="se varslene dine"
     >

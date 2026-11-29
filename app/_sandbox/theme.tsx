@@ -42,6 +42,13 @@ const ILLUSTRATIONS: IllustrationName[] = [
   "emptySaved",
   "emptyDeck",
   "emptyPlans",
+  "guestKey",
+  "guestBell",
+  "guestChat",
+  "guestInvite",
+  "guestShop",
+  "guestWallet",
+  "guestCreate",
 ];
 
 const SAMPLE_BODY = "Finn ditt neste stamsted i nabolaget.";

@@ -7,6 +7,7 @@ export default function Route() {
   return (
     <GuestPage
       title="Importer innhold"
+      illustration="guestCreate"
       message="Logg inn for å importere innhold."
       action="importere innhold"
     >

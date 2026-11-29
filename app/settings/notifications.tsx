@@ -7,6 +7,7 @@ export default function Route() {
   return (
     <GuestPage
       title="Varsler"
+      illustration="guestBell"
       message="Logg inn for å endre varslene."
       action="endre varslene"
     >
