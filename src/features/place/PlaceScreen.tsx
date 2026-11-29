@@ -8,6 +8,7 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import { ScrollView, View } from "react-native";
 
 import { PageScrollContext, scrollAnchorIn } from "@/components/pageScroll";
+import { SheetStageContext, useRouteStage } from "@/components/map/sheetStage";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { placeCaption } from "@/components/experience/experienceMeta";
@@ -54,6 +55,7 @@ export function PlacePageBody({
   const insets = useSafeAreaInsets();
   const edge = useRaisedEdge();
   // The rating link scrolls to the page's reviews (pageScroll.ts).
+  const stage = useRouteStage();
   const scrollRef = useRef<ScrollView>(null);
   const boxRef = useRef<View>(null);
   const scrollToAnchor = useCallback(
@@ -91,12 +93,15 @@ export function PlacePageBody({
         keyboardShouldPersistTaps="handled"
       >
         <PageScrollContext.Provider value={scroller}>
-          <View ref={boxRef}>
-            <PlacePage
-              place={place}
-              onNavigate={(href: Href) => router.push(href)}
-            />
-          </View>
+          {/* In stages, so the push starts at once (0616). */}
+          <SheetStageContext.Provider value={stage}>
+            <View ref={boxRef}>
+              <PlacePage
+                place={place}
+                onNavigate={(href: Href) => router.push(href)}
+              />
+            </View>
+          </SheetStageContext.Provider>
         </PageScrollContext.Provider>
       </ScrollView>
       {hasChat ? (
