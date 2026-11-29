@@ -15,7 +15,8 @@ import { likedInterestIds } from "@/lib/likedInterests";
 // sort as For deg (likedInterests.ts): nothing scored. The cards do not
 // open pages: before the account exists that would let someone join, save
 // or chat without one (founder answer #1); «Se det på kartet» opens the
-// first on the map once the account is made.
+// first on the map once the account is made. So each is a plain row, not a
+// bordered card that looks tappable (onboarding review 2026-11-29, 0641).
 
 const MAX = 3;
 
@@ -40,7 +41,7 @@ export function pickedForYou(interests: readonly string[]): {
 
 export function PickedForYou({ items }: { items: DiscoveryItem[] }) {
   return (
-    <View className="gap-3">
+    <View className="gap-4">
       {items.map((item) => {
         const cover = coverForItem(item);
         return (
@@ -50,7 +51,7 @@ export function PickedForYou({ items }: { items: DiscoveryItem[] }) {
             accessibilityLabel={[item.title, item.reason, item.subtitle]
               .filter(Boolean)
               .join(", ")}
-            className="flex-row items-center gap-3 rounded-md border border-line bg-surface p-3"
+            className="flex-row items-center gap-3"
           >
             <View className="h-14 w-14 items-center justify-center overflow-hidden rounded-sm bg-surfaceMuted">
               {cover ? (

@@ -386,7 +386,12 @@ export default function Onboarding() {
                       Sjekk datoen. Skriv den som dd.mm.åååå.
                     </Text>
                   ) : (
-                    <Text variant="caption" tone="muted">
+                    // A whole date under 18 turns the hint red before
+                    // Fortsett, as on the business wizard (0641).
+                    <Text
+                      variant="caption"
+                      tone={age.status === "underage" ? "danger" : "muted"}
+                    >
                       Du må være minst 18 år for å bruke ThirdPlace.
                     </Text>
                   )}

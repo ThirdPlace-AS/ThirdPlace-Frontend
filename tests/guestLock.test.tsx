@@ -263,3 +263,20 @@ describe("SignInPrompt keeps the spot", () => {
     expect(takeSignInReturn()).toBe("/place/p1");
   });
 });
+
+describe("guest Profil (0641)", () => {
+  it("offers Opprett konto next to Logg inn and keeps the spot", () => {
+    setGuestMode(true);
+    setCurrentRoute("/profile", {});
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const Profile = require("../app/(tabs)/profile").default as ComponentType;
+    render(<Profile />, { wrapper });
+    expect(screen.getByRole("button", { name: "Logg inn" })).toBeTruthy();
+    fireEvent.press(screen.getByRole("button", { name: "Opprett konto" }));
+    const { router } = jest.requireMock("expo-router") as {
+      router: { replace: jest.Mock };
+    };
+    expect(router.replace).toHaveBeenLastCalledWith("/register");
+    expect(takeSignInReturn()).toBe("/profile");
+  });
+});
