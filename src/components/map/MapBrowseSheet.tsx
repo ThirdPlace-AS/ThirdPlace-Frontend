@@ -42,6 +42,7 @@ import { areaFor, type MockWeather } from "@/fixtures";
 import { useOrigin } from "@/lib/origin";
 import { formatRating } from "@/lib/format";
 import { GoingLine } from "@/components/GoingLine";
+import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import { PhotoPager } from "./PhotoPager";
 import { sheetA11yChrome } from "./sheetA11y";
 import { photosForItem } from "./services/itemCover";
@@ -61,6 +62,9 @@ const PEEK_HANDLE = 24;
 // The card's floating bookmark (IconButton size "sm") is this tall; the
 // opening badge on the other corner is centred on the same line.
 const BOOKMARK_PX = 36;
+// A tap on a card photo opens the item only if the finger moves less than
+// this; more is a swipe through the photos.
+const PHOTO_TAP_SLOP = 10;
 // After a drag the sheet springs on from the finger's speed and stops at the
 // snap without passing it (0572): gorhom's Android default restarted a 250 ms
 // ease at release, so a quick drag jumped back before going on.
@@ -456,33 +460,32 @@ export const BrowseCard = memo(function BrowseCard({
     .slice(0, 3);
   const line = browseCardLine(item);
   const openBadge = browseCardOpenBadge(item);
+  // The photo sits outside the card's press (user 2026-11-29: "Make it
+  // easier to slide the images … without clicking on the content"): a swipe
+  // only pages, and a tap that barely moves opens the item.
+  const photoTap = useMemo(
+    () =>
+      Gesture.Tap()
+        .maxDistance(PHOTO_TAP_SLOP)
+        .runOnJS(true)
+        .onEnd((_e, ok) => {
+          if (ok) onSelect(item);
+        }),
+    [item, onSelect],
+  );
+  const isExperience = item.kind === "experience";
   return (
     // Card wrapper is a View; the save button is a SIBLING of the
     // select Pressable (never nested) — nested <button> is invalid
     // DOM on web.
     <View className="relative gap-3">
-      <UIPressable
-        accessibilityRole="button"
-        accessibilityState={{ selected }}
-        // A screen reader hears the type, area and distance the card leaves
-        // out (founder 2026-11-08) and a place's opening (the badge on a
-        // Bedrift or Byrom photo is drawn only).
-        accessibilityLabel={`${item.title}, ${item.subtitle}${
-          item.openNow === undefined
-            ? ""
-            : item.openNow
-              ? ", åpent nå"
-              : ", stengt nå"
-        }`}
-        onPress={() => onSelect(item)}
-        // No long-press menu on the cards (user 2026-11-09); Lagret and
-        // Chat rows keep theirs.
-        contentClassName="gap-3"
-      >
-        {/* Hero: bundled photo (placeholder when an item has none). */}
-        {/* Near-square photo (benchmark B2), swipeable when the item has
-            several (B3). */}
+      {/* Hero: bundled photo (placeholder when an item has none). Near-square
+          (benchmark B2), swipeable when the item has several (B3). Hidden
+          from a screen reader: the card's button below names the item. */}
+      <GestureDetector gesture={photoTap}>
         <View
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
           style={{ aspectRatio: 1.05 }}
           className={`w-full items-center justify-center overflow-hidden rounded-lg bg-surfaceMuted ${
             selected ? "border-2 border-ink" : ""
@@ -503,24 +506,51 @@ export const BrowseCard = memo(function BrowseCard({
           ) : (
             <Icon name="image-outline" size="2xl" tone="muted" />
           )}
-          {/* Vibe pills on the photo's bottom edge, one row (user
+          {/* The photo's bottom edge: the vibe pills on the left, one row,
+              and an experience's faces of who is going on the right (user
               2026-11-29); touches pass through to the photos. */}
-          {tags.length > 0 ? (
+          {tags.length > 0 || isExperience ? (
             <View
               pointerEvents="none"
-              className="absolute inset-x-3 bottom-3 flex-row gap-2 overflow-hidden"
+              className="absolute inset-x-3 bottom-3 flex-row items-end gap-2"
             >
-              {tags.map((t) => (
-                <View key={t} className="rounded-full bg-surface/90 px-3 py-1">
-                  <Text variant="caption" weight="medium" numberOfLines={1}>
-                    {t}
-                  </Text>
-                </View>
-              ))}
+              <View className="flex-1 flex-row gap-2 overflow-hidden">
+                {tags.map((t) => (
+                  <View
+                    key={t}
+                    className="rounded-full bg-surface/90 px-3 py-1"
+                  >
+                    <Text variant="caption" weight="medium" numberOfLines={1}>
+                      {t}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+              {isExperience ? (
+                <GoingLine id={item.id} part="faces" onMedia />
+              ) : null}
             </View>
           ) : null}
         </View>
-
+      </GestureDetector>
+      <UIPressable
+        accessibilityRole="button"
+        accessibilityState={{ selected }}
+        // A screen reader hears the type, area and distance the card leaves
+        // out (founder 2026-11-08) and a place's opening (the badge on a
+        // Bedrift or Byrom photo is drawn only).
+        accessibilityLabel={`${item.title}, ${item.subtitle}${
+          item.openNow === undefined
+            ? ""
+            : item.openNow
+              ? ", åpent nå"
+              : ", stengt nå"
+        }`}
+        onPress={() => onSelect(item)}
+        // No long-press menu on the cards (user 2026-11-09); Lagret and
+        // Chat rows keep theirs.
+        contentClassName="gap-3"
+      >
         {/* Body (founder 2026-11-08): title + rating, then what it is
             (a business's or city space's kind, "Buldresenter", "Park"; an
             experience's activity; "Organisasjon") with a Bedrift's or
@@ -559,8 +589,9 @@ export const BrowseCard = memo(function BrowseCard({
           ) : null}
           {item.kind === "experience" ? (
             <>
-              {/* Who is going, live with your own join (Phase 16). */}
-              <GoingLine id={item.id} />
+              {/* The places left; the faces sit on the photo. Live with
+                  your own join (Phase 16). */}
+              <GoingLine id={item.id} part="spots" />
               {item.price ? (
                 <Text variant="label" weight="semibold" numberOfLines={1}>
                   {item.price}

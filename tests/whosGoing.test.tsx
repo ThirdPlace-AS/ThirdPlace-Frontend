@@ -24,6 +24,7 @@ import {
   goingLine,
   MAX_FACES,
   setShowMeAsAttendee,
+  spotsLeftLabel,
 } from "@/lib/going";
 
 jest.mock("expo-router", () => ({
@@ -107,6 +108,20 @@ describe("goingFor", () => {
         goingLine({ capacity: e1.capacity, going: e1.going + 1 }),
       ),
     ).toBeTruthy();
+  });
+
+  it("splits into faces (on the photo) and the spoken places left", () => {
+    const e1 = experienceById("e1")!;
+    const spots = { capacity: e1.capacity, going: e1.going };
+    render(<GoingLine id="e1" part="spots" />, { wrapper });
+    // The places left carry the whole spoken line, without faces.
+    expect(screen.getByLabelText(goingLine(spots))).toBeTruthy();
+    expect(screen.getByText(spotsLeftLabel(spots))).toBeTruthy();
+    screen.unmount();
+    render(<GoingLine id="e1" part="faces" onMedia />, { wrapper });
+    // The faces alone: no text, nothing spoken.
+    expect(screen.queryByText(spotsLeftLabel(spots))).toBeNull();
+    expect(screen.queryByLabelText(goingLine(spots))).toBeNull();
   });
 });
 

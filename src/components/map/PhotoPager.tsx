@@ -3,7 +3,7 @@
 // browse card keeps its vibe pills at the bottom); a single photo renders
 // without dots.
 // Bundled demo art only (no media contract).
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   type ImageSourcePropType,
   type NativeScrollEvent,
@@ -15,6 +15,29 @@ import {
 import { ScrollView } from "react-native-gesture-handler";
 
 import { LoadingImage } from "@/components/ui/LoadingImage";
+
+/** A drag past this share of the width turns the page (user 2026-11-29:
+ *  "Make it easier to slide the images"; Android's own paging wanted half). */
+export const PAGE_TURN_SHARE = 0.15;
+/** Or a flick at least this fast (px per ms), however short. */
+export const PAGE_TURN_SPEED = 0.3;
+
+/** The page a drag lands on: one page on from where it started when it went
+ *  far or fast enough that way, else back where it was. */
+export function pageAfterDrag(
+  start: number,
+  dx: number,
+  vx: number,
+  width: number,
+  count: number,
+): number {
+  const far = Math.abs(dx) >= width * PAGE_TURN_SHARE;
+  const fast = Math.abs(vx) >= PAGE_TURN_SPEED;
+  // The way it went is the drag's own (a flick's speed only says how hard).
+  let page = start;
+  if (dx !== 0 && (far || fast)) page = start + (dx > 0 ? 1 : -1);
+  return Math.max(0, Math.min(count - 1, page));
+}
 
 export function PhotoPager({
   photos,
@@ -43,11 +66,35 @@ export function PhotoPager({
   // was decoded up front, ~100 bitmaps after scrolling the browse list).
   // The pages not yet mounted keep their width, so paging lines up.
   const [allPages, setAllPages] = useState(false);
-  const onEnd = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-    if (width <= 0) return;
-    const i = Math.round(e.nativeEvent.contentOffset.x / width);
+  const scrollRef = useRef<ScrollView>(null);
+  const dragFrom = useRef(0);
+  const show = (i: number) => {
     setIndex(i);
     onIndexChange?.(i);
+  };
+  const onEnd = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    if (width <= 0) return;
+    show(Math.round(e.nativeEvent.contentOffset.x / width));
+  };
+  const onBeginDrag = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    dragFrom.current = e?.nativeEvent?.contentOffset?.x ?? 0;
+    if (!allPages && photos.length > 1) setAllPages(true);
+  };
+  // A short drag or a light flick turns the page (pageAfterDrag), in place
+  // of Android's paging, which wanted half the width.
+  const onEndDrag = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    if (width <= 0) return;
+    const x = e.nativeEvent.contentOffset.x;
+    const vx = e.nativeEvent.velocity?.x ?? 0;
+    const page = pageAfterDrag(
+      Math.round(dragFrom.current / width),
+      x - dragFrom.current,
+      vx,
+      width,
+      photos.length,
+    );
+    scrollRef.current?.scrollTo({ x: page * width, animated: true });
+    show(page);
   };
   return (
     <View
@@ -60,14 +107,15 @@ export function PhotoPager({
     >
       {width > 0 ? (
         <ScrollView
+          ref={scrollRef}
           testID="photo-pager"
           horizontal
-          pagingEnabled
           nestedScrollEnabled
           showsHorizontalScrollIndicator={false}
-          onScrollBeginDrag={
-            allPages || photos.length < 2 ? undefined : () => setAllPages(true)
-          }
+          // No momentum of its own: the drag's end picks the page.
+          decelerationRate={0}
+          onScrollBeginDrag={onBeginDrag}
+          onScrollEndDrag={onEndDrag}
           onMomentumScrollEnd={onEnd}
           accessible={false}
           // Android still exposes a scroller to TalkBack (it read an empty

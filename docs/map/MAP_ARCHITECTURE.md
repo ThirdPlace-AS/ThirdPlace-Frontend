@@ -379,6 +379,15 @@ clusters them on a 44 dp grid at cell centres and names the towns in view
   distance in the line (user 2026-11-09, `browseCardOpenBadge`). Experiences
   show their price and who is going; places no price. Tags, a bookmark to save
   (not a heart), and no long-press menu (user 2026-11-09).
+- The card's photo sits outside its press (0625, user 2026-11-29: "Make it
+  easier to slide the images … without clicking on the content"): a swipe
+  only pages, and a tap that moves under 10 dp opens the item (a gesture-
+  handler Tap over the pager). `PhotoPager` turns the page on a drag of 15 %
+  of its width or a light flick (`pageAfterDrag`), in place of Android's
+  paging, which wanted half. On the photo's bottom edge: the vibe pills on
+  the left and an experience's faces with "+N" on the right
+  (`GoingLine part="faces"`); the places left stay under the title and
+  carry the spoken line (`part="spots"`).
 
 ## Search
 
