@@ -87,7 +87,8 @@ import {
   slidePlan,
   moversAt,
   SPLIT_MARGIN,
-  fidOf,
+  SLIDE_DELAY_MS,
+  SLIDE_SETTLE_MS,
   type ClusterIndex,
   type LevelStore,
   type Mover,
@@ -997,7 +998,10 @@ const PinsSource = memo(function PinsSource({
   const [slideTick, setSlideTick] = useState(0);
   useEffect(() => {
     if (slide.current || level === drawnLevel) return;
-    const plan = slidePlan(index, drawnLevel, level, levels.view(), reduced);
+    // No slide while the pins pop or before the style is up (the first
+    // view's fit moves the level while every pin is still growing in).
+    const still = reduced || !ready || pop.step !== "idle";
+    const plan = slidePlan(index, drawnLevel, level, levels.view(), still);
     setDrawnLevel(level);
     if (plan.movers.length === 0) {
       setSlideHidden(NONE);
@@ -1035,9 +1039,13 @@ const PinsSource = memo(function PinsSource({
         });
         slide.current = null;
         setSlideTick((n) => n + 1);
-      }, SETTLE_MS);
+      }, SLIDE_SETTLE_MS);
     };
-    run.raf = requestAnimationFrame(step);
+    // A still frame first, then the slide.
+    run.settle = setTimeout(() => {
+      run.settle = undefined;
+      run.raf = requestAnimationFrame(step);
+    }, SLIDE_DELAY_MS);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs per level change; slideTick re-checks after a slide
   }, [level, slideTick]);
   // Unmount: stop a running slide.
@@ -1051,18 +1059,34 @@ const PinsSource = memo(function PinsSource({
     },
     [],
   );
-  const drawnShape = useMemo<FeatureCollection<Point>>(() => {
-    const all = index.at(drawnLevel);
-    if (slideHidden.length === 0)
-      return { type: "FeatureCollection", features: all };
-    const out = new Set(slideHidden);
-    return {
-      type: "FeatureCollection",
-      features: all.filter((f) => !out.has(fidOf(f))),
-    };
-  }, [index, drawnLevel, slideHidden]);
+  // The level's whole set: its shape changes once per level, a slide hides
+  // its elements by filter.
+  const drawnShape = useMemo<FeatureCollection<Point>>(
+    () => ({ type: "FeatureCollection", features: index.at(drawnLevel) }),
+    [index, drawnLevel],
+  );
   const twin = useMemo(() => popTwin(pop, ready), [pop, ready]);
-  const hidden = useMemo(() => popHidden(pop), [pop]);
+  const hidden = useMemo(() => {
+    const popping = popHidden(pop);
+    return slideHidden.length === 0 ? popping : [...popping, ...slideHidden];
+  }, [pop, slideHidden]);
+  const slideFilters = useMemo(() => {
+    if (slideHidden.length === 0)
+      return { clusters: CLUSTERED, titles: UNCLUSTERED };
+    const out: Filter = ["literal", [...slideHidden]];
+    return {
+      clusters: [
+        "all",
+        CLUSTERED,
+        ["!", ["in", ["get", "fid"], out]],
+      ] as Filter,
+      titles: [
+        "all",
+        UNCLUSTERED,
+        ["!", ["in", ["get", "markerId"], out]],
+      ] as Filter,
+    };
+  }, [slideHidden]);
   const grow = useMemo(
     () => ({ duration: twin.duration, delay: 0 }),
     [twin.duration],
@@ -1089,6 +1113,12 @@ const PinsSource = memo(function PinsSource({
   const moving = useMemo(
     () => pinBodyStyles(paint, twin.size, grow),
     [paint, twin.size, grow],
+  );
+  // The movers' glyphs and counts ignore placement: they neither push the
+  // titles around while they slide nor wait on symbol placement.
+  const moverIcon = useMemo<SymbolStyle>(
+    () => ({ ...full.icon, iconIgnorePlacement: true }),
+    [full.icon],
   );
   const styles = useMemo<PinStyles>(
     () => ({
@@ -1205,6 +1235,11 @@ const PinsSource = memo(function PinsSource({
     [paint, shown, appear],
   );
 
+  const moverCount = useMemo<SymbolStyle>(() => {
+    const { iconImage: _box, ...count } = styles.clusterCount;
+    return { ...count, textIgnorePlacement: true };
+  }, [styles.clusterCount]);
+
   return (
     <>
       <ShapeSource
@@ -1245,7 +1280,7 @@ const PinsSource = memo(function PinsSource({
         />
         <SymbolLayer
           id="point-title"
-          filter={UNCLUSTERED}
+          filter={slideFilters.titles}
           // Titles from street level only; earlier they only collide.
           minZoomLevel={13}
           style={styles.title}
@@ -1253,18 +1288,22 @@ const PinsSource = memo(function PinsSource({
         {/* Cluster bubbles, above the titles (placed first, see point-title). */}
         <CircleLayer
           id="clusters-shadow"
-          filter={CLUSTERED}
+          filter={slideFilters.clusters}
           style={styles.clusterShadow}
         />
         <CircleLayer
           id="clusters-halo"
-          filter={CLUSTERED}
+          filter={slideFilters.clusters}
           style={styles.clusterHalo}
         />
-        <CircleLayer id="clusters" filter={CLUSTERED} style={styles.clusters} />
+        <CircleLayer
+          id="clusters"
+          filter={slideFilters.clusters}
+          style={styles.clusters}
+        />
         <SymbolLayer
           id="cluster-count"
-          filter={CLUSTERED}
+          filter={slideFilters.clusters}
           style={styles.clusterCount}
         />
         <SymbolLayer
@@ -1334,7 +1373,7 @@ const PinsSource = memo(function PinsSource({
           belowLayerID="selected"
           filter={UNCLUSTERED}
           minZoomLevel={11}
-          style={full.icon}
+          style={moverIcon}
         />
         <CircleLayer
           id="moving-clusters-shadow"
@@ -1358,7 +1397,7 @@ const PinsSource = memo(function PinsSource({
           id="moving-cluster-count"
           belowLayerID="selected"
           filter={CLUSTERED}
-          style={styles.clusterCount}
+          style={moverCount}
         />
       </ShapeSource>
     </>

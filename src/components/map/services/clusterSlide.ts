@@ -31,6 +31,12 @@ export const LEVEL_HYSTERESIS = 0.1;
 export const SPLIT_MARGIN = 2 * LEVEL_HYSTERESIS;
 /** Slides at once; past this the rest swap. */
 export const MAX_MOVERS = 60;
+/** A slide starts from a still frame: the movers sit on their start while the
+ *  new level's shape reaches the map (Mapbox parses it off the main thread). */
+export const SLIDE_DELAY_MS = 40;
+/** After landing, the main layers show the movers again; the movers clear
+ *  this much later (an overlap, not a blink). */
+export const SLIDE_SETTLE_MS = 80;
 
 const WORLD: [number, number, number, number] = [-180, -85, 180, 85];
 
@@ -90,7 +96,12 @@ export function buildClusterIndex(
           ? points
           : (sc.getClusters(WORLD, l) as PinFeature[]).map((f) =>
               f.properties?.cluster
-                ? { ...f, id: fidOf(f) }
+                ? {
+                    ...f,
+                    id: fidOf(f),
+                    // Cluster layers hide a waiting cluster by this.
+                    properties: { ...f.properties, fid: fidOf(f) },
+                  }
                 : (f as PinFeature),
             );
       drawn.set(l, fs);

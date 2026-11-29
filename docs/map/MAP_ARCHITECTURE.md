@@ -211,10 +211,19 @@ composing hooks and components under `src/components/map/`.
   levels are nested, so each pin's element at the two levels gives a
   mover's start and end, also across several levels. Only movers near the
   view slide (at most 60), one slide at a time (a level reached during one
-  gets its own slide after it lands); at the end the main layers show them
-  again 60 ms before the movers clear (an overlap, not a blink). The pop
-  above still diffs the pins themselves (the index is built from its drawn
-  set). Reduce motion: the level swaps at once.
+  gets its own slide after it lands). The main shape changes once per level;
+  the waiting elements are hidden by filter (pins through the pop's hidden
+  list, clusters by their `fid`, titles too). A slide starts from a still
+  frame (40 ms, while the new shape reaches the map) and at the end the main
+  layers show them again 80 ms before the movers clear (an overlap, not a
+  blink). The movers' glyphs and counts ignore symbol placement, so they
+  neither push titles around nor trail their circles. No slide while the
+  pins pop or before the style has loaded (the first view's fit changes the
+  level while every pin grows in). The pop above still diffs the pins
+  themselves (the index is built from its drawn set). Cost on the phone
+  (0624, dev JS, 8 pans): JS thread 23–24 ticks against 19 before, the
+  per-frame camera event; Mapbox's render thread unchanged. Reduce motion:
+  the level swaps at once.
 
 ## Camera
 
