@@ -19,11 +19,13 @@ import {
   Button,
   Chip,
   Input,
+  Sheet,
 } from "@/components/ui";
 import { InterestPicker } from "@/components/pickers/InterestPicker";
 import { PERSONAS, type MockPersonaKey } from "@/fixtures";
 import { checkBirthday, formatBirthdayInput } from "@/features/onboarding/age";
 import { UnderageScreen } from "@/features/onboarding/UnderageScreen";
+import { creatorRequirements } from "@/features/creators/requirements";
 import { PickedForYou, pickedForYou } from "@/features/onboarding/PickedForYou";
 import { hasSignInReturn, rememberSignInReturn } from "@/lib/signInReturn";
 import { startSession } from "@/lib/startSession";
@@ -56,8 +58,10 @@ import { confirmToast } from "@/copy";
 // Energinivå; "Dine preferanser" holds Forbruksstil, Alkohol,
 // Matrestriksjoner and, last, "Om deg (valgfritt)" with Kjønn and
 // Nasjonalitet. Answers stay in memory for the session (src/lib/myProfile.ts,
-// src/lib/preferences.ts); nothing is sent, no permission is requested and no
-// account is created (BLOCKED_CONTRACT_GAP).
+// src/lib/preferences.ts); nothing is sent and no account is created here
+// (BLOCKED_CONTRACT_GAP). «Nesten i mål» asks the phone for the permissions
+// whose switches are on (0639). The locked Skaper card opens a sheet with
+// the design's requirements (PDF p14) instead of doing nothing (0640).
 const STEP_COUNT = 8;
 
 const INTENTS = [
@@ -145,6 +149,7 @@ export default function Onboarding() {
   });
   const [asking, setAsking] = useState(false);
   const [blocked, setBlocked] = useState(false);
+  const [creatorInfo, setCreatorInfo] = useState(false);
 
   const age = checkBirthday(birthday);
   // The last step's picks, from the interests chosen on step 4.
@@ -287,13 +292,16 @@ export default function Onboarding() {
                   return (
                     <Pressable
                       key={p.key}
-                      accessibilityRole="radio"
-                      accessibilityState={{
-                        checked: active,
-                        disabled: !!p.locked,
-                      }}
-                      disabled={p.locked}
-                      onPress={() => setRole(p.key)}
+                      accessibilityRole={p.locked ? "button" : "radio"}
+                      accessibilityState={
+                        p.locked ? undefined : { checked: active }
+                      }
+                      accessibilityHint={
+                        p.locked ? "Viser kravene for Skaper" : undefined
+                      }
+                      onPress={() =>
+                        p.locked ? setCreatorInfo(true) : setRole(p.key)
+                      }
                       className={`flex-row items-center gap-3 rounded-md border bg-surface p-4 ${
                         active ? "border-ink" : "border-line"
                       } ${p.locked ? "opacity-60" : ""}`}
@@ -577,6 +585,38 @@ export default function Onboarding() {
           />
         </StickyFooter>
       </KeyboardAvoider>
+
+      {/* Locked Skaper card (0640): the design's requirements (PDF p14),
+          nothing evaluated, no route before the account exists. */}
+      <Sheet
+        visible={creatorInfo}
+        onClose={() => setCreatorInfo(false)}
+        title="Skaper"
+      >
+        <View className="gap-4">
+          <Text variant="body" tone="muted">
+            Skaper-rollen åpnes senere. Kravene under viser veien dit.
+          </Text>
+          <View className="gap-3">
+            {creatorRequirements().map((r) => (
+              <View key={r.label} className="flex-row items-center gap-3">
+                <Icon name="ellipse-outline" size="md" tone="muted" />
+                <Text variant="body" className="flex-1">
+                  {r.label}
+                </Text>
+              </View>
+            ))}
+          </View>
+          <Button
+            label="Start som Utforsker"
+            variant="ink"
+            onPress={() => {
+              setRole("explorer");
+              setCreatorInfo(false);
+            }}
+          />
+        </View>
+      </Sheet>
     </Screen>
   );
 }

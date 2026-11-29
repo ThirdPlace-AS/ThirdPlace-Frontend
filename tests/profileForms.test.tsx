@@ -150,6 +150,19 @@ describe("Rediger profil", () => {
   });
 });
 
+describe("onboarding Skaper card (0640)", () => {
+  it("the locked card shows the requirements and starts as Utforsker", () => {
+    render(<Onboarding />, { wrapper });
+    fireEvent.press(screen.getByText("Bedrift"));
+    fireEvent.press(screen.getByText("Skaper"));
+    expect(screen.getByText("Gjennomsnittlig vurdering 4,0+")).toBeTruthy();
+    expect(screen.getByText("Verifisert identitet")).toBeTruthy();
+    fireEvent.press(screen.getByText("Start som Utforsker"));
+    const utforsker = screen.getByRole("radio", { name: /Utforsker/ });
+    expect(utforsker.props.accessibilityState).toEqual({ checked: true });
+  });
+});
+
 describe("onboarding answers carry over", () => {
   it("name, interests and preferences reach the profile and Preferanser", async () => {
     render(<Onboarding />, { wrapper });
