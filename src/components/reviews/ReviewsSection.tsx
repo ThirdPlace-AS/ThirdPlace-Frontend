@@ -24,6 +24,13 @@ export function ratingTitle(reviews: readonly ReviewLike[]): string {
   return `★ ${formatRating(score)} · ${count} ${count === 1 ? "vurdering" : "vurderinger"}`;
 }
 
+/** The title as read aloud: "4,7 av 5, 3 vurderinger" (no star symbol). */
+export function ratingTitleSpoken(reviews: readonly ReviewLike[]): string {
+  const { score, count } = ratingOf(reviews);
+  if (count === 0) return "Ingen vurderinger ennå";
+  return `${formatRating(score)} av 5, ${count} ${count === 1 ? "vurdering" : "vurderinger"}`;
+}
+
 export function ReviewsSection({
   reviews,
   onShowAll,
@@ -35,7 +42,11 @@ export function ReviewsSection({
   const newest = sortReviews(reviews, "newest");
   return (
     <View className="gap-4">
-      <Text variant="h1" accessibilityRole="header">
+      <Text
+        variant="h1"
+        accessibilityRole="header"
+        accessibilityLabel={ratingTitleSpoken(reviews)}
+      >
         {ratingTitle(reviews)}
       </Text>
       {newest.length > 0 ? (

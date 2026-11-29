@@ -94,7 +94,13 @@ export function AllReviewsScreen({ kind }: { kind: "experience" | "place" }) {
         contentContainerClassName="px-gutter pb-12"
         ListHeaderComponent={
           <View className="gap-1 pb-4 pt-4">
-            <Text variant="display" accessibilityRole="header">
+            <Text
+              variant="display"
+              accessibilityRole="header"
+              accessibilityLabel={
+                count ? `${formatRating(score)} av 5` : "Ingen vurderinger ennå"
+              }
+            >
               {count ? `★ ${formatRating(score)}` : "Ingen vurderinger ennå"}
             </Text>
             <View className="flex-row items-center justify-between">

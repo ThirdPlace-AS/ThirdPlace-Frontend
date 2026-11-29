@@ -1,7 +1,7 @@
 // Input (docs/design/DESIGN_SYSTEM.md §4) — labelled text field with focus,
 // error and helper states. Inert unless `onChangeText` is passed (Phase 0
 // shell: no backend behaviour is implied either way).
-import { useState } from "react";
+import { useId, useState } from "react";
 import { TextInput, View, type TextInputProps } from "react-native";
 
 import { fontFamilyFor } from "@/theme/fonts";
@@ -98,6 +98,10 @@ export function Input({
   helper,
 }: InputProps) {
   const c = useThemeColors();
+  // Android TalkBack reads an edit field's hint (the placeholder) before
+  // its content description, so the visible label is also linked as the
+  // field's label (labelFor).
+  const labelId = useId();
   const typed = TYPE_DEFAULTS[type];
   const [focused, setFocused] = useState(false);
   const editable = typeof onChangeText === "function";
@@ -109,7 +113,7 @@ export function Input({
   return (
     <View className="w-full gap-2">
       {label ? (
-        <Text variant="label" weight="medium">
+        <Text variant="label" weight="medium" nativeID={labelId}>
           {label}
         </Text>
       ) : null}
@@ -143,6 +147,7 @@ export function Input({
         autoFocus={autoFocus}
         textAlignVertical={multiline ? "top" : "center"}
         accessibilityLabel={label ?? placeholder}
+        accessibilityLabelledBy={label ? labelId : undefined}
         accessibilityHint={error ?? helper}
         accessibilityState={{ disabled: !editable }}
       />
