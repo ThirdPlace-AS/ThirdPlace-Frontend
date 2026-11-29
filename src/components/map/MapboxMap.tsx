@@ -34,7 +34,6 @@ import { motion, palette } from "@/theme";
 
 import type { MapStylePeriod } from "./mapStyles";
 import {
-  CLUSTER_HALO,
   CLUSTER_RADIUS,
   CLUSTER_SHADOW,
   markerPaint,
@@ -160,7 +159,7 @@ function windowPadding(): FocusPadding {
 type PinPaint = ReturnType<typeof pinPaint>;
 
 // A cluster bubble's radius by its count (CLUSTER_RADIUS), plus `extra` dp
-// for the halo and shadow drawn around it.
+// for the shadow drawn around it.
 const clusterRadius = (extra = 0, scale = 1) =>
   [
     "interpolate",
@@ -789,7 +788,6 @@ const HIT_STYLE: CircleStyle = {
 type PinStyles = {
   title: SymbolStyle;
   clusterShadow: CircleStyle;
-  clusterHalo: CircleStyle;
   clusters: CircleStyle;
   clusterCount: SymbolStyle;
   selectedRing: CircleStyle;
@@ -1186,21 +1184,14 @@ const PinsSource = memo(function PinsSource({
         textOpacity: shown,
         textOpacityTransition: appear,
       },
-      // Under the bubble: a soft dark shadow like the pins' edge, then a
-      // halo in the bubble's own colour (user 2026-11-29: "more premium").
+      // Under the bubble: a soft dark shadow like the pins' edge (its halo
+      // read as a gray ring and went, user 2026-11-29).
       clusterShadow: {
         circleColor: paint.shadow,
         circleRadius: clusterRadius(CLUSTER_SHADOW.extra),
         circleOpacity: shown * CLUSTER_SHADOW.opacity,
         circleOpacityTransition: appear,
         circleBlur: CLUSTER_SHADOW.blur,
-        circleEmissiveStrength: 1,
-      },
-      clusterHalo: {
-        circleColor: paint.clusterFill,
-        circleRadius: clusterRadius(CLUSTER_HALO.extra),
-        circleOpacity: shown * CLUSTER_HALO.opacity,
-        circleOpacityTransition: appear,
         circleEmissiveStrength: 1,
       },
       clusters: {
@@ -1294,11 +1285,6 @@ const PinsSource = memo(function PinsSource({
         circleRadius: clusterRadius(CLUSTER_SHADOW.extra, k),
         circleRadiusTransition: move,
       },
-      halo: {
-        ...styles.clusterHalo,
-        circleRadius: clusterRadius(CLUSTER_HALO.extra, k),
-        circleRadiusTransition: move,
-      },
       clusters: {
         ...styles.clusters,
         circleRadius: clusterRadius(0, k),
@@ -1366,11 +1352,6 @@ const PinsSource = memo(function PinsSource({
           style={styles.clusterShadow}
         />
         <CircleLayer
-          id="clusters-halo"
-          filter={slideFilters.clusters}
-          style={styles.clusterHalo}
-        />
-        <CircleLayer
           id="clusters"
           filter={slideFilters.clusters}
           style={styles.clusters}
@@ -1385,11 +1366,6 @@ const PinsSource = memo(function PinsSource({
           id="clusters-shadow-pop"
           filter={slideFilters.clusterPop}
           style={clusterTwin.shadow}
-        />
-        <CircleLayer
-          id="clusters-halo-pop"
-          filter={slideFilters.clusterPop}
-          style={clusterTwin.halo}
         />
         <CircleLayer
           id="clusters-pop"
@@ -1475,12 +1451,6 @@ const PinsSource = memo(function PinsSource({
           belowLayerID="selected"
           filter={CLUSTERED}
           style={styles.clusterShadow}
-        />
-        <CircleLayer
-          id="moving-clusters-halo"
-          belowLayerID="selected"
-          filter={CLUSTERED}
-          style={styles.clusterHalo}
         />
         <CircleLayer
           id="moving-clusters"

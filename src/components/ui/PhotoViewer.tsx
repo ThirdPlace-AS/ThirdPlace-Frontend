@@ -7,7 +7,7 @@
 // after paging to another photo it fades out (0457).
 // Since 0614 (user 2026-11-29, the Airbnb app's viewer): the page's own
 // background, not black, and each photo inset 8 dp with radius 24.
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   FlatList,
   Image,
@@ -34,6 +34,7 @@ import { IconButton } from "./IconButton";
 import { LoadingImage } from "./LoadingImage";
 import type { Rect } from "./originMotion";
 import { Overlay } from "./Overlay";
+import { pageAfterDrag } from "./pageAfterDrag";
 import { StatusBarStyle } from "./StatusBarStyle";
 import { Text } from "./Text";
 
@@ -116,10 +117,31 @@ function ViewerBody({
   const { width, height } = useWindowDimensions();
   const [current, setCurrent] = useState(start);
   const n = photos.length;
-  const onEnd = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-    const i = Math.round(e.nativeEvent.contentOffset.x / width);
+  const listRef = useRef<FlatList<ImageSourcePropType>>(null);
+  const dragFrom = useRef(0);
+  const show = (i: number) => {
     setCurrent(i);
     onPage(i);
+  };
+  const onEnd = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    show(Math.round(e.nativeEvent.contentOffset.x / width));
+  };
+  // A short drag or a light flick turns the page, as on the cards
+  // (pageAfterDrag, user 2026-11-29): Android's paging wanted half the width.
+  const onBeginDrag = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    dragFrom.current = e?.nativeEvent?.contentOffset?.x ?? 0;
+  };
+  const onEndDrag = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const x = e.nativeEvent.contentOffset.x;
+    const page = pageAfterDrag(
+      Math.round(dragFrom.current / width),
+      x - dragFrom.current,
+      e.nativeEvent.velocity?.x ?? 0,
+      width,
+      n,
+    );
+    listRef.current?.scrollToOffset({ offset: page * width, animated: true });
+    show(page);
   };
   // Swipe down to close: the photo follows the finger (a little smaller as
   // it goes) and the bar fades; past CLOSE_DRAG or a quick flick it closes,
@@ -156,9 +178,13 @@ function ViewerBody({
       <GestureDetector gesture={pan}>
         <Animated.View style={[{ flex: 1 }, photoStyle]}>
           <FlatList
+            ref={listRef}
             data={photos as ImageSourcePropType[]}
             horizontal
-            pagingEnabled
+            // No momentum of its own: the drag's end picks the page.
+            decelerationRate={0}
+            onScrollBeginDrag={onBeginDrag}
+            onScrollEndDrag={onEndDrag}
             initialScrollIndex={Math.min(start, n - 1)}
             getItemLayout={(_, i) => ({
               length: width,

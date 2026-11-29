@@ -97,9 +97,9 @@ export const CLUSTER_RADIUS = [
   [200, 27],
 ] as const;
 
-/** Around the bubble: a soft halo in its own colour, then a soft dark shadow
- *  like the pins' edge. Extra radius in dp. */
-export const CLUSTER_HALO = { extra: 6, opacity: 0.18 } as const;
+/** Around the bubble: a soft dark shadow like the pins' edge, no halo (user
+ *  2026-11-29: "remove the gray around the cluster circle"). Extra radius in
+ *  dp. */
 export const CLUSTER_SHADOW = { extra: 3, opacity: 0.22, blur: 0.5 } as const;
 
 /** Mapbox style values (expressions where they depend on the feature). */

@@ -164,8 +164,9 @@ composing hooks and components under `src/components/map/`.
   pin group's tone (100 images).
 - Dense maps: titles from zoom 13 with `symbolSortKey` = list rank, glyphs
   from zoom 11 (plain dots below), cluster bubbles grow smoothly with their count
-  (`CLUSTER_RADIUS`, with a soft shadow and a halo in their own colour under
-  them, 0621), and the
+  (`CLUSTER_RADIUS`, with a soft dark shadow under them, 0621; the halo in
+  their own colour went in 0628, user 2026-11-29: "remove the gray around the
+  cluster circle"), and the
   selected pin and its title are redrawn on top. Titles sit below the glyph
   layer (Mapbox places upper symbol layers first) and turn light on a dark halo
   at dusk/night. `thirdplace://_sandbox/pins` shows all 84.
