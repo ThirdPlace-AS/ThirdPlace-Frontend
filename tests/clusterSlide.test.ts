@@ -190,7 +190,7 @@ describe("createLevelStore", () => {
     const seen: number[] = [];
     s.subscribe(() => seen.push(s.get()));
     s.aim(15.5);
-    for (const z of [8.5, 10.5, 12.5, 14.5, 15.5]) s.update(z, null);
+    for (const z of [8.5, 10.5, 12.5, 14.5, 14.95, 15.2]) s.update(z, null);
     expect(seen).toEqual([15]);
   });
   it("a touch or rest ends the aim where the camera is", () => {

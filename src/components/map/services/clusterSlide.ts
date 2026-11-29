@@ -297,9 +297,15 @@ export function createLevelStore(zoom: number): LevelStore {
       if (!Number.isFinite(z)) return;
       last = z;
       if (aimed !== null) {
-        // On the way: hold until the camera is at the aimed level.
-        if (levelFor(z, aimed) !== aimed) return;
+        // On the way: hold until the camera is at the aimed level, then
+        // draw that level (a step from here would floor 14.9 to 14 first).
+        const target = aimed;
+        if (levelFor(z, target) !== target) return;
         aimed = null;
+        if (target === level) return;
+        level = target;
+        listeners.forEach((l) => l());
+        return;
       }
       follow();
     },
