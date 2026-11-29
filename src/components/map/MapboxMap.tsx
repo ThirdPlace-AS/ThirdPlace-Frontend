@@ -499,6 +499,11 @@ export const MapboxMap = memo(function MapboxMap({
         style={MAP_STYLE}
         styleURL={currentStyle}
         scaleBarEnabled={false}
+        // Android: a TextureView, drawn with the other views (user
+        // 2026-11-29, 0607: Varsler "should slide in from the right"). The
+        // GLSurfaceView drew on its own layer, so a page pushed from the map
+        // was hidden behind it until the slide had ended.
+        surfaceView={false}
         logoPosition={logoPosition}
         attributionPosition={attributionPosition}
         onPress={handleMapPress}

@@ -554,6 +554,9 @@ export default function MapScreen() {
                 } as Href)
               }
               className="flex-1"
+              // No press effect (user 2026-11-29, 0607: "Remove the tap
+              // effect on the map search"): Søk opens in the same frame.
+              feedback="none"
               // Text starts where Søk's field starts it, and the magnifier
               // sits where its back arrow does, so the bar stays still as
               // the page fades in (Google Maps' search, user 2026-11-28, 0595).

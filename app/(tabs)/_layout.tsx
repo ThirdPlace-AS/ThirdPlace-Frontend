@@ -16,7 +16,8 @@ import { media, palette, useThemeColors } from "@/theme";
 import { SchemeScope } from "@/theme/ThemeRoot";
 import { fontFamilyFor } from "@/theme/fonts";
 
-// Søk's fade (react-native-screens' Android fade) is over by then.
+// Søk has been drawn over the tabs by then (it opens without an animation
+// since 0607; 450 ms was its fade).
 const SEARCH_COVER_MS = 450;
 
 // Outline when idle, filled when active — the usual iOS/Android tab convention.
@@ -77,8 +78,8 @@ export default function TabsLayout() {
   // redrew there (the keyboard closing moved the map's browse sheet and the
   // bar, a tab tint changed) was drawn over the page: Chat, Profil and the
   // weather chip showed at its foot (user 2026-11-28, 0595). The scenes and
-  // the bar go see-through once Søk's fade has covered them and are back the
-  // moment Søk closes, so they show as the page fades out.
+  // the bar go see-through once Søk has covered them and are back the
+  // moment Søk closes.
   const searchOver = segments[0] === "search";
   const [coverDone, setCoverDone] = useState(false);
   const [lastOver, setLastOver] = useState(searchOver);

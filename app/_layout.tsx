@@ -120,14 +120,14 @@ function RootStack() {
       }}
     >
       {/* Søk opens from the map's search bar, which sits where the page's
-          field is: the page fades in over the map, so the field seems to
-          stay put (user 2026-11-28, 0590: "clicking in and out on the search
-          need to have a smooth and natural transition"). A transparent modal
-          keeps the map drawn under it: a plain stack fade also faded the map
-          out, and Mapbox's SurfaceView cannot fade, so it went white at once. */}
+          field is, so the field seems to stay put. It opens and closes in
+          one frame, as Google Maps' search does (user 2026-11-29, 0607:
+          "make the search instant as on Google maps"; 0590 faded it). A
+          transparent modal keeps the map drawn under it, so the map is
+          there at once when Søk closes. */}
       <Stack.Screen
         name="search"
-        options={{ presentation: "transparentModal", animation: "fade" }}
+        options={{ presentation: "transparentModal", animation: "none" }}
       />
       {/* Varsler slides in from the right and back out to it, the way back
           goes (0590). */}
