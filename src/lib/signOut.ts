@@ -10,6 +10,7 @@ import { resetNotificationPrefs } from "@/lib/notificationPrefs";
 import { resetPinnedChats } from "@/lib/pinnedChats";
 import { resetPreferences } from "@/lib/preferences";
 import { resetPrivacyPrefs } from "@/lib/privacyPrefs";
+import { cancelReminders } from "@/lib/reminders";
 import { forgetSignInReturn } from "@/lib/signInReturn";
 import { resetSignupProgress } from "@/lib/signupProgress";
 
@@ -34,6 +35,8 @@ export function signOut() {
   // owned it and saw Administrer).
   resetCreated();
   forgetSignInReturn();
+  // This account's reminders leave the phone with it (D4).
+  void cancelReminders();
   // The session ends here (IJ1, review 2026-11-18): until Welcome's choice,
   // the app is a guest, so a deep link to a signed-in screen (profile,
   // plans, chats) shows its guest state, not the last account.

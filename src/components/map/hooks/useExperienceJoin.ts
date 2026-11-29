@@ -1,6 +1,8 @@
 import { useCallback } from "react";
 import { createStore, useStore } from "zustand";
 
+import { cancelReminders } from "@/lib/reminders";
+
 // In-memory join state per experience. BLOCKED_CONTRACT_GAP: there is no
 // attendance backend; a reload clears this. Shared so the detail sheet's
 // pinned "Bli med" bar (PDF p6) and the detail content (count) agree.
@@ -20,6 +22,8 @@ export function useExperienceJoin(id: string, initial: JoinState) {
   const set = useCallback(
     (next: JoinState) => {
       store.setState({ states: { ...store.getState().states, [id]: next } });
+      // Left: its reminders go too (D4).
+      if (next === "none") void cancelReminders(id);
     },
     [id],
   );
