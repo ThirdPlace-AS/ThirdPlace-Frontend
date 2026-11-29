@@ -47,7 +47,7 @@ import { MapLayerSheet } from "@/components/map/MapLayerSheet";
 import { MapLocationSheet } from "@/components/map/MapLocationSheet";
 import { basemapFor } from "@/components/map/mapStyles";
 import { setMapType, useMapChoice } from "@/lib/mapChoice";
-import { setPageCovers } from "@/lib/pageCover";
+import { setPageCovers, useSearchCovers } from "@/lib/pageCover";
 import { StatusBarStyle } from "@/components/ui/StatusBarStyle";
 import type {
   DiscoveryItem,
@@ -221,6 +221,9 @@ export default function MapScreen() {
   // native tree was rebuilt and the map's surface was destroyed and made
   // again, one black map frame as the page closed (phone log, 0575).
   const [pageUp, setPageUp] = useState(false);
+  // Søk over the map (0617): its map and buttons leave TalkBack's way once
+  // the fade is done.
+  const searchCovers = useSearchCovers();
   const handlePageChange = useCallback((isPage: boolean) => {
     detailIsPage.current = isPage;
     setPageUp(isPage);
@@ -484,8 +487,10 @@ export default function MapScreen() {
       className="flex-1 bg-background"
       onLayout={handleScreenLayout}
       collapsable={false}
-      importantForAccessibility={pageUp ? "no-hide-descendants" : "auto"}
-      accessibilityElementsHidden={pageUp}
+      importantForAccessibility={
+        pageUp || searchCovers ? "no-hide-descendants" : "auto"
+      }
+      accessibilityElementsHidden={pageUp || searchCovers}
     >
       {/* The clock and icons sit on the map, so they follow the basemap,
           not the app theme: dark theme over the day map drew white icons on

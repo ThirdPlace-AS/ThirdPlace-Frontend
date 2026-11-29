@@ -11,14 +11,10 @@ import { useUnreadChatCount } from "@/lib/chatReads";
 import { openAccountSheet } from "@/components/AccountSwitcher";
 import { markHintSeen } from "@/lib/hints";
 import { TabFade } from "@/components/TabFade";
-import { usePageCovers } from "@/lib/pageCover";
+import { usePageCovers, useSearchCovers } from "@/lib/pageCover";
 import { media, palette, useThemeColors } from "@/theme";
 import { SchemeScope } from "@/theme/ThemeRoot";
 import { fontFamilyFor } from "@/theme/fonts";
-
-// Søk has been drawn over the tabs by then (it opens without an animation
-// since 0607; 450 ms was its fade).
-const SEARCH_COVER_MS = 450;
 
 // Outline when idle, filled when active — the usual iOS/Android tab convention.
 function icon(idle: IconName, active: IconName) {
@@ -49,7 +45,7 @@ export default function TabsLayout() {
   const onSwipe = segments.includes("swipe");
   // Under the map's full-screen page the buttons leave the screen reader's
   // tree, or TalkBack read the whole bar before the page (0580).
-  const covered = usePageCovers() && segments.includes("map");
+  const pageCovers = usePageCovers() && segments.includes("map");
   // False while a root-stack page (Søk, a transparent modal) is in front.
   const onTop = useIsFocused();
   // A keyboard that opened while a root-stack page was in front (Søk's) is
@@ -80,19 +76,10 @@ export default function TabsLayout() {
   // weather chip showed at its foot (user 2026-11-28, 0595). The scenes and
   // the bar go see-through once Søk has covered them and are back the
   // moment Søk closes.
-  const searchOver = segments[0] === "search";
-  const [coverDone, setCoverDone] = useState(false);
-  const [lastOver, setLastOver] = useState(searchOver);
-  if (lastOver !== searchOver) {
-    setLastOver(searchOver);
-    setCoverDone(false);
-  }
-  useEffect(() => {
-    if (!searchOver) return;
-    const t = setTimeout(() => setCoverDone(true), SEARCH_COVER_MS);
-    return () => clearTimeout(t);
-  }, [searchOver]);
-  const barHidden = searchOver && coverDone;
+  const barHidden = useSearchCovers();
+  // Out of the screen reader's tree under the map's page (0580) and once
+  // Søk covers the tabs (0617).
+  const covered = pageCovers || barHidden;
   const colors = onSwipe ? palette.dark : themeColors;
   // Chats with unread messages (Phase 16, the WhatsApp / Instagram tab badge).
   const demoUnread = useUnreadChatCount();
