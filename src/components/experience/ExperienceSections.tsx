@@ -102,8 +102,9 @@ export function ItinerarySection({ exp }: { exp: MockExperience }) {
               ) : null}
             </View>
             {/* Airbnb's steps: an 80 px photo, the title and text both
-                14 px, the text muted (benchmark 2026-11-29, 0611). */}
-            <View className="flex-1 justify-center pb-6">
+                14 px, the text muted, from the photo's top (Airbnb app,
+                2026-11-29). */}
+            <View className="flex-1 pb-6 pt-1">
               <Text variant="label" weight="medium">
                 {s.title}
               </Text>

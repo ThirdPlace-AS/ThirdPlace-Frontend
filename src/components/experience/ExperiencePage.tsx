@@ -252,9 +252,10 @@ export function ExperiencePage({
         ) : null}
 
         {/* Title block, centred as in the reference: the 26 px title, the
-            description and rating line at Airbnb's smaller sizes. */}
+            description and rating line at Airbnb's smaller sizes, 12 apart
+            as in the Airbnb app (phone, 2026-11-29). */}
         {first ? (
-          <View className="items-center gap-2 px-2">
+          <View className="items-center gap-3 px-2">
             <Text
               variant="display"
               weight="semibold"
@@ -277,7 +278,7 @@ export function ExperiencePage({
                 accessibilityLabel={`${formatRating(score)} av 5, ${count} vurderinger. Gå til vurderingene`}
                 onPress={toReviews}
                 hitSlop={LINK_SLOP}
-                contentClassName="flex-row items-center gap-1"
+                contentClassName="mt-1 flex-row items-center gap-1"
               >
                 <Icon name="star" size="sm" tone="ink" />
                 <Text variant="caption" weight="semibold">
@@ -723,8 +724,8 @@ export function InfoRow({
 }) {
   const body = (
     <>
-      {/* Airbnb's fact rows: a big icon, the title 14 px medium, the
-          subtitle smaller and muted (benchmark 2026-11-29, 0611). */}
+      {/* The Airbnb app's fact rows (phone, 2026-11-29): a big icon, the
+          title 14 px medium and the subtitle 14 px muted, about 60 apart. */}
       <View className="h-12 w-12 items-center justify-center">
         {leading ?? (icon ? <Icon name={icon} size="xl" tone="ink" /> : null)}
       </View>
@@ -733,7 +734,12 @@ export function InfoRow({
           {title}
         </Text>
         {subtitle ? (
-          <Text variant="caption" tone="muted" numberOfLines={lines}>
+          <Text
+            variant="label"
+            weight="regular"
+            tone="muted"
+            numberOfLines={lines}
+          >
             {subtitle}
           </Text>
         ) : null}
@@ -753,7 +759,7 @@ export function InfoRow({
       accessibilityRole="button"
       accessibilityLabel={action ? `${action}: ${spoken}` : spoken}
       onPress={onPress}
-      contentClassName="flex-row items-center gap-4 rounded-sm py-3"
+      contentClassName="flex-row items-center gap-4 rounded-sm py-2"
       pressedScale={0.99}
     >
       {body}
@@ -762,7 +768,7 @@ export function InfoRow({
     <View
       accessible
       accessibilityLabel={subtitle ? `${title}, ${subtitle}` : title}
-      className="flex-row items-center gap-4 py-3"
+      className="flex-row items-center gap-4 py-2"
     >
       {body}
     </View>
