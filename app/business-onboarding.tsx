@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
-import { Keyboard, ScrollView, View } from "react-native";
+import { ScrollView, View } from "react-native";
 
 import {
   FadeSwap,
@@ -14,6 +14,7 @@ import {
   StickyFooter,
   Text,
   KeyboardAvoider,
+  dismissKeyboard,
   Button,
   Chip,
   Input,
@@ -105,7 +106,7 @@ export default function BusinessOnboarding() {
   // A step's keyboard closes with it (review 2026-11-18 O1: the numeric
   // keyboard from Fødselsdag stayed open on the next steps).
   useEffect(() => {
-    Keyboard.dismiss();
+    dismissKeyboard();
   }, [step]);
   const [owner, setOwner] = useState("");
   const [org, setOrg] = useState("");
@@ -141,7 +142,7 @@ export default function BusinessOnboarding() {
     if (cat) setCategory(cat);
     setFilledFrom(p.name);
     setFind("");
-    Keyboard.dismiss();
+    dismissKeyboard();
   };
 
   const underage =

@@ -1,7 +1,7 @@
 import { Image } from "expo-image";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
-import { Keyboard, Pressable, ScrollView, View } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
 
 import { Switch } from "@/components/ui/Switch";
 import {
@@ -16,6 +16,7 @@ import {
   StickyFooter,
   Text,
   KeyboardAvoider,
+  dismissKeyboard,
   Button,
   Chip,
   Input,
@@ -121,7 +122,7 @@ export default function Onboarding() {
   // A step's keyboard closes with it (review 2026-11-18 O1: the numeric
   // keyboard from Fødselsdag stayed open on the next steps).
   useEffect(() => {
-    Keyboard.dismiss();
+    dismissKeyboard();
   }, [step]);
   const [role, setRole] = useState<MockPersonaKey>("explorer");
   const [name, setName] = useState("");

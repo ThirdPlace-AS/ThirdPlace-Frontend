@@ -64,7 +64,7 @@ export default function MyListingsScreen() {
             fill={false}
             icon="pricetags-outline"
             title="Ingen listings her ennå"
-            message="Bruk + nederst for å lage en."
+            message="Trykk «Ny listing» for å lage en."
           />
         ) : null}
         {rows.map((l) => (
