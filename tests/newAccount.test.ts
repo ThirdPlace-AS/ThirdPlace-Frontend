@@ -79,3 +79,12 @@ describe("a new business has no demo listings (0642)", () => {
     expect(hubToday([], new Date()).waiting).toBe(0);
   });
 });
+
+describe("a new account has no archived demo chats (0643)", () => {
+  it("the demo's archived chat counts only for the returning person", () => {
+    const archived = chats.filter((c) => c.status === "archived");
+    expect(archived.some((c) => isMember(c, new Set()))).toBe(true);
+    markNewAccount();
+    expect(archived.some((c) => isMember(c, new Set()))).toBe(false);
+  });
+});
