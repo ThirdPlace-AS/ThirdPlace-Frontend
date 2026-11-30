@@ -2,14 +2,22 @@ import { Ionicons } from "@expo/vector-icons";
 import BottomSheet, { BottomSheetFlatList } from "@gorhom/bottom-sheet";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useFocusEffect } from "expo-router";
-import { BackHandler, useWindowDimensions, View } from "react-native";
+import {
+  BackHandler,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import Animated, {
+  Easing,
   Extrapolation,
   interpolate,
   runOnJS,
   useAnimatedReaction,
   useAnimatedStyle,
   useSharedValue,
+  withTiming,
+  type SharedValue,
 } from "react-native-reanimated";
 import {
   Badge,
@@ -21,11 +29,20 @@ import {
   Text,
   useSheetChrome,
 } from "@/components/ui";
-import { elevation, gutterPx } from "@/theme";
+import {
+  duration,
+  easing,
+  presentation,
+  useElevation,
+  gutterPx,
+  spring,
+} from "@/theme";
+import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { areaFor, type MockWeather } from "@/fixtures";
 import { useOrigin } from "@/lib/origin";
 import { formatRating } from "@/lib/format";
 import { GoingLine } from "@/components/GoingLine";
+import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import { PhotoPager } from "./PhotoPager";
 import { sheetA11yChrome } from "./sheetA11y";
 import { photosForItem } from "./services/itemCover";
@@ -45,6 +62,19 @@ const PEEK_HANDLE = 24;
 // The card's floating bookmark (IconButton size "sm") is this tall; the
 // opening badge on the other corner is centred on the same line.
 const BOOKMARK_PX = 36;
+// A tap on a card photo opens the item only if the finger moves less than
+// this; more is a swipe through the photos.
+const PHOTO_TAP_SLOP = 10;
+// After a drag the sheet springs on from the finger's speed and stops at the
+// snap without passing it (0572): gorhom's Android default restarted a 250 ms
+// ease at release, so a quick drag jumped back before going on.
+const SHEET_SPRING = { ...spring.sheet };
+const SHOW_EASE = Easing.bezier(...easing.sheet);
+// Below this detail position (peek 0, closed -1) only the detail's top edge
+// is left on screen, so the browse sheet starts to come back. Higher up
+// (-0.6 was tried) its peek showed above the detail as a second sheet.
+const LEAVING = -0.95;
+const HIDE_EASE = Easing.bezier(...easing.exit);
 
 // Memoised (speed pass 0345): the map screen passes stable props, so this
 // sheet renders only when its list, selection or state really change.
@@ -58,10 +88,13 @@ export const MapBrowseSheet = memo(function MapBrowseSheet({
   areaLabel,
   weather,
   hidden,
+  detailPosition,
   expandSignal = 0,
   loading = false,
   loadingSlow = false,
   onPeekHeight,
+  fullHeight,
+  screenHeight,
 }: {
   items: DiscoveryItem[];
   selectedMarkerId: string | null;
@@ -72,6 +105,8 @@ export const MapBrowseSheet = memo(function MapBrowseSheet({
   areaLabel: string | null;
   weather: MockWeather;
   hidden: boolean;
+  /** The marker detail's live position (-1 closed, 0 peek). */
+  detailPosition?: SharedValue<number>;
   // Bumped to force the sheet to expand (e.g. a SoftMap cluster tap).
   expandSignal?: number;
   /** Mock load in flight: show skeleton cards instead of the empty message. */
@@ -80,12 +115,29 @@ export const MapBrowseSheet = memo(function MapBrowseSheet({
   loadingSlow?: boolean;
   /** Measured peek height, so map tools can sit just above it. */
   onPeekHeight?: (h: number) => void;
+  /** Height of the full snap: the map's height less the search bar and
+   *  mode chips on top, so the open list never covers them. */
+  fullHeight?: number | null;
+  /** The map's own height (the sheet's container). */
+  screenHeight?: number | null;
 }) {
+  const elev = useElevation();
   const chrome = useSheetChrome();
   // Peek = handle + the measured city/weather header, so no card photo shows
   // under it (review L11; a fixed 8% left a sliver of the first card).
   const [peek, setPeek] = useState<number | null>(null);
-  const snapPoints = useMemo(() => [peek ?? "8%", "49%", "83.5%"], [peek]);
+  // Full stops just under the search bar and mode chips (user 2026-11-25:
+  // it covered the pills): the measured room below them, never under mid.
+  const snapPoints = useMemo(
+    () => [
+      peek ?? "8%",
+      "49%",
+      fullHeight != null && screenHeight != null
+        ? Math.max(fullHeight, Math.round(screenHeight * 0.6))
+        : "83.5%",
+    ],
+    [peek, fullHeight, screenHeight],
+  );
   const sheetRef = useRef<BottomSheet>(null);
   // Live fractional snap index (0 peek · 1 mid · 2 full), written by gorhom;
   // the floating "Kart" pill reads it. Per mount, so it starts at the peek.
@@ -149,6 +201,49 @@ export const MapBrowseSheet = memo(function MapBrowseSheet({
     }, [hidden, browseAnimatedIndex]),
   );
 
+  // Out of sight while a marker detail is open (0574): at its peek behind
+  // the detail, it showed as a second sheet with its own handle when the
+  // detail was dragged down past it. It fades out as the detail opens and
+  // rises back in as the detail slides below the peek: waiting for the
+  // detail's onClose left the bare map on screen for about half a second
+  // (phone frame log, 2026-11-27).
+  const reduced = useReducedMotion();
+  const shown = useSharedValue(hidden ? 0 : 1);
+  const showTo = useCallback(
+    (to: 0 | 1) => {
+      "worklet";
+      shown.value = withTiming(
+        to,
+        to === 0
+          ? { duration: duration.fast, easing: HIDE_EASE }
+          : {
+              duration: reduced ? duration.fast : presentation.enter,
+              easing: SHOW_EASE,
+            },
+      );
+    },
+    [reduced, shown],
+  );
+  useEffect(() => {
+    showTo(hidden ? 0 : 1);
+  }, [hidden, showTo]);
+  useAnimatedReaction(
+    () => (detailPosition ? detailPosition.value < LEAVING : false),
+    (leaving, was) => {
+      if (!hidden || was === null || leaving === was) return;
+      showTo(leaving ? 1 : 0);
+    },
+    [hidden, showTo],
+  );
+  const rise = reduced ? 0 : 24;
+  const shownStyle = useAnimatedStyle(
+    () => ({
+      opacity: shown.value,
+      transform: [{ translateY: (1 - shown.value) * rise }],
+    }),
+    [rise],
+  );
+
   // Expand on demand (cluster tap).
   useEffect(() => {
     if (expandSignal > 0 && !hidden) sheetRef.current?.snapToIndex(1);
@@ -198,105 +293,111 @@ export const MapBrowseSheet = memo(function MapBrowseSheet({
 
   return (
     <>
-      <BottomSheet
-        ref={sheetRef}
-        index={0}
-        // Placed at the peek on the first frame, no mount slide. With the
-        // mount animation, the measured peek changed the snap points mid-slide
-        // and the native view stayed at the closed position (below the tab
-        // bar) on the rebuilt dev client, although gorhom reported index 0.
-        animateOnMount={false}
-        snapPoints={snapPoints}
-        animatedIndex={browseAnimatedIndex}
-        enableDynamicSizing={false}
-        enablePanDownToClose={false}
-        // Hard requirement: the sheet must never slide below its lowest snap
-        // point. gorhom's default overdrag rubber-bands ~60px past the peek on
-        // an active down-drag; disabling it clamps the gesture at index 0.
-        enableOverDrag={false}
-        {...chrome}
-        {...sheetA11yChrome}
+      <Animated.View
+        pointerEvents={hidden ? "none" : "box-none"}
+        style={[StyleSheet.absoluteFill, shownStyle]}
       >
-        {/* Peek header — city (left) + weather (right). Always visible. */}
-        <View
-          onLayout={(e) => {
-            const h = Math.round(e.nativeEvent.layout.height);
-            if (h > 0) {
-              setPeek(PEEK_HANDLE + h);
-              onPeekHeight?.(PEEK_HANDLE + h);
-            }
-          }}
-          className="flex-row items-center justify-between pb-3 px-gutter"
+        <BottomSheet
+          ref={sheetRef}
+          index={0}
+          // Placed at the peek on the first frame, no mount slide. With the
+          // mount animation, the measured peek changed the snap points mid-slide
+          // and the native view stayed at the closed position (below the tab
+          // bar) on the rebuilt dev client, although gorhom reported index 0.
+          animateOnMount={false}
+          snapPoints={snapPoints}
+          animatedIndex={browseAnimatedIndex}
+          animationConfigs={SHEET_SPRING}
+          enableDynamicSizing={false}
+          enablePanDownToClose={false}
+          // Hard requirement: the sheet must never slide below its lowest snap
+          // point. gorhom's default overdrag rubber-bands ~60px past the peek on
+          // an active down-drag; disabling it clamps the gesture at index 0.
+          enableOverDrag={false}
+          {...chrome}
+          {...sheetA11yChrome}
         >
-          <View className="flex-row items-center flex-1 gap-2">
-            <Icon name="location" size="md" tone="ember" />
-            <View className="flex-1">
-              <Text variant="body" weight="semibold" numberOfLines={1}>
-                {cityLine}
-              </Text>
-              {/* How many results the list holds (fixture count; benchmark
-                  B1). No sort claim: there is no ranking contract. */}
-              {loading ? null : (
-                <Text variant="caption" tone="muted">
-                  {items.length} treff
+          {/* Peek header — city (left) + weather (right). Always visible. */}
+          <View
+            onLayout={(e) => {
+              const h = Math.round(e.nativeEvent.layout.height);
+              if (h > 0) {
+                setPeek(PEEK_HANDLE + h);
+                onPeekHeight?.(PEEK_HANDLE + h);
+              }
+            }}
+            className="flex-row items-center justify-between pb-3 px-gutter"
+          >
+            <View className="flex-row items-center flex-1 gap-2">
+              <Icon name="location" size="md" tone="ember" />
+              <View className="flex-1">
+                <Text variant="body" weight="semibold" numberOfLines={1}>
+                  {cityLine}
                 </Text>
-              )}
+                {/* How many results the list holds (fixture count; benchmark
+                  B1). No sort claim: there is no ranking contract. */}
+                {loading ? null : (
+                  <Text variant="caption" tone="muted">
+                    {items.length} treff
+                  </Text>
+                )}
+              </View>
             </View>
-          </View>
-          <View className="flex-row items-center gap-2">
-            {/* Fixture weather (MockWeather), not a live reading. */}
+            <View className="flex-row items-center gap-2">
+              {/* Fixture weather (MockWeather), not a live reading. */}
 
-            <View
-              accessible
-              accessibilityLabel={`Vær: ${weather.tempC} grader`}
-              className="flex-row items-center gap-2 rounded-full border border-line bg-surface px-3 py-1"
-            >
-              <Icon
-                name={weather.icon as keyof typeof Ionicons.glyphMap}
-                size="md"
-                tone="ink"
-              />
-              <Text variant="label" weight="semibold">
-                {weather.tempC}°
-              </Text>
-            </View>
-          </View>
-        </View>
-
-        <BottomSheetFlatList
-          data={items}
-          keyExtractor={(i) => i.markerId}
-          contentContainerClassName="gap-6 px-gutter pb-28"
-          showsVerticalScrollIndicator={false}
-          ListEmptyComponent={
-            loading ? (
-              loadingSlow ? (
-                <Loader label="Laster steder …" />
-              ) : (
-                <SkeletonList
-                  variant="mediaCard"
-                  count={2}
-                  label="Laster steder"
+              <View
+                accessible
+                accessibilityLabel={`Vær: ${weather.tempC} grader`}
+                className="flex-row items-center gap-2 rounded-full border border-line bg-surface px-3 py-1"
+              >
+                <Icon
+                  name={weather.icon as keyof typeof Ionicons.glyphMap}
+                  size="md"
+                  tone="ink"
                 />
-              )
-            ) : (
-              <View className="items-center gap-3 py-12">
-                <Icon name="compass-outline" size="xl" tone="muted" />
-                <Text variant="caption" tone="muted" className="text-center">
-                  {emptyMessage}
+                <Text variant="label" weight="semibold">
+                  {weather.tempC}°
                 </Text>
               </View>
-            )
-          }
-          renderItem={renderItem}
-          initialNumToRender={4}
-          maxToRenderPerBatch={4}
-          // Two screens of cards above and below (was three; speed pass
-          // 0349). The cards differ in height (lines, tags, who is going),
-          // so there is no getItemLayout.
-          windowSize={5}
-        />
-      </BottomSheet>
+            </View>
+          </View>
+
+          <BottomSheetFlatList
+            data={items}
+            keyExtractor={(i) => i.markerId}
+            contentContainerClassName="gap-6 px-gutter pb-28"
+            showsVerticalScrollIndicator={false}
+            ListEmptyComponent={
+              loading ? (
+                loadingSlow ? (
+                  <Loader label="Laster steder …" />
+                ) : (
+                  <SkeletonList
+                    variant="mediaCard"
+                    count={2}
+                    label="Laster steder"
+                  />
+                )
+              ) : (
+                <View className="items-center gap-3 py-12">
+                  <Icon name="compass-outline" size="xl" tone="muted" />
+                  <Text variant="caption" tone="muted" className="text-center">
+                    {emptyMessage}
+                  </Text>
+                </View>
+              )
+            }
+            renderItem={renderItem}
+            initialNumToRender={4}
+            maxToRenderPerBatch={4}
+            // Two screens of cards above and below (was three; speed pass
+            // 0349). The cards differ in height (lines, tags, who is going),
+            // so there is no getItemLayout.
+            windowSize={5}
+          />
+        </BottomSheet>
+      </Animated.View>
 
       {/* Floating "Kart" pill — fades + slides in as the sheet nears full
           extent; tapping it collapses the
@@ -315,7 +416,7 @@ export const MapBrowseSheet = memo(function MapBrowseSheet({
               accessibilityLabel="Vis kart"
               onPress={() => sheetRef.current?.snapToIndex(0)}
               contentClassName="flex-row items-center gap-2 rounded-full bg-ink px-4 py-3"
-              contentStyle={elevation.e2}
+              contentStyle={elev.e2}
             >
               <Text variant="label" weight="semibold" tone="onInk">
                 Kart
@@ -359,11 +460,79 @@ export const BrowseCard = memo(function BrowseCard({
     .slice(0, 3);
   const line = browseCardLine(item);
   const openBadge = browseCardOpenBadge(item);
+  // The photo sits outside the card's press (user 2026-11-29: "Make it
+  // easier to slide the images … without clicking on the content"): a swipe
+  // only pages, and a tap that barely moves opens the item.
+  const photoTap = useMemo(
+    () =>
+      Gesture.Tap()
+        .maxDistance(PHOTO_TAP_SLOP)
+        .runOnJS(true)
+        .onEnd((_e, ok) => {
+          if (ok) onSelect(item);
+        }),
+    [item, onSelect],
+  );
+  const isExperience = item.kind === "experience";
   return (
     // Card wrapper is a View; the save button is a SIBLING of the
     // select Pressable (never nested) — nested <button> is invalid
     // DOM on web.
     <View className="relative gap-3">
+      {/* Hero: bundled photo (placeholder when an item has none). Near-square
+          (benchmark B2), swipeable when the item has several (B3). Hidden
+          from a screen reader: the card's button below names the item. */}
+      <GestureDetector gesture={photoTap}>
+        <View
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          style={{ aspectRatio: 1.05 }}
+          className={`w-full items-center justify-center overflow-hidden rounded-lg bg-surfaceMuted ${
+            selected ? "border-2 border-ink" : ""
+          }`}
+        >
+          {photos.length > 0 ? (
+            <PhotoPager
+              photos={photos}
+              // Dots at the top, on the bookmark's row; the vibe pills sit
+              // at the bottom (user 2026-11-29).
+              dotsAt="top"
+              dotsRow={BOOKMARK_PX}
+              // The selected card's 2 px ink border sits inside the photo box.
+              width={
+                width === undefined ? undefined : width - (selected ? 4 : 0)
+              }
+            />
+          ) : (
+            <Icon name="image-outline" size="2xl" tone="muted" />
+          )}
+          {/* The photo's bottom edge: the vibe pills on the left, one row,
+              and an experience's faces of who is going on the right (user
+              2026-11-29); touches pass through to the photos. */}
+          {tags.length > 0 || isExperience ? (
+            <View
+              pointerEvents="none"
+              className="absolute inset-x-3 bottom-3 flex-row items-end gap-2"
+            >
+              <View className="flex-1 flex-row gap-2 overflow-hidden">
+                {tags.map((t) => (
+                  <View
+                    key={t}
+                    className="rounded-full bg-surface/90 px-3 py-1"
+                  >
+                    <Text variant="caption" weight="medium" numberOfLines={1}>
+                      {t}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+              {isExperience ? (
+                <GoingLine id={item.id} part="faces" onMedia />
+              ) : null}
+            </View>
+          ) : null}
+        </View>
+      </GestureDetector>
       <UIPressable
         accessibilityRole="button"
         accessibilityState={{ selected }}
@@ -381,35 +550,17 @@ export const BrowseCard = memo(function BrowseCard({
         // No long-press menu on the cards (user 2026-11-09); Lagret and
         // Chat rows keep theirs.
         contentClassName="gap-3"
+        // The text under the photo opens the item without a press effect
+        // (user 2026-11-29: "the info … dont need press effect").
+        feedback="none"
       >
-        {/* Hero: bundled photo (placeholder when an item has none). */}
-        {/* Near-square photo (benchmark B2), swipeable when the item has
-            several (B3). */}
-        <View
-          style={{ aspectRatio: 1.05 }}
-          className={`w-full items-center justify-center overflow-hidden rounded-lg bg-surfaceMuted ${
-            selected ? "border-2 border-ink" : ""
-          }`}
-        >
-          {photos.length > 0 ? (
-            <PhotoPager
-              photos={photos}
-              // The selected card's 2 px ink border sits inside the photo box.
-              width={
-                width === undefined ? undefined : width - (selected ? 4 : 0)
-              }
-            />
-          ) : (
-            <Icon name="image-outline" size="2xl" tone="muted" />
-          )}
-        </View>
-
         {/* Body (founder 2026-11-08): title + rating, then what it is
             (a business's or city space's kind, "Buldresenter", "Park"; an
             experience's activity; "Organisasjon") with a Bedrift's or
             Byrom's distance (2026-11-09), an Organisasjon's opening or an
             experience's time; for an experience who is going and its price
-            (places show no price); tag chips. No pin category or area. */}
+            (places show no price). The vibe pills sit on the photo. No pin
+            category or area. */}
         <View className="gap-1">
           <View className="flex-row items-center gap-2">
             <Text
@@ -441,28 +592,15 @@ export const BrowseCard = memo(function BrowseCard({
           ) : null}
           {item.kind === "experience" ? (
             <>
-              {/* Who is going, live with your own join (Phase 16). */}
-              <GoingLine id={item.id} />
+              {/* The places left; the faces sit on the photo. Live with
+                  your own join (Phase 16). */}
+              <GoingLine id={item.id} part="spots" />
               {item.price ? (
                 <Text variant="label" weight="semibold" numberOfLines={1}>
                   {item.price}
                 </Text>
               ) : null}
             </>
-          ) : null}
-          {tags.length > 0 ? (
-            <View className="flex-row flex-wrap gap-2 mt-1">
-              {tags.map((t) => (
-                <View
-                  key={t}
-                  className="px-2 py-1 rounded-full bg-surfaceMuted"
-                >
-                  <Text variant="caption" tone="muted">
-                    {t}
-                  </Text>
-                </View>
-              ))}
-            </View>
           ) : null}
         </View>
       </UIPressable>

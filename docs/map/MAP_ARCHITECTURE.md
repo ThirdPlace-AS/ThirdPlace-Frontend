@@ -57,7 +57,10 @@ composing hooks and components under `src/components/map/`.
   (no mount and layout pass first). Closed, its body sits below the screen
   inside gorhom's `box-none` containers, so taps reach the map's buttons, the
   browse sheet and the tab bar; its backdrop starts with
-  `enableTouchThrough` (it remounts on every refocus) and the wrapper hides
+  `enableTouchThrough` (it remounts on every refocus); an open page
+  comes back where it was (0550: the snap read from `animatedIndex` at blur,
+  the scroll offset kept where a scroll rests, scrolled back once the sheet
+  rests and the content is that tall) and the wrapper hides
   it from the screen reader. While it slides closed it keeps its content;
   once it is down the content goes, the stages reset and the wrapper
   remounts already hidden (0413): on Android, switching a mounted wrapper's
@@ -70,8 +73,8 @@ composing hooks and components under `src/components/map/`.
 
 ## Rendering and memo boundaries
 
-- `MapCanvas` picks the native `MapboxMap` (clustered `ShapeSource`) or the
-  `SoftMap` fallback.
+- `MapCanvas` picks the native `MapboxMap` (pins clustered in JS per zoom
+  level, see "Clusters slide" below) or the `SoftMap` fallback.
 - Memo boundaries (speed pass 0345): `MapCanvas`, `MapboxMap` (with its
   `PinImages`, `PinsSource` and `UserPuck` parts), `MapBrowseSheet`,
   `MapDetailSheet` and `DetailContent` are memoised. Keep every prop from
@@ -87,6 +90,15 @@ composing hooks and components under `src/components/map/`.
   heading counts after a 4° turn and 200 ms, `headingCounts`), returns the fix
   as of its last render, and its `pause` / `resume` stop the GPS and compass
   watches while the map tab is not focused (the tab stays mounted).
+- Mode pills (0585, user 2026-11-28: "make it smoother to switch between the
+  pills"): `DiscoveryModeTabs` keeps its own selected pill, and `map.tsx` sets
+  the mode in `startTransition`, so the pill fills in the press frame while
+  the map, list and pins render after it. Without the transition the pill
+  waited about 270 ms for that render (emulator, production JS); the map now
+  lands about two frames later than without it. The ink fill crossfades over
+  `duration.fast` on the native driver (instant under reduce motion), both
+  layers use one weight so no pill changes width, and a pill cut off at an
+  edge scrolls fully into view. Keep the mode update a transition.
 
 ## Mapbox and the basemap
 
@@ -151,7 +163,10 @@ composing hooks and components under `src/components/map/`.
   after mount: the interests' glyphs and each place's kind glyph, each in its
   pin group's tone (100 images).
 - Dense maps: titles from zoom 13 with `symbolSortKey` = list rank, glyphs
-  from zoom 11 (plain dots below), cluster bubbles step at 10/50/100, and the
+  from zoom 11 (plain dots below), cluster bubbles grow smoothly with their count
+  (`CLUSTER_RADIUS`, with a soft dark shadow under them, 0621; the halo in
+  their own colour went in 0628, user 2026-11-29: "remove the gray around the
+  cluster circle"), and the
   selected pin and its title are redrawn on top. Titles sit below the glyph
   layer (Mapbox places upper symbol layers first) and turn light on a dark halo
   at dusk/night. `thirdplace://_sandbox/pins` shows all 84.
@@ -162,6 +177,81 @@ composing hooks and components under `src/components/map/`.
   Fabric keeps a native-set prop only until React's own value for it changes.
   `onSelectMarker` returns whether the screen took the selection, so a
   declined press puts the old filter back.
+- Pins pop in and out (0584, 0588; user 2026-11-28: "only the new markers
+  should pop in or out"): a pin that stays in view never moves. Mapbox
+  transitions only a layer's own values (a per-feature value snaps), so each
+  pin layer (shadow, edge, circle, glyph) has a twin (`-pop`) on the same
+  clustered source that draws only the moving pins, picked by `markerId`;
+  the main layers leave them out and keep one style built from the paint
+  only. A change runs out, then in (`services/pinPop.ts`, a pure state
+  machine): the leaving pins shrink over 150 ms while the old shape stays,
+  then the new shape is drawn and the arriving pins grow over 320 ms; each
+  step starts from a still frame (40 ms). Gone pins stay filtered out until
+  the pop ends, since Mapbox parses a new shape off the main thread and the
+  old data can still be on screen. The first view grows every pin once the
+  style has loaded (in the render that sees it: a timer there fired a second
+  late); a re-sort (a GPS fix) stays still. Titles are one layer (splitting
+  it changes which title wins a collision) and fade by Mapbox's own symbol
+  fade; clusters swap with the data (their size follows their count) and
+  fade in only on the first view. Selected layers do not pop. Reduce motion:
+  the set swaps at once.
+- Clusters slide (0623, user 2026-11-29: "Make the clustering smoothly slide
+  in or out of each other based on zoom"): Mapbox's own clustering swaps a
+  cluster for its parts at once, so the pins are clustered in JS
+  (`services/clusterSlide.ts`, Supercluster, the algorithm Mapbox uses, with
+  its radius 24 and last cluster zoom 15) and the `discovery` source draws
+  the set for the current level. `onCameraChanged` writes the zoom and view
+  to a level store on every camera frame (no render); `PinsSource` renders
+  only when the level changes (floor of the zoom, held 0.1 past each edge so
+  a pinch resting on an edge does not flap). On a change the elements that
+  split or merge are drawn by a second source (`discovery-moving`, under the
+  selected pin), its shape set natively each frame (`setNativeProps`, about
+  60 updates a second, 260 ms ease out, `motion.duration.clusterSlide`):
+  zoom in, the parts slide out of the cluster they were in; zoom out, they
+  slide into the cluster they join, which waits hidden until they land. The
+  levels are nested, so each pin's element at the two levels gives a
+  mover's start and end, also across several levels. Only movers near the
+  view slide (at most 60), one slide at a time: a level reached during one
+  lands the running one at once and slides on from there (0626; queued
+  slides lagged behind a pinch). A camera move the app makes (a pin tap, a
+  pick from the list or a link, a cluster tap, Posisjon, the first view)
+  aims the level store at its zoom first (`levels.aim`): the levels on the
+  way are skipped and the level changes once, when the camera gets there; a
+  touch or the map at rest (`release`) ends the aim (0629, user 2026-11-29:
+  "the clustering is slow when you go from a really zoomed out map to a
+  specific marker"; a list pick from zoom 7 drew four levels with a slide
+  each and the last at +780 ms, now one at +680 ms). A jump over more than
+  three levels (`MAX_SLIDE_LEVELS`) swaps instead of sliding. A pinch never
+  aims, so it keeps a level per step. A mover's count fades in as it leaves a
+  cluster and out as it joins one, so two stacked counts never read as one
+  number. A filter switch ends a running slide, and clusters pop with the
+  pins (0626, user 2026-11-29 "make it work well with the filtering
+  pills"): clusters carry `sig`, their pins' ids, so a cluster of the same
+  pins stays put while one whose pins change shrinks out with the leaving
+  pins and the new one grows in with the arriving ones (twin cluster layers
+  `clusters-*-pop`). A cluster tap eases in over 350 ms
+  (`motion.duration.cluster`, was 600). The main shape changes once per level;
+  the waiting elements are hidden by filter (pins through the pop's hidden
+  list, clusters by their `fid`, titles too). A slide starts from a still
+  frame: the movers are drawn first and the main layers swap to the new
+  level and hide them 40 ms later (0631: hiding first left the map empty for
+  ~200 ms on a quick zoom, as the moving source's data lands a beat after a
+  filter change). At the end the main layers show them again and the movers
+  clear 80 ms after that render commits (an overlap, not a blink). The
+  moving bubbles sit under the main counts, so a mover on a main cluster
+  never hides its number, and a mover's count fades over the first half of
+  its slide only (0631: the bubbles went without numbers on a pinch). The
+  movers' glyphs and counts ignore symbol placement, so they neither push
+  titles around nor trail their circles. No slide while the pins pop, before
+  the style has loaded (the first view's fit changes the level while every
+  pin grows in), or when the level changed less than a slide ago (0631: on a
+  quick pinch each slide was cut before it moved and its movers sat stacked
+  on their parent; there the level swaps, so a fast zoom reads like Reduser
+  bevegelse and a slow one slides). The pop above still diffs the pins
+  themselves (the index is built from its drawn set). Cost on the phone
+  (0624, dev JS, 8 pans): JS thread 23–24 ticks against 19 before, the
+  per-frame camera event; Mapbox's render thread unchanged. Reduce motion:
+  the level swaps at once.
 
 ## Camera
 
@@ -174,14 +264,21 @@ composing hooks and components under `src/components/map/`.
   (`firstViewCamera` in `services/bounds.ts`: centred on the origin, the
   nearest 30 pins in view, zoom 11.5–14). In Grünerløkka on the emulator it is
   about 12.6.
-- Cluster tap: zooms to where the cluster splits
-  (`ShapeSource.getClusterExpansionZoom`, at most 16).
+- Cluster tap: eases (`motion.duration.cluster`, 600 ms) to where the cluster
+  splits (the JS index's `expansionZoom`, at most 16), plus 0.2 so it lands
+  past the level hysteresis (on the edge itself the cluster stayed whole).
 - List pick or `/map?focus=` link: zooms to 15.5 when the map is below 15, so
   the pin leaves its cluster (`focusZoomIn`, `selectionZoom`; clusters end at
   15).
 - Pin tap (user 2026-11-10 and 2026-11-11: "only zoom to a cearten zoom level
   after that just move the screen to the next marker"): the camera moves from
   the press itself, before the selection renders.
+  - Loading state (user 2026-11-28, 0583): on a place or experience pin the
+    press also starts the closed, empty page sheet up (`services/sheetPreOpen.ts`,
+    called from `map.tsx` before `selectMarker`), so it slides on the UI thread
+    while the selection renders. Until the content mounts it shows `PeekSkeleton`
+    (header row and gallery blocks, pulse started from the press, stopped once
+    content is in). No minimum time; an open sheet swaps content as before.
   - Zoom: `pinTapZoom` / `FOCUS_ZOOM` = 13.6 once, then only a pan; at 13.6 or
     closer the zoom stays, never out. The user picked the device screenshot
     "about 1 km across"; it was labelled 14.5 but measured 13.6 (0381). At
@@ -228,6 +325,9 @@ clusters them on a 44 dp grid at cell centres and names the towns in view
 - Every list is nearest first, places and experiences mixed, ordered once
   after mixing by `orderItems` (mapFixtureAdapter: a chosen Sorter wins,
   Trending puts the most-reviewed first).
+  A picked date does not change the order either: the day-grouped list of
+  review PR-04 (option B, 0517/0519) was removed again (user 2026-11-25,
+  0520).
 - Avstand (1 · 5 · 10 · 25 · 50 km · Alle) measures from the origin to the
   place or the meeting point (never the fixtures' `distanceM`), and
   `useMapFilters` re-filters when the origin moves.
@@ -273,7 +373,9 @@ clusters them on a 44 dp grid at cell centres and names the towns in view
   250 ms and on release (`PriceRange`).
 - A picked day or period in Når keeps only experiences with a time in it
   (`dateWindow`, widened by `dateFlex` for "± 1 dag"); places have opening
-  hours, not times, and ignore dates.
+  hours, not times, and ignore dates. The quick chips (I dag, I kveld, I
+  morgen, Denne uka, Helg) set that window too and filter the same way
+  (0517); the fixtures' fixed `day` label is only the fallback without one.
 
 ## Item types and labels
 
@@ -305,6 +407,15 @@ clusters them on a 44 dp grid at cell centres and names the towns in view
   distance in the line (user 2026-11-09, `browseCardOpenBadge`). Experiences
   show their price and who is going; places no price. Tags, a bookmark to save
   (not a heart), and no long-press menu (user 2026-11-09).
+- The card's photo sits outside its press (0625, user 2026-11-29: "Make it
+  easier to slide the images … without clicking on the content"): a swipe
+  only pages, and a tap that moves under 10 dp opens the item (a gesture-
+  handler Tap over the pager). `PhotoPager` turns the page on a drag of 15 %
+  of its width or a light flick (`pageAfterDrag`), in place of Android's
+  paging, which wanted half. On the photo's bottom edge: the vibe pills on
+  the left and an experience's faces with "+N" on the right
+  (`GoingLine part="faces"`); the places left stay under the title and
+  carry the spoken line (`part="spots"`).
 
 ## Search
 

@@ -7,6 +7,7 @@ export default function Route() {
   return (
     <GuestPage
       title="Marketplace-analyse"
+      illustration="guestShop"
       message="Logg inn for å se analysen."
       action="se analysen"
     >

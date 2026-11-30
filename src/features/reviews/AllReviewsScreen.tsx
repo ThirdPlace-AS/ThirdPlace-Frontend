@@ -26,6 +26,7 @@ import {
   Text,
   Button,
 } from "@/components/ui";
+import { useStepBack } from "@/lib/useStepBack";
 import {
   experienceById,
   placeById,
@@ -48,6 +49,12 @@ export function AllReviewsScreen({ kind }: { kind: "experience" | "place" }) {
   const [sortOpen, setSortOpen] = useState(false);
   const [searching, setSearching] = useState(false);
   const [query, setQuery] = useState("");
+  // System back closes an open search first (and its query), as the ✕ does
+  // (0582); the next back leaves the page.
+  useStepBack(searching, () => {
+    setSearching(false);
+    setQuery("");
+  });
   const { score, count } = ratingOf(reviews);
   const list = useMemo(
     () => sortReviews(reviews, sort).filter((r) => matchesReview(r, query)),
@@ -87,7 +94,13 @@ export function AllReviewsScreen({ kind }: { kind: "experience" | "place" }) {
         contentContainerClassName="px-gutter pb-12"
         ListHeaderComponent={
           <View className="gap-1 pb-4 pt-4">
-            <Text variant="display" accessibilityRole="header">
+            <Text
+              variant="display"
+              accessibilityRole="header"
+              accessibilityLabel={
+                count ? `${formatRating(score)} av 5` : "Ingen vurderinger ennå"
+              }
+            >
               {count ? `★ ${formatRating(score)}` : "Ingen vurderinger ennå"}
             </Text>
             <View className="flex-row items-center justify-between">

@@ -119,7 +119,23 @@ function RootStack() {
         contentStyle: { backgroundColor: c.background },
       }}
     >
-      {/* Account switcher (PDF p27) floats over the current screen. */}
+      {/* Søk opens from the map's search bar, which sits where the page's
+          field is, so the field seems to stay put. It opens and closes in
+          one frame, as Google Maps' search does (user 2026-11-29, 0607:
+          "make the search instant as on Google maps"; 0590 faded it). A
+          transparent modal keeps the map drawn under it, so the map is
+          there at once when Søk closes. */}
+      <Stack.Screen
+        name="search"
+        options={{ presentation: "transparentModal", animation: "none" }}
+      />
+      {/* Varsler slides in from the right and back out to it, the way back
+          goes (0590). */}
+      <Stack.Screen
+        name="notifications"
+        options={{ animation: "ios_from_right" }}
+      />
+      {/* Account switcher link (PDF p27): a guest gets its lock here; signed in, it opens Profil's account sheet (0526). */}
       <Stack.Screen
         name="account-switch"
         options={{

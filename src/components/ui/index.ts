@@ -58,6 +58,7 @@ export {
   SheetHeader,
   SHEET_RADIUS,
   useSheetChrome,
+  useSheetClose,
   useSheetSettled,
   type SheetProps,
   type SheetTone,
@@ -82,6 +83,8 @@ export {
   SkeletonCard,
   SkeletonList,
   SkeletonRow,
+  startPulse,
+  stopPulse,
   type SkeletonRadius,
 } from "./Skeleton";
 export {

@@ -7,6 +7,7 @@ export default function Route() {
   return (
     <GuestPage
       title="Bli Skaper"
+      illustration="guestShop"
       message="Logg inn for å bli Skaper."
       action="bli Skaper"
     >

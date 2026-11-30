@@ -22,6 +22,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type ComponentProps,
   type RefObject,
 } from "react";
@@ -33,6 +34,8 @@ import { motion, palette } from "@/theme";
 
 import type { MapStylePeriod } from "./mapStyles";
 import {
+  CLUSTER_RADIUS,
+  CLUSTER_SHADOW,
   markerPaint,
   PIN_EDGE_RADIUS,
   PIN_SELECTED_RING,
@@ -62,12 +65,39 @@ import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { getOrigin } from "@/lib/origin";
 import { setNativeCoord, useUserLocation } from "@/lib/userLocation";
 import { USER_PUCK } from "./userPuck";
+import {
+  EXIT_MS,
+  POP_DELAY_MS,
+  POP_MS,
+  SETTLE_MS,
+  firstPop,
+  popHidden,
+  popMove,
+  popNewPins,
+  popSettle,
+  popSize,
+  popTwin,
+} from "./services/pinPop";
 import { allPinGlyphs, markerIcon } from "./services/markerIcon";
 import type { DiscoveryItem } from "./types/mapPresentation";
+import {
+  buildClusterIndex,
+  createLevelStore,
+  slidePlan,
+  moversAt,
+  newClusters,
+  SPLIT_MARGIN,
+  SLIDE_DELAY_MS,
+  SLIDE_SETTLE_MS,
+  type ClusterIndex,
+  type LevelStore,
+  type Mover,
+} from "./services/clusterSlide";
 
 // Real Mapbox map. ONLY required from MapCanvas in a native dev/EAS build with a
-// token — never in Expo Go / web. Markers come from MOCK DiscoveryItems. Uses a
-// clustered ShapeSource (NV-3, native-verification-outstanding).
+// token — never in Expo Go / web. Markers come from MOCK DiscoveryItems,
+// clustered per zoom level in JS so clusters can slide apart and together
+// (services/clusterSlide.ts, 0623).
 //
 // Speed pass (0345): the map and its parts are memoised and get stable
 // props, styles and handlers. rnmapbox serialises a ShapeSource's whole
@@ -117,6 +147,9 @@ type NativeLocation = Parameters<
 type MapIdle = Parameters<
   NonNullable<ComponentProps<typeof MapView>["onMapIdle"]>
 >[0];
+type CameraChange = Parameters<
+  NonNullable<ComponentProps<typeof MapView>["onCameraChanged"]>
+>[0];
 
 // Until the map screen has measured itself: the whole window, nothing on top.
 function windowPadding(): FocusPadding {
@@ -124,6 +157,16 @@ function windowPadding(): FocusPadding {
   return paddingFor({ windowH: height, mapH: height, top: 0 });
 }
 type PinPaint = ReturnType<typeof pinPaint>;
+
+// A cluster bubble's radius by its count (CLUSTER_RADIUS), plus `extra` dp
+// for the shadow drawn around it.
+const clusterRadius = (extra = 0, scale = 1) =>
+  [
+    "interpolate",
+    ["linear"],
+    ["get", "point_count"],
+    ...CLUSTER_RADIUS.flatMap(([n, r]) => [n, (r + extra) * scale]),
+  ] as unknown as number;
 type Filter = NonNullable<ComponentProps<typeof CircleLayer>["filter"]>;
 type CircleStyle = NonNullable<ComponentProps<typeof CircleLayer>["style"]>;
 type SymbolStyle = NonNullable<ComponentProps<typeof SymbolLayer>["style"]>;
@@ -152,6 +195,14 @@ const byZoom = (v: readonly [number, number]) =>
     v[1],
   ] as unknown as number;
 const CLUSTERED: Filter = ["has", "point_count"];
+// Nothing hidden, no movers (stable values for the slide state).
+const NONE: readonly string[] = [];
+const NO_FEATURES: FeatureCollection<Point> = {
+  type: "FeatureCollection",
+  features: [],
+};
+const NO_FEATURES_JSON = JSON.stringify(NO_FEATURES);
+const MOVING_ID = "discovery-moving";
 const HAS_HEADING: Filter = ["has", "heading"];
 const INDEX_ONLY: Filter = [">=", ["get", "index"], INDEX_CONTOUR];
 
@@ -202,7 +253,11 @@ export const MapboxMap = memo(function MapboxMap({
   const relief = useMemo(() => terrainPaint(darkBasemap), [darkBasemap]);
   const cameraRef = useRef<Camera>(null);
   const mapRef = useRef<MapView>(null);
-  const sourceRef = useRef<ShapeSource>(null);
+  // The pins' cluster index (services/clusterSlide.ts), for a cluster tap.
+  const indexRef = useRef<ClusterIndex | null>(null);
+  // The camera's cluster level and view: written on every camera change, the
+  // pins render only when the level changes.
+  const [levels] = useState(() => createLevelStore(13));
   // The four layers that draw the selected pin, for a filter set from the
   // press itself (setSelectedFilter).
   const [selectedLayers] = useState<SelectedLayers>(() => ({
@@ -255,7 +310,8 @@ export const MapboxMap = memo(function MapboxMap({
   const flownAt = useRef(new Map<number, number>());
   const handleTouchStart = useCallback(() => {
     touchedAt.current = Date.now();
-  }, []);
+    levels.release();
+  }, [levels]);
   useEffect(() => {
     if (!cameraTarget) return;
     const flown = flownAt.current;
@@ -263,6 +319,7 @@ export const MapboxMap = memo(function MapboxMap({
       return;
     flown.set(cameraTarget.seq, Date.now());
     if (flown.size > 8) flown.delete(flown.keys().next().value as number);
+    levels.aim(cameraTarget.zoom);
     cameraRef.current?.setCamera({
       centerCoordinate: cameraTarget.coord,
       zoomLevel: cameraTarget.zoom,
@@ -270,7 +327,7 @@ export const MapboxMap = memo(function MapboxMap({
       animationMode: cameraTarget.followUp !== undefined ? "easeTo" : "flyTo",
       animationDuration: reducedRef.current ? 0 : motion.duration.recenter,
     });
-  }, [cameraTarget]);
+  }, [cameraTarget, levels]);
 
   useEffect(() => {
     if (fittedThisSession || loadedStyle === null) return;
@@ -284,6 +341,7 @@ export const MapboxMap = memo(function MapboxMap({
       FIT_PADDING,
     );
     zoomRef.current = cam.zoom;
+    levels.aim(cam.zoom);
     cameraRef.current?.setCamera({
       centerCoordinate: cam.center,
       zoomLevel: cam.zoom,
@@ -295,13 +353,35 @@ export const MapboxMap = memo(function MapboxMap({
       },
       animationDuration: motion.duration.recenter,
     });
-  }, [loadedStyle, markers]);
+  }, [loadedStyle, markers, levels]);
 
   // The zoom at rest, for the next pin tap.
-  const handleMapIdle = useCallback((s: MapIdle) => {
-    const z = s?.properties?.zoom;
-    if (typeof z === "number" && Number.isFinite(z)) zoomRef.current = z;
-  }, []);
+  const handleMapIdle = useCallback(
+    (s: MapIdle) => {
+      const z = s?.properties?.zoom;
+      if (typeof z === "number" && Number.isFinite(z)) zoomRef.current = z;
+      levels.release();
+    },
+    [levels],
+  );
+
+  // Every camera frame: the cluster level follows the zoom while it moves, so
+  // clusters split and merge during a pinch, not after it.
+  const handleCameraChanged = useCallback(
+    (s: CameraChange) => {
+      const p = s?.properties;
+      if (!p) return;
+      const ne = p.bounds?.ne;
+      const sw = p.bounds?.sw;
+      levels.update(
+        p.zoom,
+        ne && sw
+          ? { west: sw[0]!, south: sw[1]!, east: ne[0]!, north: ne[1]! }
+          : null,
+      );
+    },
+    [levels],
+  );
 
   // The map engine's own position updates (OS permission granted) go to the
   // location store; only the puck reads them (speed pass 0346).
@@ -332,13 +412,15 @@ export const MapboxMap = memo(function MapboxMap({
       flownRef.current = null;
     }
     let cancelled = false;
-    const go = (zoomLevel?: number) =>
+    const go = (zoomLevel?: number) => {
+      if (zoomLevel !== undefined) levels.aim(zoomLevel);
       cameraRef.current?.setCamera({
         centerCoordinate: focusCoord,
         ...(zoomLevel !== undefined ? { zoomLevel } : {}),
         padding: paddingRef.current,
         animationDuration: reducedRef.current ? 0 : motion.duration.recenter,
       });
+    };
     if (!focusZoomIn) {
       go();
       return;
@@ -395,17 +477,24 @@ export const MapboxMap = memo(function MapboxMap({
         const coords = (f.geometry as Point | undefined)?.coordinates;
         if (coords) {
           void (async () => {
-            const expansion = await sourceRef.current
-              ?.getClusterExpansionZoom(f)
-              .catch(() => undefined);
+            const expansion = indexRef.current?.expansionZoom(
+              Number(props.cluster_id),
+            );
             const current =
               expansion === undefined
                 ? await mapRef.current?.getZoom().catch(() => undefined)
                 : undefined;
+            // An ease into the split (user 2026-11-29: smoother clusters),
+            // not the short jump it was.
+            const zoomLevel = clusterZoom(expansion, current) + SPLIT_MARGIN;
+            levels.aim(zoomLevel);
             cameraRef.current?.setCamera({
               centerCoordinate: coords as [number, number],
-              zoomLevel: clusterZoom(expansion, current),
-              animationDuration: motion.duration.base,
+              zoomLevel,
+              animationMode: "easeTo",
+              animationDuration: reducedRef.current
+                ? 0
+                : motion.duration.cluster,
             });
           })();
         }
@@ -425,6 +514,7 @@ export const MapboxMap = memo(function MapboxMap({
           const from = zoomRef.current;
           const zoom = pinTapZoom(from);
           flownRef.current = target;
+          levels.aim(zoom);
           cameraRef.current?.setCamera({
             centerCoordinate: target,
             zoomLevel: zoom,
@@ -444,7 +534,7 @@ export const MapboxMap = memo(function MapboxMap({
           );
       }
     },
-    [selectedLayers],
+    [selectedLayers, levels],
   );
 
   // Tap on empty map (a marker tap is consumed by the ShapeSource below and
@@ -486,10 +576,16 @@ export const MapboxMap = memo(function MapboxMap({
         style={MAP_STYLE}
         styleURL={currentStyle}
         scaleBarEnabled={false}
+        // Android: a TextureView, drawn with the other views (user
+        // 2026-11-29, 0607: Varsler "should slide in from the right"). The
+        // GLSurfaceView drew on its own layer, so a page pushed from the map
+        // was hidden behind it until the slide had ended.
+        surfaceView={false}
         logoPosition={logoPosition}
         attributionPosition={attributionPosition}
         onPress={handleMapPress}
         onMapIdle={handleMapIdle}
+        onCameraChanged={handleCameraChanged}
         onDidFinishLoadingStyle={handleStyleLoaded}
       >
         {/* Hide the basemap's own POI icons/labels (hospital crosses, theatre
@@ -527,12 +623,15 @@ export const MapboxMap = memo(function MapboxMap({
         <Camera ref={cameraRef} defaultSettings={firstView} />
         <PinImages />
         <PinsSource
-          sourceRef={sourceRef}
+          indexRef={indexRef}
+          levels={levels}
           shape={shape}
           paint={paint}
           selectedMarkerId={selectedMarkerId ?? null}
           selectedLayers={selectedLayers}
           onPress={handlePinPress}
+          reduced={reduced}
+          ready={loadedStyle !== null}
         />
         <UserPuck />
       </MapView>
@@ -699,18 +798,126 @@ const HIT_STYLE: CircleStyle = {
 };
 
 type PinStyles = {
-  shadow: CircleStyle;
-  edge: CircleStyle;
-  points: CircleStyle;
   title: SymbolStyle;
+  clusterShadow: CircleStyle;
   clusters: CircleStyle;
   clusterCount: SymbolStyle;
-  icon: SymbolStyle;
   selectedRing: CircleStyle;
   selectedPoint: CircleStyle;
   selectedIcon: SymbolStyle;
   selectedTitle: SymbolStyle;
 };
+
+// A pin's body (shadow, white edge, circle, glyph) at a size: the main
+// layers draw it at 1, the twin layers at the pop's size (services/pinPop.ts).
+type PinBody = {
+  shadow: CircleStyle;
+  edge: CircleStyle;
+  points: CircleStyle;
+  icon: SymbolStyle;
+};
+type Transition = { duration: number; delay: number };
+const NO_TRANSITION: Transition = { duration: 0, delay: 0 };
+
+function pinBodyStyles(
+  paint: PinPaint,
+  size: number,
+  move: Transition,
+): PinBody {
+  return {
+    // A soft dark edge under every pin, so light fills (yellow, sky blue)
+    // stand off pale map areas (user 2026-11-11). Self-lit like the pins.
+    shadow: {
+      circleColor: paint.shadow,
+      circleRadius: byZoom(popSize(PIN_EDGE_RADIUS.shadow, size)),
+      circleRadiusTransition: move,
+      circleOpacity: PIN_SHADOW.opacity,
+      circleBlur: PIN_SHADOW.blur,
+      circleEmissiveStrength: 1,
+    },
+    // Experiences: a thin white edge outside their ink ring, which alone
+    // vanished on the night basemap (user 2026-11-11).
+    edge: {
+      circleColor: paint.edge,
+      circleRadius: byZoom(popSize(PIN_EDGE_RADIUS.edge, size)),
+      circleRadiusTransition: move,
+      circleStrokeWidth: byZoom(popSize(PIN_SIZE.edge, size)),
+      circleStrokeWidthTransition: move,
+      circleStrokeColor: paint.edge,
+      circleEmissiveStrength: 1,
+    },
+    // Unclustered points, filled by pin group (what the pin is). A thick
+    // white stroke keeps every pin legible on any basemap
+    // (light/dark/satellite) — the fill is a fixed value and never derives
+    // from the map. circleEmissiveStrength:1 makes the pin fully self-lit
+    // so the Mapbox Standard light preset (day/dusk/night) can't dim it
+    // toward the dark basemap — without it, circle layers default to
+    // emissive 0 and the night preset renders them near-black.
+    points: {
+      circleColor: paint.pointFill,
+      // Small dots when zoomed far out (Phase 19: pins across Akershus),
+      // full pins from zoom 11.
+      circleRadius: byZoom(popSize(PIN_SIZE.radius, size)),
+      circleRadiusTransition: move,
+      circleStrokeWidth: byZoom(popSize(PIN_SIZE.ring, size)),
+      circleStrokeWidthTransition: move,
+      circleStrokeColor: paint.pointStroke,
+      circleEmissiveStrength: 1,
+    },
+    // The pin's glyph, centred on its circle. Emissive like the circles
+    // so dusk/night presets never dim it.
+    icon: {
+      iconImage: ["get", "icon"],
+      iconAllowOverlap: true,
+      // Pins claim their space, so titles never draw over another pin.
+      iconIgnorePlacement: false,
+      iconEmissiveStrength: 1,
+      // A glyph's size is a layout value (no transition): it fades.
+      iconOpacity: size,
+      iconOpacityTransition: move,
+    },
+  };
+}
+
+// Which pins the main and twin layers draw: the main ones leave the moving
+// pins out by id, the twins draw only them.
+type PinFilters = {
+  hit: Filter;
+  main: Filter;
+  mainEdge: Filter;
+  twin: Filter;
+  twinEdge: Filter;
+};
+const IS_EXPERIENCE: Filter = ["==", ["get", "kind"], "experience"];
+
+function pinFilters(
+  hidden: readonly string[],
+  moving: readonly string[],
+  gone: readonly string[],
+): PinFilters {
+  const inList = (ids: readonly string[]): Filter => [
+    "in",
+    ["get", "markerId"],
+    ["literal", [...ids]],
+  ];
+  const main: Filter =
+    hidden.length === 0
+      ? UNCLUSTERED
+      : ["all", UNCLUSTERED, ["!", inList(hidden)]];
+  const twin: Filter = ["all", UNCLUSTERED, inList(moving)];
+  return {
+    // Leaving pins take no taps; arriving ones do.
+    hit:
+      gone.length === 0
+        ? UNCLUSTERED
+        : ["all", UNCLUSTERED, ["!", inList(gone)]],
+    main,
+    mainEdge:
+      hidden.length === 0 ? EXPERIENCE_PINS : ["all", main, IS_EXPERIENCE],
+    twin,
+    twinEdge: ["all", twin, IS_EXPERIENCE],
+  };
+}
 
 // The layers that draw the selected pin (the ring, then the pin, its glyph
 // and its title again on top).
@@ -732,60 +939,276 @@ function setSelectedFilter(layers: SelectedLayers, filter: Filter): void {
 // The pins: one clustered source with its layers. Renders only when the pins,
 // their paint or the selection change.
 const PinsSource = memo(function PinsSource({
-  sourceRef,
+  indexRef,
+  levels,
   shape,
   paint,
   selectedMarkerId,
   selectedLayers,
   onPress,
+  reduced,
+  ready,
 }: {
-  sourceRef: RefObject<ShapeSource | null>;
+  indexRef: RefObject<ClusterIndex | null>;
+  levels: LevelStore;
   shape: FeatureCollection<Point>;
   paint: PinPaint;
   selectedMarkerId: string | null;
   selectedLayers: SelectedLayers;
   onPress: (e: PinPress) => void;
+  reduced: boolean;
+  /** The style has loaded, so the pins are drawn: the first pop waits for
+   *  it (it ran unseen behind the loading map before). */
+  ready: boolean;
 }) {
+  // Pins pop in and out (0584, 0588, services/pinPop.ts): a pin that stays
+  // never moves; the twin layers below draw only the moving ones, growing
+  // the new pins in after shrinking the leaving ones out.
+  const [pop, setPop] = useState(() => firstPop(shape));
+  const [popFor, setPopFor] = useState(shape);
+  if (popFor !== shape) {
+    setPopFor(shape);
+    setPop((s) => popNewPins(s, shape, reduced));
+  }
+  // Each step starts from a still frame, then moves; its end swaps (out) or
+  // settles (in). The first view's grow waits for the style (`ready`): the
+  // pins sit at 0 until then and grow in the render that sees it (a timer
+  // there fired over a second late, the JS thread busy with the map's start).
+  useEffect(() => {
+    if (pop.step === "idle") return;
+    if (!pop.moving) {
+      const t = setTimeout(() => setPop(popMove), POP_DELAY_MS);
+      return () => clearTimeout(t);
+    }
+    if (pop.step === "in" && !ready) return;
+    const t = setTimeout(
+      () => setPop(popSettle),
+      (pop.step === "out" ? EXIT_MS : POP_MS) + SETTLE_MS,
+    );
+    return () => clearTimeout(t);
+  }, [pop.step, pop.moving, ready]);
+  // Clusters slide in and out of each other with the zoom
+  // (services/clusterSlide.ts): the pins are clustered here, per level, and
+  // the ones that split or merge are drawn by the moving source below.
+  const index = useMemo(() => buildClusterIndex(pop.drawn), [pop.drawn]);
+  useEffect(() => {
+    indexRef.current = index;
+  }, [index, indexRef]);
+  const level = useSyncExternalStore(levels.subscribe, levels.get);
+  // The level drawn, and the elements the main layers leave out while a
+  // slide runs.
+  const [drawnLevel, setDrawnLevel] = useState(level);
+  const [slideHidden, setSlideHidden] = useState<readonly string[]>(NONE);
+  // Bumped when a slide lands: the movers go after the render that shows the
+  // main layers again has committed, not on a timer racing it.
+  const [landed, setLanded] = useState(0);
+  const movingRef = useRef<ShapeSource>(null);
+  // When the level last changed.
+  const lastLevelAt = useRef(0);
+  // The running slide. A new level cuts it short (user 2026-11-29: the
+  // queued slides lagged behind a pinch and read as glitches): its movers
+  // land at once and the next slide starts from there.
+  const slide = useRef<{
+    raf: number;
+    timer?: ReturnType<typeof setTimeout>;
+    landed?: boolean;
+  } | null>(null);
+  const endSlide = useCallback(() => {
+    const run = slide.current;
+    if (!run) return;
+    cancelAnimationFrame(run.raf);
+    if (run.timer) clearTimeout(run.timer);
+    slide.current = null;
+    movingRef.current?.setNativeProps({
+      id: MOVING_ID,
+      shape: NO_FEATURES_JSON,
+    });
+  }, []);
+  useEffect(() => {
+    // A slide still waiting to start (its level not drawn yet) is dropped
+    // here too, so a level that comes back during the wait draws nothing.
+    // A cut slide's elements show again in the main layers at once.
+    endSlide();
+    setSlideHidden(NONE);
+    const now = Date.now();
+    const sinceLast = now - lastLevelAt.current;
+    lastLevelAt.current = now;
+    if (level === drawnLevel) return;
+    // No slide while the pins pop or before the style is up (the first
+    // view's fit moves the level while every pin is still growing in), nor
+    // while the levels come faster than a slide: on a quick pinch each slide
+    // was cut before it moved and its movers sat stacked on their parent
+    // (0631); there the level swaps, as with Reduser bevegelse.
+    const still =
+      reduced ||
+      !ready ||
+      pop.step !== "idle" ||
+      sinceLast < SLIDE_DELAY_MS + motion.duration.clusterSlide;
+    const plan = slidePlan(index, drawnLevel, level, levels.view(), still);
+    if (plan.movers.length === 0) {
+      setDrawnLevel(level);
+      return;
+    }
+    const movers: readonly Mover[] = plan.movers;
+    const total = motion.duration.clusterSlide;
+    const draw = (k: number) =>
+      movingRef.current?.setNativeProps({
+        id: MOVING_ID,
+        shape: JSON.stringify(moversAt(movers, k, plan.zoomIn)),
+      });
+    const run: {
+      raf: number;
+      timer?: ReturnType<typeof setTimeout>;
+      landed?: boolean;
+    } = { raf: 0 };
+    slide.current = run;
+    let start = 0;
+    draw(0);
+    const step = (t: number) => {
+      if (!start) start = t;
+      const k = Math.min(1, (t - start) / total);
+      draw(k);
+      if (k < 1) {
+        run.raf = requestAnimationFrame(step);
+        return;
+      }
+      // Landed: the main layers show them again first, then the movers go
+      // (an overlap, not a blink; the effect below).
+      run.landed = true;
+      setSlideHidden(NONE);
+      setLanded((n) => n + 1);
+    };
+    // A still frame first, then the slide. The movers are drawn before the
+    // main layers swap to the new level and hide them (an overlap, not a
+    // gap): the moving source's data lands a beat after a filter change, and
+    // on a fast pinch the map went empty for ~200 ms in between.
+    run.timer = setTimeout(() => {
+      run.timer = undefined;
+      setDrawnLevel(level);
+      setSlideHidden(plan.hidden);
+      run.raf = requestAnimationFrame(step);
+    }, SLIDE_DELAY_MS);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs per level change
+  }, [level]);
+  useEffect(() => {
+    const run = slide.current;
+    if (!run?.landed) return;
+    run.timer = setTimeout(() => {
+      if (slide.current === run) endSlide();
+    }, SLIDE_SETTLE_MS);
+  }, [landed, endSlide]);
+  // A filter switch (new pins) or unmount ends a running slide: its movers
+  // belong to the old set. The level a cut slide was waiting to draw is
+  // drawn at once.
+  useEffect(() => {
+    endSlide();
+    setSlideHidden(NONE);
+    setDrawnLevel(levels.get());
+  }, [index, endSlide, levels]);
+  useEffect(() => endSlide, [endSlide]);
+  // Clusters pop with the pins on a filter switch (user 2026-11-29: "make it
+  // work well with the filtering pills"): a cluster whose pins change shrinks
+  // out with the leaving pins and the new ones grow in with the arriving
+  // ones; a cluster of the same pins stays put. Matched by their pins (sig).
+  const latestIndex = useMemo(
+    () => (pop.latest === pop.drawn ? index : buildClusterIndex(pop.latest)),
+    [pop.latest, pop.drawn, index],
+  );
+  const [indexes, setIndexes] = useState<{
+    now: ClusterIndex;
+    before: ClusterIndex | null;
+  }>({ now: index, before: null });
+  if (indexes.now !== index) setIndexes({ now: index, before: indexes.now });
+  const clusterPop = useMemo(() => {
+    if (pop.step === "out") {
+      const sigs = newClusters(
+        latestIndex.at(drawnLevel),
+        index.at(drawnLevel),
+      );
+      return {
+        sigs,
+        size: pop.moving ? 0 : 1,
+        duration: pop.moving ? EXIT_MS : 0,
+      };
+    }
+    if (pop.step === "in") {
+      const sigs = newClusters(
+        indexes.before?.at(drawnLevel) ?? null,
+        index.at(drawnLevel),
+      );
+      const size = ready && pop.moving ? 1 : 0;
+      return { sigs, size, duration: size === 1 ? POP_MS : 0 };
+    }
+    return { sigs: NONE, size: 1, duration: 0 };
+  }, [pop.step, pop.moving, ready, latestIndex, index, indexes, drawnLevel]);
+  // The level's whole set: its shape changes once per level, a slide hides
+  // its elements by filter.
+  const drawnShape = useMemo<FeatureCollection<Point>>(
+    () => ({ type: "FeatureCollection", features: index.at(drawnLevel) }),
+    [index, drawnLevel],
+  );
+  const twin = useMemo(() => popTwin(pop, ready), [pop, ready]);
+  const hidden = useMemo(() => {
+    const popping = popHidden(pop);
+    return slideHidden.length === 0 ? popping : [...popping, ...slideHidden];
+  }, [pop, slideHidden]);
+  const slideFilters = useMemo(() => {
+    const popping: Filter = ["literal", [...clusterPop.sigs]];
+    const waiting: Filter = ["literal", [...slideHidden]];
+    const clusters: Filter[] = [CLUSTERED];
+    if (slideHidden.length > 0)
+      clusters.push(["!", ["in", ["get", "fid"], waiting]] as Filter);
+    if (clusterPop.sigs.length > 0)
+      clusters.push(["!", ["in", ["get", "sig"], popping]] as Filter);
+    return {
+      clusters:
+        clusters.length === 1 ? CLUSTERED : (["all", ...clusters] as Filter),
+      clusterPop: ["all", CLUSTERED, ["in", ["get", "sig"], popping]] as Filter,
+      titles:
+        slideHidden.length === 0
+          ? UNCLUSTERED
+          : ([
+              "all",
+              UNCLUSTERED,
+              ["!", ["in", ["get", "markerId"], waiting]],
+            ] as Filter),
+    };
+  }, [slideHidden, clusterPop.sigs]);
+  const grow = useMemo(
+    () => ({ duration: twin.duration, delay: 0 }),
+    [twin.duration],
+  );
+  // Clusters and titles fade in on the first view only (they swap with the
+  // data on a switch; Mapbox fades titles itself).
+  const appear = useMemo(
+    () => ({ duration: ready && !reduced ? POP_MS : 0, delay: 0 }),
+    [ready, reduced],
+  );
+  const shown = ready ? 1 : 0;
+  const filters = useMemo(
+    () => pinFilters(hidden, twin.ids, pop.leave),
+    [hidden, twin.ids, pop.leave],
+  );
   const isSelected = useMemo<Filter>(
     () => selectionFilter(selectedMarkerId),
     [selectedMarkerId],
   );
+  // The main pins at full size: built from the paint only, so a pop never
+  // rebuilds them.
+  const full = useMemo(() => pinBodyStyles(paint, 1, NO_TRANSITION), [paint]);
+  // The moving pins, at the pop's size.
+  const moving = useMemo(
+    () => pinBodyStyles(paint, twin.size, grow),
+    [paint, twin.size, grow],
+  );
+  // The movers' glyphs and counts ignore placement: they neither push the
+  // titles around while they slide nor wait on symbol placement.
+  const moverIcon = useMemo<SymbolStyle>(
+    () => ({ ...full.icon, iconIgnorePlacement: true }),
+    [full.icon],
+  );
   const styles = useMemo<PinStyles>(
     () => ({
-      // A soft dark edge under every pin, so light fills (yellow, sky blue)
-      // stand off pale map areas (user 2026-11-11). Self-lit like the pins.
-      shadow: {
-        circleColor: paint.shadow,
-        circleRadius: byZoom(PIN_EDGE_RADIUS.shadow),
-        circleOpacity: PIN_SHADOW.opacity,
-        circleBlur: PIN_SHADOW.blur,
-        circleEmissiveStrength: 1,
-      },
-      // Experiences: a thin white edge outside their ink ring, which alone
-      // vanished on the night basemap (user 2026-11-11).
-      edge: {
-        circleColor: paint.edge,
-        circleRadius: byZoom(PIN_EDGE_RADIUS.edge),
-        circleStrokeWidth: byZoom(PIN_SIZE.edge),
-        circleStrokeColor: paint.edge,
-        circleEmissiveStrength: 1,
-      },
-      // Unclustered points, filled by pin group (what the pin is). A thick
-      // white stroke keeps every pin legible on any basemap
-      // (light/dark/satellite) — the fill is a fixed value and never derives
-      // from the map. circleEmissiveStrength:1 makes the pin fully self-lit
-      // so the Mapbox Standard light preset (day/dusk/night) can't dim it
-      // toward the dark basemap — without it, circle layers default to
-      // emissive 0 and the night preset renders them near-black.
-      points: {
-        circleColor: paint.pointFill,
-        // Small dots when zoomed far out (Phase 19: pins across Akershus),
-        // full pins from zoom 11.
-        circleRadius: byZoom(PIN_SIZE.radius),
-        circleStrokeWidth: byZoom(PIN_SIZE.ring),
-        circleStrokeColor: paint.pointStroke,
-        circleEmissiveStrength: 1,
-      },
       // Per-marker title under each un-clustered pin: ink on a white halo by
       // day, light on a dark halo at dusk/night (founder: easier to read at
       // night). Self-lit so the light preset never dims it; Mapbox drops a
@@ -806,32 +1229,43 @@ const PinsSource = memo(function PinsSource({
         textOffset: [0, 1.9],
         textAllowOverlap: false,
         textOptional: true,
+        textOpacity: shown,
+        textOpacityTransition: appear,
+      },
+      // Under the bubble: a soft dark shadow like the pins' edge (its halo
+      // read as a gray ring and went, user 2026-11-29).
+      clusterShadow: {
+        circleColor: paint.shadow,
+        circleRadius: clusterRadius(CLUSTER_SHADOW.extra),
+        circleOpacity: shown * CLUSTER_SHADOW.opacity,
+        circleOpacityTransition: appear,
+        circleBlur: CLUSTER_SHADOW.blur,
+        circleEmissiveStrength: 1,
       },
       clusters: {
         circleColor: paint.clusterFill,
-        circleRadius: [
-          "step",
-          ["get", "point_count"],
-          16,
-          10,
-          20,
-          50,
-          24,
-          100,
-          28,
-        ],
-        circleStrokeWidth: 3,
+        // Grows smoothly with the count (CLUSTER_RADIUS).
+        circleRadius: clusterRadius(),
+        circleStrokeWidth: 2.5,
         circleStrokeColor: paint.clusterStroke,
+        // The bubble's size depends on its count, which Mapbox cannot
+        // transition: clusters fade in on the first view instead.
+        circleOpacity: shown,
+        circleOpacityTransition: appear,
+        circleStrokeOpacity: shown,
+        circleStrokeOpacityTransition: appear,
         // Fully self-emissive so the Mapbox Standard light preset
         // (day/dusk/night) never dims the bubble — see `points` below.
         circleEmissiveStrength: 1,
       },
       clusterCount: {
         textField: ["get", "point_count_abbreviated"],
-        textSize: 12,
+        textSize: 13,
         textColor: paint.clusterText,
         // Self-lit like the bubble, so dusk/night never dims the count.
         textEmissiveStrength: 1,
+        textOpacity: shown,
+        textOpacityTransition: appear,
         // Always draw the count: label collision dropped it when a pin
         // title ran into the bubble, leaving an empty circle.
         textAllowOverlap: true,
@@ -840,15 +1274,6 @@ const PinsSource = memo(function PinsSource({
         iconImage: "cluster-box",
         iconAllowOverlap: true,
         iconIgnorePlacement: false,
-      },
-      // The pin's glyph, centred on its circle. Emissive like the circles
-      // so dusk/night presets never dim it.
-      icon: {
-        iconImage: ["get", "icon"],
-        iconAllowOverlap: true,
-        // Pins claim their space, so titles never draw over another pin.
-        iconIgnorePlacement: false,
-        iconEmissiveStrength: 1,
       },
       // Selected-point highlight ring
       selectedRing: {
@@ -887,81 +1312,211 @@ const PinsSource = memo(function PinsSource({
         textIgnorePlacement: true,
       },
     }),
-    [paint],
+    [paint, shown, appear],
   );
 
+  const moverCount = useMemo<SymbolStyle>(() => {
+    const { iconImage: _box, ...count } = styles.clusterCount;
+    return {
+      ...count,
+      textIgnorePlacement: true,
+      textOpacity: ["get", "countOpacity"] as unknown as number,
+    };
+  }, [styles.clusterCount]);
+  // The clusters popping with a filter switch, at the pop's size.
+  const clusterTwin = useMemo(() => {
+    const move = { duration: clusterPop.duration, delay: 0 };
+    const k = clusterPop.size;
+    return {
+      shadow: {
+        ...styles.clusterShadow,
+        circleRadius: clusterRadius(CLUSTER_SHADOW.extra, k),
+        circleRadiusTransition: move,
+      },
+      clusters: {
+        ...styles.clusters,
+        circleRadius: clusterRadius(0, k),
+        circleRadiusTransition: move,
+        circleStrokeWidth: 2.5 * k,
+        circleStrokeWidthTransition: move,
+      },
+      count: {
+        ...styles.clusterCount,
+        textOpacity: k,
+        textOpacityTransition: move,
+      },
+    } satisfies Record<string, CircleStyle | SymbolStyle>;
+  }, [styles, clusterPop.size, clusterPop.duration]);
+
   return (
-    <ShapeSource
-      ref={sourceRef}
-      id="discovery"
-      shape={shape}
-      cluster
-      // Only pins that would overlap merge (a pin is ~26 dp wide); at the
-      // fitted city view the old 50 px folded whole neighbourhoods.
-      clusterRadius={24}
-      clusterMaxZoomLevel={15}
-      onPress={onPress}
-    >
-      <CircleLayer id="points-hit" filter={UNCLUSTERED} style={HIT_STYLE} />
-      <CircleLayer
-        id="points-shadow"
-        filter={UNCLUSTERED}
-        style={styles.shadow}
-      />
-      <CircleLayer
-        id="points-edge"
-        filter={EXPERIENCE_PINS}
-        style={styles.edge}
-      />
-      <CircleLayer id="points" filter={UNCLUSTERED} style={styles.points} />
-      <SymbolLayer
-        id="point-title"
-        filter={UNCLUSTERED}
-        // Titles from street level only; earlier they only collide.
-        minZoomLevel={13}
-        style={styles.title}
-      />
-      {/* Cluster bubbles, above the titles (placed first, see point-title). */}
-      <CircleLayer id="clusters" filter={CLUSTERED} style={styles.clusters} />
-      <SymbolLayer
-        id="cluster-count"
-        filter={CLUSTERED}
-        style={styles.clusterCount}
-      />
-      <SymbolLayer
-        id="point-icon"
-        filter={UNCLUSTERED}
-        // Glyphs from zoom 11, when the pins are full size.
-        minZoomLevel={11}
-        style={styles.icon}
-      />
-      <CircleLayer
-        ref={selectedLayers.ring}
-        id="selected"
-        filter={isSelected}
-        style={styles.selectedRing}
-      />
-      {/* The selected pin, its glyph and its title drawn again on top, so
+    <>
+      <ShapeSource
+        id="discovery"
+        // Clustered here per level (services/clusterSlide.ts, the radius and
+        // last cluster zoom Mapbox had: only pins that would overlap merge).
+        shape={drawnShape}
+        onPress={onPress}
+      >
+        <CircleLayer id="points-hit" filter={filters.hit} style={HIT_STYLE} />
+        {/* Each pin layer has a twin (-pop) that draws only the pins popping
+          in or out (services/pinPop.ts); the main one leaves them out. */}
+        <CircleLayer
+          id="points-shadow"
+          filter={filters.main}
+          style={full.shadow}
+        />
+        <CircleLayer
+          id="points-shadow-pop"
+          filter={filters.twin}
+          style={moving.shadow}
+        />
+        <CircleLayer
+          id="points-edge"
+          filter={filters.mainEdge}
+          style={full.edge}
+        />
+        <CircleLayer
+          id="points-edge-pop"
+          filter={filters.twinEdge}
+          style={moving.edge}
+        />
+        <CircleLayer id="points" filter={filters.main} style={full.points} />
+        <CircleLayer
+          id="points-pop"
+          filter={filters.twin}
+          style={moving.points}
+        />
+        <SymbolLayer
+          id="point-title"
+          filter={slideFilters.titles}
+          // Titles from street level only; earlier they only collide.
+          minZoomLevel={13}
+          style={styles.title}
+        />
+        {/* Cluster bubbles, above the titles (placed first, see point-title). */}
+        <CircleLayer
+          id="clusters-shadow"
+          filter={slideFilters.clusters}
+          style={styles.clusterShadow}
+        />
+        <CircleLayer
+          id="clusters"
+          filter={slideFilters.clusters}
+          style={styles.clusters}
+        />
+        <SymbolLayer
+          id="cluster-count"
+          filter={slideFilters.clusters}
+          style={styles.clusterCount}
+        />
+        {/* Clusters popping with a filter switch (their pins changed). */}
+        <CircleLayer
+          id="clusters-shadow-pop"
+          filter={slideFilters.clusterPop}
+          style={clusterTwin.shadow}
+        />
+        <CircleLayer
+          id="clusters-pop"
+          filter={slideFilters.clusterPop}
+          style={clusterTwin.clusters}
+        />
+        <SymbolLayer
+          id="cluster-count-pop"
+          filter={slideFilters.clusterPop}
+          style={clusterTwin.count}
+        />
+        <SymbolLayer
+          id="point-icon"
+          filter={filters.main}
+          // Glyphs from zoom 11, when the pins are full size.
+          minZoomLevel={11}
+          style={full.icon}
+        />
+        <SymbolLayer
+          id="point-icon-pop"
+          filter={filters.twin}
+          minZoomLevel={11}
+          style={moving.icon}
+        />
+        <CircleLayer
+          ref={selectedLayers.ring}
+          id="selected"
+          filter={isSelected}
+          style={styles.selectedRing}
+        />
+        {/* The selected pin, its glyph and its title drawn again on top, so
           neighbours never hide them (Phase 19: dense maps). */}
-      <CircleLayer
-        ref={selectedLayers.point}
-        id="selected-point"
-        filter={isSelected}
-        style={styles.selectedPoint}
-      />
-      <SymbolLayer
-        ref={selectedLayers.icon}
-        id="selected-icon"
-        filter={isSelected}
-        style={styles.selectedIcon}
-      />
-      <SymbolLayer
-        ref={selectedLayers.title}
-        id="selected-title"
-        filter={isSelected}
-        style={styles.selectedTitle}
-      />
-    </ShapeSource>
+        <CircleLayer
+          ref={selectedLayers.point}
+          id="selected-point"
+          filter={isSelected}
+          style={styles.selectedPoint}
+        />
+        <SymbolLayer
+          ref={selectedLayers.icon}
+          id="selected-icon"
+          filter={isSelected}
+          style={styles.selectedIcon}
+        />
+        <SymbolLayer
+          ref={selectedLayers.title}
+          id="selected-title"
+          filter={isSelected}
+          style={styles.selectedTitle}
+        />
+      </ShapeSource>
+      {/* The pins and clusters sliding between two levels (services/
+        clusterSlide.ts), under the selected pin. Its shape is set natively
+        each frame; the prop stays empty. */}
+      <ShapeSource id={MOVING_ID} ref={movingRef} shape={NO_FEATURES}>
+        <CircleLayer
+          id="moving-shadow"
+          belowLayerID="selected"
+          filter={UNCLUSTERED}
+          style={full.shadow}
+        />
+        <CircleLayer
+          id="moving-edge"
+          belowLayerID="selected"
+          filter={EXPERIENCE_PINS}
+          style={full.edge}
+        />
+        <CircleLayer
+          id="moving-points"
+          belowLayerID="selected"
+          filter={UNCLUSTERED}
+          style={full.points}
+        />
+        <SymbolLayer
+          id="moving-icon"
+          belowLayerID="selected"
+          filter={UNCLUSTERED}
+          minZoomLevel={11}
+          style={moverIcon}
+        />
+        {/* The moving bubbles sit under the main counts (0631): a mover on a
+            main cluster (a split waiting to start, a slide settling) hid
+            that cluster's number behind its own fading one. */}
+        <CircleLayer
+          id="moving-clusters-shadow"
+          belowLayerID="cluster-count"
+          filter={CLUSTERED}
+          style={styles.clusterShadow}
+        />
+        <CircleLayer
+          id="moving-clusters"
+          belowLayerID="cluster-count"
+          filter={CLUSTERED}
+          style={styles.clusters}
+        />
+        <SymbolLayer
+          id="moving-cluster-count"
+          belowLayerID="selected"
+          filter={CLUSTERED}
+          style={moverCount}
+        />
+      </ShapeSource>
+    </>
   );
 });
 

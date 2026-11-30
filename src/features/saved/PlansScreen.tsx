@@ -50,6 +50,7 @@ export default function PlansScreen() {
   return (
     <GuestPage
       title="Mine planer"
+      illustration="emptyPlans"
       message="Logg inn for å se planene dine."
       action="se planene dine"
     >

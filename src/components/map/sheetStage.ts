@@ -1,4 +1,4 @@
-import { createContext, useContext } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 
 // R3a (user 2026-11-10: the app still reacts slowly; a pin tap took ~0.5 s to
 // show the sheet, a page's render and commit 200–390 ms of it) and 0381 (user
@@ -58,4 +58,23 @@ export function sheetStage({
   if (nested) return 2;
   if (rootKey === null || settledKey !== rootKey) return 0;
   return restKey === rootKey ? 2 : 1;
+}
+
+/** About how long a pushed page slides in (Android's native stack). */
+export const ROUTE_STAGE_MS = 350;
+
+/**
+ * The stage for a route page (/experience, /place; user 2026-11-29, 0616:
+ * the Airbnb app slides its next page in at once and fills it after, while
+ * ours built the whole page before the push started, about 1.3 s on the
+ * phone's dev build). The page opens at stage 1 (photo, title, first rows)
+ * and renders the rest once the slide is over.
+ */
+export function useRouteStage(): SheetStage {
+  const [stage, setStage] = useState<SheetStage>(1);
+  useEffect(() => {
+    const timer = setTimeout(() => setStage(2), ROUTE_STAGE_MS);
+    return () => clearTimeout(timer);
+  }, []);
+  return stage;
 }

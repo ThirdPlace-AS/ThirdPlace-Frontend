@@ -15,17 +15,21 @@ export function SearchBar({
   placeholder = "Søk",
   value,
   onChangeText,
+  left,
   right,
   onFocus,
   onSubmit,
   autoFocus = false,
   editable = true,
   size = "md",
+  outline = false,
   accessibilityLabel,
 }: {
   placeholder?: string;
   value?: string;
   onChangeText?: (t: string) => void;
+  /** Leading control in place of the magnifier (e.g. Søk's back arrow). */
+  left?: ReactNode;
   /** Trailing control inside the field (e.g. a filter button). */
   right?: ReactNode;
   onFocus?: () => void;
@@ -34,22 +38,33 @@ export function SearchBar({
   editable?: boolean;
   /** "sm" for pickers inside sheets. */
   size?: "sm" | "md";
+  /** Border only, the page shows through (Søk, 0601). */
+  outline?: boolean;
   accessibilityLabel?: string;
 }) {
   const c = useThemeColors();
   const hasText = !!value && value.length > 0 && !!onChangeText;
   return (
     <View
-      className={searchShellClass}
+      className={
+        outline
+          ? searchShellClass.replace("bg-surface", "bg-transparent")
+          : searchShellClass
+      }
       style={{ minHeight: size === "sm" ? 44 : 48 }}
     >
-      <Icon name="search" size={size === "sm" ? "sm" : "md"} tone="muted" />
+      {left ?? (
+        <Icon name="search" size={size === "sm" ? "sm" : "md"} tone="muted" />
+      )}
       <TextInput
         className={searchFieldClass}
         style={{
           fontFamily: fontFamilyFor("regular"),
           fontSize: size === "sm" ? 15 : 16,
           paddingVertical: 10,
+          // Android's own 4 dp text inset off, so the text starts one gap
+          // after the leading icon, as on the map's search bar (0595).
+          paddingHorizontal: 0,
         }}
         placeholder={placeholder}
         placeholderTextColor={c.muted}

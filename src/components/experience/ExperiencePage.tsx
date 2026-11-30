@@ -7,31 +7,43 @@
 // appears twice; everything a creator enters in Legg til shows once. The join
 // action lives in the host's floating ExperienceJoinBar card.
 import type { Href } from "expo-router";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   useSheetStageFirst,
   useSheetStageReady,
 } from "@/components/map/sheetStage";
+import { useSharedValue } from "react-native-reanimated";
 import {
-  ScrollView,
   View,
   useWindowDimensions,
   type ImageSourcePropType,
 } from "react-native";
-import { Gesture, GestureDetector } from "react-native-gesture-handler";
+import {
+  Gesture,
+  GestureDetector,
+  ScrollView as RailScrollView,
+} from "react-native-gesture-handler";
 
-import { BlockSheet, ReportSheet } from "@/components/actions/ActionSheets";
+import {
+  BlockSheet,
+  ItemActionsSheet,
+  ReportSheet,
+} from "@/components/actions/ActionSheets";
 import { useGuestGate } from "@/components/useGuestGate";
+import { useReducedMotion } from "@/hooks/useReducedMotion";
+import { usePageScroll } from "@/components/pageScroll";
 import { ReviewsSection } from "@/components/reviews/ReviewsSection";
 import { sortReviews } from "@/components/reviews/reviewSort";
 import {
   Avatar,
-  Chip,
   Icon,
   LoadingImage,
   PhotoViewer,
   Text,
   Pressable as UIPressable,
+  Skeleton,
+  startPulse,
+  stopPulse,
   type IconName,
   type Rect,
   Button,
@@ -52,8 +64,10 @@ import {
 import { isHostedByMe, useCreatedVersion } from "@/fixtures/created";
 import { libImage } from "@/fixtures/images";
 import { formatRating, membersLabel } from "@/lib/format";
+import { useElevation, useRaisedEdge } from "@/theme";
 
 import { useExperienceJoin } from "../map/hooks/useExperienceJoin";
+import { useGuestMode } from "../map/hooks/useGuestMode";
 import { ITEM_TYPE_ICON, experienceTypeLabel } from "../map/services/itemType";
 import { PhotoPager } from "../map/PhotoPager";
 import type { SheetTarget } from "../map/sheetTypes";
@@ -64,6 +78,7 @@ import {
   MeetingSection,
   ThingsToKnowSection,
 } from "./ExperienceSections";
+import { JoinedCard } from "./JoinedCard";
 import { hostPerson, moreExperiences } from "./experienceMeta";
 
 /** Height of the page top bar below the status bar (the route page and the
@@ -80,7 +95,22 @@ export type ExperiencePageProps = {
   /** Leaves out the photo gallery (Sveip's details show the card's photo
    *  above the page). */
   hideGallery?: boolean;
+  /** Legg til's last step (review PR-07, 0525): the page as others will see
+   *  it, built from the draft. Nothing that acts is shown (join, chat,
+   *  reviews, report, other experiences); each part has «Endre», which goes
+   *  back to the wizard step that holds it. */
+  preview?: { onEdit: (part: ExperiencePart) => void };
 };
+
+/** The parts of an experience the Add wizard edits, one step each. */
+export type ExperiencePart =
+  | "photos"
+  | "about"
+  | "mood"
+  | "when"
+  | "where"
+  | "frame"
+  | "plan";
 
 /** "1 time" → "Ca. 1 time"; "Hele dagen" stays. */
 export function durationLabel(exp: Pick<MockExperience, "duration">): string {
@@ -140,18 +170,22 @@ export function ExperiencePage({
   onOpen,
   onNavigate,
   hideGallery = false,
+  preview,
 }: ExperiencePageProps) {
+  const elev = useElevation();
   // In the map sheet: the open shows the gallery (what the peek shows), the
   // first rows come once the sheet rests, the rest a moment later (0381).
   const first = useSheetStageFirst();
+  const edge = useRaisedEdge();
   const ready = useSheetStageReady();
   const [user] = useExperienceJoin(
     exp.id,
     exp.status === "joined" ? "joined" : "none",
   );
-  const [sheet, setSheet] = useState<"report" | "block" | null>(null);
+  const [sheet, setSheet] = useState<"help" | "report" | "block" | null>(null);
   // Messaging, reporting and blocking are personal (founder 2026-11-19 Q1).
   const { gate, prompt: signInPrompt } = useGuestGate();
+  const { isGuest } = useGuestMode();
   const place = placeById(exp.placeId);
   const group = groupById(exp.groupId);
   const host = hostPerson(exp);
@@ -170,15 +204,24 @@ export function ExperiencePage({
   // Worked out only once the lower part shows.
   const more = useMemo(
     () =>
-      ready
+      ready && !preview
         ? moreExperiences(exp).map((e) => ({
             e,
             r: ratingOf(reviewsForExperience(e.id)),
           }))
         : [],
     // eslint-disable-next-line react-hooks/exhaustive-deps -- created: an experience made in Legg til
-    [exp, created, ready],
+    [exp, created, ready, preview],
   );
+  // The rating link brings the page's own reviews into view (Airbnb
+  // tap-through 2026-11-26); without a scrolling host, or before they have
+  // mounted, it opens all reviews as before.
+  const reviewsAnchor = useRef<View>(null);
+  const pageScroll = usePageScroll();
+  const toReviews = () => {
+    if (!pageScroll?.scrollToAnchor(reviewsAnchor.current))
+      onNavigate(reviewsHref);
+  };
   const reviewsHref = `/experience/${exp.id}/reviews` as Href;
   // The direct chat with the host, matched by person (Phase 19: with many
   // hosts a first name is no longer enough).
@@ -189,53 +232,103 @@ export function ExperiencePage({
   // An Arrangement names who puts it on (a club or a business).
   const organizer =
     exp.format === "event" ? placeById(exp.organizerPlaceId) : undefined;
+  // In the preview a row's tap edits its part, and the row says «Endre».
+  const edit = (part: ExperiencePart) =>
+    preview ? () => preview.onEdit(part) : undefined;
+  const action = preview ? "Endre" : undefined;
 
   return (
-    <View className="gap-6">
-      {hideGallery ? null : (
-        <HeroGallery title={exp.title} photos={exp.photos} />
-      )}
+    // 32 between sections (Airbnb tap-through 2026-11-26: more air around
+    // the dividers than our 24).
+    <View className="gap-8">
+      {/* The photo and the title 24 apart, as on Airbnb's experience page
+          (benchmark 2026-11-29, 0611); the sections keep 32. */}
+      <View className="gap-6">
+        {hideGallery ? null : (
+          <HeroGallery title={exp.title} photos={exp.photos} />
+        )}
+        {preview ? (
+          <EditLinks
+            links={[
+              { label: "bildene", onPress: () => preview.onEdit("photos") },
+            ]}
+          />
+        ) : null}
 
-      {first ? (
-        <>
-          {/* Title block, centred as in the reference. */}
-          <View className="items-center gap-2 px-2">
+        {/* Title block, centred as in the reference: the 26 px title, the
+            description and rating line at Airbnb's smaller sizes, 12 apart
+            as in the Airbnb app (phone, 2026-11-29). */}
+        {first ? (
+          <View className="items-center gap-3 px-2">
             <Text
-              variant="h1"
+              variant="display"
+              weight="semibold"
               className="text-center"
               accessibilityRole="header"
             >
               {exp.title}
             </Text>
-            <Text variant="body" tone="muted" className="text-center">
+            <Text
+              variant="label"
+              weight="regular"
+              tone="muted"
+              className="text-center"
+            >
               {exp.about}
             </Text>
             {count > 0 ? (
               <UIPressable
                 accessibilityRole="link"
-                accessibilityLabel={`${formatRating(score)} av 5, ${count} vurderinger. Vis alle`}
-                onPress={() => onNavigate(reviewsHref)}
+                accessibilityLabel={`${formatRating(score)} av 5, ${count} vurderinger. Gå til vurderingene`}
+                onPress={toReviews}
                 hitSlop={LINK_SLOP}
                 contentClassName="mt-1 flex-row items-center gap-1"
               >
                 <Icon name="star" size="sm" tone="ink" />
-                <Text variant="label" weight="semibold">
+                <Text variant="caption" weight="semibold">
                   {formatRating(score)}
                 </Text>
-                <Text variant="label" tone="muted">
+                <Text variant="caption" tone="muted">
                   ·
                 </Text>
-                <Text variant="label" weight="semibold" className="underline">
+                <Text variant="caption" weight="semibold" className="underline">
                   {count} vurderinger
                 </Text>
               </UIPressable>
             ) : null}
             <View className="mt-1 flex-row flex-wrap justify-center gap-2">
+              {/* Small grey tags, like the Airbnb app's pill under the
+                  rating (user 2026-11-29, 0614). */}
               {experienceChips(exp).map((c) => (
-                <Chip key={c} label={c} size="sm" />
+                <View key={c} className="rounded-sm bg-surfaceMuted px-2 py-1">
+                  <Text variant="caption" weight="medium" tone="muted">
+                    {c}
+                  </Text>
+                </View>
               ))}
             </View>
           </View>
+        ) : (
+          <ExperienceSkeleton />
+        )}
+      </View>
+
+      {first ? (
+        <>
+          {preview ? (
+            <EditLinks
+              links={[
+                { label: "teksten", onPress: () => preview.onEdit("about") },
+                { label: "stemningen", onPress: () => preview.onEdit("mood") },
+              ]}
+            />
+          ) : null}
+
+          {/* PR-03: once joined, the page says so and keeps the next steps.
+              Not for a guest or the host. */}
+          {user === "joined" && !mine && !isGuest ? (
+            <JoinedCard experience={exp} />
+          ) : null}
 
           <View className="h-px bg-line" />
 
@@ -246,7 +339,7 @@ export function ExperiencePage({
                 <Avatar
                   name={hostName}
                   source={host ? libImage(host.avatar) : undefined}
-                  size="sm"
+                  size="md"
                   decorative
                 />
               }
@@ -255,8 +348,8 @@ export function ExperiencePage({
                 host?.area ? `Bor på ${host.area}` : "Arrangerer opplevelsen"
               }
               onPress={
-                host
-                  ? () => onNavigate(`/creator/${host.id}` as Href)
+                host && !preview
+                  ? () => onNavigate(`/people/${host.id}` as Href)
                   : undefined
               }
             />
@@ -273,21 +366,27 @@ export function ExperiencePage({
               title={place?.name ?? exp.meetingPoint.name}
               subtitle={areaLabel(exp.meetingPoint.coord)}
               onPress={
-                place
+                edit("where") ??
+                (place
                   ? () => onNavigate(`/place/${place.id}` as Href)
-                  : undefined
+                  : undefined)
               }
+              action={action}
             />
             <InfoRow
               icon="time-outline"
               title={durationLabel(exp)}
               subtitle={languageLabel(exp)}
+              onPress={edit("when")}
+              action={action}
             />
             <InfoRow
               icon="clipboard-outline"
               title="Hva er inkludert"
               subtitle={includedLabel(exp)}
               lines={2}
+              onPress={edit("plan")}
+              action={action}
             />
             {latest ? (
               <InfoRow
@@ -300,9 +399,17 @@ export function ExperiencePage({
             ) : null}
             <InfoRow
               icon="people-outline"
-              title={`${going} av ${exp.capacity} plasser tatt`}
-              subtitle="Se deltakere"
-              onPress={() => onOpen({ kind: "attendees", id: exp.id })}
+              title={
+                preview
+                  ? `${exp.capacity} plasser`
+                  : `${going} av ${exp.capacity} plasser tatt`
+              }
+              subtitle={preview ? undefined : "Se deltakere"}
+              onPress={
+                edit("frame") ??
+                (() => onOpen({ kind: "attendees", id: exp.id }))
+              }
+              action={action}
             />
             {group ? (
               <InfoRow
@@ -322,45 +429,68 @@ export function ExperiencePage({
         <>
           <View className="h-px bg-line" />
 
-          <ItinerarySection exp={exp} />
+          <PreviewPart
+            preview={preview}
+            label="programmet"
+            onEdit={edit("plan")}
+          >
+            <ItinerarySection exp={exp} />
+          </PreviewPart>
 
           <View className="h-px bg-line" />
 
-          <ReviewsSection
-            reviews={reviews}
-            onShowAll={() => onNavigate(reviewsHref)}
-          />
+          {/* A new experience has no reviews: the preview leaves them out. */}
+          {preview ? null : (
+            <>
+              <View ref={reviewsAnchor} collapsable={false}>
+                <ReviewsSection
+                  reviews={reviews}
+                  onShowAll={() => onNavigate(reviewsHref)}
+                />
+              </View>
+
+              <View className="h-px bg-line" />
+            </>
+          )}
+
+          <PreviewPart preview={preview} label="tiden" onEdit={edit("when")}>
+            <AvailabilitySection exp={exp} />
+          </PreviewPart>
 
           <View className="h-px bg-line" />
 
-          <AvailabilitySection exp={exp} />
+          <PreviewPart
+            preview={preview}
+            label="møtestedet"
+            onEdit={edit("where")}
+          >
+            <MeetingSection
+              exp={exp}
+              hostName={hostName}
+              onShowOnMap={() =>
+                onNavigate(
+                  `/map?focus=experience:${exp.id}&at=${Date.now()}` as Href,
+                )
+              }
+            />
+          </PreviewPart>
 
-          <View className="h-px bg-line" />
-
-          <MeetingSection
-            exp={exp}
-            hostName={hostName}
-            onShowOnMap={() =>
-              onNavigate(
-                `/map?focus=experience:${exp.id}&at=${Date.now()}` as Href,
-              )
-            }
-          />
-
-          <ChatSection
-            chat={chatForExperience(exp.id)}
-            onNavigate={onNavigate}
-          />
+          {preview ? null : (
+            <ChatSection
+              chat={chatForExperience(exp.id)}
+              onNavigate={onNavigate}
+            />
+          )}
 
           {more.length > 0 ? (
             <View className="gap-3">
-              <Text variant="h2" accessibilityRole="header">
+              <Text variant="h1" accessibilityRole="header">
                 Flere opplevelser i området
               </Text>
-              <ScrollView
+              <RailScrollView
                 horizontal
                 showsHorizontalScrollIndicator={false}
-                snapToInterval={188}
+                snapToInterval={162}
                 decelerationRate="fast"
                 // Plain style: the gap and fixed card width must hold on a
                 // cold start (className on the scroll content was dropped).
@@ -373,7 +503,8 @@ export function ExperiencePage({
                       accessibilityRole="button"
                       accessibilityLabel={`${e.title}, ${e.category}`}
                       onPress={() => onNavigate(`/experience/${e.id}` as Href)}
-                      style={{ width: 176 }}
+                      // 150 wide, as in the Airbnb app's rail (0614).
+                      style={{ width: 150 }}
                       contentClassName="gap-2"
                       pressedScale={0.98}
                     >
@@ -382,7 +513,7 @@ export function ExperiencePage({
                         source={e.photos[0]}
                         contentFit="cover"
                         transition={150}
-                        style={{ width: 176, height: 176, borderRadius: 14 }}
+                        style={{ width: 150, height: 150, borderRadius: 14 }}
                       />
                       <Text variant="label" weight="semibold" numberOfLines={2}>
                         {e.title}
@@ -398,26 +529,29 @@ export function ExperiencePage({
                     </UIPressable>
                   );
                 })}
-              </ScrollView>
+              </RailScrollView>
             </View>
           ) : null}
 
           {/* Om verten: a centred card, then the bio and the message button, as
           in the reference. */}
           <View className="gap-4">
-            <Text variant="h2" accessibilityRole="header">
+            <Text variant="h1" accessibilityRole="header">
               Om verten
             </Text>
             <UIPressable
               accessibilityRole="button"
-              accessibilityLabel={`${hostName}, vert. Se profilen`}
+              accessibilityLabel={
+                preview ? `${hostName}, vert` : `${hostName}, vert. Se profilen`
+              }
               onPress={
-                host
-                  ? () => onNavigate(`/creator/${host.id}` as Href)
+                host && !preview
+                  ? () => onNavigate(`/people/${host.id}` as Href)
                   : undefined
               }
               pressedScale={0.99}
-              contentClassName="items-center gap-2 rounded-lg border border-line bg-surface px-4 py-6"
+              contentClassName={`items-center gap-2 rounded-lg ${edge} bg-surface px-4 py-8`}
+              contentStyle={elev.card}
             >
               <Avatar
                 name={hostName}
@@ -425,7 +559,9 @@ export function ExperiencePage({
                 size="xl"
                 decorative
               />
-              <Text variant="title" className="text-center">
+              {/* The name as big as the page title, as on the Airbnb app's
+                  host card (phone, 2026-11-29). */}
+              <Text variant="display" weight="semibold" className="text-center">
                 {hostName}
               </Text>
               <Text variant="caption" tone="muted">
@@ -433,7 +569,7 @@ export function ExperiencePage({
               </Text>
             </UIPressable>
             {host?.bio ? <Text variant="body">{host.bio}</Text> : null}
-            {mine ? null : (
+            {mine || preview ? null : (
               <Button
                 label={`Send melding til ${hostName.split(" ")[0]}`}
                 variant="secondary"
@@ -446,47 +582,72 @@ export function ExperiencePage({
 
           <View className="h-px bg-line" />
 
-          <ThingsToKnowSection exp={exp} />
+          <PreviewPart preview={preview} label="rammene" onEdit={edit("frame")}>
+            <ThingsToKnowSection exp={exp} />
+          </PreviewPart>
 
-          <View className="h-px bg-line" />
+          {preview ? null : <View className="h-px bg-line" />}
 
           {/* Footer links. No "Sjekk inn når du er der": with no GPS
               arrival check it always said "Du er fremme!" (review
               2026-11-18 C2, #5). CheckinContent stays for when the check
               exists (C-Q1). */}
-          <View className="gap-1">
-            {/* Only for the host (0464: anyone could open the host view). */}
-            {mine ? (
+          {preview ? null : (
+            <View className="gap-1">
+              {/* Only for the host (0464: anyone could open the host view). */}
+              {mine ? (
+                <FooterLink
+                  icon="settings-outline"
+                  label="Administrer"
+                  onPress={() => onOpen({ kind: "host", id: exp.id })}
+                />
+              ) : null}
+              {/* Help, report and block behind one quiet link (Airbnb
+                  tap-through 2026-11-26: three underlined rows read louder
+                  than the page). Phase 18's help from this experience
+                  stays the first choice; the host sees help only. */}
               <FooterLink
-                icon="settings-outline"
-                label="Administrer"
-                onPress={() => onOpen({ kind: "host", id: exp.id })}
+                quiet
+                icon={mine ? "help-buoy-outline" : "flag-outline"}
+                label={
+                  mine ? "Få hjelp med opplevelsen" : "Få hjelp eller rapporter"
+                }
+                onPress={() =>
+                  mine
+                    ? onNavigate(`/settings/support?about=${exp.id}` as Href)
+                    : setSheet("help")
+                }
               />
-            ) : null}
-            {/* Phase 18: help that starts from this experience (Uber, Amazon). */}
-            <FooterLink
-              icon="help-buoy-outline"
-              label="Få hjelp med opplevelsen"
-              onPress={() =>
-                onNavigate(`/settings/support?about=${exp.id}` as Href)
-              }
-            />
-            {mine ? null : (
-              <>
-                <FooterLink
-                  icon="flag-outline"
-                  label="Rapporter opplevelsen"
-                  onPress={gate("rapportere", () => setSheet("report"))}
-                />
-                <FooterLink
-                  icon="ban-outline"
-                  label={`Blokker ${hostName.split(" ")[0]}`}
-                  onPress={gate("blokkere", () => setSheet("block"))}
-                />
-              </>
-            )}
-          </View>
+            </View>
+          )}
 
+          {sheet === "help" ? (
+            <ItemActionsSheet
+              title="Få hjelp eller rapporter"
+              onClose={() => setSheet(null)}
+              actions={[
+                {
+                  label: "Få hjelp med opplevelsen",
+                  icon: "help-buoy-outline",
+                  afterClose: true,
+                  onPress: () =>
+                    onNavigate(`/settings/support?about=${exp.id}` as Href),
+                },
+                {
+                  label: "Rapporter opplevelsen",
+                  icon: "flag-outline",
+                  afterClose: true,
+                  onPress: gate("rapportere", () => setSheet("report")),
+                },
+                {
+                  label: `Blokker ${hostName.split(" ")[0]}`,
+                  icon: "ban-outline",
+                  afterClose: true,
+                  onPress: gate("blokkere", () => setSheet("block")),
+                },
+              ]}
+            />
+          ) : null}
           {sheet === "report" ? (
             <ReportSheet onClose={() => setSheet(null)} />
           ) : null}
@@ -504,7 +665,49 @@ export function ExperiencePage({
   );
 }
 
-// Inset gallery (radius 20) that pages with dots; a tap opens the full-screen
+/**
+ * What shows under the photo while the map's page sheet slides up (stage
+ * 0, before the title and rows mount): the Airbnb app's loading page, bars
+ * for the title and description and three rows of a circle and two lines
+ * (user 2026-11-29, 0614). One pulse for every block.
+ */
+function ExperienceSkeleton() {
+  const pulse = useSharedValue(0.55);
+  const reduced = useReducedMotion();
+  useEffect(() => {
+    if (reduced) return;
+    startPulse(pulse);
+    return () => stopPulse(pulse);
+  }, [pulse, reduced]);
+  return (
+    <View
+      accessible
+      accessibilityLabel="Laster"
+      accessibilityState={{ busy: true }}
+      className="gap-8"
+    >
+      <View className="items-center gap-3 px-2">
+        <Skeleton pulse={pulse} height={26} width="85%" rounded="sm" />
+        <Skeleton pulse={pulse} height={26} width="95%" rounded="sm" />
+        <Skeleton pulse={pulse} height={14} width="40%" rounded="sm" />
+      </View>
+      <View className="h-px bg-line" />
+      <View className="gap-6">
+        {[0, 1, 2].map((i) => (
+          <View key={i} className="flex-row items-center gap-4">
+            <Skeleton pulse={pulse} height={40} width={40} rounded="full" />
+            <View className="flex-1 gap-2">
+              <Skeleton pulse={pulse} height={14} width="45%" rounded="sm" />
+              <Skeleton pulse={pulse} height={12} width="75%" rounded="sm" />
+            </View>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+// Inset gallery (radius 24) that pages with dots; a tap opens the full-screen
 // viewer at the shown photo, grown out of the gallery (0457).
 export function HeroGallery({
   title,
@@ -535,11 +738,19 @@ export function HeroGallery({
           ref={galleryRef}
           accessible
           accessibilityRole="imagebutton"
-          accessibilityLabel={`${title}, ${photos.length} bilder. Åpne bildene`}
+          accessibilityLabel={`${title}, ${photos.length} ${photos.length === 1 ? "bilde" : "bilder"}. Åpne bildene`}
           accessibilityActions={[{ name: "activate" }]}
           onAccessibilityAction={open}
-          className="overflow-hidden rounded-lg bg-surfaceMuted"
-          style={{ height: Math.round((width - 32) * 0.78) }}
+          className="-mx-1 overflow-hidden bg-surfaceMuted"
+          // 20 from the screen edges, 4 wider than the page's 24 dp sides,
+          // and 0.95 as tall as wide: Airbnb's experience photo (benchmark
+          // 2026-11-29, 0611).
+          // Radius 24, the Airbnb app's photo corner (0614): between our lg
+          // (20) and xl (32), so set here rather than as a token.
+          style={{
+            height: Math.round((width - 40) * 0.95),
+            borderRadius: 24,
+          }}
         >
           <PhotoPager photos={photos} onIndexChange={setPage} />
         </View>
@@ -562,6 +773,7 @@ export function InfoRow({
   subtitle,
   lines = 1,
   onPress,
+  action,
 }: {
   icon?: IconName;
   leading?: React.ReactNode;
@@ -569,31 +781,47 @@ export function InfoRow({
   subtitle?: string;
   lines?: number;
   onPress?: () => void;
+  /** A word in place of the chevron (the Add preview's «Endre»). */
+  action?: string;
 }) {
   const body = (
     <>
-      <View className="h-10 w-10 items-center justify-center">
-        {leading ?? (icon ? <Icon name={icon} size="lg" tone="ink" /> : null)}
+      {/* The Airbnb app's fact rows (phone, 2026-11-29): a big icon, the
+          title 14 px medium and the subtitle 14 px muted, about 60 apart. */}
+      <View className="h-12 w-12 items-center justify-center">
+        {leading ?? (icon ? <Icon name={icon} size="xl" tone="ink" /> : null)}
       </View>
       <View className="flex-1">
-        <Text variant="body" weight="semibold" numberOfLines={1}>
+        <Text variant="label" weight="medium" numberOfLines={1}>
           {title}
         </Text>
         {subtitle ? (
-          <Text variant="caption" tone="muted" numberOfLines={lines}>
+          <Text
+            variant="label"
+            weight="regular"
+            tone="muted"
+            numberOfLines={lines}
+          >
             {subtitle}
           </Text>
         ) : null}
       </View>
-      {onPress ? <Icon name="chevron-forward" size="md" tone="muted" /> : null}
+      {onPress && action ? (
+        <Text variant="label" weight="semibold" className="underline">
+          {action}
+        </Text>
+      ) : onPress ? (
+        <Icon name="chevron-forward" size="md" tone="muted" />
+      ) : null}
     </>
   );
+  const spoken = subtitle ? `${title}, ${subtitle}` : title;
   return onPress ? (
     <UIPressable
       accessibilityRole="button"
-      accessibilityLabel={subtitle ? `${title}, ${subtitle}` : title}
+      accessibilityLabel={action ? `${action}: ${spoken}` : spoken}
       onPress={onPress}
-      contentClassName="flex-row items-center gap-3 rounded-sm py-3"
+      contentClassName="flex-row items-center gap-4 rounded-sm py-2"
       pressedScale={0.99}
     >
       {body}
@@ -602,7 +830,7 @@ export function InfoRow({
     <View
       accessible
       accessibilityLabel={subtitle ? `${title}, ${subtitle}` : title}
-      className="flex-row items-center gap-3 py-3"
+      className="flex-row items-center gap-4 py-2"
     >
       {body}
     </View>
@@ -613,10 +841,14 @@ export function FooterLink({
   icon,
   label,
   onPress,
+  quiet = false,
 }: {
   icon: IconName;
   label: string;
   onPress: () => void;
+  /** Help and safety: smaller and muted, so it does not compete with the
+   *  page (Airbnb's «Rapporter denne annonsen»). */
+  quiet?: boolean;
 }) {
   return (
     <UIPressable
@@ -625,10 +857,67 @@ export function FooterLink({
       contentClassName="flex-row items-center gap-3 py-3"
       pressedScale={0.99}
     >
-      <Icon name={icon} size="md" tone="ink" />
-      <Text variant="label" weight="semibold" className="flex-1 underline">
+      <Icon
+        name={icon}
+        size={quiet ? "sm" : "md"}
+        tone={quiet ? "muted" : "ink"}
+      />
+      <Text
+        variant="label"
+        weight={quiet ? "regular" : "semibold"}
+        tone={quiet ? "muted" : undefined}
+        className="flex-1 underline"
+      >
         {label}
       </Text>
     </UIPressable>
+  );
+}
+
+// The Add preview's «Endre» links (review PR-07, 0525): underlined words at
+// the end of a part, each going back to the step that holds it.
+export function EditLinks({
+  links,
+}: {
+  links: { label: string; onPress: () => void }[];
+}) {
+  return (
+    <View className="flex-row justify-end gap-4">
+      {links.map((l) => (
+        <UIPressable
+          key={l.label}
+          accessibilityRole="button"
+          accessibilityLabel={`Endre ${l.label}`}
+          hitSlop={LINK_SLOP}
+          onPress={l.onPress}
+        >
+          <Text variant="label" weight="semibold" className="underline">
+            {`Endre ${l.label}`}
+          </Text>
+        </UIPressable>
+      ))}
+    </View>
+  );
+}
+
+// A section in the Add preview: shown as it will be, but nothing in it acts
+// (a session, directions, the map); «Endre» under it edits its part.
+function PreviewPart({
+  preview,
+  label,
+  onEdit,
+  children,
+}: {
+  preview: ExperiencePageProps["preview"];
+  label: string;
+  onEdit: (() => void) | undefined;
+  children: ReactNode;
+}) {
+  if (!preview || !onEdit) return <>{children}</>;
+  return (
+    <View className="gap-3">
+      <View pointerEvents="none">{children}</View>
+      <EditLinks links={[{ label, onPress: onEdit }]} />
+    </View>
   );
 }

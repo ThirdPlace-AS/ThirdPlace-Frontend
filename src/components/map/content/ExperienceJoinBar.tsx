@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { router, type Href } from "expo-router";
+import { useState } from "react";
 import { View } from "react-native";
 
 import {
@@ -7,15 +8,13 @@ import {
   WaitlistSheet,
 } from "@/components/actions/ActionSheets";
 import { JoinedSheet } from "@/components/experience/JoinedSheet";
-import { FaceStack } from "@/components/FaceStack";
 import { SignInPrompt } from "@/components/SignInPrompt";
 import { Text, Button } from "@/components/ui";
-import { experienceById, sessionsFor } from "@/fixtures";
+import { chatForExperience, experienceById } from "@/fixtures";
 import { isHostedByMe } from "@/fixtures/created";
-import { shortSessionLabel } from "@/lib/dates";
 import { goingLabel } from "@/lib/going";
 
-import { useExperienceSession } from "../../experience/useExperienceSession";
+import { useJoinSession } from "../../experience/joinedActions";
 
 import { useExperienceJoin } from "../hooks/useExperienceJoin";
 import { useGoing } from "../hooks/useGoing";
@@ -26,9 +25,8 @@ import { useGuestMode } from "../hooks/useGuestMode";
 // one) and its places left on the left, the pink join pill on the right.
 // Join / waitlist / leave act on the picked time; they are local demo state
 // only (BLOCKED_CONTRACT_GAP); guests get the sign-in prompt.
-// Phase 16 (founder, after the section benchmark): above it, who is going:
-// faces of people who chose "Vis meg som deltaker" (the viewer once joined
-// and opted in) and "N skal", which counts everyone.
+// Phase 16's faces of who is going sat above it until 0614 (one row, as
+// in the Airbnb app); Se deltakere shows them.
 // 0464: the host of an experience they published sees "Administrer" (the
 // host view) instead of Bli med; onManage opens it where the bar sits.
 export function ExperienceJoinBar({
@@ -46,13 +44,7 @@ export function ExperienceJoinBar({
   const { isGuest } = useGuestMode();
   const going = useGoing(id);
   const [promptOpen, setPromptOpen] = useState(false);
-  const [chosenId] = useExperienceSession(id);
-  const [now] = useState(() => new Date());
-  const sessions = useMemo(
-    () => (experience ? sessionsFor(experience, now, 8) : []),
-    [experience, now],
-  );
-  const session = sessions.find((s) => s.id === chosenId) ?? sessions[0];
+  const { session, when } = useJoinSession(experience);
   // PDF p23: leaving, paying and joining the waitlist confirm in a sheet.
   // Phase 18: "Du er med" after joining (screen benchmark).
   const [confirm, setConfirm] = useState<
@@ -72,16 +64,20 @@ export function ExperienceJoinBar({
     (session?.spotsLeft ?? experience.capacity - experience.going) -
       (user === "joined" ? 1 : 0),
   );
-  const when = session
-    ? shortSessionLabel(session.start, now)
-    : experience.when;
-
   const hosting = isHostedByMe(id);
+  const chat = chatForExperience(id);
   const primary = (() => {
     if (hosting)
       return { label: "Administrer", action: onManage, disabled: !onManage };
+    // PR-03: once joined, the card leads to the chat and Forlat sits in the
+    // page's «Du er med» card; without a chat it stays here.
     if (user === "joined")
-      return { label: "Forlat", action: () => setConfirm("leave") };
+      return chat
+        ? {
+            label: "Til samtalen",
+            action: () => router.push(`/chat/${chat.id}` as Href),
+          }
+        : { label: "Forlat", action: () => setConfirm("leave") };
     if (user === "waitlisted")
       return { label: "Meld av venteliste", action: () => setUser("none") };
     if (experience.status === "cancelled")
@@ -97,33 +93,60 @@ export function ExperienceJoinBar({
   })();
 
   return (
-    <View className="gap-2">
-      <View className="flex-row items-center gap-2">
-        <FaceStack faces={going.faces} />
-        <Text variant="caption" weight="semibold">
-          {goingLabel(going.count)}
-        </Text>
-      </View>
+    // One row, as in the Airbnb app (user 2026-11-29, 0614: "Fix all"):
+    // price, the time and its places left on the left, the pill on the
+    // right. The faces of who is going moved off the bar; they stay in Se
+    // deltakere, and a screen reader still hears the count here.
+    <View>
       <View className="flex-row items-center gap-3">
-        <View className="flex-1">
+        <View
+          className="flex-1"
+          accessible
+          accessibilityLabel={[
+            experience.priceNok ? `${experience.priceNok} kr` : "Gratis",
+            user === "joined"
+              ? `Du er påmeldt, ${when}`
+              : user === "waitlisted"
+                ? `Venteliste, ${when}`
+                : when,
+            goingLabel(going.count),
+            user === "none" ? (left > 0 ? `${left} igjen` : "Fullt") : "",
+          ]
+            .filter(Boolean)
+            .join(", ")}
+        >
           <Text variant="body" weight="bold" numberOfLines={1}>
             {experience.priceNok ? `${experience.priceNok} kr` : "Gratis"}
           </Text>
-          {/* Two lines (0461): beside the button one line cut the date and
-              left out the places left on a 360 dp phone. */}
+          {/* Two lines stay for the longer joined and waitlist texts
+              (0461); the places left get their own line (0557: beside the
+              date they wrapped on a 360 dp phone). */}
           <Text variant="caption" tone="muted" numberOfLines={2}>
             {user === "joined"
               ? `Du er påmeldt · ${when}`
               : user === "waitlisted"
                 ? `Venteliste · ${when}`
-                : `${when} · ${left > 0 ? `${left} igjen` : "Fullt"}`}
+                : when}
           </Text>
+          {user === "none" ? (
+            <Text variant="caption" tone="muted" numberOfLines={1}>
+              {left > 0 ? `${left} igjen` : "Fullt"}
+            </Text>
+          ) : null}
         </View>
         <View style={{ minWidth: 150 }}>
           <Button
             label={primary.label}
             rounded="full"
-            variant={user === "none" && !hosting ? "ember" : "secondary"}
+            variant={
+              hosting
+                ? "secondary"
+                : user === "none"
+                  ? "ember"
+                  : user === "joined" && chat
+                    ? "ink"
+                    : "secondary"
+            }
             disabled={primary.disabled}
             onPress={primary.action}
           />

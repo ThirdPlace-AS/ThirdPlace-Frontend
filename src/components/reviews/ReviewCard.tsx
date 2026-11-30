@@ -14,12 +14,20 @@ export type ReviewLike = {
   text: string;
 };
 
-export function Stars({ rating }: { rating: number }) {
+export function Stars({
+  rating,
+  decorative = false,
+}: {
+  rating: number;
+  /** Inside a row that already says the rating (a review card). */
+  decorative?: boolean;
+}) {
   return (
     <View
       className="flex-row"
-      accessible
-      accessibilityLabel={`${rating} av 5 stjerner`}
+      accessible={!decorative}
+      accessibilityLabel={decorative ? undefined : `${rating} av 5 stjerner`}
+      importantForAccessibility={decorative ? "no-hide-descendants" : "auto"}
     >
       {[1, 2, 3, 4, 5].map((n) => (
         <Icon
@@ -40,8 +48,22 @@ export function ReviewCard({
   review: ReviewLike;
   variant?: "rail" | "list";
 }) {
+  // One stop for TalkBack and VoiceOver: name, area, stars, age and text in
+  // one label (phone TalkBack walk 2026-11-29 read five stops and the dot).
+  const spoken = [
+    review.author,
+    review.area,
+    `${review.rating} av 5 stjerner`,
+    review.when,
+  ]
+    .filter(Boolean)
+    .join(", ");
   return (
-    <View className="gap-2">
+    <View
+      className="gap-2"
+      accessible
+      accessibilityLabel={`${spoken}. ${review.text}`}
+    >
       <View className="flex-row items-center gap-3">
         <Avatar name={review.author} size="md" decorative />
         <View className="flex-1">
@@ -56,7 +78,7 @@ export function ReviewCard({
         </View>
       </View>
       <View className="flex-row items-center gap-2">
-        <Stars rating={review.rating} />
+        <Stars rating={review.rating} decorative />
         <Text variant="caption" tone="muted">
           · {review.when}
         </Text>

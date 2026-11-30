@@ -24,6 +24,7 @@ import { resetFollowing, toggleFollow } from "@/lib/following";
 jest.mock("expo-router", () => ({
   router: { push: jest.fn(), back: jest.fn(), replace: jest.fn() },
   useLocalSearchParams: () => ({}),
+  useFocusEffect: () => {},
 }));
 
 const METRICS = {

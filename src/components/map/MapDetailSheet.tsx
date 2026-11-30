@@ -1,11 +1,10 @@
 import BottomSheet, {
-  BottomSheetBackdrop,
   type BottomSheetBackdropProps,
   type BottomSheetBackgroundProps,
-  BottomSheetFooter,
   type BottomSheetFooterProps,
   type BottomSheetHandleProps,
   BottomSheetScrollView,
+  type BottomSheetScrollViewMethods,
 } from "@gorhom/bottom-sheet";
 import {
   forwardRef,
@@ -18,8 +17,15 @@ import {
   useState,
 } from "react";
 import { useFocusEffect } from "expo-router";
-import { Share, StyleSheet, View, useWindowDimensions } from "react-native";
+import {
+  Platform,
+  Share,
+  StyleSheet,
+  View,
+  useWindowDimensions,
+} from "react-native";
 import Animated, {
+  Easing,
   Extrapolation,
   interpolate,
   runOnJS,
@@ -37,21 +43,40 @@ import {
   IconButton,
   RootPortal,
   SheetHeader,
+  Skeleton,
   StatusBarStyle,
+  startPulse,
+  stopPulse,
   Text,
   useSheetChrome,
 } from "@/components/ui";
 import { SignInPrompt } from "@/components/SignInPrompt";
+import { PageScrollContext, scrollAnchorIn } from "@/components/pageScroll";
 import { PAGE_BAR_ROW } from "@/components/experience/ExperiencePage";
 import { chatForPlace, experienceById, placeById } from "@/fixtures";
-import { elevation, gutterPx, useThemeColors } from "@/theme";
+import { useReducedMotion } from "@/hooks/useReducedMotion";
+import {
+  duration,
+  easing,
+  presentation,
+  spring,
+  useElevation,
+  gutterPx,
+  useThemeColors,
+} from "@/theme";
 
 import { PageActionCard } from "./content/PageActionCard";
 import { MiniPin } from "./MiniPin";
+import {
+  BackdropContext,
+  RestingBackdrop,
+  type BackdropState,
+} from "./RestingBackdrop";
 import { useGuestMode } from "./hooks/useGuestMode";
 import { useMapSaved } from "./hooks/useMapSaved";
 import { markViewed } from "./hooks/useRecentlyViewed";
 import { pagePeekHeight } from "./services/pinCamera";
+import { registerSheetPreOpen } from "./services/sheetPreOpen";
 import {
   STAGE_FALLBACK_MS,
   STAGE_REST_DELAY_MS,
@@ -71,6 +96,21 @@ import {
 } from "./pageTarget";
 import { backdropA11y, sheetA11yChrome, useSheetHandleA11y } from "./sheetA11y";
 import type { PushFn, SheetTarget } from "./sheetTypes";
+
+const SHEET_EASE = Easing.bezier(...easing.sheet);
+const EXIT_EASE = Easing.bezier(...easing.exit);
+// Drag releases spring on from the finger's speed (0572), see MapBrowseSheet.
+const SHEET_SPRING = { ...spring.sheet };
+// The backdrop under the full-screen page: not read by TalkBack (null, not
+// undefined, or gorhom puts back its English default label).
+// The page sheet's handle; the floating card is placed under it (0581).
+const PAGE_HANDLE_H = 24;
+const BACKDROP_SILENT = {
+  accessible: false,
+  accessibilityLabel: null,
+  accessibilityHint: null,
+  accessibilityRole: null,
+} as const;
 
 // Google-Maps-style expandable detail sheet (@gorhom/bottom-sheet) with three
 // snaps — peek, mid, full. Marker taps open it at the peek; the user drags up
@@ -129,9 +169,20 @@ export const MapDetailSheet = memo(
       onClose: () => void;
       /** Reports whether the experience page is full screen (top snap). */
       onPageChange?: (isPage: boolean) => void;
+      /** The sheet's live position, shared with the browse sheet (0574). */
+      position?: SharedValue<number>;
     }
   >(function MapDetailSheet(
-    { stack, openIndex, openNonce, push, onBack, onClose, onPageChange },
+    {
+      stack,
+      openIndex,
+      openNonce,
+      push,
+      onBack,
+      onClose,
+      onPageChange,
+      position,
+    },
     ref,
   ) {
     const chrome = useSheetChrome();
@@ -139,13 +190,62 @@ export const MapDetailSheet = memo(
     // The experience sheet renders at the app root (above the tab bar), so it
     // must leave with the map: a route opened from the page (host profile,
     // chat, Rediger) or another tab would otherwise sit under it. Published
-    // only while the map screen is focused; it remounts at openIndex on return.
+    // only while the map screen is focused; on return it remounts
+    // where it was (restore below).
     const [focused, setFocused] = useState(true);
+    // Where the page was when a route opened over it (phone check 2026-11-26:
+    // back from Vurderinger, the host or a chat put the page at the middle
+    // snap, scrolled to the top; Airbnb returns to the same place). The sheet
+    // remounts at that snap and scrolls back once its content is laid out.
+    const ownIndex = useSharedValue(-1);
+    const animatedIndex = position ?? ownIndex;
+    const scrollY = useRef(0);
+    const scrollRef = useRef<BottomSheetScrollViewMethods>(null);
+    const [restore, setRestore] = useState<{
+      index: number;
+      y: number;
+    } | null>(null);
+    const pendingScroll = useRef<number | null>(null);
+    // Only where a scroll comes to rest: a per-frame onScroll would cross to
+    // JS on every frame of every scroll.
+    const keepScrollY = useCallback(
+      (e: { nativeEvent: { contentOffset: { y: number } } }) => {
+        scrollY.current = e.nativeEvent.contentOffset.y;
+      },
+      [],
+    );
+    // Back once the sheet rests at its snap (gorhom holds the content at the
+    // top while the sheet moves) and the content reaches that far.
+    const contentH = useRef(0);
+    const resting = useRef(false);
+    const tryScrollBack = useCallback(() => {
+      const y = pendingScroll.current;
+      if (y === null || !resting.current || contentH.current < y) return;
+      pendingScroll.current = null;
+      scrollRef.current?.scrollTo({ y, animated: false });
+    }, []);
+    const scrollBack = useCallback(
+      (_w: number, h: number) => {
+        contentH.current = h;
+        tryScrollBack();
+      },
+      [tryScrollBack],
+    );
     useFocusEffect(
       useCallback(() => {
         setFocused(true);
-        return () => setFocused(false);
-      }, []),
+        return () => {
+          setFocused(false);
+          resting.current = false;
+          // The live position, not the last onChange: a drag that carries on
+          // into the content scroll never reports the top snap (see onTop).
+          const at = Math.round(animatedIndex.get());
+          if (at >= 0) {
+            setRestore({ index: at, y: scrollY.current });
+            pendingScroll.current = scrollY.current;
+          }
+        };
+      }, [animatedIndex]),
     );
     const open = stack.length > 0;
     // What the sheet shows: the open stack, or while it slides closed the
@@ -177,7 +277,42 @@ export const MapDetailSheet = memo(
     );
 
     const sheetRef = useRef<BottomSheet>(null);
-    const animatedIndex = useSharedValue(-1);
+    // Opening and closing by code move on the sheet curves (0571): gorhom's
+    // Android default (250 ms, Easing.out(exp)) jumped 16 % then 66 % in its
+    // first two frames on the phone. Drag releases keep gorhom's own timing.
+    const reduced = useReducedMotion();
+    const openConfig = useMemo(
+      () => ({
+        duration: reduced ? duration.fast : presentation.enter,
+        easing: SHEET_EASE,
+      }),
+      [reduced],
+    );
+    const closeConfig = useMemo(
+      () => ({
+        duration: reduced ? duration.fast : presentation.exit,
+        easing: EXIT_EASE,
+      }),
+      [reduced],
+    );
+    // A link on the page brings one of its sections into view (pageScroll.ts):
+    // at the top snap it scrolls there; lower, the sheet rises first and the
+    // scroll follows once it rests (tryScrollBack).
+    const pageBox = useRef<View>(null);
+    const scrollToAnchor = useCallback(
+      (anchor: View | null) =>
+        scrollAnchorIn(pageBox.current, anchor, 16, (y) => {
+          if (Math.round(animatedIndex.get()) >= 2) {
+            scrollRef.current?.scrollTo({ y, animated: true });
+            return;
+          }
+          pendingScroll.current = y;
+          resting.current = false;
+          sheetRef.current?.snapToIndex(2);
+        }),
+      [animatedIndex],
+    );
+    const scroller = useMemo(() => ({ scrollToAnchor }), [scrollToAnchor]);
     const [isPage, setIsPage] = useState(false);
     const top = shown[shown.length - 1];
     const nested = shown.length > 1;
@@ -198,9 +333,34 @@ export const MapDetailSheet = memo(
     // the top and carries on into the content scroll never "snaps", so gorhom
     // does not report index 2. Drives back handling, the top bar's touch and
     // the status bar.
+    // The state itself changes once the sheet has stopped moving (0572): set
+    // mid-drag, its render (status bar, backdrop, the map screen hiding its
+    // tree from TalkBack) cost frames of 50-66 ms when a slow drag left the
+    // top. The reaction only notes it; a short poll waits for the sheet to rest.
+    const pageNow = useRef(false);
+    const pagePoll = useRef<ReturnType<typeof setInterval> | null>(null);
     const onTop = useCallback(
-      (atTop: boolean) => setIsPage(pageCapable && atTop),
-      [pageCapable],
+      (atTop: boolean) => {
+        pageNow.current = pageCapable && atTop;
+        if (pagePoll.current) return;
+        let last = animatedIndex.get();
+        pagePoll.current = setInterval(() => {
+          const now = animatedIndex.get();
+          if (Math.abs(now - last) < 0.002) {
+            if (pagePoll.current) clearInterval(pagePoll.current);
+            pagePoll.current = null;
+            setIsPage(pageNow.current);
+          }
+          last = now;
+        }, 120);
+      },
+      [pageCapable, animatedIndex],
+    );
+    useEffect(
+      () => () => {
+        if (pagePoll.current) clearInterval(pagePoll.current);
+      },
+      [],
     );
     // Not on the reaction's first run (prev null): the sheet opens below the
     // top, and a same-value set state still rendered the whole sheet once
@@ -252,6 +412,29 @@ export const MapDetailSheet = memo(
     // user 2026-11-11: "stay up, swap content") has nothing to animate, so
     // no snap event comes: it is at rest once FadeSwap has faded it in.
     const wasOpen = useRef(false);
+    // A pin tap's loading state (0583, services/sheetPreOpen.ts): the press
+    // starts the waiting sheet up before the selection renders; it slides on
+    // the UI thread with its skeleton peek while the content mounts.
+    const pulse = useSharedValue(0.55);
+    const preOpened = useRef(false);
+    const emptyRef = useRef(true);
+    const hasTop = !!top;
+    useEffect(() => {
+      emptyRef.current = !hasTop;
+      if (hasTop) stopPulse(pulse);
+    }, [hasTop, pulse]);
+    useEffect(
+      () =>
+        registerSheetPreOpen(() => {
+          // Only the closed, empty, waiting sheet; an open one swaps content.
+          if (openRef.current || !emptyRef.current) return;
+          if (animatedIndex.get() > -0.99) return;
+          preOpened.current = true;
+          if (!reduced) startPulse(pulse);
+          sheetRef.current?.snapToIndex(0, openConfig);
+        }),
+      [animatedIndex, openConfig, pulse, reduced],
+    );
     useEffect(() => {
       if (!open) {
         wasOpen.current = false;
@@ -260,13 +443,19 @@ export const MapDetailSheet = memo(
           const t = setTimeout(clearShown, 0);
           return () => clearTimeout(t);
         }
-        sheetRef.current?.close();
+        sheetRef.current?.close(closeConfig);
         return;
       }
+      // Started by the press (preOpened): already on its way to the peek, or
+      // there, so no second ease from where it is now.
+      const started = preOpened.current;
+      preOpened.current = false;
       const resting =
-        wasOpen.current && Math.abs(animatedIndex.value - openIndex) < 0.01;
+        (wasOpen.current || started) &&
+        Math.abs(animatedIndex.value - openIndex) < 0.01;
       wasOpen.current = true;
-      sheetRef.current?.snapToIndex(openIndex);
+      if (!started || openIndex !== 0)
+        sheetRef.current?.snapToIndex(openIndex, openConfig);
       if (!resting) return;
       const key = rootKeyRef.current;
       const t = setTimeout(() => setSettledKey(key), STAGE_SWAP_MS);
@@ -282,12 +471,24 @@ export const MapDetailSheet = memo(
     // first rows mount once the sheet has come to rest at a snap (onChange),
     // or after STAGE_FALLBACK_MS should no snap event come; the rest a
     // moment later. Pushed views render everything (the sheet is open).
+    // The backdrop catches taps only at rest above the peek (0577): set here,
+    // when the sheet has stopped, never mid-drag.
+    const [backdropTouchable, setBackdropTouchable] = useState(false);
     const handleSnap = useCallback(
       (i: number) => {
-        if (i >= 0) setSettledKey(rootKeyRef.current);
-        else clearShown();
+        setBackdropTouchable(i >= 1);
+        if (i >= 0) {
+          setSettledKey(rootKeyRef.current);
+          resting.current = true;
+          tryScrollBack();
+        } else {
+          scrollY.current = 0;
+          preOpened.current = false;
+          setRestore(null);
+          clearShown();
+        }
       },
-      [clearShown],
+      [clearShown, tryScrollBack],
     );
     useEffect(() => {
       if (!open) return;
@@ -340,10 +541,16 @@ export const MapDetailSheet = memo(
 
     // Keep this callback stable (no page state in its deps): gorhom renders it
     // as a component type, so a new identity remounts the card.
+    // Not gorhom's BottomSheetFooter (0581): it lays the footer out at the
+    // sheet's top and moves it down with a transform, and Android orders
+    // screen-reader focus by layout boxes, which leave transforms out, so
+    // TalkBack read the card before the page's top bar and content. The card
+    // shows only on the full-screen page, so a box at the sheet's bottom is
+    // where gorhom put it there.
     const renderFooter = useCallback(
-      (props: BottomSheetFooterProps) =>
+      (_props: BottomSheetFooterProps) =>
         footerKind && footerId ? (
-          <BottomSheetFooter {...props}>
+          <PageFooterBox winH={winH}>
             <PageActionCard
               kind={footerKind}
               id={footerId}
@@ -353,9 +560,10 @@ export const MapDetailSheet = memo(
               compact={compact}
               onManage={() => pushRef.current({ kind: "host", id: footerId })}
             />
-          </BottomSheetFooter>
+          </PageFooterBox>
         ) : null,
       [
+        winH,
         footerKind,
         footerId,
         animatedIndex,
@@ -365,26 +573,31 @@ export const MapDetailSheet = memo(
       ],
     );
 
+    // Under the full-screen page the backdrop has nothing to show or catch,
+    // and Android still read its labelled full-screen «Lukk» before the page
+    // (phone sweep 2026-11-26), so it is silent while the page is up. It stays
+    // mounted: mounting it as a slow drag left the top dropped frames (0572).
+    // Our own backdrop (0577): gorhom's switched its touch handling with a
+    // React update as a drag crossed the peek. Touch and screen-reader props
+    // come through context, so the backdrop function never changes.
+    const backdropState = useMemo<BackdropState>(
+      () => ({
+        touchable: backdropTouchable,
+        a11y: isPage ? BACKDROP_SILENT : backdropA11y,
+      }),
+      [backdropTouchable, isPage],
+    );
     const renderBackdrop = useCallback(
-      (props: BottomSheetBackdropProps) => (
-        <BottomSheetBackdrop
-          {...props}
-          appearsOnIndex={1}
-          disappearsOnIndex={0}
-          pressBehavior="close"
-          // Starts letting taps through (gorhom's default starts catching
-          // them until its first reaction): the closed sheet remounts each
-          // time the map comes back into focus (0384).
-          enableTouchThrough
-          {...backdropA11y}
-        />
-      ),
+      (props: BottomSheetBackdropProps) => <RestingBackdrop {...props} />,
       [],
     );
 
-    // Header: the experience page shows only ✕ in sheet mode and collapses it
-    // as the page top bar grows in; pushed views keep back + title and move
+    // Header: the experience page shows only ✕ in sheet mode and fades it out
+    // as the page top bar slides in over it; pushed views keep back + title and move
     // below the status bar at the top snap.
+    // Room for the sheet header, and at the top for the page top bar that
+    // covers it (PageTopBar), so the content starts at the same place.
+    const pageHeaderH = Math.max(64, topPad + PAGE_BAR_ROW);
     const headerStyle = useAnimatedStyle(() => {
       if (!pageCapable) return {};
       const t = interpolate(
@@ -403,10 +616,23 @@ export const MapDetailSheet = memo(
       );
       // Always set every key: Reanimated keeps a prop that a later style
       // object leaves out (a pushed view kept maxHeight 0 and vanished).
+      // A page's header keeps one height and only fades (0572): its height
+      // shrinking with the drag relaid the sheet out every frame and dropped
+      // frames between 1.7 and the top; the page top bar slides over it.
       return topIsPage
-        ? { maxHeight: 64 * (1 - t), opacity: fade, paddingTop: 0 }
-        : { maxHeight: 200, opacity: 1, paddingTop: topPad * t };
-    }, [pageCapable, topIsPage, topPad]);
+        ? {
+            height: pageHeaderH,
+            maxHeight: pageHeaderH,
+            opacity: fade,
+            paddingTop: 0,
+          }
+        : {
+            height: "auto",
+            maxHeight: 200,
+            opacity: 1,
+            paddingTop: topPad * t,
+          };
+    }, [pageCapable, topIsPage, topPad, pageHeaderH]);
 
     const sheet = (
       // Closed, the waiting sheet is out of the screen reader's way too.
@@ -420,81 +646,95 @@ export const MapDetailSheet = memo(
         accessibilityElementsHidden={a11yHidden}
       >
         {isPage ? <StatusBarStyle style="auto" /> : null}
-        <BottomSheet
-          ref={sheetRef}
-          // Closed it waits at -1; a group's docked sheet mounts already at
-          // the requested snap.
-          index={open ? openIndex : -1}
-          snapPoints={snapPoints}
-          animatedIndex={animatedIndex}
-          enableDynamicSizing={false}
-          enablePanDownToClose
-          onChange={handleSnap}
-          backdropComponent={renderBackdrop}
-          // The floating card shows on the full-screen page only: it mounts
-          // once the sheet has come to rest, not in the open (0381).
-          footerComponent={footerId && stage >= 1 ? renderFooter : undefined}
-          onClose={() => {
-            // Sync React state when the sheet is dismissed by gesture/backdrop.
-            if (open) onClose();
-          }}
-          {...chrome}
-          {...sheetA11yChrome}
-          {...(pageCapable
-            ? {
-                backgroundComponent: PageBackground,
-                handleComponent: PageHandle,
-              }
-            : null)}
-        >
-          {top ? (
-            <>
-              {pageCapable && pageInfo ? (
-                <PageTopBar
-                  animatedIndex={animatedIndex}
-                  topPad={topPad}
-                  interactive={isPage}
-                  info={pageInfo}
-                  onBack={() => sheetRef.current?.snapToIndex(1)}
-                />
-              ) : null}
-              <Animated.View
-                style={[
-                  { paddingHorizontal: gutterPx, overflow: "hidden" },
-                  headerStyle,
-                ]}
-              >
-                <View className="pb-2">
-                  <SheetHeader
-                    title={topIsPage ? undefined : titleFor(top)}
-                    // What the item is, top left (user 2026-11-11); the
-                    // page top bar's caption takes over at the top snap.
-                    label={pageInfo?.typeLabel}
-                    // Its pin, in its colour, beside it (the map has no
-                    // colour key; user 2026-11-11).
-                    labelIcon={pageInfo ? <MiniPin target={top} /> : null}
-                    onBack={nested ? onBack : undefined}
-                    onClose={onClose}
-                    actions={pageInfo ? <ShareSave info={pageInfo} /> : null}
+        <BackdropContext.Provider value={backdropState}>
+          <BottomSheet
+            ref={sheetRef}
+            // Closed it waits at -1; a group's docked sheet mounts already at
+            // the requested snap.
+            index={open ? (restore?.index ?? openIndex) : -1}
+            snapPoints={snapPoints}
+            animatedIndex={animatedIndex}
+            animationConfigs={SHEET_SPRING}
+            enableDynamicSizing={false}
+            enablePanDownToClose
+            onChange={handleSnap}
+            backdropComponent={renderBackdrop}
+            // The floating card shows on the full-screen page only: it mounts
+            // once the sheet has come to rest, not in the open (0381).
+            footerComponent={footerId && stage >= 1 ? renderFooter : undefined}
+            onClose={() => {
+              // Sync React state when the sheet is dismissed by gesture/backdrop.
+              if (open) onClose();
+            }}
+            {...chrome}
+            {...sheetA11yChrome}
+            {...(pageCapable
+              ? {
+                  backgroundComponent: PageBackground,
+                  handleComponent: PageHandle,
+                }
+              : null)}
+          >
+            {top ? (
+              <>
+                {pageCapable && pageInfo ? (
+                  <PageTopBar
+                    animatedIndex={animatedIndex}
+                    topPad={topPad}
+                    interactive={isPage}
+                    info={pageInfo}
+                    onBack={() => sheetRef.current?.snapToIndex(1)}
                   />
-                </View>
-              </Animated.View>
-              <BottomSheetScrollView
-                contentContainerClassName={`gap-4 px-gutter pt-4 ${footerId ? "pb-36" : "pb-16"}`}
-                keyboardShouldPersistTaps="handled"
-              >
-                {/* In-sheet push/back fades the new content in (was one frame). */}
-                <FadeSwap swapKey={`${top.kind}:${top.id}`}>
-                  <SheetStageContext.Provider value={stage}>
-                    <DetailContent target={top} push={push} />
-                  </SheetStageContext.Provider>
-                </FadeSwap>
-              </BottomSheetScrollView>
-            </>
-          ) : (
-            <View />
-          )}
-        </BottomSheet>
+                ) : null}
+                <Animated.View
+                  // Under the page top bar it has faded out: no stray taps.
+                  renderToHardwareTextureAndroid
+                  pointerEvents={isPage && topIsPage ? "none" : "auto"}
+                  style={[
+                    { paddingHorizontal: gutterPx, overflow: "hidden" },
+                    headerStyle,
+                  ]}
+                >
+                  <View className="pb-2">
+                    <SheetHeader
+                      title={topIsPage ? undefined : titleFor(top)}
+                      // What the item is, top left (user 2026-11-11); the
+                      // page top bar's caption takes over at the top snap.
+                      label={pageInfo?.typeLabel}
+                      // Its pin, in its colour, beside it (the map has no
+                      // colour key; user 2026-11-11).
+                      labelIcon={pageInfo ? <MiniPin target={top} /> : null}
+                      onBack={nested ? onBack : undefined}
+                      onClose={onClose}
+                      actions={pageInfo ? <ShareSave info={pageInfo} /> : null}
+                    />
+                  </View>
+                </Animated.View>
+                <BottomSheetScrollView
+                  ref={scrollRef}
+                  contentContainerClassName={`gap-4 px-6 pt-4 ${footerId ? "pb-36" : "pb-16"}`}
+                  keyboardShouldPersistTaps="handled"
+                  onScrollEndDrag={keepScrollY}
+                  onMomentumScrollEnd={keepScrollY}
+                  onContentSizeChange={scrollBack}
+                >
+                  {/* In-sheet push/back fades the new content in (was one frame). */}
+                  <FadeSwap swapKey={`${top.kind}:${top.id}`}>
+                    <SheetStageContext.Provider value={stage}>
+                      <PageScrollContext.Provider value={scroller}>
+                        <View ref={pageBox}>
+                          <DetailContent target={top} push={push} />
+                        </View>
+                      </PageScrollContext.Provider>
+                    </SheetStageContext.Provider>
+                  </FadeSwap>
+                </BottomSheetScrollView>
+              </>
+            ) : (
+              <PeekSkeleton pulse={pulse} />
+            )}
+          </BottomSheet>
+        </BackdropContext.Provider>
       </View>
     );
     // Experiences and places: a sheet at the app root, above the tab bar, only
@@ -504,8 +744,18 @@ export const MapDetailSheet = memo(
   }),
 );
 
+// Android 11 and older (phone check 2026-11-26, the Huawei phone on API 29,
+// reproduced on an API 29 emulator): changing this background's corner radius
+// once the sheet was up, animated or in one React update, left the views drawn
+// over it unpainted (the page's top bar never showed; text and icons further
+// down went blank after a fling). There the corners keep their radius; at the
+// page snap they sit under the status bar.
+const FIXED_CORNERS =
+  Platform.OS === "android" && (Platform.Version as number) < 31;
+
 // Sheet background whose top corners square off on the way to the page snap.
 function PageBackground({ style, animatedIndex }: BottomSheetBackgroundProps) {
+  const elev = useElevation();
   const c = useThemeColors();
   const chrome = useSheetChrome();
   const radius =
@@ -522,7 +772,12 @@ function PageBackground({ style, animatedIndex }: BottomSheetBackgroundProps) {
   return (
     <Animated.View
       pointerEvents="none"
-      style={[style, { backgroundColor: c.surface }, elevation.e3, a]}
+      style={[
+        style,
+        { backgroundColor: c.surface },
+        elev.e3,
+        FIXED_CORNERS ? null : a,
+      ]}
     />
   );
 }
@@ -541,7 +796,11 @@ function PageHandle({ animatedIndex }: BottomSheetHandleProps) {
   }));
   return (
     <View
-      style={{ height: 24, alignItems: "center", justifyContent: "center" }}
+      style={{
+        height: PAGE_HANDLE_H,
+        alignItems: "center",
+        justifyContent: "center",
+      }}
       {...a11y}
     >
       <Animated.View
@@ -616,34 +875,114 @@ function PageTopBar({
       [0, 1],
       Extrapolation.CLAMP,
     );
-    return { height: full * t, opacity: o };
+    // Slides down over the sheet header instead of growing (0572): a height
+    // animated with the drag relaid the sheet out every frame.
+    return { opacity: o, transform: [{ translateY: -full * (1 - t) }] };
   }, [full]);
+  // Clipped to its own box at the top of the sheet: unclipped, the bar slid
+  // up out of the sheet and showed over the map on the way down.
   return (
-    <Animated.View
-      pointerEvents={interactive ? "auto" : "none"}
-      style={[{ overflow: "hidden" }, a]}
+    <View
+      pointerEvents={interactive ? "box-none" : "none"}
+      style={{
+        position: "absolute",
+        top: 0,
+        left: 0,
+        right: 0,
+        height: full,
+        overflow: "hidden",
+        zIndex: 2,
+      }}
+    >
+      <Animated.View style={a} renderToHardwareTextureAndroid>
+        <View
+          className="flex-row items-center gap-1 border-b border-line bg-surface px-2"
+          style={{ paddingTop: topPad, height: full }}
+        >
+          <View className="flex-1 flex-row">
+            <IconButton icon={BACK_ICON} label="Tilbake" onPress={onBack} />
+          </View>
+          <Text
+            variant="caption"
+            weight="semibold"
+            tone="muted"
+            className="text-center"
+            style={{ flex: 2 }}
+            numberOfLines={1}
+          >
+            {info.caption}
+          </Text>
+          <View className="flex-1 flex-row justify-end">
+            <ShareSave info={info} />
+          </View>
+        </View>
+      </Animated.View>
+    </View>
+  );
+}
+
+// The floating card's box (0581). gorhom's own footer box sits at the sheet's
+// top and moves down with a transform, and Android orders screen-reader focus
+// by layout boxes, which leave transforms out: TalkBack read the card before
+// the page's top bar. This box is laid out where the card shows instead. The
+// card shows only on the full-screen page, where the sheet's content starts
+// under the handle at the screen top, so the card's bottom meets the
+// window's bottom as gorhom placed it.
+function PageFooterBox({
+  winH,
+  children,
+}: {
+  winH: number;
+  children: React.ReactNode;
+}) {
+  // Until measured it waits a screen lower, out of sight.
+  const [h, setH] = useState<number | null>(null);
+  return (
+    <View
+      pointerEvents="box-none"
+      style={{
+        position: "absolute",
+        left: 0,
+        right: 0,
+        top: h === null ? winH * 2 : winH - PAGE_HANDLE_H - h,
+      }}
+      onLayout={(e) => setH(Math.round(e.nativeEvent.layout.height))}
+    >
+      {children}
+    </View>
+  );
+}
+
+// The waiting page sheet's body (0583): the peek's shape, the header row and
+// the top of the gallery, as placeholder blocks. It shows only while a pin
+// tap has started the sheet up and the content has not mounted yet; the
+// pulse runs from the press (startPulse) and stops once the content is in,
+// so the hidden waiting sheet animates nothing. Not read by TalkBack.
+function PeekSkeleton({ pulse }: { pulse: SharedValue<number> }) {
+  const { width } = useWindowDimensions();
+  return (
+    <View
+      importantForAccessibility="no-hide-descendants"
+      accessibilityElementsHidden
+      pointerEvents="none"
     >
       <View
-        className="flex-row items-center gap-1 border-b border-line px-2"
-        style={{ paddingTop: topPad, height: full }}
+        className="h-12 flex-row items-center gap-3 pb-2"
+        style={{ paddingHorizontal: gutterPx }}
       >
-        <View className="flex-1 flex-row">
-          <IconButton icon={BACK_ICON} label="Tilbake" onPress={onBack} />
-        </View>
-        <Text
-          variant="caption"
-          weight="semibold"
-          tone="muted"
-          className="text-center"
-          style={{ flex: 2 }}
-          numberOfLines={1}
-        >
-          {info.caption}
-        </Text>
-        <View className="flex-1 flex-row justify-end">
-          <ShareSave info={info} />
-        </View>
+        <Skeleton pulse={pulse} height={14} width={112} rounded="full" />
+        <View className="flex-1" />
+        <Skeleton pulse={pulse} height={28} width={28} rounded="full" />
+        <Skeleton pulse={pulse} height={28} width={28} rounded="full" />
+        <Skeleton pulse={pulse} height={28} width={28} rounded="full" />
       </View>
-    </Animated.View>
+      <View className="px-6 pt-8">
+        <Skeleton
+          pulse={pulse}
+          height={Math.round((width - 48) * 0.9)}
+          rounded="lg"
+        />
+      </View>
+    </View>
   );
 }

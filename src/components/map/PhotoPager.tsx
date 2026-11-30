@@ -1,7 +1,9 @@
 // Swipeable photo strip for a browse card (Phase 8, benchmark B3): pages
-// horizontally with dots at the bottom; a single photo renders without dots.
+// horizontally with dots at the bottom (or the top, `dotsAt`, where the
+// browse card keeps its vibe pills at the bottom); a single photo renders
+// without dots.
 // Bundled demo art only (no media contract).
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   type ImageSourcePropType,
   type NativeScrollEvent,
@@ -13,11 +15,20 @@ import {
 import { ScrollView } from "react-native-gesture-handler";
 
 import { LoadingImage } from "@/components/ui/LoadingImage";
+import { pageAfterDrag } from "@/components/ui/pageAfterDrag";
+
+export {
+  PAGE_TURN_SHARE,
+  PAGE_TURN_SPEED,
+  pageAfterDrag,
+} from "@/components/ui/pageAfterDrag";
 
 export function PhotoPager({
   photos,
   width: knownWidth,
   onIndexChange,
+  dotsAt = "bottom",
+  dotsRow,
 }: {
   photos: ImageSourcePropType[];
   /** The pager's width when the parent already knows it (the browse list
@@ -26,6 +37,10 @@ export function PhotoPager({
   width?: number;
   /** Reports the page after each swipe (e.g. to open the viewer there). */
   onIndexChange?: (index: number) => void;
+  /** Where the dots sit; "top" centres them on a row `dotsRow` dp tall
+   *  from 12 dp down (the browse card's bookmark row). */
+  dotsAt?: "bottom" | "top";
+  dotsRow?: number;
 }) {
   const [measured, setMeasured] = useState(0);
   const width = knownWidth ?? measured;
@@ -35,11 +50,35 @@ export function PhotoPager({
   // was decoded up front, ~100 bitmaps after scrolling the browse list).
   // The pages not yet mounted keep their width, so paging lines up.
   const [allPages, setAllPages] = useState(false);
-  const onEnd = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-    if (width <= 0) return;
-    const i = Math.round(e.nativeEvent.contentOffset.x / width);
+  const scrollRef = useRef<ScrollView>(null);
+  const dragFrom = useRef(0);
+  const show = (i: number) => {
     setIndex(i);
     onIndexChange?.(i);
+  };
+  const onEnd = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    if (width <= 0) return;
+    show(Math.round(e.nativeEvent.contentOffset.x / width));
+  };
+  const onBeginDrag = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    dragFrom.current = e?.nativeEvent?.contentOffset?.x ?? 0;
+    if (!allPages && photos.length > 1) setAllPages(true);
+  };
+  // A short drag or a light flick turns the page (pageAfterDrag), in place
+  // of Android's paging, which wanted half the width.
+  const onEndDrag = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    if (width <= 0) return;
+    const x = e.nativeEvent.contentOffset.x;
+    const vx = e.nativeEvent.velocity?.x ?? 0;
+    const page = pageAfterDrag(
+      Math.round(dragFrom.current / width),
+      x - dragFrom.current,
+      vx,
+      width,
+      photos.length,
+    );
+    scrollRef.current?.scrollTo({ x: page * width, animated: true });
+    show(page);
   };
   return (
     <View
@@ -52,14 +91,15 @@ export function PhotoPager({
     >
       {width > 0 ? (
         <ScrollView
+          ref={scrollRef}
           testID="photo-pager"
           horizontal
-          pagingEnabled
           nestedScrollEnabled
           showsHorizontalScrollIndicator={false}
-          onScrollBeginDrag={
-            allPages || photos.length < 2 ? undefined : () => setAllPages(true)
-          }
+          // No momentum of its own: the drag's end picks the page.
+          decelerationRate={0}
+          onScrollBeginDrag={onBeginDrag}
+          onScrollEndDrag={onEndDrag}
           onMomentumScrollEnd={onEnd}
           accessible={false}
           // Android still exposes a scroller to TalkBack (it read an empty
@@ -87,7 +127,10 @@ export function PhotoPager({
           pointerEvents="none"
           accessibilityElementsHidden
           importantForAccessibility="no-hide-descendants"
-          className="absolute inset-x-0 bottom-3 flex-row justify-center gap-2"
+          className={`absolute inset-x-0 flex-row items-center justify-center gap-2 ${
+            dotsAt === "top" ? "top-3" : "bottom-3"
+          }`}
+          style={dotsAt === "top" && dotsRow ? { height: dotsRow } : undefined}
         >
           {photos.slice(0, 5).map((_, i) => (
             <View

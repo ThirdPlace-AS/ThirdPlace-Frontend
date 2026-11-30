@@ -87,6 +87,21 @@ export const PIN_EDGE_RADIUS: { edge: Pair; shadow: Pair } = {
   shadow: sum(PIN_SIZE.radius, PIN_SIZE.ring, PIN_SIZE.edge, PIN_SIZE.shadow),
 };
 
+/** Cluster bubble radius (dp) by how many pins it holds: grows smoothly
+ *  with the count instead of stepping (user 2026-11-29, "smoother and more
+ *  premium"). */
+export const CLUSTER_RADIUS = [
+  [2, 15],
+  [10, 18],
+  [50, 22],
+  [200, 27],
+] as const;
+
+/** Around the bubble: a soft dark shadow like the pins' edge, no halo (user
+ *  2026-11-29: "remove the gray around the cluster circle"). Extra radius in
+ *  dp. */
+export const CLUSTER_SHADOW = { extra: 3, opacity: 0.22, blur: 0.5 } as const;
+
 /** Mapbox style values (expressions where they depend on the feature). */
 export function pinPaint(p: PinPalette, darkBasemap: boolean) {
   return {
