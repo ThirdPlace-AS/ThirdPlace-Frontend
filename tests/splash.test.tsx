@@ -1,6 +1,6 @@
 // 0466: the splash carries text, so its pink is emberStrong (#E31C5F), never
 // ember (#FF385C, text-less fills only), and the native splash matches it.
-// 0646: the native splash draws the same 72 dp tile as the JS splash, and the
+// 0648: the native splash draws the same 72 dp tile as the JS splash, and the
 // hand-over to Welcome is marked so only that one fades.
 import { describe, expect, it, jest } from "@jest/globals";
 import { act, render, screen } from "@testing-library/react-native";
@@ -41,7 +41,7 @@ describe("Splash", () => {
     expect(splashPlugin()[1].backgroundColor).toBe("#E31C5F");
   });
 
-  it("native splash draws the JS splash's 72 dp tile (0646)", () => {
+  it("native splash draws the JS splash's 72 dp tile (0648)", () => {
     const [, config] = splashPlugin();
     expect(config.imageWidth).toBe(72);
     const png = readFileSync(join(__dirname, "..", config.image));
@@ -50,7 +50,7 @@ describe("Splash", () => {
     expect(png.readUInt32BE(20)).toBe(w);
   });
 
-  it("waits for Welcome's photo, at most WELCOME_PHOTO_WAIT_MS, and marks the hand-over (0646)", async () => {
+  it("waits for Welcome's photo, at most WELCOME_PHOTO_WAIT_MS, and marks the hand-over (0648)", async () => {
     jest.useFakeTimers();
     endSplashHandoff();
     mockReplace.mockClear();

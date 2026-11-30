@@ -4,7 +4,7 @@
 // app.json). It is the JS splash's tile (app/index.tsx): a white rounded square
 // (radius 14 of 72) holding the pink pin of LogoMark "mark" (56 of 72, inset 8),
 // so the native splash and the JS splash show the same mark in the same place
-// and the hand-over does not jump (0646). The pin geometry is LogoMark's
+// and the hand-over does not jump (0648). The pin geometry is LogoMark's
 // (src/components/Logo.tsx, 100×100 viewBox). No dependencies: a scanline fill
 // with 4×4 supersampling, written as an RGBA PNG.
 //
