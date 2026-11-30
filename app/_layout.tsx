@@ -24,6 +24,7 @@ import { fontAssets } from "@/theme/fonts";
 import { ThemeRoot } from "@/theme/ThemeRoot";
 import { useA11yPrefs } from "@/lib/a11yPrefs";
 import { setCurrentRoute } from "@/lib/signInReturn";
+import { isSplashHandoff } from "@/lib/splashHandoff";
 import {
   hydrateDeviceSettings,
   useDeviceSettingsReady,
@@ -119,6 +120,12 @@ function RootStack() {
         contentStyle: { backgroundColor: c.background },
       }}
     >
+      {/* Welcome fades in over the splash (app/index.tsx, 0646); every other
+          way into (auth) keeps the stack's own animation. */}
+      <Stack.Screen
+        name="(auth)"
+        options={() => (isSplashHandoff() ? { animation: "fade" } : {})}
+      />
       {/* Søk opens from the map's search bar, which sits where the page's
           field is, so the field seems to stay put. It opens and closes in
           one frame, as Google Maps' search does (user 2026-11-29, 0607:
