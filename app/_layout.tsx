@@ -24,6 +24,8 @@ import { fontAssets } from "@/theme/fonts";
 import { ThemeRoot } from "@/theme/ThemeRoot";
 import { useA11yPrefs } from "@/lib/a11yPrefs";
 import { setCurrentRoute } from "@/lib/signInReturn";
+import { isSplashHandoff } from "@/lib/splashHandoff";
+import { preloadWelcomePhoto, welcomePhotoRoute } from "@/lib/welcomePhoto";
 import {
   hydrateDeviceSettings,
   useDeviceSettingsReady,
@@ -32,6 +34,10 @@ import {
 // A crash anywhere below shows the p26 "Noe gikk galt" screen with "Prøv
 // igjen" instead of a blank or red screen (Phase 15).
 export { CrashScreen as ErrorBoundary } from "@/features/system/CrashScreen";
+
+// Welcome's photo decodes while the fonts below load, so the splash rarely
+// waits for it (src/lib/welcomePhoto.ts, 0649).
+void preloadWelcomePhoto();
 
 export default function RootLayout() {
   // Preload the Ionicons glyph font before first paint. Without this the icon
@@ -106,6 +112,7 @@ function RouteTracker() {
   useEffect(() => {
     setCurrentRoute(pathname, params);
   }, [pathname, params]);
+  useEffect(() => welcomePhotoRoute(pathname), [pathname]);
   return null;
 }
 
@@ -119,6 +126,12 @@ function RootStack() {
         contentStyle: { backgroundColor: c.background },
       }}
     >
+      {/* Welcome fades in over the splash (app/index.tsx, 0648); every other
+          way into (auth) keeps the stack's own animation. */}
+      <Stack.Screen
+        name="(auth)"
+        options={() => (isSplashHandoff() ? { animation: "fade" } : {})}
+      />
       {/* Søk opens from the map's search bar, which sits where the page's
           field is, so the field seems to stay put. It opens and closes in
           one frame, as Google Maps' search does (user 2026-11-29, 0607:
