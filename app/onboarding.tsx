@@ -1,7 +1,7 @@
 import { Image } from "expo-image";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
-import { Keyboard, Pressable, ScrollView, View } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
 
 import { Switch } from "@/components/ui/Switch";
 import {
@@ -16,31 +16,42 @@ import {
   StickyFooter,
   Text,
   KeyboardAvoider,
+  dismissKeyboard,
   Button,
   Chip,
   Input,
+  Sheet,
 } from "@/components/ui";
 import { InterestPicker } from "@/components/pickers/InterestPicker";
-import { experiences, PERSONAS, type MockPersonaKey } from "@/fixtures";
+import { PERSONAS, type MockPersonaKey } from "@/fixtures";
 import { checkBirthday, formatBirthdayInput } from "@/features/onboarding/age";
 import { UnderageScreen } from "@/features/onboarding/UnderageScreen";
+import { creatorRequirements } from "@/features/creators/requirements";
+import { PickedForYou, pickedForYou } from "@/features/onboarding/PickedForYou";
+import { hasSignInReturn, rememberSignInReturn } from "@/lib/signInReturn";
 import { startSession } from "@/lib/startSession";
-import { OWN_PORTRAIT, updateMyProfile } from "@/lib/myProfile";
+import {
+  photoSource,
+  updateMyProfile,
+  type ProfilePhoto,
+} from "@/lib/myProfile";
+import { pickProfilePhoto } from "@/lib/photoPicker";
 import {
   ONBOARDING_PREFERENCES,
   ONBOARDING_SOCIAL,
   setPreferences,
 } from "@/lib/preferences";
 import { markOnboarded } from "@/lib/signupProgress";
+import { askOnboardingPermissions } from "@/lib/permissions";
 import { useStepBack } from "@/lib/useStepBack";
-import { libThumb } from "@/fixtures/images";
 import { showToast } from "@/components/Toast";
 import { confirmToast } from "@/copy";
 
 // Onboarding, 8 steps per the design (PDF p2–p3): role → "Dette er
 // deg" (with the 18+ birthday gate, TP-D-001) → "Hvem er du?" → "Hva ser du
 // etter?" → "Hva liker du?" (min 5) → "Dine preferanser" → "Nesten i mål"
-// (permissions) → feed preview. Reached after the (inert) register form.
+// (permissions) → «Valgt for deg» (D3, 2026-11-29: nearby items sharing a
+// picked interest, replacing the feed preview).
 // Optional steps can be passed with nothing chosen — skipped means unknown
 // (REG §9); their button reads "Hopp over" until something is picked.
 // Founder regroup (2026-11-17, 0455): one topic per screen. Step 2 "Slik er
@@ -48,8 +59,10 @@ import { confirmToast } from "@/copy";
 // Energinivå; "Dine preferanser" holds Forbruksstil, Alkohol,
 // Matrestriksjoner and, last, "Om deg (valgfritt)" with Kjønn and
 // Nasjonalitet. Answers stay in memory for the session (src/lib/myProfile.ts,
-// src/lib/preferences.ts); nothing is sent, no permission is requested and no
-// account is created (BLOCKED_CONTRACT_GAP).
+// src/lib/preferences.ts); nothing is sent and no account is created here
+// (BLOCKED_CONTRACT_GAP). «Nesten i mål» asks the phone for the permissions
+// whose switches are on (0639). The locked Skaper card opens a sheet with
+// the design's requirements (PDF p14) instead of doing nothing (0640).
 const STEP_COUNT = 8;
 
 const INTENTS = [
@@ -97,14 +110,9 @@ const PERMISSIONS: {
     hint: "Få beskjed om plasser, venner og hendelser",
     icon: "notifications-outline",
   },
-  {
-    key: "contacts",
-    label: "Kontakter",
-    tag: "VALGFRITT",
-    hint: "Finn venner som allerede er her",
-    icon: "people-outline",
-  },
 ];
+// Kontakter left this step (0639): the app has no contacts module, so its
+// switch could ask the phone nothing.
 
 const toggleIn = (list: string[], v: string) =>
   list.includes(v) ? list.filter((x) => x !== v) : [...list, v];
@@ -114,14 +122,20 @@ export default function Onboarding() {
   // A step's keyboard closes with it (review 2026-11-18 O1: the numeric
   // keyboard from Fødselsdag stayed open on the next steps).
   useEffect(() => {
-    Keyboard.dismiss();
+    dismissKeyboard();
   }, [step]);
   const [role, setRole] = useState<MockPersonaKey>("explorer");
   const [name, setName] = useState("");
-  // Photo upload is not wired (no picker in the demo): the tap answers inline.
-  // "Legg til profilbilde" sets the profile portrait from the bundled
-  // library (BLOCKED_CONTRACT_GAP: no media upload contract).
-  const [photo, setPhoto] = useState(false);
+  // «Legg til profilbilde» opens the phone's photo picker (0639; it used to
+  // attach a bundled stock portrait). The file stays on the phone
+  // (BLOCKED_CONTRACT_GAP: no media upload contract).
+  const [photo, setPhoto] = useState<ProfilePhoto>(null);
+  const choosePhoto = () =>
+    void pickProfilePhoto().then((r) => {
+      if (r.status === "picked") setPhoto({ uri: r.uri });
+      else if (r.status === "unavailable")
+        showToast(confirmToast.photoUnavailable);
+    });
   const [birthday, setBirthday] = useState("");
   const [bio, setBio] = useState("");
   const [identity, setIdentity] = useState<Record<string, string>>({});
@@ -133,11 +147,14 @@ export default function Onboarding() {
   const [perms, setPerms] = useState<Record<string, boolean>>({
     location: true,
     notifications: true,
-    contacts: false,
   });
+  const [asking, setAsking] = useState(false);
   const [blocked, setBlocked] = useState(false);
+  const [creatorInfo, setCreatorInfo] = useState(false);
 
   const age = checkBirthday(birthday);
+  // The last step's picks, from the interests chosen on step 4.
+  const picked = step === STEP_COUNT - 1 ? pickedForYou(interests) : null;
 
   const canContinue = (() => {
     switch (step) {
@@ -160,14 +177,38 @@ export default function Onboarding() {
   const next = () => {
     // Bedrift / Enterprise continue in the business branch (PDF p3–p5).
     if (step === 0 && (role === "business" || role === "enterprise")) {
-      router.push("/business-onboarding");
+      router.push(
+        role === "enterprise"
+          ? "/business-onboarding?kind=enterprise"
+          : "/business-onboarding",
+      );
       return;
     }
     if (step === 1 && age.status === "underage") {
       setBlocked(true);
       return;
     }
+    if (step === 6) {
+      // «Gi tillatelser» asks the phone for each switch that is on (0639),
+      // then moves on whatever the answers were.
+      setAsking(true);
+      void askOnboardingPermissions({
+        location: !!perms.location,
+        notifications: !!perms.notifications,
+      }).finally(() => {
+        setAsking(false);
+        setStep((s) => s + 1);
+      });
+      return;
+    }
     if (step === STEP_COUNT - 1) {
+      // «Se det på kartet»: the map opens on the first pick once the
+      // account is made, unless a guest's own spot is waiting (founder
+      // 2026-11-19 Q1 wins).
+      const first = picked?.items[0];
+      if (first && !hasSignInReturn()) {
+        rememberSignInReturn(`/map?focus=${first.markerId}&at=${Date.now()}`);
+      }
       // Answers stay on this screen underneath: back from "Lag kontoen
       // din" returns here. With an account already made, the session starts.
       // What was picked carries over: Profil, Rediger profil and
@@ -177,8 +218,9 @@ export default function Onboarding() {
         name: name.trim(),
         ...(age.status === "ok" ? { age: age.age } : {}),
         bio: bio.trim(),
+        languages: "",
         interests,
-        avatar: photo ? OWN_PORTRAIT : null,
+        avatar: photo,
       });
       const nextHref = markOnboarded();
       if (nextHref === "/map") startSession();
@@ -191,28 +233,35 @@ export default function Onboarding() {
   if (blocked) return <UnderageScreen />;
 
   // Optional steps with nothing picked offer "Hopp over" instead.
-  const picked = (rows: readonly { label: string }[], from: object) =>
+  const answered = (rows: readonly { label: string }[], from: object) =>
     rows.some((r) => !!(from as Record<string, string>)[r.label]);
   const stepIsEmpty =
     step === 2
-      ? !picked(SOCIAL_STYLE, identity) && !picked(ONBOARDING_SOCIAL, prefs)
+      ? !answered(SOCIAL_STYLE, identity) && !answered(ONBOARDING_SOCIAL, prefs)
       : step === 3
         ? intents.length === 0
         : step === 5
-          ? !picked(ONBOARDING_PREFERENCES, prefs) &&
+          ? !answered(ONBOARDING_PREFERENCES, prefs) &&
             diet.length === 0 &&
-            !picked(ABOUT_YOU, identity) &&
+            !answered(ABOUT_YOU, identity) &&
             nationality.trim().length === 0
           : false;
+  // Hva liker du?: the button says how many are left (report R6).
+  const interestsLeft = MIN_INTERESTS - interests.length;
 
+  const anyPermission = !!perms.location || !!perms.notifications;
   const cta =
     step === 6
-      ? "Gi tillatelser"
+      ? anyPermission
+        ? "Gi tillatelser"
+        : "Hopp over"
       : step === STEP_COUNT - 1
-        ? "Utforsk byen din"
-        : stepIsEmpty
-          ? "Hopp over"
-          : "Fortsett";
+        ? "Se det på kartet"
+        : step === 4 && interestsLeft > 0
+          ? `Velg ${interestsLeft} til`
+          : stepIsEmpty
+            ? "Hopp over"
+            : "Fortsett";
 
   return (
     <Screen>
@@ -235,20 +284,25 @@ export default function Onboarding() {
             {step === 0 ? (
               <Shell
                 title="Hvem er du?"
-                subtitle="Velg hvordan du vil bruke ThirdPlace. Du kan endre dette senere."
+                // No screen changes the role yet, so no promise that it can
+                // (D7, 2026-11-29).
+                subtitle="Velg hvordan du vil bruke ThirdPlace."
               >
                 {PERSONAS.map((p) => {
                   const active = role === p.key;
                   return (
                     <Pressable
                       key={p.key}
-                      accessibilityRole="radio"
-                      accessibilityState={{
-                        checked: active,
-                        disabled: !!p.locked,
-                      }}
-                      disabled={p.locked}
-                      onPress={() => setRole(p.key)}
+                      accessibilityRole={p.locked ? "button" : "radio"}
+                      accessibilityState={
+                        p.locked ? undefined : { checked: active }
+                      }
+                      accessibilityHint={
+                        p.locked ? "Viser kravene for Skaper" : undefined
+                      }
+                      onPress={() =>
+                        p.locked ? setCreatorInfo(true) : setRole(p.key)
+                      }
                       className={`flex-row items-center gap-3 rounded-md border bg-surface p-4 ${
                         active ? "border-ink" : "border-line"
                       } ${p.locked ? "opacity-60" : ""}`}
@@ -294,16 +348,13 @@ export default function Onboarding() {
                   accessibilityLabel={
                     photo ? "Bytt profilbilde" : "Legg til profilbilde"
                   }
-                  onPress={() => {
-                    if (!photo) showToast(confirmToast.photoAdded);
-                    setPhoto(true);
-                  }}
+                  onPress={choosePhoto}
                   className="items-center gap-2 self-center"
                 >
                   <View className="h-24 w-24 items-center justify-center overflow-hidden rounded-full bg-surfaceMuted">
                     {photo ? (
                       <Image
-                        source={libThumb("person-ola")}
+                        source={photoSource(photo)}
                         contentFit="cover"
                         style={{ width: 96, height: 96 }}
                       />
@@ -336,7 +387,12 @@ export default function Onboarding() {
                       Sjekk datoen. Skriv den som dd.mm.åååå.
                     </Text>
                   ) : (
-                    <Text variant="caption" tone="muted">
+                    // A whole date under 18 turns the hint red before
+                    // Fortsett, as on the business wizard (0641).
+                    <Text
+                      variant="caption"
+                      tone={age.status === "underage" ? "danger" : "muted"}
+                    >
                       Du må være minst 18 år for å bruke ThirdPlace.
                     </Text>
                   )}
@@ -471,7 +527,7 @@ export default function Onboarding() {
             {step === 6 ? (
               <Shell
                 title="Nesten i mål"
-                subtitle="ThirdPlace fungerer best med disse tillatelsene."
+                subtitle="ThirdPlace fungerer best med disse. Telefonen spør deg om hver av dem, og du kan endre svaret i telefonens innstillinger."
               >
                 {PERMISSIONS.map((p) => (
                   <View
@@ -511,34 +567,17 @@ export default function Onboarding() {
               </Shell>
             ) : null}
 
-            {step === 7 ? (
-              <View className="gap-4 pt-6">
-                {experiences.slice(0, 3).map((e) => (
-                  <View
-                    key={e.id}
-                    className="flex-row items-center gap-3 rounded-md border border-line bg-surface p-4"
-                  >
-                    <View className="h-10 w-10 items-center justify-center rounded-sm bg-surfaceMuted">
-                      <Icon name="tp-experience" size="md" tone="ink" />
-                    </View>
-                    <View className="flex-1">
-                      <Text variant="body" weight="semibold" numberOfLines={1}>
-                        {e.title}
-                      </Text>
-                      <Text variant="caption" tone="muted">
-                        {e.when}
-                      </Text>
-                    </View>
-                  </View>
-                ))}
-                <Text
-                  variant="body"
-                  tone="muted"
-                  className="px-4 pt-2 text-center"
-                >
-                  Her er noen ting som skjer i byen din.
-                </Text>
-              </View>
+            {step === 7 && picked ? (
+              <Shell
+                title="Valgt for deg"
+                subtitle={
+                  picked.matched
+                    ? "I nærheten, ut fra det du liker."
+                    : "Her er noen ting som skjer i byen din."
+                }
+              >
+                <PickedForYou items={picked.items} />
+              </Shell>
             ) : null}
           </ScrollView>
         </FadeSwap>
@@ -547,11 +586,43 @@ export default function Onboarding() {
           <Button
             label={cta}
             variant="ink"
-            disabled={!canContinue}
+            disabled={!canContinue || asking}
             onPress={next}
           />
         </StickyFooter>
       </KeyboardAvoider>
+
+      {/* Locked Skaper card (0640): the design's requirements (PDF p14),
+          nothing evaluated, no route before the account exists. */}
+      <Sheet
+        visible={creatorInfo}
+        onClose={() => setCreatorInfo(false)}
+        title="Skaper"
+      >
+        <View className="gap-4">
+          <Text variant="body" tone="muted">
+            Skaper-rollen åpnes senere. Kravene under viser veien dit.
+          </Text>
+          <View className="gap-3">
+            {creatorRequirements().map((r) => (
+              <View key={r.label} className="flex-row items-center gap-3">
+                <Icon name="ellipse-outline" size="md" tone="muted" />
+                <Text variant="body" className="flex-1">
+                  {r.label}
+                </Text>
+              </View>
+            ))}
+          </View>
+          <Button
+            label="Start som Utforsker"
+            variant="ink"
+            onPress={() => {
+              setRole("explorer");
+              setCreatorInfo(false);
+            }}
+          />
+        </View>
+      </Sheet>
     </Screen>
   );
 }

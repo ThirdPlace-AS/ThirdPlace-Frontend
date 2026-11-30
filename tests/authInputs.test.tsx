@@ -49,6 +49,17 @@ describe("auth fields take typing", () => {
     typeInto("Passord", "hemmelig123");
   });
 
+  it("Logg inn with an empty field says what is missing (0641)", () => {
+    render(<Login />, { wrapper });
+    expect(screen.queryByText("Skriv inn e-postadressen din.")).toBeNull();
+    fireEvent.press(screen.getByRole("button", { name: "Logg inn" }));
+    expect(screen.getByText("Skriv inn e-postadressen din.")).toBeTruthy();
+    expect(screen.getByText("Skriv inn passordet ditt.")).toBeTruthy();
+    typeInto("E-postadresse", "kari@example.com");
+    expect(screen.queryByText("Skriv inn e-postadressen din.")).toBeNull();
+    expect(screen.getByText("Skriv inn passordet ditt.")).toBeTruthy();
+  });
+
   it("Registrer deg", () => {
     render(<Register />, { wrapper });
     typeInto("E-postadresse", "kari@example.com");

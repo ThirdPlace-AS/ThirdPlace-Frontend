@@ -3444,7 +3444,7 @@ export const PERSONAS: {
   {
     key: "creator",
     label: "Skaper",
-    hint: "Arranger opplevelser. Åpnes senere.",
+    hint: "Arranger opplevelser. Se kravene.",
     icon: "color-palette-outline",
     locked: true,
   },

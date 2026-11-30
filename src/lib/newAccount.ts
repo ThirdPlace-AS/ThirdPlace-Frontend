@@ -1,0 +1,78 @@
+import { createStore, useStore } from "zustand";
+
+import { profile } from "@/fixtures";
+
+// Whether this session's account was made just now (Lag kontoen din → code,
+// or Google/Apple on that screen), as opposed to Logg inn (onboarding review
+// 2026-11-29, 0637). A new account starts with nothing of its own: no
+// followers or follows, no plans, no hosted experiences, no visited places,
+// no reviews, no chats and no notices. Logg inn keeps the demo world the
+// fixtures describe (the returning person), so the default is false. In
+// memory like the other demo stores and reset on logout
+// (BLOCKED_CONTRACT_GAP: no account backend).
+
+type Viewer = Pick<
+  typeof profile,
+  | "followerIds"
+  | "followingIds"
+  | "activity"
+  | "visited"
+  | "plans"
+  | "reviews"
+  | "creatorPath"
+  | "memberSince"
+>;
+
+const EMPTY: Viewer = {
+  followerIds: [],
+  followingIds: [],
+  activity: [],
+  visited: [],
+  plans: [],
+  reviews: [],
+  creatorPath: { ...profile.creatorPath, hosted: 0, rating: "" },
+  // Made this year (the device's clock; no account record to read).
+  memberSince: `Medlem siden ${new Date().getFullYear()}`,
+};
+
+const store = createStore(() => ({ fresh: false }));
+const selectFresh = (s: { fresh: boolean }) => s.fresh;
+
+const listeners = new Set<() => void>();
+
+/** A store whose seed belongs to the demo person registers its reset here;
+ *  it runs when a new account starts (and again on logout via its own
+ *  reset). */
+export function onNewAccount(reset: () => void): void {
+  listeners.add(reset);
+}
+
+/** The account was just made: start it empty. */
+export function markNewAccount(): void {
+  store.setState({ fresh: true });
+  for (const reset of listeners) reset();
+}
+
+/** Logout and tests: the next sign-in is a returning person again. */
+export function resetNewAccount(): void {
+  store.setState({ fresh: false });
+}
+
+export function isNewAccount(): boolean {
+  return store.getState().fresh;
+}
+
+export function useIsNewAccount(): boolean {
+  return useStore(store, selectFresh);
+}
+
+/** The viewer's own history: the fixture person's, or nothing for a new
+ *  account. Read this instead of `profile.followerIds`, `profile.plans` … */
+export function viewer(): Viewer {
+  return store.getState().fresh ? EMPTY : profile;
+}
+
+/** The same, re-rendering when a new account starts. */
+export function useViewer(): Viewer {
+  return useIsNewAccount() ? EMPTY : profile;
+}

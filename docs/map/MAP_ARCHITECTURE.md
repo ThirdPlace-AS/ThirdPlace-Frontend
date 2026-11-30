@@ -14,7 +14,12 @@ composing hooks and components under `src/components/map/`.
 - `types/mapPresentation.ts`: `DiscoveryItem` (what markers, clusters, the
   preview and the list render) and the six `DiscoveryMode`s in PDF order (For
   deg default · Trending · Live · Utforsk · Lagret · Venner). `DEMO_MODES` (For
-  deg, Venner) must stay non-personalised demo shells.
+  deg, Venner) must stay non-personalised demo shells. One exception (D3,
+  2026-11-29): For deg lists what matches an interest the person picked
+  first, then the rest, each group nearest first; the adapter sets `reason`
+  («Du valgte Klatring») on those items for the browse card and Sveip. A
+  plain sort, not a score: nothing is hidden, a rating sort wins, a guest
+  has no picks (`src/lib/likedInterests.ts`).
 - Pure services: `services/mapFixtureAdapter.ts` (mode → items),
   `services/mapSearch.ts` (grouped search), `services/softClustering.ts`.
 

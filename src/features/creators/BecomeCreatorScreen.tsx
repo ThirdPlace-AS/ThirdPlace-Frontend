@@ -10,7 +10,7 @@ import {
   LINK_SLOP,
 } from "@/components/ui";
 import { RouteHeader } from "@/components/RouteHeader";
-import { profile } from "@/fixtures";
+import { creatorRequirements } from "./requirements";
 
 // Bli Skaper, per the design (PDF p14): the requirements to unlock the
 // Skaper role (and with it Dashbord and Marketplace). Master spec §10: the real
@@ -20,18 +20,7 @@ import { profile } from "@/fixtures";
 // "X av Y krav oppfylt" and no "Søk om Skaper-rolle" (it could never be
 // pressed) until the criteria and the application exist (G-Q1, H-Q5).
 export default function BecomeCreatorScreen() {
-  const { required } = profile.creatorPath;
-  const reqs: { label: string; next?: { label: string; href: Href } }[] = [
-    {
-      label: `Arranger ${required} opplevelser`,
-      next: { label: "Legg til en opplevelse", href: "/add" as Href },
-    },
-    { label: "Gjennomsnittlig vurdering 4,0+" },
-    {
-      label: "Verifisert identitet",
-      next: { label: "Start verifisering", href: "/age-verification" as Href },
-    },
-  ];
+  const reqs = creatorRequirements();
 
   return (
     <Screen edges={["top"]}>

@@ -5,12 +5,18 @@ import { createStore, useStore } from "zustand";
 // dismissed does not come back after a restart. Nothing about the account.
 // Phase 18 adds the hidden gestures: long-press a message (reactions,
 // "Svar") and long-press the Profil tab (account switch, PDF p27).
-export type HintKey = "swipeGestures" | "chatLongPress" | "profileSwitch";
+// 2026-11-29 (D5): tap a pin on the map, on a first visit.
+export type HintKey =
+  | "swipeGestures"
+  | "chatLongPress"
+  | "profileSwitch"
+  | "mapPinTap";
 export type Hints = Record<HintKey, boolean>;
 export const DEFAULT_HINTS: Hints = {
   swipeGestures: false,
   chatLongPress: false,
   profileSwitch: false,
+  mapPinTap: false,
 };
 
 const store = createStore(() => ({ hints: DEFAULT_HINTS }));

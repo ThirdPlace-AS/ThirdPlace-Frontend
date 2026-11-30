@@ -22,6 +22,7 @@ import {
   setPreferences,
 } from "@/lib/preferences";
 import { resetSignupProgress } from "@/lib/signupProgress";
+import { takeSignInReturn } from "@/lib/signInReturn";
 
 const mockPush = jest.fn();
 const mockBack = jest.fn();
@@ -149,8 +150,21 @@ describe("Rediger profil", () => {
   });
 });
 
+describe("onboarding Skaper card (0640)", () => {
+  it("the locked card shows the requirements and starts as Utforsker", () => {
+    render(<Onboarding />, { wrapper });
+    fireEvent.press(screen.getByText("Bedrift"));
+    fireEvent.press(screen.getByText("Skaper"));
+    expect(screen.getByText("Gjennomsnittlig vurdering 4,0+")).toBeTruthy();
+    expect(screen.getByText("Verifisert identitet")).toBeTruthy();
+    fireEvent.press(screen.getByText("Start som Utforsker"));
+    const utforsker = screen.getByRole("radio", { name: /Utforsker/ });
+    expect(utforsker.props.accessibilityState).toEqual({ checked: true });
+  });
+});
+
 describe("onboarding answers carry over", () => {
-  it("name, interests and preferences reach the profile and Preferanser", () => {
+  it("name, interests and preferences reach the profile and Preferanser", async () => {
     render(<Onboarding />, { wrapper });
     const next = () => fireEvent.press(screen.getByText("Fortsett"));
     const skip = () => fireEvent.press(screen.getByText("Hopp over"));
@@ -172,14 +186,27 @@ describe("onboarding answers carry over", () => {
     expect(screen.queryByText("Hopp over")).toBeNull();
     next(); // Slik er du sosialt
     skip(); // Hva ser du etter?
-    for (const i of ["Kaffe", "Jazz", "Løping", "Fotografi", "Keramikk"])
+    // The button counts down to the minimum of 5 (report R6).
+    expect(screen.getByText("Velg 5 til")).toBeTruthy();
+    for (const i of ["Kaffe", "Jazz", "Løping", "Fotografi"])
       fireEvent.press(screen.getByText(i));
+    expect(screen.getByText("Velg 1 til")).toBeTruthy();
+    fireEvent.press(screen.getByText("Keramikk"));
     next(); // Hva liker du?
     expect(screen.getByText("Om deg (valgfritt)")).toBeTruthy();
     expect(screen.getByText("Kjønn")).toBeTruthy();
     skip(); // Dine preferanser
+    // «Gi tillatelser» asks the phone (0639; no native module here), then
+    // moves on.
     fireEvent.press(screen.getByText("Gi tillatelser"));
-    fireEvent.press(screen.getByText("Utforsk byen din"));
+    // «Valgt for deg» (D3): nearby picks that share a chosen interest.
+    expect(await screen.findByText("Valgt for deg")).toBeTruthy();
+    expect(screen.getAllByText(/^Du valgte /).length).toBeGreaterThan(0);
+    fireEvent.press(screen.getByText("Se det på kartet"));
+    // The map opens on the first pick once the account is made.
+    expect(String(takeSignInReturn())).toMatch(
+      /^\/map\?focus=(place|experience):/,
+    );
     expect(getMyProfile().name).toBe("Kari Nordmann");
     expect(getMyProfile().interests).toEqual([
       "Kaffe",

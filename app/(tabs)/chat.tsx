@@ -158,7 +158,10 @@ function ChatContent() {
     [reduced, scrolled],
   );
   const hairline = useAnimatedStyle(() => ({ opacity: scrolled.value }));
-  const archived = chats.filter((c) => c.status === "archived");
+  // Only chats you were in (0643: a new account showed the demo's one).
+  const archived = chats.filter(
+    (c) => c.status === "archived" && isMember(c, joined),
+  );
   const isPinned = (c: MockChat) => pins.includes(c.id);
   const pinnedChats = pins.flatMap((id) => {
     const c = visible.find((x) => x.id === id);

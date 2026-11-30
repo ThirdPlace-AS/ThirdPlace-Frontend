@@ -1,13 +1,28 @@
 import { createStore, useStore } from "zustand";
 
 import { profile } from "@/fixtures";
-import type { LibraryKey } from "@/fixtures/images";
+import type { ImageSourcePropType } from "react-native";
+
+import { libImage, type LibraryKey } from "@/fixtures/images";
 
 // The signed-in user's own profile (PDF p12–p13): onboarding fills it,
 // Rediger profil edits it, and Profil, Kontoinformasjon, the account switcher
 // and the business hub show it. In memory like the other demo stores: a
 // reload or logout brings back the fixture profile. BLOCKED_CONTRACT_GAP: no
-// profile backend and no media upload, so a photo is the bundled portrait.
+// profile backend and no media upload: the demo person's photo is a bundled
+// portrait, a photo the person picks is a file on the phone (0639).
+
+/** A bundled portrait (the demo person), a photo picked on the phone, or
+ *  none (initials). */
+export type ProfilePhoto = LibraryKey | { uri: string } | null;
+
+/** The image source for a profile photo, or undefined for initials. */
+export function photoSource(
+  photo: ProfilePhoto | undefined,
+): ImageSourcePropType | undefined {
+  if (!photo) return undefined;
+  return typeof photo === "string" ? libImage(photo) : { uri: photo.uri };
+}
 
 export type MyProfile = {
   name: string;
@@ -15,12 +30,8 @@ export type MyProfile = {
   bio: string;
   languages: string;
   interests: readonly string[];
-  /** Bundled portrait, or null for the initials avatar. */
-  avatar: LibraryKey | null;
+  avatar: ProfilePhoto;
 };
-
-/** The one portrait the app can set as "your" photo (no upload contract). */
-export const OWN_PORTRAIT: LibraryKey = profile.avatar;
 
 const SEED: MyProfile = {
   name: profile.name,

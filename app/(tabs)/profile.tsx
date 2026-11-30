@@ -14,26 +14,22 @@ import {
   Pressable as UIPressable,
   Screen,
   Text,
-  Button,
   LINK_SLOP,
 } from "@/components/ui";
 import { LockedState } from "@/components/GuestPage";
 import { AccountSheet } from "@/components/AccountSwitcher";
-import { SignInPrompt } from "@/components/SignInPrompt";
 import { useGuestMode } from "@/components/map/hooks/useGuestMode";
 import { tagIcon } from "@/components/swipe/SwipeCard";
-import { experienceById, placeById, profile } from "@/fixtures";
+import { experienceById, placeById } from "@/fixtures";
+import { resetTo } from "@/lib/navigation";
+import { useViewer } from "@/lib/newAccount";
+import { rememberSignInReturn } from "@/lib/signInReturn";
 import { useProfileCounts } from "@/lib/following";
-import { useMyProfile, type MyProfile } from "@/lib/myProfile";
+import { photoSource, useMyProfile, type MyProfile } from "@/lib/myProfile";
 import { openProfileSteps, PROFILE_STEP_COUNT } from "@/lib/profileSteps";
 import { useStarterSteps, type StarterStep } from "@/lib/starterSteps";
 import { whenLabel } from "@/lib/whenLabel";
-import {
-  coverForPlace,
-  libImage,
-  libThumb,
-  smallImage,
-} from "@/fixtures/images";
+import { coverForPlace, libThumb, smallImage } from "@/fixtures/images";
 
 type Tab = "experiences" | "places" | "reviews";
 const TABS: { key: Tab; label: string }[] = [
@@ -53,7 +49,6 @@ export default function ProfileScreen() {
   const me = useMyProfile();
   const counts = useProfileCounts();
   const [tab, setTab] = useState<Tab>("experiences");
-  const [signIn, setSignIn] = useState(false);
 
   return (
     <Screen edges={["top"]}>
@@ -84,7 +79,7 @@ export default function ProfileScreen() {
         />
 
         {isGuest ? (
-          <GuestProfile onSignIn={() => setSignIn(true)} />
+          <GuestProfile />
         ) : (
           <>
             {/* Bytt konto: a long press on the Profil tab opens it (PR-08,
@@ -101,7 +96,7 @@ export default function ProfileScreen() {
             >
               <Avatar
                 name={me.name}
-                source={me.avatar ? libImage(me.avatar) : undefined}
+                source={photoSource(me.avatar)}
                 size="xl"
                 decorative
               />
@@ -178,12 +173,6 @@ export default function ProfileScreen() {
           </>
         )}
       </ScrollView>
-
-      <SignInPrompt
-        visible={signIn}
-        onClose={() => setSignIn(false)}
-        action="se profilen din"
-      />
     </Screen>
   );
 }
@@ -200,7 +189,15 @@ function HeaderIcon({
   return <IconButton icon={icon} label={label} onPress={onPress} />;
 }
 
-function GuestProfile({ onSignIn }: { onSignIn: () => void }) {
+// Both go straight to their screen and land back on Profil (0641: the note
+// asks for an account, so «Opprett konto» sits under Logg inn, no sheet in
+// between).
+function goToAuth(href: "/login" | "/register") {
+  rememberSignInReturn();
+  resetTo(href);
+}
+
+function GuestProfile() {
   // The same locked state as the pages a guest cannot open (0608–0610),
   // filling the tab below its header. The note is split at its first full
   // stop into the heading and the line under it (same words).
@@ -209,7 +206,8 @@ function GuestProfile({ onSignIn }: { onSignIn: () => void }) {
       illustration="guestProfile"
       title="Du utforsker som gjest."
       message="Opprett en konto for å få en profil, lagre steder og bli med på opplevelser."
-      onSignIn={onSignIn}
+      onSignIn={() => goToAuth("/login")}
+      onCreateAccount={() => goToAuth("/register")}
     />
   );
 }
@@ -332,7 +330,7 @@ function StepsCard({
 // with its "when" label as written. Phase 16 (founder, after the section
 // benchmark) adds the countdown chip from Mine planer; still no reminder copy.
 function NextPlanCard() {
-  const next = profile.plans.find((p) => p.state === "upcoming");
+  const next = useViewer().plans.find((p) => p.state === "upcoming");
   const exp = next ? experienceById(next.experienceId) : undefined;
   if (!exp) return null;
   const countdown = planCountdown(exp);
@@ -439,10 +437,24 @@ function experienceIcon(tags: readonly string[]): IconName {
   return pick ? tagIcon(pick) : "tp-experience";
 }
 
+// A new account has nothing here yet (0637): one plain line says so.
+function EmptyLine({ text }: { text: string }) {
+  return (
+    <Text variant="label" tone="muted" className="py-4 text-center">
+      {text}
+    </Text>
+  );
+}
+
 function ActivityList() {
+  const { activity } = useViewer();
+  if (activity.length === 0)
+    return (
+      <EmptyLine text="Opplevelser du blir med på eller arrangerer, vises her." />
+    );
   return (
     <View className="gap-2">
-      {profile.activity.map((a) => {
+      {activity.map((a) => {
         const exp = experienceById(a.experienceId);
         if (!exp) return null;
         return (
@@ -459,9 +471,12 @@ function ActivityList() {
 }
 
 function PlacesList() {
+  const { visited } = useViewer();
+  if (visited.length === 0)
+    return <EmptyLine text="Steder du har vært på, vises her." />;
   return (
     <View className="gap-2">
-      {profile.visited.map((v) => {
+      {visited.map((v) => {
         const place = placeById(v.placeId);
         if (!place) return null;
         return (
@@ -487,9 +502,12 @@ function PlacesList() {
 }
 
 function ReviewsList() {
+  const { reviews } = useViewer();
+  if (reviews.length === 0)
+    return <EmptyLine text="Anmeldelsene dine vises her." />;
   return (
     <View className="gap-2">
-      {profile.reviews.map((r) => {
+      {reviews.map((r) => {
         const place = placeById(r.placeId);
         if (!place) return null;
         return (

@@ -2,6 +2,7 @@ import { useCallback, useMemo } from "react";
 import { createStore, useStore } from "zustand";
 
 import { MOCK_NOTIFICATIONS, visibleNotifications } from "@/fixtures";
+import { onNewAccount } from "@/lib/newAccount";
 
 // Read state of the demo notification inbox (master spec §11 Notification
 // Center: read / read-all, unread count). In-memory only, so a reload resets
@@ -24,6 +25,14 @@ const initial = (): State => ({
   notInterestedIds: new Set(),
 });
 const store = createStore<State>(initial);
+// A new account has had no notices yet (0637): the demo inbox is for the
+// returning person.
+onNewAccount(() =>
+  store.setState({
+    ...initial(),
+    dismissedIds: new Set(MOCK_NOTIFICATIONS.map((n) => n.id)),
+  }),
+);
 const selectReadIds = (s: State) => s.readIds;
 const selectDismissed = (s: State) => s.dismissedIds;
 const selectNotInterested = (s: State) => s.notInterestedIds;

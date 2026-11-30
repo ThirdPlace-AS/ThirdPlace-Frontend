@@ -47,6 +47,11 @@ export const confirmToast = {
   imported: { title: "Importert", icon: ok },
   contactsSynced: { title: "Kontaktene er hentet", icon: "people-outline" },
   photoAdded: { title: "Profilbildet er lagt til", icon: "camera-outline" },
+  photoUnavailable: {
+    title: "Fikk ikke åpnet bildene",
+    icon: "camera-outline",
+  },
+  locationAdded: { title: "Lokasjonen er lagt til", icon: "location-outline" },
   muted: { title: "Chatten er dempet", icon: "notifications-off-outline" },
   unmuted: {
     title: "Chatten er ikke lenger dempet",

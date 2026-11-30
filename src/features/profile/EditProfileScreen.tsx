@@ -11,7 +11,7 @@ import { type Href } from "expo-router";
 import { useState } from "react";
 import { ScrollView, View } from "react-native";
 
-import { showToast } from "@/components/Toast";
+import { showToast, showToastAfterSheet } from "@/components/Toast";
 import {
   Avatar,
   Chip,
@@ -29,11 +29,11 @@ import {
 import { moveItem } from "@/lib/reorder";
 import { confirmToast } from "@/copy";
 import { profile } from "@/fixtures";
-import { libImage } from "@/fixtures/images";
 import { myHostedPublic } from "@/features/people/myHosted";
 import { PersonProfileBody } from "@/features/people/PersonProfileBody";
+import { pickProfilePhoto } from "@/lib/photoPicker";
 import {
-  OWN_PORTRAIT,
+  photoSource,
   profileDraftChanged,
   updateMyProfile,
   useMyProfile,
@@ -95,7 +95,7 @@ export default function EditProfileScreen() {
       <View className="items-start gap-2">
         <Avatar
           name={name || me.name}
-          source={avatar ? libImage(avatar) : undefined}
+          source={photoSource(avatar)}
           size="xl"
           decorative
         />
@@ -152,6 +152,20 @@ export default function EditProfileScreen() {
         title="Profilbilde"
       >
         <View className="gap-2">
+          {/* The phone's own photo picker (0639; it used to set a bundled
+              portrait the person never chose). */}
+          <Button
+            label={avatar ? "Velg et annet bilde" : "Velg bilde"}
+            variant="ink"
+            onPress={() => {
+              setPhotoOpen(false);
+              void pickProfilePhoto().then((r) => {
+                if (r.status === "picked") setAvatar({ uri: r.uri });
+                else if (r.status === "unavailable")
+                  showToastAfterSheet(confirmToast.photoUnavailable);
+              });
+            }}
+          />
           {avatar ? (
             <Button
               label="Fjern bildet"
@@ -161,16 +175,7 @@ export default function EditProfileScreen() {
                 setPhotoOpen(false);
               }}
             />
-          ) : (
-            <Button
-              label="Legg til bilde"
-              variant="ink"
-              onPress={() => {
-                setAvatar(OWN_PORTRAIT);
-                setPhotoOpen(false);
-              }}
-            />
-          )}
+          ) : null}
           <Button
             label="Avbryt"
             variant="ghost"
@@ -210,7 +215,7 @@ export default function EditProfileScreen() {
           </Text>
           <PersonProfileBody
             name={name.trim() || me.name}
-            avatar={avatar ? libImage(avatar) : undefined}
+            avatar={photoSource(avatar)}
             meta={profile.handle}
             bio={bio.trim()}
             interests={interests}

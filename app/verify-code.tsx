@@ -2,7 +2,13 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { ScrollView, View } from "react-native";
 
-import { pageBody, Screen, Text as UIText, Button } from "@/components/ui";
+import {
+  dismissKeyboard,
+  pageBody,
+  Screen,
+  Text as UIText,
+  Button,
+} from "@/components/ui";
 import { CodeInput } from "@/components/auth/CodeInput";
 import { ScreenHeader } from "@/components/ScreenHeader";
 import { showToast } from "@/components/Toast";
@@ -29,6 +35,8 @@ export default function VerifyCode() {
   }, [left]);
 
   const confirm = () => {
+    // The code keyboard must not stay over the next screen (0645).
+    dismissKeyboard();
     if (identity) return router.back();
     // The code completes the account: onboarding next, or (after it) the
     // session starts with a clean stack (session boundary).

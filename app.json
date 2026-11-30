@@ -54,6 +54,14 @@
           "writeOnlyCalendarPermission": "ThirdPlace legger opplevelser du velger inn i kalenderen din.",
           "remindersPermission": false
         }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "ThirdPlace bruker bildet du velger som profilbilde.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
       ]
     ],
     "experiments": {

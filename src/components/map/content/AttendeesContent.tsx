@@ -1,15 +1,11 @@
 import { View } from "react-native";
 
 import { Avatar } from "@/components/Avatar";
-import {
-  attendeesForExperience,
-  experienceById,
-  people,
-  profile,
-} from "@/fixtures";
+import { attendeesForExperience, experienceById, people } from "@/fixtures";
 import { libImage, type LibraryKey } from "@/fixtures/images";
 import { Text } from "@/components/ui";
 import { goingLabel, useShowMeAsAttendee } from "@/lib/going";
+import { photoSource, useMyProfile } from "@/lib/myProfile";
 
 import { useExperienceJoin } from "../hooks/useExperienceJoin";
 
@@ -26,6 +22,7 @@ export function AttendeesContent({
   everyone?: boolean;
 }) {
   const exp = experienceById(id);
+  const me = useMyProfile();
   const [user] = useExperienceJoin(
     id,
     exp?.status === "joined" ? "joined" : "none",
@@ -49,10 +46,7 @@ export function AttendeesContent({
       ) : null}
       {meShown ? (
         <View className="flex-row items-center gap-3">
-          <Avatar
-            initials="DU"
-            source={libImage(profile.avatar as LibraryKey)}
-          />
+          <Avatar initials="DU" source={photoSource(me.avatar)} />
           <Text variant="body" className="flex-1">
             Du
           </Text>

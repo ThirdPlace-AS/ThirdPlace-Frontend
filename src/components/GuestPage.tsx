@@ -73,13 +73,16 @@ export function GuestPage({
  * The locked state (user 2026-11-29, 0610: "The locked pages need a better
  * layout to use the whole page better"): the scene, the note and Logg inn,
  * centred in the space below the header, with a large scene and a
- * full-width button. Used by GuestPage and the guest Profil tab.
+ * full-width button. Used by GuestPage and the guest Profil tab. The Profil
+ * tab also offers «Opprett konto» under Logg inn (onboarding review
+ * 2026-11-29, 0641: its note asks for an account).
  */
 export function LockedState({
   illustration,
   title,
   message,
   onSignIn,
+  onCreateAccount,
 }: {
   illustration: IllustrationName;
   /** The lock note (GuestPage) or its first sentence (Profil). */
@@ -87,6 +90,8 @@ export function LockedState({
   /** The rest of a longer note, muted under the title. */
   message?: string;
   onSignIn: () => void;
+  /** Adds «Opprett konto» under Logg inn. */
+  onCreateAccount?: () => void;
 }) {
   return (
     <View className="flex-1 items-center justify-center gap-8 py-8">
@@ -106,8 +111,16 @@ export function LockedState({
           </Text>
         ) : null}
       </View>
-      <View className="w-full">
+      <View className="w-full gap-3">
         <Button label="Logg inn" variant="ink" fullWidth onPress={onSignIn} />
+        {onCreateAccount ? (
+          <Button
+            label="Opprett konto"
+            variant="secondary"
+            fullWidth
+            onPress={onCreateAccount}
+          />
+        ) : null}
       </View>
     </View>
   );

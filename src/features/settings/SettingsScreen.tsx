@@ -15,7 +15,7 @@ import {
 import { RouteHeader } from "@/components/RouteHeader";
 import { SignInPrompt } from "@/components/SignInPrompt";
 import { useGuestMode } from "@/components/map/hooks/useGuestMode";
-import { profile } from "@/fixtures";
+import { useViewer } from "@/lib/newAccount";
 import { pushSummary, useNotificationPrefs } from "@/lib/notificationPrefs";
 import { signOut } from "@/lib/signOut";
 import { useSchemePreference } from "@/theme";
@@ -48,6 +48,7 @@ type Row = {
 // rows are the results, plus what each one's page holds (settingsIndex.ts).
 export default function SettingsScreen() {
   const guest = useGuestMode();
+  const { memberSince } = useViewer();
   const notificationPrefs = useNotificationPrefs();
   const scheme = useSchemePreference();
   const [exportOpen, setExportOpen] = useState(false);
@@ -221,7 +222,7 @@ export default function SettingsScreen() {
             />
 
             <Text variant="caption" tone="muted" className="px-1 text-center">
-              {profile.memberSince}
+              {memberSince}
             </Text>
           </>
         )}

@@ -14,6 +14,7 @@ import { media } from "@/theme/media";
 import { interestForLabel, type InterestId } from "./catalog/interests";
 import type { LibraryKey } from "./images";
 import {
+  businesses,
   chats,
   experiences,
   groups,
@@ -23,7 +24,6 @@ import {
   AREAS,
   areaNameLabel,
   places,
-  profile,
   type CancellationOption,
   type DurationOption,
   type EnergyLevel,
@@ -39,10 +39,15 @@ import {
   type RepeatOption,
   type TimeWindow,
 } from "./index";
+import { getMyProfile } from "@/lib/myProfile";
+import { isNewAccount, viewer } from "@/lib/newAccount";
+
+const viewerActivity = () => viewer().activity;
 
 const store = createStore(() => ({ version: 0 }));
 const selectVersion = (s: { version: number }) => s.version;
 const createdIds = {
+  businesses: new Set<string>(),
   groups: new Set<string>(),
   chats: new Set<string>(),
   experiences: new Set<string>(),
@@ -69,7 +74,7 @@ export function useCreatedVersion(): number {
 export function hostedExperiences(): MockExperience[] {
   const ids = [
     ...[...createdIds.experiences].reverse(),
-    ...profile.activity
+    ...viewerActivity()
       .filter((a) => a.role === "Arrangert")
       .map((a) => a.experienceId),
   ];
@@ -92,6 +97,17 @@ export function isCreatedChat(id: string): boolean {
   return createdIds.chats.has(id);
 }
 
+/** The signed-in person's Marketplace listings and their state. A new
+ *  account has only what it published this session; the demo person's
+ *  listings belong to the returning account (onboarding walk 2026-11-30,
+ *  0642: a new business showed «6 på venteliste»). */
+export function myListingEntries(): [string, string][] {
+  const all = Object.entries(myListingStates) as [string, string][];
+  return isNewAccount()
+    ? all.filter(([id]) => createdIds.listings.has(id))
+    : all;
+}
+
 /** Forget everything created this session (tests, and Logg ut: the next
  *  account starts without the last one's groups and experiences). */
 export function resetCreated() {
@@ -105,6 +121,8 @@ export function resetCreated() {
   for (const id of createdIds.listings) delete myListingStates[id];
   drop(listings, createdIds.listings);
   drop(experiences, createdIds.experiences);
+  drop(businesses, createdIds.businesses);
+  organization = null;
   submittedPlaceNames.length = 0;
   seq = 0;
   bump();
@@ -130,6 +148,58 @@ export function submitPlace(name: string, area: string | null) {
   const title = name.trim();
   submittedPlaceNames.unshift(area ? `${title}, ${area}` : title);
   bump();
+}
+
+// The business (or organisation's locations) set up in business onboarding
+// and Lokasjoner's «Legg til lokasjon» (onboarding review 2026-11-29, 0638).
+// Registered into `businesses` so Arbeidsflate, Lokasjoner and Verifisering
+// find it, but run no place: it is not on the map or in search until a
+// business contract exists (BLOCKED_CONTRACT_GAP). Waiting on verification.
+let organization: string | null = null;
+
+export type NewBusinessInput = {
+  name: string;
+  category: string | null;
+  about: string;
+  street: string;
+  area: string | null;
+};
+
+export function createOwnBusiness(input: NewBusinessInput): string {
+  seq += 1;
+  const id = `b-own-${seq}`;
+  businesses.push({
+    id,
+    name: input.name.trim(),
+    category: input.category ?? "",
+    verified: false,
+    about: input.about.trim(),
+    address: [input.street.trim(), input.area].filter(Boolean).join(", "),
+    hours: "",
+    placeId: "",
+  });
+  createdIds.businesses.add(id);
+  bump();
+  return id;
+}
+
+/** Businesses set up this session, in the order they were added. */
+export function createdBusinessIds(): readonly string[] {
+  return [...createdIds.businesses];
+}
+
+export function isCreatedBusiness(id: string): boolean {
+  return createdIds.businesses.has(id);
+}
+
+/** Enterprise: the organisation's name, set in its onboarding. */
+export function setOrganization(name: string | null) {
+  organization = name?.trim() || null;
+  bump();
+}
+
+export function organizationName(): string | null {
+  return organization;
 }
 
 /** The places sent in this session, newest first. */
@@ -159,7 +229,7 @@ export function createListing(draft: ListingDraft): string {
     terms: "",
     cover: like.cover,
     photos: like.photos,
-    owner: profile.name,
+    owner: getMyProfile().name,
     ownerMeta: "",
     tags: [],
     details: [],
@@ -218,7 +288,7 @@ export function createGroup(input: NewGroupInput): {
     name: input.name.trim(),
     about: input.about.trim() || `En gruppe på ${input.area}.`,
     memberCount: 1,
-    members: [initialsOf(input.hostName ?? profile.name)],
+    members: [initialsOf(input.hostName ?? getMyProfile().name)],
     cover: input.photos[0]!,
     photos: input.photos,
     mine: true,
@@ -345,7 +415,7 @@ export function buildExperience(
   const exp: MockExperience = {
     id,
     title: input.title.trim(),
-    host: hostLabel(input.hostName ?? profile.name),
+    host: hostLabel(input.hostName ?? getMyProfile().name),
     when: `${WEEKDAY_SHORT[date.getDay()]} ${input.startTime}`,
     firstDate: input.date,
     placeId: place?.id,

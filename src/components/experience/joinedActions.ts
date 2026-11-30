@@ -12,6 +12,7 @@ import {
 import { addToCalendar, calendarEventFor } from "@/lib/addToCalendar";
 import { shortSessionLabel } from "@/lib/dates";
 import { openDirections } from "@/lib/directions";
+import { reminderTimes, setReminders } from "@/lib/reminders";
 
 import { useExperienceSession } from "./useExperienceSession";
 
@@ -48,11 +49,32 @@ export function useJoinSession(experience: MockExperience | undefined) {
  */
 export function joinedActions(
   experience: MockExperience,
-  session: Pick<MockSession, "start" | "end"> | undefined,
+  session:
+    | (Pick<MockSession, "start" | "end"> & Partial<Pick<MockSession, "id">>)
+    | undefined,
   wrap: (run: () => void) => () => void = (run) => run,
 ): JoinedAction[] {
   const chat = chatForExperience(experience.id);
+  // Reminders a day before and an hour before (D4), while one is ahead.
+  const ahead = session ? reminderTimes(session.start) : [];
+  const reminderKey = `${experience.id}:${session?.id ?? session?.start.getTime()}`;
   return [
+    ...(session && ahead.length
+      ? [
+          {
+            label: "Minn meg på det",
+            icon: "notifications-outline" as const,
+            onPress: wrap(() => {
+              void setReminders({
+                key: reminderKey,
+                experienceId: experience.id,
+                title: experience.title,
+                start: session.start,
+              }).then((r) => showToast(reminderToast(r, ahead.length)));
+            }),
+          },
+        ]
+      : []),
     ...(session
       ? [
           {
@@ -95,4 +117,36 @@ export function joinedActions(
         ]
       : []),
   ];
+}
+
+function reminderToast(
+  r: Awaited<ReturnType<typeof setReminders>>,
+  count: number,
+) {
+  switch (r) {
+    case "set":
+      return {
+        title:
+          count > 1
+            ? "Du får en påminnelse dagen før og en time før"
+            : "Du får en påminnelse en time før",
+        icon: "notifications-outline" as const,
+      };
+    case "already":
+      return {
+        title: "Påminnelsen er allerede satt",
+        icon: "notifications-outline" as const,
+      };
+    case "denied":
+      return {
+        title: "Varsler er slått av for ThirdPlace",
+        body: "Slå dem på i telefonens innstillinger.",
+        icon: "notifications-off-outline" as const,
+      };
+    default:
+      return {
+        title: "Fikk ikke satt påminnelsen",
+        icon: "alert-circle-outline" as const,
+      };
+  }
 }

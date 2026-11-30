@@ -1,20 +1,43 @@
 // The area chips of the location sheet, Legg til and business onboarding
 // (Phase 19 S4): every area across Oslo and Akershus, grouped by region
 // ("Oslo", "Asker og Bærum", "Follo", "Romerike", "Hadeland"), one choice.
+// `query` narrows them to the areas whose name contains it (business
+// onboarding's search, onboarding review 2026-11-29, 0638); the chosen area
+// stays in view. Accents fold as in map search, so «Gruner» finds
+// Grünerløkka (phone walk 2026-11-30, 0645).
 import { View } from "react-native";
 
 import { ChipGroup, Text } from "@/components/ui";
+import { foldText } from "@/components/map/services/mapSearch";
 import { areasByRegion, type MockArea } from "@/fixtures";
+
+const fold = (s: string) => foldText(s.trim());
 
 export function AreaChips({
   value,
   onChange,
+  query = "",
 }: {
   /** The chosen area's name, or null. */
   value: string | null;
   onChange: (area: MockArea) => void;
+  query?: string;
 }) {
-  const groups = areasByRegion();
+  const q = fold(query);
+  const groups = areasByRegion()
+    .map(({ region, areas }) => ({
+      region,
+      areas: q
+        ? areas.filter((a) => fold(a.name).includes(q) || a.name === value)
+        : areas,
+    }))
+    .filter((g) => g.areas.length > 0);
+  if (groups.length === 0)
+    return (
+      <Text variant="label" tone="muted">
+        Fant ingen områder for «{query.trim()}».
+      </Text>
+    );
   return (
     <View className="gap-4">
       {groups.map(({ region, areas }) => (

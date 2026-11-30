@@ -17,10 +17,10 @@ import { EmptyState } from "@/components/states/StateView";
 import { MonthGrid } from "@/components/MonthGrid";
 import { isoDay } from "@/lib/dates";
 import { myRatingLabel, saveMyRating, useMyRatings } from "@/lib/myRatings";
+import { viewer } from "@/lib/newAccount";
 import {
   chatForExperience,
   experienceById,
-  profile,
   sessionsFor,
   type MockExperience,
   type MockPlanState,
@@ -69,7 +69,7 @@ function PlansContent() {
   const [now] = useState(() => new Date());
   const upcomingDays = useMemo(() => {
     const m = new Map<string, number>();
-    for (const p of profile.plans) {
+    for (const p of viewer().plans) {
       if (p.state !== "upcoming") continue;
       const exp = experienceById(p.experienceId);
       const start = exp ? nextStart(exp, now) : undefined;
@@ -80,7 +80,7 @@ function PlansContent() {
     return m;
   }, [now]);
   const monthView = tab === "upcoming" && view === "month";
-  const rows = profile.plans.filter((p) => {
+  const rows = viewer().plans.filter((p) => {
     if (p.state !== tab) return false;
     if (!monthView || day === null) return true;
     const exp = experienceById(p.experienceId);

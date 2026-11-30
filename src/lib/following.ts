@@ -1,6 +1,7 @@
 import { createStore, useStore } from "zustand";
 
-import { people, profile, type MockPerson } from "@/fixtures";
+import { people, type MockPerson } from "@/fixtures";
+import { onNewAccount, viewer } from "@/lib/newAccount";
 
 // Who the viewer follows (Oppdag folk, the person page, Følgere / Følger and
 // Venner share it). It starts from the fixture list `profile.followingIds`
@@ -14,11 +15,13 @@ type FollowState = {
   removed: ReadonlySet<string>;
 };
 const seed = (): FollowState => ({
-  following: new Set(profile.followingIds),
+  following: new Set(viewer().followingIds),
   removed: new Set(),
 });
 
 const store = createStore<FollowState>(() => seed());
+// A new account follows no one and has no followers (0637).
+onNewAccount(() => store.setState(seed()));
 const selectFollowing = (s: FollowState) => s.following;
 const selectRemoved = (s: FollowState) => s.removed;
 
@@ -52,7 +55,7 @@ export function useRemovedFollowers(): ReadonlySet<string> {
 
 /** Whether the person follows the viewer now. */
 export function isFollower(id: string): boolean {
-  return profile.followerIds.includes(id) && !store.getState().removed.has(id);
+  return viewer().followerIds.includes(id) && !store.getState().removed.has(id);
 }
 
 const inPeopleOrder = (ids: (id: string) => boolean): MockPerson[] =>

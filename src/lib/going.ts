@@ -1,12 +1,8 @@
 import { createStore, useStore } from "zustand";
 
-import {
-  attendeesForExperience,
-  experienceById,
-  people,
-  profile,
-} from "@/fixtures";
+import { attendeesForExperience, experienceById, people } from "@/fixtures";
 import type { LibraryKey } from "@/fixtures/images";
+import { getMyProfile, type ProfilePhoto } from "@/lib/myProfile";
 
 // Who's going (Phase 16, founder 2026-11-07 after the section benchmark:
 // opt-in per person, like Airbnb). A face only for people who chose "Vis meg
@@ -18,7 +14,7 @@ export type GoingFace = {
   key: string;
   name: string;
   initials: string;
-  avatar?: LibraryKey;
+  avatar?: ProfilePhoto;
 };
 export type Going = { faces: GoingFace[]; count: number };
 
@@ -51,7 +47,9 @@ export function goingFor(
             key: "me",
             name: "Du",
             initials: "DU",
-            avatar: profile.avatar as LibraryKey,
+            // Your own photo (0639: a picked photo or none, not the
+            // demo portrait).
+            avatar: getMyProfile().avatar,
           },
         ]
       : [];

@@ -70,6 +70,8 @@ import {
 } from "@/components/map/hooks/useMapSelection";
 import { SignInPrompt } from "@/components/SignInPrompt";
 import { WhatsNewOnFocus } from "@/components/WhatsNewSheet";
+import { MapPinHint } from "@/components/map/MapPinHint";
+import { markHintSeen } from "@/lib/hints";
 import { useGuestMode } from "@/components/map/hooks/useGuestMode";
 import { MapBrowseSheet } from "@/components/map/MapBrowseSheet";
 import { MOCK_WEATHER, AREAS, places } from "@/fixtures";
@@ -362,6 +364,8 @@ export default function MapScreen() {
     (markerId: string): boolean => {
       const item = itemByMarker.get(markerId);
       if (!item) return false;
+      // The first pin tap answers the map's tip (D5).
+      markHintSeen("mapPinTap");
       // The loading state (0583): the waiting page sheet starts up now, on
       // the UI thread, before this selection's render holds the JS thread.
       if (isPageKind(item.kind)) preOpenSheet();
@@ -606,6 +610,22 @@ export default function MapScreen() {
 
         <DiscoveryModeTabs mode={discovery.mode} onChange={handleModeChange} />
       </View>
+
+      {/* First visit: tap a pin (D5, once per phone). Below the measured top
+          controls, not inside them: topH sizes the camera padding and the
+          browse list's full snap, and must not change when the tip shows. */}
+      {/* Hidden while a detail sheet is open: the sheet's layer takes the
+          tip's taps there (phone and emulator, 0636), and the tip is about
+          tapping a pin anyway; it comes back when the sheet closes. */}
+      {topH != null && selection.selectedMarkerId == null ? (
+        <View
+          pointerEvents="box-none"
+          className="absolute left-0 right-0"
+          style={{ top: topH }}
+        >
+          <MapPinHint />
+        </View>
+      ) : null}
 
       {/* Map tools (layer + location) docked bottom-right. Historically these
           lived in the top cluster because floating buttons over the BOTTOM of

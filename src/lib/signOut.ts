@@ -3,13 +3,17 @@ import { resetCreated } from "@/fixtures/created";
 import { resetActiveAccount } from "@/lib/activeAccount";
 import { resetBlocked } from "@/lib/blocked";
 import { resetCollabDeal } from "@/lib/collabDeal";
+import { resetFollowing } from "@/lib/following";
 import { resetMyProfile } from "@/lib/myProfile";
+import { resetNewAccount } from "@/lib/newAccount";
+import { resetNotificationReads } from "@/hooks/useNotificationReads";
 import { resetMyRatings } from "@/lib/myRatings";
 import { resetTo } from "@/lib/navigation";
 import { resetNotificationPrefs } from "@/lib/notificationPrefs";
 import { resetPinnedChats } from "@/lib/pinnedChats";
 import { resetPreferences } from "@/lib/preferences";
 import { resetPrivacyPrefs } from "@/lib/privacyPrefs";
+import { cancelReminders } from "@/lib/reminders";
 import { forgetSignInReturn } from "@/lib/signInReturn";
 import { resetSignupProgress } from "@/lib/signupProgress";
 
@@ -21,6 +25,11 @@ import { resetSignupProgress } from "@/lib/signupProgress";
  */
 export function signOut() {
   resetSignupProgress();
+  // The next sign-in is a returning person until a new account is made
+  // (0637), with the demo follows and notices back.
+  resetNewAccount();
+  resetFollowing();
+  resetNotificationReads();
   resetMyProfile();
   resetActiveAccount();
   resetPreferences();
@@ -34,6 +43,8 @@ export function signOut() {
   // owned it and saw Administrer).
   resetCreated();
   forgetSignInReturn();
+  // This account's reminders leave the phone with it (D4).
+  void cancelReminders();
   // The session ends here (IJ1, review 2026-11-18): until Welcome's choice,
   // the app is a guest, so a deep link to a signed-in screen (profile,
   // plans, chats) shows its guest state, not the last account.

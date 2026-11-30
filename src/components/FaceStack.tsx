@@ -1,7 +1,7 @@
 import { View } from "react-native";
 
 import { Avatar, Text } from "@/components/ui";
-import { libImage } from "@/fixtures/images";
+import { photoSource } from "@/lib/myProfile";
 import { MAX_FACES, type GoingFace } from "@/lib/going";
 
 // The count circle, the size of an xs avatar (24 px); a pill when the number
@@ -45,7 +45,7 @@ export function FaceStack({
           <Avatar
             name={f.name}
             initials={f.initials}
-            source={f.avatar ? libImage(f.avatar) : undefined}
+            source={photoSource(f.avatar)}
             size="xs"
             decorative
           />

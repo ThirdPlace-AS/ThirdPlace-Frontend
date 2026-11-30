@@ -32,7 +32,8 @@ import { whenLabel } from "@/lib/whenLabel";
 import { directChatFor } from "@/fixtures/created";
 import { libImage } from "@/fixtures/images";
 import { toggleFollow, useFollowing } from "@/lib/following";
-import { useMyProfile } from "@/lib/myProfile";
+import { photoSource, useMyProfile } from "@/lib/myProfile";
+import { viewer } from "@/lib/newAccount";
 import { goBackOr } from "@/lib/navigation";
 
 import { myHostedPublic } from "./myHosted";
@@ -129,7 +130,7 @@ export default function PersonScreen() {
                     isGuest ? setSignIn("følge folk") : toggleFollow(person.id)
                   }
                   followLabel={
-                    profile.followerIds.includes(person.id)
+                    viewer().followerIds.includes(person.id)
                       ? "Følg tilbake"
                       : "Følg"
                   }
@@ -185,7 +186,7 @@ function OwnPublicPage() {
       <ScrollView contentContainerClassName={pageBody.sections}>
         <PersonProfileBody
           name={me.name}
-          avatar={me.avatar ? libImage(me.avatar) : undefined}
+          avatar={photoSource(me.avatar)}
           meta={profile.handle}
           bio={me.bio}
           interests={me.interests}
