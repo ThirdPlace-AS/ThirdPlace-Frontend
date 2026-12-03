@@ -12,7 +12,7 @@ import {
   LINK_SLOP,
 } from "@/components/ui";
 import { SocialAuthButtons } from "@/components/auth/SocialAuthButtons";
-import { Logo } from "@/components/Logo";
+import { LogoLockup } from "@/components/Logo";
 import { ScreenHeader } from "@/components/ScreenHeader";
 import { resetTo } from "@/lib/navigation";
 import { startSession } from "@/lib/startSession";
@@ -52,7 +52,7 @@ export default function Register() {
           keyboardShouldPersistTaps="handled"
         >
           <View className="items-center">
-            <Logo size={48} />
+            <LogoLockup height={28} />
           </View>
           <ScreenHeader
             // After onboarding this is the last step (founder 2026-11-06).

@@ -5,7 +5,7 @@ import { Pressable, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { StatusBarStyle } from "@/components/ui/StatusBarStyle";
-import { LogoMark } from "@/components/Logo";
+import { LogoLockup } from "@/components/Logo";
 import { useGuestMode } from "@/components/map/hooks/useGuestMode";
 import { imagePreview } from "@/fixtures/images";
 import { resetTo } from "@/lib/navigation";
@@ -49,11 +49,12 @@ export default function Welcome() {
         className="flex-1 justify-between"
         edges={["top", "bottom"]}
       >
-        <View className="flex-row items-center justify-center gap-2 pt-4">
-          <LogoMark size={32} />
-          <Text variant="title" tone="onMedia" style={{ letterSpacing: -0.3 }}>
-            ThirdPlace
-          </Text>
+        <View className="items-center pt-4">
+          {/* The logo's pink i-dot must never match what is under it (user
+              2026-12-03, 0650): on this photo's dark top it measures at
+              least 5.3:1 at 360–430 dp wide. Check again if the photo
+              changes. */}
+          <LogoLockup height={28} surface="photo" />
         </View>
 
         <View className="mx-3 mb-2 gap-4 rounded-lg bg-background p-6">

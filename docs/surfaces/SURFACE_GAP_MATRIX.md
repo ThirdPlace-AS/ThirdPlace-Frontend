@@ -78,7 +78,7 @@ Directory routes with no PDF page (`experiences`, `places`, `groups`,
 
 | Concern                     | Where                                        | Status   | Notes                                                                                                                                     | Ledger |
 | --------------------------- | -------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ------ |
-| Brand logo / app icon       | `src/components/Logo.tsx`, `assets/`         | complete | SVG mark, provisional ember token                                                                                                         | 0084   |
+| Brand logo / app icon       | `src/components/Logo.tsx`, `assets/`         | complete | Arch mark + wordmark (0650, replaces 0084's pin); i-dot never the surface's colour; PNG icons and splash from the same geometry           | 0650   |
 | Imagery                     | `src/fixtures/images.ts` (Unsplash, bundled) | complete | per-place covers; none depict the named venues/people                                                                                     | 0099   |
 | Honesty copy                | `src/copy/confirm.ts` (`confirmToast`)       | done     | demo markers removed app-wide (0215); one product-voice confirmation per action                                                           | 0215   |
 | Session-boundary navigation | `src/lib/navigation.ts` `resetTo`            | complete | back after logout/onboarding exits instead of returning to a signed-in screen                                                             | 0102   |

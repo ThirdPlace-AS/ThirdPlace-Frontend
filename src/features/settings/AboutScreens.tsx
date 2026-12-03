@@ -37,7 +37,7 @@ export function AboutScreen() {
   return (
     <Page title="Om ThirdPlace">
       <View className="items-center gap-2 py-4">
-        <LogoMark size={56} variant="mark" />
+        <LogoMark height={56} />
         <Text variant="h2">ThirdPlace</Text>
         <Text variant="caption" tone="muted">
           Versjon {version}

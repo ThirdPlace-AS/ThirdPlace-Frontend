@@ -1,7 +1,8 @@
 // 0466: the splash carries text, so its pink is emberStrong (#E31C5F), never
 // ember (#FF385C, text-less fills only), and the native splash matches it.
-// 0648: the native splash draws the same 72 dp tile as the JS splash, and the
-// hand-over to Welcome is marked so only that one fades.
+// 0648: the native splash draws the same 72 dp mark as the JS splash, and the
+// hand-over to Welcome is marked so only that one fades. 0650: the mark is the
+// arch logo, white on the pink, with the wordmark under it.
 import { describe, expect, it, jest } from "@jest/globals";
 import { act, render, screen } from "@testing-library/react-native";
 import { readFileSync } from "fs";
@@ -30,7 +31,8 @@ describe("Splash", () => {
   it("puts its text on emberStrong, with the native splash the same", () => {
     mockNavKey = undefined;
     render(<Splash />);
-    const title = screen.getByText("ThirdPlace");
+    expect(screen.getByLabelText("ThirdPlace")).toBeTruthy();
+    const title = screen.getByText("Finn folk og steder i byen din");
     let node = title.parent;
     let bg: unknown;
     while (node && !bg) {
@@ -41,7 +43,7 @@ describe("Splash", () => {
     expect(splashPlugin()[1].backgroundColor).toBe("#E31C5F");
   });
 
-  it("native splash draws the JS splash's 72 dp tile (0648)", () => {
+  it("native splash draws the JS splash's 72 dp mark (0648, 0650)", () => {
     const [, config] = splashPlugin();
     expect(config.imageWidth).toBe(72);
     const png = readFileSync(join(__dirname, "..", config.image));
