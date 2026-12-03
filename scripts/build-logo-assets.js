@@ -7,8 +7,13 @@
 //
 //   assets/splash-icon.png          native splash: the mark on the "ember"
 //                                   surface (white arch, white-glass wall,
-//                                   white dot) on transparent, as tall as the
-//                                   image; app.json shows it 72 dp, the size
+//                                   white dot) as tall as the image, on the
+//                                   splash's own emberStrong and fully
+//                                   opaque: Expo's prebuild premultiplies the
+//                                   alpha of the drawables it resizes from
+//                                   this image, which turned the glass wall
+//                                   and the mark's edges grey on the device
+//                                   (0651). app.json shows it 72 dp, the size
 //                                   app/index.tsx draws it at, so the
 //                                   hand-over to the JS splash does not jump
 //   assets/icon.png                 iOS / store icon: the mark on the brand
@@ -289,7 +294,10 @@ const ADAPTIVE = {
 };
 
 const ASSETS = {
-  "splash-icon.png": { bg: null, mark: { height: SIZE } },
+  "splash-icon.png": {
+    bg: { color: STRONG, radius: 0 },
+    mark: { height: SIZE },
+  },
   "icon.png": { bg: "gradient", mark: FULL },
   "adaptive-icon.png": { bg: null, mark: ADAPTIVE },
   "adaptive-icon-bg.png": { bg: "gradient", mark: null },

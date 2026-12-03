@@ -8,6 +8,7 @@ import { act, render, screen } from "@testing-library/react-native";
 import { readFileSync } from "fs";
 import { join } from "path";
 import { StyleSheet } from "react-native";
+import { inflateSync } from "zlib";
 
 import Splash from "../app/index";
 import appJson from "../app.json";
@@ -50,6 +51,28 @@ describe("Splash", () => {
     // A square image: imageWidth sets its side in dp.
     const w = png.readUInt32BE(16);
     expect(png.readUInt32BE(20)).toBe(w);
+  });
+
+  it("native splash image is opaque on the splash's own pink (0651)", () => {
+    // Expo's prebuild premultiplies the alpha of the splash drawables it
+    // resizes from this image: a half-transparent white came out grey on the
+    // device. Drawn opaque on the splash colour, nothing is left to darken.
+    const [, config] = splashPlugin();
+    const { width, rgba } = decodeRgbaPng(
+      readFileSync(join(__dirname, "..", config.image)),
+    );
+    for (let i = 3; i < rgba.length; i += 4) {
+      if (rgba[i] !== 255)
+        throw new Error(`pixel ${(i - 3) / 4} is not opaque`);
+    }
+    const hex = (i: number) =>
+      "#" +
+      [0, 1, 2]
+        .map((k) => rgba[i + k]!.toString(16).padStart(2, "0"))
+        .join("")
+        .toUpperCase();
+    expect(hex(0)).toBe(config.backgroundColor);
+    expect(hex((width - 1) * 4)).toBe(config.backgroundColor);
   });
 
   it("waits for Welcome's photo, at most WELCOME_PHOTO_WAIT_MS, and marks the hand-over (0648)", async () => {
@@ -98,3 +121,37 @@ describe("Splash", () => {
     jest.useRealTimers();
   });
 });
+
+// An 8-bit RGBA PNG's pixels, rows unfiltered (filters 0–4).
+function decodeRgbaPng(png: Buffer) {
+  const width = png.readUInt32BE(16);
+  const height = png.readUInt32BE(20);
+  if (png[24] !== 8 || png[25] !== 6) throw new Error("not 8-bit RGBA");
+  const idat: Buffer[] = [];
+  for (let at = 8; at < png.length; ) {
+    const len = png.readUInt32BE(at);
+    if (png.toString("ascii", at + 4, at + 8) === "IDAT") {
+      idat.push(png.subarray(at + 8, at + 8 + len));
+    }
+    at += 12 + len;
+  }
+  const raw = inflateSync(Buffer.concat(idat));
+  const stride = width * 4;
+  const rgba = Buffer.alloc(height * stride);
+  for (let y = 0; y < height; y++) {
+    const filter = raw[y * (stride + 1)]!;
+    for (let x = 0; x < stride; x++) {
+      const v = raw[y * (stride + 1) + 1 + x]!;
+      const a = x >= 4 ? rgba[y * stride + x - 4]! : 0;
+      const b = y > 0 ? rgba[(y - 1) * stride + x]! : 0;
+      const c = x >= 4 && y > 0 ? rgba[(y - 1) * stride + x - 4]! : 0;
+      const p = a + b - c;
+      const [pa, pb, pc] = [Math.abs(p - a), Math.abs(p - b), Math.abs(p - c)];
+      const paeth = pa <= pb && pa <= pc ? a : pb <= pc ? b : c;
+      const pred = [0, a, b, (a + b) >> 1, paeth][filter];
+      if (pred === undefined) throw new Error(`PNG filter ${filter}`);
+      rgba[y * stride + x] = (v + pred) & 0xff;
+    }
+  }
+  return { width, height, rgba };
+}

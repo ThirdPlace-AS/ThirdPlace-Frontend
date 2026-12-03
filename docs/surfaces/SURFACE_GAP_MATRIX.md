@@ -76,15 +76,15 @@ Directory routes with no PDF page (`experiences`, `places`, `groups`,
 
 ## Cross-cutting
 
-| Concern                     | Where                                        | Status   | Notes                                                                                                                                     | Ledger |
-| --------------------------- | -------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ------ |
-| Brand logo / app icon       | `src/components/Logo.tsx`, `assets/`         | complete | Arch mark + wordmark (0650, replaces 0084's pin); i-dot never the surface's colour; PNG icons and splash from the same geometry           | 0650   |
-| Imagery                     | `src/fixtures/images.ts` (Unsplash, bundled) | complete | per-place covers; none depict the named venues/people                                                                                     | 0099   |
-| Honesty copy                | `src/copy/confirm.ts` (`confirmToast`)       | done     | demo markers removed app-wide (0215); one product-voice confirmation per action                                                           | 0215   |
-| Session-boundary navigation | `src/lib/navigation.ts` `resetTo`            | complete | back after logout/onboarding exits instead of returning to a signed-in screen                                                             | 0102   |
-| Tab bar                     | `app/(tabs)/_layout.tsx`                     | complete | center CTA, filled-when-active icons                                                                                                      | 0101   |
-| CI secret check             | `.github/workflows/ci.yml`                   | complete | anchored `sk.` grep (asset-hash false positive)                                                                                           | 0100   |
-| Persistence of demo state   | in-memory stores                             | blocked  | saved/guest/recent searches, notification reads, experience joins and Nylig sett reset on reload — persistence is contract-blocked (CB-5) | —      |
+| Concern                     | Where                                        | Status   | Notes                                                                                                                                                              | Ledger     |
+| --------------------------- | -------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------- |
+| Brand logo / app icon       | `src/components/Logo.tsx`, `assets/`         | complete | Arch mark + wordmark (0650, replaces 0084's pin); i-dot never the surface's colour; PNG icons and splash from the same geometry (native splash image opaque, 0651) | 0650, 0651 |
+| Imagery                     | `src/fixtures/images.ts` (Unsplash, bundled) | complete | per-place covers; none depict the named venues/people                                                                                                              | 0099       |
+| Honesty copy                | `src/copy/confirm.ts` (`confirmToast`)       | done     | demo markers removed app-wide (0215); one product-voice confirmation per action                                                                                    | 0215       |
+| Session-boundary navigation | `src/lib/navigation.ts` `resetTo`            | complete | back after logout/onboarding exits instead of returning to a signed-in screen                                                                                      | 0102       |
+| Tab bar                     | `app/(tabs)/_layout.tsx`                     | complete | center CTA, filled-when-active icons                                                                                                                               | 0101       |
+| CI secret check             | `.github/workflows/ci.yml`                   | complete | anchored `sk.` grep (asset-hash false positive)                                                                                                                    | 0100       |
+| Persistence of demo state   | in-memory stores                             | blocked  | saved/guest/recent searches, notification reads, experience joins and Nylig sett reset on reload — persistence is contract-blocked (CB-5)                          | —          |
 
 ## Known gaps (not done)
 
