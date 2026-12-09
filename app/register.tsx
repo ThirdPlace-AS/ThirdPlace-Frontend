@@ -244,7 +244,7 @@ export default function Register() {
               }
             />
           </View>
-          <SocialAuthButtons verb="Fortsett med" onContinue={social} />
+          <SocialAuthButtons verb="Fortsett med" onContinue={social} grid />
           <View className="flex-row flex-wrap items-center justify-center">
             <Text variant="caption" tone="muted">
               Allerede medlem?{" "}
@@ -259,15 +259,14 @@ export default function Register() {
           </View>
         </ScrollView>
         <StickyFooter safeBottom>
-          {kb ? null : (
-            // BLOCKED: the terms and privacy texts do not exist yet (F36), so
-            // the line names them without links to empty pages.
-            <Text variant="caption" tone="muted" className="text-center">
-              Ved å opprette konto godtar du vilkårene og personvernerklæringen
-              vår.
-              {/* [F] */}
-            </Text>
-          )}
+          {/* BLOCKED: the terms and privacy texts do not exist yet (F36), so
+              the line names them without links to empty pages. It stays with
+              the keyboard up, over the button it belongs to (audit 0683). */}
+          <Text variant="caption" tone="muted" className="text-center">
+            Ved å opprette konto godtar du vilkårene og personvernerklæringen
+            vår.
+            {/* [F] */}
+          </Text>
           <Button label="Opprett konto" variant="ember" onPress={create} />
         </StickyFooter>
       </KeyboardAvoider>
