@@ -6,7 +6,12 @@
 // guarded by the `dragging` ref — a valid Reanimated pattern the rule can't model.
 /* eslint-disable react-hooks/refs, react-hooks/immutability */
 import { useEffect, useRef, useState } from "react";
-import { type LayoutChangeEvent, PanResponder, View } from "react-native";
+import {
+  type LayoutChangeEvent,
+  PanResponder,
+  Pressable,
+  View,
+} from "react-native";
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -39,10 +44,15 @@ export function SteppedSlider({
   labels,
   index,
   onChange,
+  tapLabels = false,
 }: {
   labels: string[];
   index: number;
   onChange: (index: number) => void;
+  /** Each stop's label takes a tap too (onboarding's sliders, as the
+   *  prototype's stop buttons); hidden from a screen reader, which moves the
+   *  slider itself. */
+  tapLabels?: boolean;
 }) {
   const elev = useElevation();
   const colors = useThemeColors();
@@ -226,11 +236,30 @@ export function SteppedSlider({
         />
       </View>
       <View className="flex-row justify-between pt-1">
-        {labels.map((l, i) => (
-          <Text key={l} variant="caption" tone={i === index ? "ink" : "muted"}>
-            {l}
-          </Text>
-        ))}
+        {labels.map((l, i) => {
+          const t = (
+            <Text
+              key={l}
+              variant="caption"
+              tone={i === index ? "ink" : "muted"}
+            >
+              {l}
+            </Text>
+          );
+          return tapLabels ? (
+            <Pressable
+              key={l}
+              onPress={() => onChange(i)}
+              hitSlop={{ top: 10, bottom: 14, left: 8, right: 8 }}
+              accessible={false}
+              importantForAccessibility="no-hide-descendants"
+            >
+              {t}
+            </Pressable>
+          ) : (
+            t
+          );
+        })}
       </View>
     </View>
   );

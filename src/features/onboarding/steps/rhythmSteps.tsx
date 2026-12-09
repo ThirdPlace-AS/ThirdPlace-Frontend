@@ -116,23 +116,7 @@ function StopSlider({
   const at = set ? index : Math.floor((labels.length - 1) / 2);
   return (
     <View style={{ opacity: set ? 1 : WAIT }}>
-      <SteppedSlider labels={labels} index={at} onChange={onChange} />
-      <View
-        className="absolute bottom-0 left-0 right-0 flex-row"
-        style={{ height: 24 }}
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-      >
-        {labels.map((l, i) => (
-          <Pressable
-            key={l}
-            className="flex-1"
-            feedback="none"
-            hitSlop={{ top: 8, bottom: 12 }}
-            onPress={() => onChange(i)}
-          />
-        ))}
-      </View>
+      <SteppedSlider labels={labels} index={at} onChange={onChange} tapLabels />
     </View>
   );
 }
