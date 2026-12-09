@@ -18,7 +18,7 @@ import {
   interestForLabel,
   type Interest,
 } from "@/fixtures/catalog/interests";
-import { coverForPlace, libThumb, libImage } from "@/fixtures/images";
+import { coverForPlace, imagePreview, libThumb } from "@/fixtures/images";
 import { distanceLabelFor } from "@/lib/origin";
 
 import { useOnbDraft, type OnbDraft } from "../draft";
@@ -320,7 +320,10 @@ function HerErPage() {
                   >
                     <View className="overflow-hidden rounded-sm bg-surfaceMuted">
                       <Image
-                        source={libImage(coverForPlace(place))}
+                        source={libThumb(coverForPlace(place))}
+                        placeholder={imagePreview(
+                          libThumb(coverForPlace(place)),
+                        )}
                         contentFit="cover"
                         style={{ width: 72, height: 72 }}
                         accessibilityIgnoresInvertColors
