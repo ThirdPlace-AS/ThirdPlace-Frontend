@@ -771,7 +771,7 @@ function AgePage(_: StepPageProps) {
                     placeholderTextColor={colors.muted}
                     className={`rounded-sm bg-surface text-ink ${
                       isBad
-                        ? "border-danger"
+                        ? "border-dangerText"
                         : emph
                           ? "border-ink"
                           : "border-line"
