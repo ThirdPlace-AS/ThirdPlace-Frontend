@@ -170,7 +170,8 @@ export default function VerifyCode() {
                 <Text
                   variant="label"
                   weight="semibold"
-                  className="text-emberText underline"
+                  tone="ember"
+                  className="underline"
                 >
                   Endre e-postadresse
                   {/* [F] */}
@@ -229,7 +230,7 @@ export default function VerifyCode() {
                 <Text
                   variant="caption"
                   weight="semibold"
-                  className={locked ? "text-muted" : "text-emberText"}
+                  tone={locked ? "muted" : "ember"}
                 >
                   Send på nytt
                 </Text>
