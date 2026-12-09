@@ -8,7 +8,7 @@
 // the answers are written once the code is confirmed (finish.ts).
 import { router, type Href } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AppState, View } from "react-native";
+import { AppState, Keyboard, View } from "react-native";
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -112,7 +112,8 @@ export default function OnboardingFlow() {
   const revealHas = useRevealHas();
   const [back, setBack] = useState(false);
   const [cut, setCut] = useState(true);
-  const [msg, setMsg] = useState("");
+  // The footer's line, with the answers it was about: any change hides it.
+  const [msg, setMsg] = useState<{ text: string; of: unknown } | null>(null);
 
   // Open: a draft left halfway comes back on the page it was left on.
   const loaded = useRef(false);
@@ -143,7 +144,9 @@ export default function OnboardingFlow() {
 
   const go = useCallback(
     (to: StepId, isBack: boolean) => {
-      setMsg("");
+      setMsg(null);
+      // A field's keyboard does not carry over to the next page.
+      Keyboard.dismiss();
       setCut(false);
       setBack(isBack);
       patch({ step: to });
@@ -202,10 +205,13 @@ export default function OnboardingFlow() {
   const ready = isQuestion ? !skip : (def.ready?.(draft) ?? true);
   const cta = def.cta ? def.cta(draft) : "Fortsett";
   // The line says what is missing; once nothing is, it goes.
-  const shownMsg = ready ? "" : msg;
+  const shownMsg = !ready && msg && msg.of === draft ? msg.text : "";
   const onFooter = () => {
     if (!ready) {
-      setMsg(isQuestion ? ASK_MSG : (def.why?.(draft) ?? ""));
+      setMsg({
+        text: isQuestion ? ASK_MSG : (def.why?.(draft) ?? ""),
+        of: draft,
+      });
       return;
     }
     next();

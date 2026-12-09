@@ -39,7 +39,7 @@ import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { useTextScale } from "@/lib/a11yPrefs";
 import { resetTo } from "@/lib/navigation";
 import { resetOrigin, setOriginArea } from "@/lib/origin";
-import { colors, mapPalette, useScheme } from "@/theme";
+import { colors, mapPalette, useScheme, useThemeColors } from "@/theme";
 import { fontFamilyFor } from "@/theme/fonts";
 
 import { checkBirthday } from "../age";
@@ -168,6 +168,7 @@ const HOLD = 260;
 
 function IntroPage(_: StepPageProps) {
   const reduced = useReducedMotion();
+  const c = useThemeColors();
   const scheme = useScheme();
   const [w, onLayout] = useWidth();
   const [onS, setOn] = useState<Record<string, boolean>>({});
@@ -331,7 +332,7 @@ function IntroPage(_: StepPageProps) {
         accessibilityRole="list"
       >
         {INTRO_PARTS.map(([g, icon, t, d], i) => {
-          const fill = g === "ink" ? undefined : mapPalette[g];
+          const fill = g === "ink" ? c.ink : mapPalette[g];
           const dim = row < 4 && i > row;
           const cur = row === i;
           return (
@@ -344,8 +345,8 @@ function IntroPage(_: StepPageProps) {
             >
               <View
                 className={`items-center justify-center rounded-full ${
-                  g === "ink" ? "bg-ink" : ""
-                } ${cur ? "border-2 border-ink" : ""}`}
+                  cur ? "border-2 border-ink" : ""
+                }`}
                 style={{ width: 22, height: 22, backgroundColor: fill }}
               >
                 <Icon
@@ -988,7 +989,8 @@ function PausePage({ next }: StepPageProps) {
           </Text>
         ) : null}
       </View>
-      <View className="items-center">
+      {/* A row, so the button's own self-start does not pull it left. */}
+      <View className="flex-row justify-center">
         <Button
           label="Hopp over alle" // [F]
           variant="ghost"

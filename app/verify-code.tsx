@@ -16,7 +16,7 @@ import { setGuestMode } from "@/components/map/hooks/useGuestMode";
 import { completeOnboarding } from "@/features/onboarding/receipt";
 import { resetTo } from "@/lib/navigation";
 import { startSession } from "@/lib/startSession";
-import { markAccountCreated } from "@/lib/signupProgress";
+import { getSignupEmail, markAccountCreated } from "@/lib/signupProgress";
 
 const RESEND_SECONDS = 60;
 
@@ -27,6 +27,8 @@ const RESEND_SECONDS = 60;
 // sent; any 6 digits are accepted.
 export default function VerifyCode() {
   const { mode } = useLocalSearchParams<{ mode?: string }>();
+  // The address from «Lag kontoen din», so a typo shows before the wait.
+  const sentTo = getSignupEmail();
   const identity = mode === "identity";
   const [code, setCode] = useState("");
   const [left, setLeft] = useState(RESEND_SECONDS);
@@ -64,7 +66,9 @@ export default function VerifyCode() {
           subtitle={
             identity
               ? "Skriv inn 6-sifret kode fra SMS eller appen din."
-              : "Vi har sendt en 6-sifret kode til e-posten din. Skriv den inn her."
+              : sentTo
+                ? `Vi har sendt en 6-sifret kode til ${sentTo}. Skriv den inn her.` // [F]
+                : "Vi har sendt en 6-sifret kode til e-posten din. Skriv den inn her."
           }
           showBack
         />
