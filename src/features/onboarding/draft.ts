@@ -238,6 +238,18 @@ export async function loadDraft(): Promise<OnbDraft | null> {
   }
 }
 
+/**
+ * The splash's check (A1): a draft left halfway puts its answers back in
+ * memory and says where to reopen, the onboarding on the page it was left on,
+ * or the account page once the questions were done. No draft: null (Welcome).
+ */
+export async function resumeDraft(): Promise<"onb" | "reg" | null> {
+  const d = await loadDraft();
+  if (!d) return null;
+  useOnbDraft.getState().restore(d);
+  return d.route;
+}
+
 /** Drop the stored draft and the answers in memory (Under 18, «Avslutt», Welcome, the code). */
 export async function dropDraft(): Promise<void> {
   useOnbDraft.getState().reset();

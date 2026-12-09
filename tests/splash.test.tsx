@@ -12,6 +12,14 @@ import { inflateSync } from "zlib";
 
 import Splash from "../app/index";
 import appJson from "../app.json";
+import * as Toast from "@/components/Toast";
+import {
+  DRAFT_KEY,
+  emptyDraft,
+  setDraftStorage,
+  useOnbDraft,
+} from "@/features/onboarding/draft";
+import { resetSignupProgress } from "@/lib/signupProgress";
 import { endSplashHandoff, isSplashHandoff } from "@/lib/splashHandoff";
 import * as welcomePhoto from "@/lib/welcomePhoto";
 
@@ -120,6 +128,52 @@ describe("Splash", () => {
     endSplashHandoff();
     jest.useRealTimers();
   });
+
+  // 0672 (A1): a draft left halfway reopens where it was left, with a toast;
+  // the account page when the questions were done.
+  it.each([
+    ["onb", "/onboarding"],
+    ["reg", "/register"],
+  ] as ["onb" | "reg", string][])(
+    "reopens a %s draft at %s and says so",
+    async (route, to) => {
+      jest.useFakeTimers();
+      mockReplace.mockClear();
+      mockNavKey = "root";
+      const mem = new Map<string, string>();
+      setDraftStorage({
+        getItemAsync: async (k) => mem.get(k) ?? null,
+        setItemAsync: async (k, v) => void mem.set(k, v),
+        deleteItemAsync: async (k) => void mem.delete(k),
+      });
+      mem.set(
+        DRAFT_KEY,
+        JSON.stringify({ v: 1, d: { ...emptyDraft(), step: 5, route } }),
+      );
+      const toast = jest.spyOn(Toast, "showToast").mockImplementation(() => {});
+      jest
+        .spyOn(welcomePhoto, "preloadWelcomePhoto")
+        .mockReturnValue(Promise.resolve());
+      render(<Splash />);
+      await act(async () => {
+        jest.advanceTimersByTime(50);
+      });
+      await act(async () => {
+        jest.advanceTimersByTime(50);
+      });
+      expect(mockReplace).toHaveBeenCalledWith(to);
+      expect(mockReplace).not.toHaveBeenCalledWith("/welcome");
+      expect(useOnbDraft.getState().step).toBe(5);
+      expect(toast).toHaveBeenCalledWith({
+        title: "Du fortsetter der du slapp.",
+      });
+      setDraftStorage(null);
+      useOnbDraft.getState().reset();
+      resetSignupProgress();
+      toast.mockRestore();
+      jest.useRealTimers();
+    },
+  );
 });
 
 // An 8-bit RGBA PNG's pixels, rows unfiltered (filters 0–4).

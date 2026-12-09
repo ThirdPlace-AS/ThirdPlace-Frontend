@@ -6,6 +6,9 @@ import { StatusBarStyle } from "@/components/ui/StatusBarStyle";
 import { LogoMark, LogoWordmark } from "@/components/Logo";
 import { useThemeColors } from "@/theme";
 import { Text } from "@/components/ui";
+import { showToast } from "@/components/Toast";
+import { resumeDraft, useOnbDraft } from "@/features/onboarding/draft";
+import { markOnboarded, setSignupEmail } from "@/lib/signupProgress";
 import { startSplashHandoff } from "@/lib/splashHandoff";
 import { preloadWelcomePhoto, WELCOME_PHOTO_WAIT_MS } from "@/lib/welcomePhoto";
 
@@ -44,14 +47,37 @@ export default function Splash() {
       clearTimeout(cap);
     };
   }, []);
+  // A1: an onboarding left halfway reopens where it was left, with a line
+  // that says so; with no draft the splash goes on to Welcome.
+  const [resume, setResume] = useState<"onb" | "reg" | null | undefined>();
   useEffect(() => {
-    if (!navKey || !photoReady) return;
+    let live = true;
+    void resumeDraft()
+      .catch(() => null)
+      .then((r) => live && setResume(r));
+    return () => {
+      live = false;
+    };
+  }, []);
+  useEffect(() => {
+    if (!navKey || !photoReady || resume === undefined) return;
     const frame = requestAnimationFrame(() => {
-      startSplashHandoff();
-      router.replace("/welcome");
+      if (resume === null) {
+        startSplashHandoff();
+        router.replace("/welcome");
+        return;
+      }
+      if (resume === "reg") {
+        // The questions were done: the account page, its e-mail as typed.
+        markOnboarded();
+        const typed = useOnbDraft.getState().email;
+        if (typed) setSignupEmail(typed);
+        router.replace("/register");
+      } else router.replace("/onboarding");
+      showToast({ title: "Du fortsetter der du slapp." }); // [F] (prototype A1)
     });
     return () => cancelAnimationFrame(frame);
-  }, [navKey, photoReady]);
+  }, [navKey, photoReady, resume]);
 
   return (
     <View className="flex-1" style={{ backgroundColor: colors.emberStrong }}>

@@ -11,6 +11,7 @@ import { imagePreview } from "@/fixtures/images";
 import { resetTo } from "@/lib/navigation";
 import { forgetSignInReturn } from "@/lib/signInReturn";
 import { endSplashHandoff } from "@/lib/splashHandoff";
+import { dropDraft } from "@/features/onboarding/draft";
 import {
   forgetWelcomePhoto,
   WELCOME_PHOTO_SOURCE,
@@ -29,6 +30,8 @@ export default function Welcome() {
   // decoded photo is not needed any more (src/lib/welcomePhoto.ts).
   useEffect(() => {
     endSplashHandoff();
+    // A1: Welcome drops an onboarding left halfway; «Kom i gang» starts over.
+    void dropDraft();
     return forgetWelcomePhoto;
   }, []);
   return (
