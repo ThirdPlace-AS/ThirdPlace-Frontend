@@ -45,6 +45,7 @@ export function SteppedSlider({
   index,
   onChange,
   tapLabels = false,
+  unset = false,
 }: {
   labels: string[];
   index: number;
@@ -53,6 +54,10 @@ export function SteppedSlider({
    *  prototype's stop buttons); hidden from a screen reader, which moves the
    *  slider itself. */
   tapLabels?: boolean;
+  /** Not answered yet (onboarding): no fill, no picked stop or label, and the
+   *  thumb only a ring, hidden on a three-stop scale (the prototype's
+   *  .slider.unset; audit 0687). A tap or a drag answers. */
+  unset?: boolean;
 }) {
   const elev = useElevation();
   const colors = useThemeColors();
@@ -175,10 +180,11 @@ export function SteppedSlider({
               key={l}
               style={{
                 width: 2,
-                height: i === index ? 10 : 6,
-                marginTop: i === index ? -4 : -2,
+                height: !unset && i === index ? 10 : 6,
+                marginTop: !unset && i === index ? -4 : -2,
                 borderRadius: 1,
-                backgroundColor: i <= index ? colors.ink : colors.line,
+                backgroundColor:
+                  !unset && i <= index ? colors.ink : colors.line,
               }}
             />
           ))}
@@ -194,7 +200,7 @@ export function SteppedSlider({
             backgroundColor: colors.line,
           }}
         />
-        {trackW > 0 ? (
+        {trackW > 0 && !unset ? (
           <Animated.View
             pointerEvents="none"
             style={[
@@ -227,40 +233,102 @@ export function SteppedSlider({
               height: THUMB,
               borderRadius: THUMB / 2,
               backgroundColor: colors.surface,
-              borderWidth: 1,
+              borderWidth: unset ? 2 : 1,
               borderColor: colors.line,
-              ...elev.card,
+              ...(unset ? null : elev.card),
+              opacity: unset && labels.length <= 3 ? 0 : 1,
             },
             thumbStyle,
           ]}
         />
       </View>
-      <View className="flex-row justify-between pt-1">
-        {labels.map((l, i) => {
-          const t = (
-            <Text
-              key={l}
-              variant="caption"
-              tone={i === index ? "ink" : "muted"}
-            >
-              {l}
-            </Text>
-          );
-          return tapLabels ? (
+      {tapLabels ? (
+        <StopLabels
+          labels={labels}
+          index={unset ? -1 : index}
+          trackW={trackW}
+          onChange={onChange}
+        />
+      ) : (
+        <View className="flex-row justify-between pt-1">
+          {labels.map((l, i) => {
+            const t = (
+              <Text
+                key={l}
+                variant="caption"
+                tone={i === index ? "ink" : "muted"}
+              >
+                {l}
+              </Text>
+            );
+            return tapLabels ? (
+              <Pressable
+                key={l}
+                onPress={() => onChange(i)}
+                hitSlop={{ top: 10, bottom: 14, left: 8, right: 8 }}
+                accessible={false}
+                importantForAccessibility="no-hide-descendants"
+              >
+                {t}
+              </Pressable>
+            ) : (
+              t
+            );
+          })}
+        </View>
+      )}
+    </View>
+  );
+}
+
+/** Onboarding's stop labels: each centred under its stop and as wide as the
+ *  space between stops (two lines at most), the picked one semibold ink, the
+ *  rest muted (the prototype's .stops buttons; audit 0687). Each takes a tap;
+ *  hidden from a screen reader, which moves the slider itself. */
+function StopLabels({
+  labels,
+  index,
+  trackW,
+  onChange,
+}: {
+  labels: string[];
+  index: number;
+  trackW: number;
+  onChange: (i: number) => void;
+}) {
+  const last = labels.length - 1 || 1;
+  const w = Math.min(96, trackW > 0 ? trackW / last : 96);
+  return (
+    <View
+      style={{ height: 44, marginTop: 4 }}
+      accessible={false}
+      importantForAccessibility="no-hide-descendants"
+    >
+      {trackW > 0
+        ? labels.map((l, i) => (
             <Pressable
               key={l}
               onPress={() => onChange(i)}
-              hitSlop={{ top: 10, bottom: 14, left: 8, right: 8 }}
-              accessible={false}
-              importantForAccessibility="no-hide-descendants"
+              hitSlop={{ top: 10, bottom: 6 }}
+              style={{
+                position: "absolute",
+                top: 0,
+                width: w,
+                left: THUMB / 2 + (i / last) * trackW - w / 2,
+              }}
             >
-              {t}
+              <Text
+                variant="caption"
+                weight={i === index ? "semibold" : "regular"}
+                tone={i === index ? "ink" : "muted"}
+                className="text-center"
+                numberOfLines={2}
+              >
+                {l}
+              </Text>
             </Pressable>
-          ) : (
-            t
-          );
-        })}
-      </View>
+          ))
+        : null}
     </View>
   );
 }

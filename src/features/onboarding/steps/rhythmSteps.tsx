@@ -100,8 +100,9 @@ function OptionRow({
 /**
  * A stepped slider (Filtre's SteppedSlider) whose stop labels can be tapped
  * too (the prototype's .stops buttons, hidden from a screen reader as there).
- * Unanswered, the slider waits faded on its middle stop: SteppedSlider has no
- * empty state, and a tap or a drag from there answers.
+ * Unanswered, the slider shows no answer (SteppedSlider's unset: no fill, a
+ * ring for a thumb on its middle stop, none on three stops); a tap or a drag
+ * answers.
  */
 function StopSlider({
   labels,
@@ -115,9 +116,13 @@ function StopSlider({
   const set = index != null;
   const at = set ? index : Math.floor((labels.length - 1) / 2);
   return (
-    <View style={{ opacity: set ? 1 : WAIT }}>
-      <SteppedSlider labels={labels} index={at} onChange={onChange} tapLabels />
-    </View>
+    <SteppedSlider
+      labels={labels}
+      index={at}
+      onChange={onChange}
+      tapLabels
+      unset={!set}
+    />
   );
 }
 
