@@ -6,7 +6,7 @@
 // too faint in dark).
 import { View } from "react-native";
 
-import { Icon } from "@/components/ui";
+import { Icon, Text } from "@/components/ui";
 
 export function OnbMark({
   checked,
@@ -44,5 +44,17 @@ export function PickedRing({
         pill ? "rounded-full" : "rounded-md"
       }`}
     />
+  );
+}
+
+/** Why a place is shown («Du valgte …»), as a small grey pill under its
+ *  name (the prototype's .why; audit 0691). */
+export function WhyChip({ text }: { text: string }) {
+  return (
+    <View className="self-start rounded-full bg-surfaceMuted px-2 py-1">
+      <Text variant="caption" weight="semibold" numberOfLines={2}>
+        {text}
+      </Text>
+    </View>
   );
 }

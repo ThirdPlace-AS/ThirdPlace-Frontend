@@ -35,6 +35,7 @@ import {
 import { StackDeck } from "../find/StackDeck";
 import { OnbPage } from "./OnbPage";
 import type { StepDefs } from "./types";
+import { WhyChip } from "./marks";
 
 const MIN_PICKS = 5;
 
@@ -343,13 +344,7 @@ function HerErPage() {
                       <Text variant="caption" tone="muted" numberOfLines={1}>
                         {meta}
                       </Text>
-                      <Text
-                        variant="caption"
-                        weight="semibold"
-                        numberOfLines={1}
-                      >
-                        {why}
-                      </Text>
+                      <WhyChip text={why} />
                     </View>
                   </View>
                   <HeartToggle

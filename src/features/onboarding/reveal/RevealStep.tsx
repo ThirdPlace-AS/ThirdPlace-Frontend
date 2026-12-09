@@ -22,6 +22,7 @@ import { easing } from "@/theme/motion";
 
 import type { Part } from "../flow";
 import type { RevealCard, RevealItem, RevealStepId } from "./revealFacts";
+import { WhyChip } from "../steps/marks";
 
 // A reveal page (v67c): «Fra {del}», then either the profile as others see it
 // (36) or «Her er mer å utforske» (37–39) and up to three cards, each with the
@@ -111,9 +112,7 @@ function CardRow({
           <Text variant="caption" tone="muted" numberOfLines={1}>
             {meta}
           </Text>
-          <Text variant="caption" weight="semibold" numberOfLines={2}>
-            {card.chip}
-          </Text>
+          <WhyChip text={card.chip} />
           {card.note ? (
             <Text variant="caption" tone="muted" numberOfLines={1}>
               {card.note}
