@@ -1,8 +1,12 @@
 import { Image } from "expo-image";
 import { Link, router } from "expo-router";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import Animated, { Keyframe } from "react-native-reanimated";
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
 
 import { StatusBarStyle } from "@/components/ui/StatusBarStyle";
 import { LogoLockup } from "@/components/Logo";
@@ -18,14 +22,17 @@ import {
   welcomePhoto,
 } from "@/lib/welcomePhoto";
 import { Button, LINK_SLOP, Text } from "@/components/ui";
+import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { media } from "@/theme";
 
 // Welcome (PDF p1): a full-bleed café photo with the ThirdPlace mark, and a
-// bottom card — "Velkommen hjem", the pitch, "Kom i gang" (→ register),
+// bottom sheet — «Møt folk» with «på kafé → i parken → på tur» cycling once
+// (prototype Gate 1 B, round 30 R-25 [F]), the pitch, "Kom i gang" (→ register),
 // "Fortsett som gjest" and "Allerede medlem? Logg inn". The photo is bundled
 // sample art (no media contract).
 export default function Welcome() {
   const { setGuest } = useGuestMode();
+  const insets = useSafeAreaInsets();
   // Up: the splash's fade is done with (src/lib/splashHandoff.ts). Gone: the
   // decoded photo is not needed any more (src/lib/welcomePhoto.ts).
   useEffect(() => {
@@ -48,10 +55,7 @@ export default function Welcome() {
         style={{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0 }}
         accessibilityIgnoresInvertColors
       />
-      <SafeAreaView
-        className="flex-1 justify-between"
-        edges={["top", "bottom"]}
-      >
+      <SafeAreaView className="flex-1 justify-between" edges={["top"]}>
         <View className="items-center pt-4">
           {/* The logo's pink i-dot must never match what is under it (user
               2026-12-03, 0650): on this photo's dark top it measures at
@@ -60,12 +64,14 @@ export default function Welcome() {
           <LogoLockup height={28} surface="photo" />
         </View>
 
-        <View className="mx-3 mb-2 gap-4 rounded-lg bg-background p-6">
-          <View className="h-1 w-10 self-center rounded-full bg-line" />
-          <Text variant="h1" className="text-center">
-            Velkommen hjem
-          </Text>
-          <Text variant="body" tone="muted" className="text-center">
+        {/* The sheet sits flush on the bottom edge with xl top corners
+            (prototype .card; audit 0680). */}
+        <View
+          className="items-stretch gap-2 rounded-t-xl bg-background px-6 pt-6"
+          style={{ paddingBottom: insets.bottom + 24 }}
+        >
+          <Headline />
+          <Text variant="body" tone="muted" className="mb-3 text-center">
             Finn ditt neste stamsted i nabolaget.
           </Text>
           <Button
@@ -105,6 +111,68 @@ export default function Welcome() {
           </View>
         </View>
       </SafeAreaView>
+    </View>
+  );
+}
+
+// The line under «Møt folk» (prototype WORDS): three swaps at 1.5, 2.7 and
+// 3.9 s, ending where it began, on the word the photo shows (under 5 s, WCAG
+// 2.2.2). Reduce motion keeps «på kafé». A screen reader hears all three.
+const WORDS = ["på kafé", "i parken", "på tur", "på kafé"] as const; // [F]
+const SWAPS = [1500, 2700, 3900];
+const wordIn = new Keyframe({
+  0: { opacity: 0, transform: [{ translateY: 10 }] },
+  100: { opacity: 1, transform: [{ translateY: 0 }] },
+}).duration(260);
+const wordOut = new Keyframe({
+  0: { opacity: 1, transform: [{ translateY: 0 }] },
+  100: { opacity: 0, transform: [{ translateY: -10 }] },
+}).duration(200);
+
+function Headline() {
+  const reduced = useReducedMotion();
+  const [i, setI] = useState(0);
+  useEffect(() => {
+    if (reduced) return;
+    const ts = SWAPS.map((ms, k) => setTimeout(() => setI(k + 1), ms));
+    return () => ts.forEach(clearTimeout);
+  }, [reduced]);
+  const at = reduced ? 0 : i;
+  return (
+    <View
+      accessible
+      accessibilityRole="header"
+      accessibilityLabel="Møt folk på kafé, i parken og på tur" // [F]
+    >
+      <Text variant="display" weight="bold" className="text-center">
+        Møt folk
+      </Text>
+      <View>
+        {/* Holds the line's height; the words sit over it. */}
+        <Text
+          variant="display"
+          weight="bold"
+          className="text-center opacity-0"
+          importantForAccessibility="no"
+        >
+          {WORDS[0]}
+        </Text>
+        <Animated.View
+          key={at}
+          entering={at === 0 ? undefined : wordIn}
+          exiting={wordOut}
+          style={{ position: "absolute", left: 0, right: 0, top: 0 }}
+        >
+          <Text
+            variant="display"
+            weight="bold"
+            tone="ember"
+            className="text-center"
+          >
+            {WORDS[at]}
+          </Text>
+        </Animated.View>
+      </View>
     </View>
   );
 }
