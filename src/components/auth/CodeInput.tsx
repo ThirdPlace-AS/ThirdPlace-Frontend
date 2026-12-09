@@ -15,10 +15,13 @@ export function CodeInput({
   value,
   onChange,
   length = 6,
+  marked = null,
 }: {
   value: string;
   onChange: (v: string) => void;
   length?: number;
+  /** A `danger` edge: on the empty boxes (digits missing) or on all. */
+  marked?: "empty" | "all" | null;
 }) {
   // Pasted or autofilled text keeps only its digits, so "123 456" from an
   // SMS still fills all six boxes.
@@ -41,7 +44,11 @@ export function CodeInput({
       render={({ slots }) => (
         <View className="flex-row gap-2">
           {slots.map((slot, i) => (
-            <Slot key={i} {...slot} />
+            <Slot
+              key={i}
+              {...slot}
+              danger={marked === "all" || (marked === "empty" && !slot.char)}
+            />
           ))}
         </View>
       )}
@@ -49,11 +56,17 @@ export function CodeInput({
   );
 }
 
-function Slot({ char, isActive }: SlotProps) {
+function Slot({ char, isActive, danger }: SlotProps & { danger: boolean }) {
   return (
     <View
       className={`flex-1 items-center justify-center rounded-sm border-2 bg-surface ${
-        char ? "border-ink" : isActive ? "border-ink/40" : "border-line"
+        danger
+          ? "border-danger"
+          : char
+            ? "border-ink"
+            : isActive
+              ? "border-ink/40"
+              : "border-line"
       }`}
       // 56 px boxes (design system); a style, since h-14 is 49 under rem 14.
       style={{ height: 56 }}
