@@ -3,7 +3,7 @@
 // true to show leaves the route (flow.flowOf with revealHas). The cards are
 // built once per draft change from the map's own filters (revealFacts).
 import { useMemo } from "react";
-import { View } from "react-native";
+import { ScrollView, View } from "react-native";
 
 import { Avatar, Text } from "@/components/ui";
 import { useOrigin } from "@/lib/origin";
@@ -126,15 +126,21 @@ function Reveal({ n }: StepPageProps) {
   };
   const id = n as RevealStepId;
   return (
-    <RevealStep
-      n={id}
-      part={REVEAL[id]!}
-      cards={cards[id]}
-      origin={origin.coord}
-      saved={savedSet}
-      onToggleSave={toggle}
-      profile={id === 36 ? <ProfileCard /> : undefined}
-    />
+    <ScrollView
+      className="flex-1"
+      contentContainerClassName="px-6 pb-6 pt-2"
+      keyboardShouldPersistTaps="handled"
+    >
+      <RevealStep
+        n={id}
+        part={REVEAL[id]!}
+        cards={cards[id]}
+        origin={origin.coord}
+        saved={savedSet}
+        onToggleSave={toggle}
+        profile={id === 36 ? <ProfileCard /> : undefined}
+      />
+    </ScrollView>
   );
 }
 

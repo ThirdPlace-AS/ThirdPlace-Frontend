@@ -201,6 +201,8 @@ export default function OnboardingFlow() {
       : false;
   const ready = isQuestion ? !skip : (def.ready?.(draft) ?? true);
   const cta = def.cta ? def.cta(draft) : "Fortsett";
+  // The line says what is missing; once nothing is, it goes.
+  const shownMsg = ready ? "" : msg;
   const onFooter = () => {
     if (!ready) {
       setMsg(isQuestion ? ASK_MSG : (def.why?.(draft) ?? ""));
@@ -274,14 +276,14 @@ export default function OnboardingFlow() {
           </View>
           {cta !== null ? (
             <StickyFooter safeBottom>
-              {msg ? (
+              {shownMsg ? (
                 <View
                   accessibilityLiveRegion="polite"
                   className="flex-row items-center gap-2"
                 >
                   <Icon name="alert-circle-outline" size="sm" tone="muted" />
                   <Text variant="label" className="flex-1">
-                    {msg}
+                    {shownMsg}
                   </Text>
                 </View>
               ) : null}

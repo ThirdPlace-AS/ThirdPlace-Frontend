@@ -43,6 +43,8 @@ const toggle = (list: readonly string[], v: string) =>
 
 // ---------- 3 Steder ----------
 
+const TILE_H = 128;
+
 function KindTile({
   label,
   photo,
@@ -61,8 +63,11 @@ function KindTile({
       accessibilityLabel={label}
       onPress={onPress}
       className="flex-1"
-      contentClassName={`h-32 overflow-hidden rounded-md border-2 ${on ? "border-ink" : "border-surface"}`}
+      contentClassName={`overflow-hidden rounded-md border-2 ${on ? "border-ink" : "border-surface"}`}
     >
+      {/* A plain height: the class on Pressable's inner view collapsed it on
+          the device (emulator walk 2026-12-09). */}
+      <View style={{ height: TILE_H }} />
       <Image
         source={libThumb(photo)}
         contentFit="cover"
