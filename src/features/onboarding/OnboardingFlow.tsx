@@ -269,15 +269,21 @@ export default function OnboardingFlow() {
                   accessibilityLiveRegion="polite"
                   className="flex-row items-center gap-2"
                 >
-                  <Icon name="alert-circle-outline" size="sm" tone="muted" />
-                  <Text variant="label" className="flex-1">
+                  {/* Red like the prototype's .fmsg (audit 0685). */}
+                  <Icon
+                    name="alert-circle-outline"
+                    size="sm"
+                    color={c.dangerText}
+                  />
+                  <Text variant="label" tone="danger" className="flex-1">
                     {shownMsg}
                   </Text>
                 </View>
               ) : null}
               <Button
                 label={cta}
-                variant={ready ? "ink" : "secondary"}
+                variant="ink"
+                softDisabled={!ready}
                 onPress={onFooter}
               />
             </StickyFooter>

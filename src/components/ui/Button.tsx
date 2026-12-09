@@ -37,6 +37,9 @@ export type ButtonProps = {
   rounded?: "md" | "full";
   icon?: IconName;
   disabled?: boolean;
+  /** Looks and reads as disabled but still takes the press, so the screen can
+   *  say what is missing (the web's aria-disabled; onboarding's footer). */
+  softDisabled?: boolean;
   /** Shows a spinner, keeps the width, ignores presses. */
   loading?: boolean;
   /** Stretch to the container width (default true, as before). */
@@ -54,6 +57,7 @@ export function Button({
   rounded = "md",
   icon,
   disabled = false,
+  softDisabled = false,
   loading = false,
   fullWidth = true,
   accessibilityLabel,
@@ -64,7 +68,7 @@ export function Button({
   // Disabled reads as "not yet", not as a broken colour: filled buttons turn
   // muted grey with a muted label at full opacity (a 40 % ink fill looked
   // like white text on mid-grey).
-  const off = disabled && !loading;
+  const off = (disabled || softDisabled) && !loading;
   const fg = off ? "muted" : buttonTone[variant];
   const fill =
     off && variant !== "outline" && variant !== "ghost" ? "muted" : variant;
@@ -75,7 +79,7 @@ export function Button({
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityHint={accessibilityHint}
-      accessibilityState={{ busy: loading }}
+      accessibilityState={{ busy: loading, disabled: off }}
       disabled={disabled}
       // Busy: ignore presses without the disabled dim (the spinner says busy).
       onPress={loading ? undefined : onPress}
