@@ -454,7 +454,8 @@ function NamePage(_: StepPageProps) {
         maxLength={60}
         autoCapitalize="words"
         autoComplete="name"
-        autoFocus={!name}
+        // No autofocus: the keyboard would hide the drawing before it is
+        // seen (audit 0681); a tap on Fortsett with no name focuses it.
       />
     </OnbPage>
   );
@@ -758,7 +759,6 @@ function AgePage(_: StepPageProps) {
                     keyboardType="number-pad"
                     returnKeyType={k === "y" ? "done" : "next"}
                     submitBehavior={k === "y" ? "blurAndSubmit" : "submit"}
-                    autoFocus={!bday && k === "d"}
                     autoComplete={
                       k === "d"
                         ? "birthdate-day"
