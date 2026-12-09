@@ -348,6 +348,8 @@ describe("design-system guard", () => {
       // Joined; published, created or sent in.
       "src/components/experience/JoinedSheet.tsx": ["success"],
       "src/features/add/AddWizard.tsx": ["success"],
+      // The account made at the end of onboarding («Du er inne»).
+      "src/features/onboarding/DoneScreen.tsx": ["success"],
     };
     const hits = scan(
       (line) =>

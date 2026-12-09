@@ -1,0 +1,146 @@
+// The four reveal pages (v69 36–39): after each of the first four parts, what
+// its answers open up on the map, as RevealStep shows it. One with nothing
+// true to show leaves the route (flow.flowOf with revealHas). The cards are
+// built once per draft change from the map's own filters (revealFacts).
+import { useMemo } from "react";
+import { View } from "react-native";
+
+import { Avatar, Text } from "@/components/ui";
+import { useOrigin } from "@/lib/origin";
+
+import { checkBirthday } from "../age";
+import { useOnbDraft, type OnbDraft } from "../draft";
+import { REVEAL, type StepId } from "../flow";
+import {
+  revealCards,
+  revealHas,
+  type RevealCard,
+  type RevealStepId,
+} from "../reveal/revealFacts";
+import { RevealStep } from "../reveal/RevealStep";
+import { onbArea } from "./area";
+import type { StepDefs, StepPageProps } from "./types";
+
+/** Keys («place:id») of what the person has already seen in the stack and
+ *  «Her er noen steder», so no reveal repeats it. */
+export const shownKeys = (d: Pick<OnbDraft, "saved" | "seen">) => [
+  ...new Set(
+    [...d.seen, ...d.saved].map((k) => (k.includes(":") ? k : `place:${k}`)),
+  ),
+];
+const savedKey = (k: string) => (k.includes(":") ? k : `place:${k}`);
+
+export function useRevealCards(): Record<RevealStepId, RevealCard[]> {
+  const answers = useOnbDraft((s) => s.answers);
+  const picks = useOnbDraft((s) => s.picks);
+  const kinds = useOnbDraft((s) => s.kinds);
+  const area = useOnbDraft((s) => s.area);
+  const seen = useOnbDraft((s) => s.seen);
+  const saved = useOnbDraft((s) => s.saved);
+  const origin = useOrigin();
+  // `saved` changes with each bookmark; the cards must not reshuffle then, so
+  // only what was seen before the reveals counts as shown.
+  const shown = useMemo(() => shownKeys({ seen, saved: [] }), [seen]);
+  void saved;
+  return useMemo(
+    () =>
+      revealCards({
+        answers,
+        picks,
+        kinds,
+        area: onbArea(area),
+        origin: origin.coord,
+        shown,
+      }),
+    [answers, picks, kinds, area, origin.coord, shown],
+  );
+}
+
+/** For the shell: whether reveal page n has something true to show. */
+export function useRevealHas(): (n: StepId) => boolean {
+  const cards = useRevealCards();
+  const answers = useOnbDraft((s) => s.answers);
+  return useMemo(
+    () => (n: StepId) =>
+      n in REVEAL ? revealHas(n as RevealStepId, cards, answers) : true,
+    [cards, answers],
+  );
+}
+
+function ProfileCard() {
+  const name = useOnbDraft((s) => s.name.trim().split(/\s+/)[0] ?? "");
+  const bday = useOnbDraft((s) => s.bday);
+  const a = useOnbDraft((s) => s.answers);
+  const age = checkBirthday(bday);
+  const who = [name, age.status === "ok" ? String(age.age) : ""]
+    .filter(Boolean)
+    .join(", ");
+  const sub = [
+    a.gender && a.gender !== "Vil ikke si" ? a.gender : "",
+    a.nats.join(", "),
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const bio = a.bio.trim();
+  return (
+    <View className="gap-3 rounded-md border border-line bg-surface p-4">
+      <View className="flex-row items-center gap-3">
+        <Avatar name={name || "?"} size="lg" />
+        <View className="flex-1">
+          <Text variant="title">{who}</Text>
+          {sub ? (
+            <Text variant="label" tone="muted">
+              {sub}
+            </Text>
+          ) : null}
+        </View>
+      </View>
+      {bio ? <Text variant="body">{bio}</Text> : null}
+      {a.langs.length ? (
+        <View className="flex-row flex-wrap items-center gap-2">
+          <Text variant="label" weight="semibold">
+            Språk
+          </Text>
+          {a.langs.map((l) => (
+            <View key={l} className="rounded-full bg-surfaceMuted px-3 py-1">
+              <Text variant="label">{l}</Text>
+            </View>
+          ))}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+function Reveal({ n }: StepPageProps) {
+  const cards = useRevealCards();
+  const origin = useOrigin();
+  const saved = useOnbDraft((s) => s.saved);
+  const patch = useOnbDraft((s) => s.patch);
+  const savedSet = useMemo(() => new Set(saved.map(savedKey)), [saved]);
+  const toggle = (key: string) => {
+    const cur = useOnbDraft.getState().saved.map(savedKey);
+    patch({
+      saved: cur.includes(key) ? cur.filter((k) => k !== key) : [...cur, key],
+    });
+  };
+  const id = n as RevealStepId;
+  return (
+    <RevealStep
+      n={id}
+      part={REVEAL[id]!}
+      cards={cards[id]}
+      origin={origin.coord}
+      saved={savedSet}
+      onToggleSave={toggle}
+      profile={id === 36 ? <ProfileCard /> : undefined}
+    />
+  );
+}
+
+export const REVEAL_STEPS: StepDefs = {
+  36: { Page: Reveal },
+  37: { Page: Reveal },
+  38: { Page: Reveal },
+  39: { Page: Reveal },
+};

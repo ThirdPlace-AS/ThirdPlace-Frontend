@@ -1,0 +1,293 @@
+// The onboarding (v69): one route, the pages changing in place (StepTransition).
+// The shell owns what every page shares: the header row (← and, on an
+// unanswered question or on Område with no area, «Hopp over»), the one
+// progress bar, the pinned footer button with the line above it, system back,
+// and the draft (restored on open, saved on each page change and when the app
+// goes to the background). Each page's body and its footer rules come from
+// the page groups (steps/*). Leaving the last page goes to «Lag kontoen din»;
+// the answers are written once the code is confirmed (finish.ts).
+import { router, type Href } from "expo-router";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { AppState, View } from "react-native";
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
+
+import {
+  BACK_ICON,
+  Button,
+  Icon,
+  KeyboardAvoider,
+  Pressable,
+  Screen,
+  StickyFooter,
+  Text,
+} from "@/components/ui";
+import { useReducedMotion } from "@/hooks/useReducedMotion";
+import { setGuestMode } from "@/components/map/hooks/useGuestMode";
+import { resetTo } from "@/lib/navigation";
+import { markOnboarded } from "@/lib/signupProgress";
+import { useStepBack } from "@/lib/useStepBack";
+import { duration, easing } from "@/theme/motion";
+import { useThemeColors } from "@/theme";
+
+import {
+  answered,
+  draftOf,
+  dropDraft,
+  loadDraft,
+  saveDraft,
+  useOnbDraft,
+} from "./draft";
+import {
+  AREA,
+  barFill,
+  flowOf,
+  isChap,
+  nextOf,
+  ORDER,
+  PB,
+  prevOf,
+  type StepId,
+} from "./flow";
+import { StepTransition } from "./motion/StepTransition";
+import { StepScope } from "./motion/stage";
+import { completeOnboarding } from "./receipt";
+import { STEP_DEFS } from "./steps";
+import { useRevealHas } from "./steps/revealSteps";
+import type { StepDef } from "./steps/types";
+
+const FALLBACK: StepDef = {
+  Page: () => null,
+};
+const ASK_MSG = "Svar på spørsmålet, eller trykk «Hopp over»."; // [F] (prototype)
+const [x1, y1, x2, y2] = easing.standard;
+const BAR_EASE = Easing.bezier(x1, y1, x2, y2);
+
+function ProgressBar({ fill }: { fill: number }) {
+  const reduced = useReducedMotion();
+  const w = useSharedValue(fill);
+  useEffect(() => {
+    w.set(
+      reduced
+        ? fill
+        : withTiming(fill, { duration: duration.base, easing: BAR_EASE }),
+    );
+  }, [fill, reduced, w]);
+  const style = useAnimatedStyle(() => ({ width: `${w.get() * 100}%` }));
+  const pct = Math.round(fill * 100);
+  return (
+    <View
+      accessible
+      accessibilityRole="progressbar"
+      accessibilityLabel="Fremdrift"
+      accessibilityValue={{ min: 0, max: 100, now: pct }}
+      className="mx-6 h-1 overflow-hidden rounded-full bg-surfaceMuted"
+    >
+      <Animated.View style={style}>
+        <View className="h-1 rounded-full bg-ember" />
+      </Animated.View>
+    </View>
+  );
+}
+
+export default function OnboardingFlow() {
+  const c = useThemeColors();
+  const step = useOnbDraft((s) => s.step);
+  const patch = useOnbDraft((s) => s.patch);
+  const restore = useOnbDraft((s) => s.restore);
+  const reset = useOnbDraft((s) => s.reset);
+  const answers = useOnbDraft((s) => s.answers);
+  const area = useOnbDraft((s) => s.area);
+  const skippedAll = useOnbDraft((s) => s.skippedAll);
+  // Every field the pages' footer rules read: re-render on any draft change.
+  const draft = useOnbDraft();
+  const revealHas = useRevealHas();
+  const [back, setBack] = useState(false);
+  const [cut, setCut] = useState(true);
+  const [msg, setMsg] = useState("");
+
+  // Open: a draft left halfway comes back on the page it was left on.
+  const loaded = useRef(false);
+  useEffect(() => {
+    if (loaded.current) return;
+    loaded.current = true;
+    let live = true;
+    void loadDraft().then((d) => {
+      if (live && d && d.route === "onb") restore(d);
+    });
+    return () => {
+      live = false;
+    };
+  }, [restore]);
+
+  // Saved on every page change and when the app goes to the background.
+  useEffect(() => {
+    void saveDraft(draftOf(useOnbDraft.getState()));
+  }, [step]);
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", (s) => {
+      if (s !== "active") void saveDraft(draftOf(useOnbDraft.getState()));
+    });
+    return () => sub.remove();
+  }, []);
+
+  const def = STEP_DEFS[step] ?? FALLBACK;
+
+  const go = useCallback(
+    (to: StepId, isBack: boolean) => {
+      setMsg("");
+      setCut(false);
+      setBack(isBack);
+      patch({ step: to });
+    },
+    [patch],
+  );
+
+  const finish = useCallback(() => {
+    patch({ route: "reg" });
+    const to = markOnboarded();
+    // From «Registrer deg» the account came first: the answers are written
+    // now and «Du er inne» opens (a session boundary, as after the code).
+    if (to === "/map" && completeOnboarding()) {
+      setGuestMode(false);
+      resetTo("/onboarding-done" as Href);
+      return;
+    }
+    void saveDraft(draftOf(useOnbDraft.getState()));
+    router.push(to);
+  }, [patch]);
+
+  const next = useCallback(() => {
+    const d = useOnbDraft.getState();
+    const target = STEP_DEFS[d.step]?.onNext?.(d);
+    if (target === false) return;
+    // «Hopp over alle» on the pause: the questions are left, the account next.
+    if (d.step === PB && d.skippedAll) {
+      finish();
+      return;
+    }
+    const to = typeof target === "number" ? target : nextOf(d.step, revealHas);
+    if (to == null) finish();
+    else go(to, false);
+  }, [finish, go, revealHas]);
+
+  const goBack = useCallback(() => {
+    const to = prevOf(step, revealHas);
+    if (to != null) {
+      go(to, true);
+      return;
+    }
+    // Back from the first page leaves for Welcome, which drops the draft.
+    void dropDraft();
+    reset();
+    if (router.canGoBack()) router.back();
+    else router.replace("/welcome" as Href);
+  }, [go, reset, revealHas, step]);
+  useStepBack(true, goBack);
+
+  const isQuestion = def.question === true || isChap(step);
+  const skip = isQuestion
+    ? !answered(step, answers)
+    : step === AREA
+      ? !area
+      : false;
+  const ready = isQuestion ? !skip : (def.ready?.(draft) ?? true);
+  const cta = def.cta ? def.cta(draft) : "Fortsett";
+  const onFooter = () => {
+    if (!ready) {
+      setMsg(isQuestion ? ASK_MSG : (def.why?.(draft) ?? ""));
+      return;
+    }
+    next();
+  };
+
+  const fill = useMemo(
+    () => barFill(step, { skippedAll, revealHas }),
+    [step, skippedAll, revealHas],
+  );
+  // Stay on the route: a restored step that the route no longer has (a
+  // reveal with nothing to show) moves on.
+  const onRoute = flowOf(revealHas).includes(step);
+  useEffect(() => {
+    if (onRoute) return;
+    const f = flowOf(revealHas);
+    const to = ORDER.slice(ORDER.indexOf(step) + 1).find((n) => f.includes(n));
+    if (to != null) patch({ step: to });
+  }, [onRoute, patch, revealHas, step]);
+
+  const renderStep = useCallback(
+    (n: StepId) => {
+      const D = (STEP_DEFS[n] ?? FALLBACK).Page;
+      return (
+        <StepScope value={n}>
+          <D n={n} next={next} />
+        </StepScope>
+      );
+    },
+    [next],
+  );
+
+  return (
+    <Screen edges={["top", "bottom"]}>
+      <KeyboardAvoider>
+        <View className="flex-row items-center justify-between px-2">
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Tilbake"
+            onPress={goBack}
+            hitSlop={8}
+            className="h-11 w-11 items-center justify-center"
+          >
+            <Icon name={BACK_ICON} />
+          </Pressable>
+          {skip ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Hopp over spørsmålet"
+              onPress={next}
+              className="h-11 justify-center px-4"
+            >
+              <Text variant="label" weight="semibold">
+                Hopp over
+              </Text>
+            </Pressable>
+          ) : null}
+        </View>
+        <ProgressBar fill={fill} />
+        <View className="flex-1">
+          <StepTransition
+            step={step}
+            back={back}
+            cut={cut}
+            renderStep={renderStep}
+            background={c.background ?? "transparent"}
+          />
+        </View>
+        {cta !== null ? (
+          <StickyFooter safeBottom>
+            {msg ? (
+              <View
+                accessibilityLiveRegion="polite"
+                className="flex-row items-center gap-2"
+              >
+                <Icon name="alert-circle-outline" size="sm" tone="muted" />
+                <Text variant="label" className="flex-1">
+                  {msg}
+                </Text>
+              </View>
+            ) : null}
+            <Button
+              label={cta}
+              variant={ready ? "ink" : "secondary"}
+              onPress={onFooter}
+            />
+          </StickyFooter>
+        ) : null}
+      </KeyboardAvoider>
+    </Screen>
+  );
+}

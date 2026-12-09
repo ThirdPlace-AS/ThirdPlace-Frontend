@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams, type Href } from "expo-router";
 import { useEffect, useState } from "react";
 import { ScrollView, View } from "react-native";
 
@@ -12,6 +12,9 @@ import {
 import { CodeInput } from "@/components/auth/CodeInput";
 import { ScreenHeader } from "@/components/ScreenHeader";
 import { showToast } from "@/components/Toast";
+import { setGuestMode } from "@/components/map/hooks/useGuestMode";
+import { completeOnboarding } from "@/features/onboarding/receipt";
+import { resetTo } from "@/lib/navigation";
 import { startSession } from "@/lib/startSession";
 import { markAccountCreated } from "@/lib/signupProgress";
 
@@ -41,7 +44,12 @@ export default function VerifyCode() {
     // The code completes the account: onboarding next, or (after it) the
     // session starts with a clean stack (session boundary).
     const nextHref = markAccountCreated();
-    if (nextHref === "/map") startSession();
+    // After onboarding: the answers are written and «Du er inne» lists
+    // them before the map (v69). Its button lands like startSession.
+    if (nextHref === "/map" && completeOnboarding()) {
+      setGuestMode(false);
+      resetTo("/onboarding-done" as Href);
+    } else if (nextHref === "/map") startSession();
     else router.replace(nextHref);
   };
 
