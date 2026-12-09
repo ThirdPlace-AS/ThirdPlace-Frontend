@@ -25,6 +25,9 @@ export type StepDef = {
   ready?: (d: OnbDraft) => boolean;
   /** That line [F], e.g. «Velg minst ett sted.». */
   why?: (d: OnbDraft) => string;
+  /** Not ready and pressed: the page says why at its own field (Navn,
+   *  Fødselsdag), so the footer shows no line. */
+  onBlocked?: () => void;
   /** Runs on the footer press before the move. Return a step to go there in
    *  place of the next one, or `false` to stay. */
   onNext?: (d: OnbDraft) => StepId | false | void;

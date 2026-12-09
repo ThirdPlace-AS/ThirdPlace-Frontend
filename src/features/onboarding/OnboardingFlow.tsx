@@ -171,6 +171,10 @@ export default function OnboardingFlow() {
   const shownMsg = !ready && msg && msg.of === draft ? msg.text : "";
   const onFooter = () => {
     if (!ready) {
+      if (!isQuestion && def.onBlocked) {
+        def.onBlocked();
+        return;
+      }
       setMsg({
         text: isQuestion ? ASK_MSG : (def.why?.(draft) ?? ""),
         of: draft,

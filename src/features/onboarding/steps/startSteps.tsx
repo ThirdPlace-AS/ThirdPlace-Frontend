@@ -381,9 +381,24 @@ function IntroPage(_: StepPageProps) {
 /** The sticker's white field (art5.js TAG.name), in % of the drawing. */
 const TAG_NAME = [29.67, 66.5, 20.67, 10.5] as const;
 
+// «Fortsett» pressed while Navn or Fødselsdag is not done: a count each, so a
+// second press focuses the field again. The page says why at its field, as in
+// the prototype; the footer shows no line (audit 0674).
+const useTried = create<{ name: number; bday: number }>()(() => ({
+  name: 0,
+  bday: 0,
+}));
+const NAME_ERR = "Skriv inn navnet ditt."; // [F]
+
 function NamePage(_: StepPageProps) {
   const name = useOnbDraft((s) => s.name);
   const patch = useOnbDraft((s) => s.patch);
+  const tried = useTried((s) => s.name);
+  const field = useRef<TextInput | null>(null);
+  useEffect(() => {
+    if (tried) field.current?.focus();
+  }, [tried]);
+  useEffect(() => () => useTried.setState({ name: 0 }), []);
   const kb = useKeyboardUp();
   const big = useTextScale() > 1;
   const [w, onLayout] = useWidth();
@@ -429,7 +444,10 @@ function NamePage(_: StepPageProps) {
       art={art}
     >
       <Input
+        inputRef={field}
         label="Navn"
+        error={tried && !name.trim() ? NAME_ERR : undefined}
+        errorIcon
         placeholder="Fornavn Etternavn" // [F]
         value={name}
         onChangeText={(v) => patch({ name: v })}
@@ -481,9 +499,9 @@ const composeBday = (p: BdParts) =>
 const bdStatus = (bday: string) => checkBirthday(bday).status;
 /** Which boxes are wrong once the date is whole (the prototype also marks them
  *  after a press on an unfinished date; here the footer's line says so). */
-function bdBad(p: BdParts): Record<BdKey, boolean> | null {
+function bdBad(p: BdParts, tried = false): Record<BdKey, boolean> | null {
   const st = bdStatus(composeBday(p));
-  if (st === "ok" || st === "underage" || !bdFull(p)) return null;
+  if (st === "ok" || st === "underage" || !(tried || bdFull(p))) return null;
   const d = +p.d;
   const m = +p.m;
   const y = +p.y;
@@ -553,6 +571,22 @@ function AgePage(_: StepPageProps) {
     m: null,
     y: null,
   });
+  // Pressed before the date is whole: mark the boxes and go to the first
+  // wrong one; a date that is fine again forgets the press.
+  const edited = useRef(false);
+  const tried = useTried((s) => s.bday);
+  const pRef = useRef(p);
+  useEffect(() => {
+    pRef.current = p;
+  }, [p]);
+  useEffect(() => {
+    if (!tried) return;
+    const b = bdBad(pRef.current, true);
+    const k = BD.map(([x]) => x).find((x) => b?.[x]) ?? "d";
+    refs.current[k]?.focus();
+  }, [tried]);
+  // A visit starts with no marks.
+  useEffect(() => () => useTried.setState({ bday: 0 }), []);
 
   useEffect(() => {
     if (focusYear && !under) {
@@ -583,10 +617,24 @@ function AgePage(_: StepPageProps) {
     const next = { ...p, [k]: digits };
     setP(next);
     patch({ bday: composeBday(next) });
+    const now = bdStatus(composeBday(next));
+    if (now === "ok" || now === "underage") useTried.setState({ bday: 0 });
+    // A full box moves on (the number pad has no «Neste»); a change marks the
+    // key event that follows it, so Backspace that just emptied a box does
+    // not also jump back (Android sends the change first; audit 0674).
+    edited.current = true;
+    setTimeout(() => {
+      edited.current = false;
+    }, 0);
+    const i = BD.findIndex(([x]) => x === k);
+    const nx = BD[i + 1];
+    if (nx && digits.length === n && (p[k] ?? "").length < n)
+      refs.current[nx[0]]?.focus();
   };
 
   const st = bdStatus(bday);
-  const bad = bdBad(p);
+  const okNow = st === "ok" || st === "underage";
+  const bad = bdBad(p, tried > 0 && !okNow);
   const lp = leafParts(p);
   const fName = firstName(name);
   const small = w > 0 && w <= 238;
@@ -699,7 +747,12 @@ function AgePage(_: StepPageProps) {
                     }}
                     onKeyPress={(e) => {
                       const pv = BD[i - 1];
-                      if (e.nativeEvent.key === "Backspace" && !p[k] && pv)
+                      if (
+                        e.nativeEvent.key === "Backspace" &&
+                        !edited.current &&
+                        !p[k] &&
+                        pv
+                      )
                         refs.current[pv[0]]?.focus();
                     }}
                     keyboardType="number-pad"
@@ -1026,7 +1079,8 @@ export const START_STEPS: StepDefs = {
   2: {
     Page: NamePage,
     ready: (d) => !!d.name.trim(),
-    why: () => "Skriv inn navnet ditt.", // [F]
+    why: () => NAME_ERR,
+    onBlocked: () => useTried.setState((t) => ({ name: t.name + 1 })),
   },
   [AGE]: {
     Page: AgePage,
@@ -1035,6 +1089,7 @@ export const START_STEPS: StepDefs = {
       return st === "ok" || st === "underage";
     },
     why: () => BD_ERR,
+    onBlocked: () => useTried.setState((t) => ({ bday: t.bday + 1 })),
     onNext: onAgeNext,
   },
   [AREA]: {
