@@ -30,10 +30,17 @@ export function OnbPage({
   children,
 }: Props) {
   const body = (
-    <View className="gap-4 px-6 pb-6 pt-2">
+    <View className={`gap-4 px-6 pb-6 pt-2${scroll ? " grow" : ""}`}>
       <View className="gap-2">
         {eyebrow ? (
-          <Text variant="caption" tone="muted">
+          // The part's name: uppercase, tracked, semibold (prototype
+          // .eyebrow; audit 0684).
+          <Text
+            variant="caption"
+            weight="semibold"
+            tone="muted"
+            className="uppercase tracking-wider"
+          >
             {eyebrow}
           </Text>
         ) : null}
@@ -49,6 +56,9 @@ export function OnbPage({
       {art ? (
         <View importantForAccessibility="no-hide-descendants">{art}</View>
       ) : null}
+      {/* The drawing stays in its slot under the title; the answers sit
+          low, in the thumb's reach (prototype round 24; audit 0684). */}
+      {scroll && art ? <View style={{ flexGrow: 1 }} /> : null}
       {children}
       {preset ? (
         <View className="flex-row items-start gap-2">
@@ -64,6 +74,7 @@ export function OnbPage({
   return (
     <ScrollView
       className="flex-1"
+      contentContainerStyle={{ flexGrow: 1 }}
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}
     >
