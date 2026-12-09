@@ -72,6 +72,7 @@ import { fontFamilyFor } from "@/theme/fonts";
 
 import { checkBirthday } from "../age";
 import { CachedXml } from "../art/CachedXml";
+import { countryOf, dotInBox, GLB, GlobeLand, viewOf } from "../art/GlobeLand";
 import { FRAGMENTS, FOR_YOU_PINS } from "../art/scenes.generated";
 import { COUNTRIES, foldNb, NORDIC } from "../data/countries";
 import { useOnbDraft, type Pers } from "../draft";
@@ -1224,36 +1225,72 @@ function NatRow({
  *  on a tag under it, «+N» for the others. */
 function Globe({ nats }: { nats: readonly string[] }) {
   const last = nats[nats.length - 1];
+  // Round 15/38: the land turns to the country picked last and zooms on it;
+  // the tag sits left of its dot, its line ending by the dot. A country the
+  // map does not hold: the tag under the globe (audit 0678).
+  const v = useMemo(() => viewOf(last ? countryOf(last) : null), [last]);
+  const dot = dotInBox(v.at);
+  const pc = (n: number, of: number) => `${(n / of) * 100}%` as const;
+  const tag = last ? (
+    <View
+      className="flex-row items-center gap-1 rounded-sm bg-surface px-3 py-1"
+      style={{ minHeight: 26, maxWidth: "100%", ...elevTag }}
+    >
+      <Text variant="label" weight="semibold" numberOfLines={1}>
+        {last}
+      </Text>
+      {nats.length > 1 ? (
+        <Text variant="label" weight="semibold">
+          {`+${nats.length - 1}`}
+        </Text>
+      ) : null}
+    </View>
+  ) : null;
   return (
     <OnbStage
       name="globe"
       on={{ over: true }}
-      style={{ width: "100%", maxWidth: 420, alignSelf: "center" }}
+      style={{ width: "100%", maxWidth: 230, alignSelf: "center" }}
     >
-      {last ? (
+      <GlobeLand v={v} nat={last ?? ""} />
+      {tag && dot ? (
+        <View
+          pointerEvents="none"
+          className="flex-row items-center"
+          style={{
+            position: "absolute",
+            top: pc(dot[1], GLB.H),
+            right: pc(GLB.W - dot[0], GLB.W),
+            marginTop: -13,
+            maxWidth: "90%",
+          }}
+        >
+          {tag}
+          <View
+            style={{ width: 10, height: 2, opacity: 0.6 }}
+            className="bg-muted"
+          />
+        </View>
+      ) : tag ? (
         <View
           pointerEvents="none"
           className="items-center"
           style={{ position: "absolute", left: "8%", right: "8%", top: "84%" }}
         >
-          <View
-            className="flex-row items-center gap-1 rounded-sm bg-surface px-3 py-1"
-            style={{ minHeight: 26, maxWidth: "100%" }}
-          >
-            <Text variant="label" weight="semibold" numberOfLines={1}>
-              {last}
-            </Text>
-            {nats.length > 1 ? (
-              <Text variant="label" weight="semibold">
-                {`+${nats.length - 1}`}
-              </Text>
-            ) : null}
-          </View>
+          {tag}
         </View>
       ) : null}
     </OnbStage>
   );
 }
+
+const elevTag = {
+  shadowColor: "#000",
+  shadowOpacity: 0.18,
+  shadowRadius: 3,
+  shadowOffset: { width: 0, height: 2 },
+  elevation: 2,
+} as const;
 
 /** The rows: without a search the picks, then the Nordic countries; with
  *  one, up to five countries, those starting with it first. */
