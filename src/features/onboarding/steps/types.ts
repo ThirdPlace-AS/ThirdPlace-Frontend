@@ -1,0 +1,38 @@
+// The contract between the onboarding's shell (OnboardingFlow) and its pages.
+// Each page group exports a `Partial<Record<StepId, StepDef>>`; the shell
+// draws the header (←, the bar, «Hopp over» on an unanswered question), the
+// pinned footer button and the step change, and asks the def what the button
+// says, whether it is ready and what pressing it does.
+import type { ComponentType } from "react";
+
+import type { OnbDraft } from "../draft";
+import type { StepId } from "../flow";
+
+export type StepPageProps = {
+  n: StepId;
+  /** Move on as the footer button would (a page's own control may finish it,
+   *  e.g. the stack's last card). */
+  next: () => void;
+};
+
+export type StepDef = {
+  Page: ComponentType<StepPageProps>;
+  /** The footer button's words; default «Fortsett». `null`: no footer (the
+   *  page has its own buttons). */
+  cta?: (d: OnbDraft) => string | null;
+  /** Whether the page has what it needs; default true. Not ready, the button
+   *  still takes a tap (it only looks muted) and the line above it says why. */
+  ready?: (d: OnbDraft) => boolean;
+  /** That line [F], e.g. «Velg minst ett sted.». */
+  why?: (d: OnbDraft) => string;
+  /** Runs on the footer press before the move. Return a step to go there in
+   *  place of the next one, or `false` to stay. */
+  onNext?: (d: OnbDraft) => StepId | false | void;
+  /** One of the seventeen questions: the header shows «Hopp over» while it
+   *  has no answer (draft.answered). */
+  question?: boolean;
+  /** Full-bleed page (the map steps): the shell draws no padding. */
+  bleed?: boolean;
+};
+
+export type StepDefs = Partial<Record<StepId, StepDef>>;
