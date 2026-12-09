@@ -17,14 +17,18 @@ export function AreaChips({
   value,
   onChange,
   query = "",
+  hitsLabel,
 }: {
   /** The chosen area's name, or null. */
   value: string | null;
   onChange: (area: MockArea) => void;
   query?: string;
+  /** With a query, show every match in one group under this heading instead
+   *  of by region (onboarding's «Treff», as the prototype). */
+  hitsLabel?: string;
 }) {
   const q = fold(query);
-  const groups = areasByRegion()
+  const byRegion = areasByRegion()
     .map(({ region, areas }) => ({
       region,
       areas: q
@@ -32,6 +36,10 @@ export function AreaChips({
         : areas,
     }))
     .filter((g) => g.areas.length > 0);
+  const groups =
+    q && hitsLabel
+      ? [{ region: hitsLabel, areas: byRegion.flatMap((g) => g.areas) }]
+      : byRegion;
   if (groups.length === 0)
     return (
       <Text variant="label" tone="muted">

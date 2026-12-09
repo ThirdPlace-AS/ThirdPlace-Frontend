@@ -848,7 +848,7 @@ function UnderPage() {
       accessibilityLabel="18 år" // [F]
     >
       <ScrollView
-        contentContainerClassName="flex-grow items-center justify-center gap-4 px-6"
+        contentContainerClassName="flex-grow items-center justify-center gap-4 px-4"
         contentContainerStyle={{
           paddingTop: insets.top + 24,
           paddingBottom: insets.bottom + 24,
@@ -945,7 +945,12 @@ function AreaPage(_: StepPageProps) {
         onChangeText={setQ}
         accessibilityLabel="Søk etter område"
       />
-      <AreaChips value={a?.name ?? null} onChange={pick} query={q} />
+      <AreaChips
+        value={a?.name ?? null}
+        onChange={pick}
+        query={q}
+        hitsLabel="Treff" // [F]
+      />
     </OnbPage>
   );
 }
@@ -1023,7 +1028,7 @@ function PausePage({ next }: StepPageProps) {
   return (
     <ScrollView
       className="flex-1"
-      contentContainerClassName="flex-grow justify-center gap-4 px-6 pb-6 pt-2"
+      contentContainerClassName="flex-grow justify-center gap-4 px-4 pb-6 pt-2"
       showsVerticalScrollIndicator={false}
     >
       <View

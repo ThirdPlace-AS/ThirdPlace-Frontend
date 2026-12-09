@@ -30,7 +30,7 @@ export function OnbPage({
   children,
 }: Props) {
   const body = (
-    <View className={`gap-4 px-6 pb-6 pt-2${scroll ? " grow" : ""}`}>
+    <View className={`gap-4 px-4 pb-6 pt-2${scroll ? " grow" : ""}`}>
       <View className="gap-2">
         {eyebrow ? (
           // The part's name: uppercase, tracked, semibold (prototype

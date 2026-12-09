@@ -133,7 +133,7 @@ function StackPage() {
   const origin = useMemo(() => findOrigin(area), [area]);
   const items = useMemo(() => stackItems(kinds, origin), [kinds, origin]);
   return (
-    <View className="flex-1 gap-4 px-6 pb-6 pt-2">
+    <View className="flex-1 gap-4 px-4 pb-6 pt-2">
       <View className="gap-2">
         <Text variant="display" accessibilityRole="header">
           Hva liker du?
@@ -176,7 +176,14 @@ function InteresserPage() {
   };
   const group = (title: string, items: readonly Interest[]) => (
     <View key={title} className="gap-2">
-      <Text variant="caption" tone="muted" accessibilityRole="header">
+      {/* Uppercase like the prototype's .grp h3 (audit 0689). */}
+      <Text
+        variant="caption"
+        weight="semibold"
+        tone="muted"
+        className="uppercase tracking-wide"
+        accessibilityRole="header"
+      >
         {title}
       </Text>
       <ChipGroup
@@ -198,7 +205,7 @@ function InteresserPage() {
         showsVerticalScrollIndicator={false}
         stickyHeaderIndices={[1]}
       >
-        <View className="gap-2 px-6 pt-4">
+        <View className="gap-2 px-4 pt-4">
           <Text variant="display" accessibilityRole="header">
             Lys opp byen din
           </Text>
@@ -206,7 +213,7 @@ function InteresserPage() {
             Velg minst 5 interesser.
           </Text>
         </View>
-        <View className="bg-background px-6 py-3">
+        <View className="bg-background px-4 py-3">
           <SearchField
             value={q}
             onChange={setQ}
@@ -214,7 +221,7 @@ function InteresserPage() {
             autoFocus={false}
           />
         </View>
-        <View className="gap-4 px-6 pb-6">
+        <View className="gap-4 px-4 pb-6">
           {matches ? (
             matches.length ? (
               group("Treff", matches)
@@ -287,7 +294,7 @@ function HerErPage() {
     <View className="flex-1">
       <MapHero picks={picks} />
       <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
-        <View className="gap-4 px-6 pb-6 pt-4">
+        <View className="gap-4 px-4 pb-6 pt-4">
           <View className="gap-2">
             <Text variant="caption" tone="muted">
               {"Fra interessene dine" /* [F] */}
