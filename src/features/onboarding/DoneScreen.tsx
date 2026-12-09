@@ -8,7 +8,13 @@ import { type Href } from "expo-router";
 import { useEffect, useMemo } from "react";
 import { ScrollView, View } from "react-native";
 
-import { Button, Screen, StickyFooter, Text } from "@/components/ui";
+import {
+  Button,
+  Screen,
+  StickyFooter,
+  Text,
+  TextScaleCap,
+} from "@/components/ui";
 import { haptics } from "@/lib/haptics";
 import { resetToOverMap } from "@/lib/navigation";
 import { takeSignInReturn } from "@/lib/signInReturn";
@@ -43,6 +49,9 @@ function Row({ row }: { row: ReceiptRow }) {
   );
 }
 
+// Text grows to at most twice its size here (Større tekst × the phone).
+const TEXT_CAP = 2;
+
 export default function DoneScreen() {
   const receipt = useMemo(() => getReceipt(), []);
   useEffect(() => {
@@ -62,36 +71,38 @@ export default function DoneScreen() {
   useStepBack(true, toMap);
   const name = receipt?.firstName ?? "";
   return (
-    <Screen edges={["top", "bottom"]}>
-      <ScrollView
-        className="flex-1"
-        contentContainerClassName="gap-4 px-6 py-6"
-      >
-        <View importantForAccessibility="no-hide-descendants">
-          <SceneView name="welcome" style={{ width: "100%" }} />
-        </View>
-        <View className="gap-2">
-          <Text variant="display" accessibilityRole="header">
-            {name ? `Du er inne, ${name}` : "Du er inne"}
-          </Text>
-          <Text variant="body" tone="muted">
-            Dette har du satt opp.
-          </Text>
-        </View>
-        {receipt?.rows.length ? (
-          <View className="rounded-md border border-line bg-surface px-4">
-            {receipt.rows.map((r) => (
-              <Row key={r.label} row={r} />
-            ))}
+    <TextScaleCap.Provider value={TEXT_CAP}>
+      <Screen edges={["top", "bottom"]}>
+        <ScrollView
+          className="flex-1"
+          contentContainerClassName="gap-4 px-6 py-6"
+        >
+          <View importantForAccessibility="no-hide-descendants">
+            <SceneView name="welcome" style={{ width: "100%" }} />
           </View>
-        ) : null}
-      </ScrollView>
-      <StickyFooter safeBottom>
-        <Button
-          label={receipt?.hasArea ? "Utforsk byen din" : "Utforsk kartet"}
-          onPress={toMap}
-        />
-      </StickyFooter>
-    </Screen>
+          <View className="gap-2">
+            <Text variant="display" accessibilityRole="header">
+              {name ? `Du er inne, ${name}` : "Du er inne"}
+            </Text>
+            <Text variant="body" tone="muted">
+              Dette har du satt opp.
+            </Text>
+          </View>
+          {receipt?.rows.length ? (
+            <View className="rounded-md border border-line bg-surface px-4">
+              {receipt.rows.map((r) => (
+                <Row key={r.label} row={r} />
+              ))}
+            </View>
+          ) : null}
+        </ScrollView>
+        <StickyFooter safeBottom>
+          <Button
+            label={receipt?.hasArea ? "Utforsk byen din" : "Utforsk kartet"}
+            onPress={toMap}
+          />
+        </StickyFooter>
+      </Screen>
+    </TextScaleCap.Provider>
   );
 }

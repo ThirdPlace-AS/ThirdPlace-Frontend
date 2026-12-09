@@ -25,6 +25,7 @@ import {
   Screen,
   StickyFooter,
   Text,
+  TextScaleCap,
 } from "@/components/ui";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { setGuestMode } from "@/components/map/hooks/useGuestMode";
@@ -93,6 +94,9 @@ function ProgressBar({ fill }: { fill: number }) {
     </View>
   );
 }
+
+// Text grows to at most twice its size here (Større tekst × the phone).
+const TEXT_CAP = 2;
 
 export default function OnboardingFlow() {
   const c = useThemeColors();
@@ -232,62 +236,64 @@ export default function OnboardingFlow() {
   );
 
   return (
-    <Screen edges={["top", "bottom"]}>
-      <KeyboardAvoider>
-        <View className="flex-row items-center justify-between px-2">
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Tilbake"
-            onPress={goBack}
-            hitSlop={8}
-            className="h-11 w-11 items-center justify-center"
-          >
-            <Icon name={BACK_ICON} />
-          </Pressable>
-          {skip ? (
+    <TextScaleCap.Provider value={TEXT_CAP}>
+      <Screen edges={["top", "bottom"]}>
+        <KeyboardAvoider>
+          <View className="flex-row items-center justify-between px-2">
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Hopp over spørsmålet"
-              onPress={next}
-              className="h-11 justify-center px-4"
+              accessibilityLabel="Tilbake"
+              onPress={goBack}
+              hitSlop={8}
+              className="h-11 w-11 items-center justify-center"
             >
-              <Text variant="label" weight="semibold">
-                Hopp over
-              </Text>
+              <Icon name={BACK_ICON} />
             </Pressable>
-          ) : null}
-        </View>
-        <ProgressBar fill={fill} />
-        <View className="flex-1">
-          <StepTransition
-            step={step}
-            back={back}
-            cut={cut}
-            renderStep={renderStep}
-            background={c.background ?? "transparent"}
-          />
-        </View>
-        {cta !== null ? (
-          <StickyFooter safeBottom>
-            {msg ? (
-              <View
-                accessibilityLiveRegion="polite"
-                className="flex-row items-center gap-2"
+            {skip ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Hopp over spørsmålet"
+                onPress={next}
+                className="h-11 justify-center px-4"
               >
-                <Icon name="alert-circle-outline" size="sm" tone="muted" />
-                <Text variant="label" className="flex-1">
-                  {msg}
+                <Text variant="label" weight="semibold">
+                  Hopp over
                 </Text>
-              </View>
+              </Pressable>
             ) : null}
-            <Button
-              label={cta}
-              variant={ready ? "ink" : "secondary"}
-              onPress={onFooter}
+          </View>
+          <ProgressBar fill={fill} />
+          <View className="flex-1">
+            <StepTransition
+              step={step}
+              back={back}
+              cut={cut}
+              renderStep={renderStep}
+              background={c.background ?? "transparent"}
             />
-          </StickyFooter>
-        ) : null}
-      </KeyboardAvoider>
-    </Screen>
+          </View>
+          {cta !== null ? (
+            <StickyFooter safeBottom>
+              {msg ? (
+                <View
+                  accessibilityLiveRegion="polite"
+                  className="flex-row items-center gap-2"
+                >
+                  <Icon name="alert-circle-outline" size="sm" tone="muted" />
+                  <Text variant="label" className="flex-1">
+                    {msg}
+                  </Text>
+                </View>
+              ) : null}
+              <Button
+                label={cta}
+                variant={ready ? "ink" : "secondary"}
+                onPress={onFooter}
+              />
+            </StickyFooter>
+          ) : null}
+        </KeyboardAvoider>
+      </Screen>
+    </TextScaleCap.Provider>
   );
 }
