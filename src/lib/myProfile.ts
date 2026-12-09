@@ -31,6 +31,13 @@ export type MyProfile = {
   languages: string;
   interests: readonly string[];
   avatar: ProfilePhoto;
+  /** Kjønn from onboarding (v69): «Kvinne», «Mann», «Ikke-binær», «Vil ikke
+   *  si»; null when skipped. Nothing shows it yet but «Slik ser andre deg». */
+  gender: string | null;
+  /** Nasjonalitet from onboarding (v69), as picked; empty when skipped. */
+  nationalities: readonly string[];
+  /** Whether the age shows with the name (founder 2026-12-07: it can be hidden). */
+  showAge: boolean;
 };
 
 const SEED: MyProfile = {
@@ -40,6 +47,9 @@ const SEED: MyProfile = {
   languages: "Norsk, Engelsk",
   interests: profile.interests,
   avatar: profile.avatar,
+  gender: null,
+  nationalities: [],
+  showAge: true,
 };
 
 const store = createStore(() => ({ current: SEED }));
@@ -54,7 +64,12 @@ export function resetMyProfile() {
   store.setState({ current: SEED });
 }
 
-export type MyProfileDraft = Omit<MyProfile, "age">;
+// Rediger profil does not edit the onboarding's gender, nationalities and
+// age switch yet.
+export type MyProfileDraft = Omit<
+  MyProfile,
+  "age" | "gender" | "nationalities" | "showAge"
+>;
 
 /** Rediger profil: does the draft differ from what is saved? Interests
  *  compare by content, so ticking one off and on again is no change. */

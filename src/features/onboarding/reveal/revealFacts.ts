@@ -15,6 +15,7 @@ import {
   applyExperienceFilters,
   applyFilters,
   DEFAULT_FILTERS,
+  menuLabelsOf,
   timeOfDayFor,
   type MapFilters,
 } from "@/components/map/services/mapFilters";
@@ -28,7 +29,8 @@ import {
   type MockPlace,
 } from "@/fixtures";
 import { interestById } from "@/fixtures/catalog/interests";
-import { menuForPlace, type MenuLabel } from "@/fixtures/menus";
+import type { MenuLabel } from "@/fixtures/menus";
+import { DIET_NONE, dietMenuLabels } from "@/lib/diet";
 import { distanceMeters, formatDistance } from "@/lib/distance";
 import { isOpenAt } from "@/lib/openingHours";
 
@@ -114,8 +116,8 @@ export function accessNeeds(access: readonly string[]): string[] {
 
 /** The Filtre sections the answers pre-set (Tid, Språk, Tilrettelegging),
  *  as far as the person has come: Tid after «Din rytme» (step 37 on),
- *  Tilrettelegging after «Smak og behov» (39). Avstand never pre-sets
- *  Filtre (F11). Mat's preset waits for Filtre's diet field (R6). */
+ *  Tilrettelegging and Mat after «Smak og behov» (39). Avstand never
+ *  pre-sets Filtre (F11). Mat narrows menu venues by their own labels. */
 export function presetFilters(
   a: OnbAnswers,
   upTo: RevealStepId = 39,
@@ -126,6 +128,7 @@ export function presetFilters(
       upTo >= 37 ? a.time.map((t) => TOD[t]).filter((t) => t != null) : [],
     languages: a.langs.map(filtreLang),
     accessibility: upTo >= 39 ? accessNeeds(a.access) : [],
+    diet: upTo >= 39 ? a.diet.filter((d) => d !== DIET_NONE) : [],
   };
 }
 
@@ -146,16 +149,6 @@ const audOf = (it: RevealItem) =>
   it.kind === "place" ? it.place.audiences : it.exp.audiences;
 const priceOf = (it: RevealItem) =>
   it.kind === "place" ? it.place.priceNok : (it.exp.priceNok ?? 0);
-
-function menuLabels(placeId: string): Set<MenuLabel> {
-  const seen = new Set<MenuLabel>();
-  const m = menuForPlace(placeId);
-  if (!m) return seen;
-  for (const o of m.offerings)
-    for (const s of o.sections)
-      for (const it of s.items) for (const l of it.labels ?? []) seen.add(l);
-  return seen;
-}
 
 /** Days of the week (from `now`) the hours say open at the window's hour;
  *  null when the hours cannot be read. */
@@ -188,13 +181,6 @@ const openChip = (days: number, tod: keyof typeof TOD_WORD) =>
     ? `Åpent hver ${TOD_WORD[tod][0]}`
     : `Åpent ${days} ${TOD_WORD[tod][days === 1 ? 0 : 1]} i uka`;
 
-// Diet answers a menu label speaks for (MENU_LABELS). Nuts are never read as nut-free.
-const DIET_LABEL: Record<string, MenuLabel> = {
-  Vegansk: "Vegansk",
-  Vegetar: "Vegetar",
-  Gluten: "Glutenfri",
-  Laktose: "Laktosefri",
-};
 const MENU_WORD: Partial<Record<MenuLabel, string>> = {
   Vegansk: "vegansk",
   Vegetar: "vegetar",
@@ -243,6 +229,8 @@ type Gate = {
 function gate(n: RevealStepId, input: RevealInput): Gate {
   const f = presetFilters(input.answers, n);
   const need = f.accessibility;
+  // Mat is a Filtre pre-set too (R6), so it gates like the others: a card
+  // is on the map the person opens.
   const base = { ...f, accessibility: [] };
   const okPlaces = new Set(
     applyFilters(allPlaces, "", base, {
@@ -406,13 +394,11 @@ function asks(n: RevealStepId, g: Gate, input: RevealInput): Ask[] {
       });
   }
   if (n === 39) {
-    const diets = [
-      ...new Set(a.diet.map((d) => DIET_LABEL[d]).filter((l) => l != null)),
-    ];
+    const diets = dietMenuLabels(a.diet);
     const menuHas = (it: RevealItem, ls: readonly MenuLabel[]) =>
       it.kind === "place" &&
       ls.length > 0 &&
-      ls.every((l) => menuLabels(it.place.id).has(l));
+      ls.every((l) => menuLabelsOf(it.place.id).has(l));
     // Every diet picked on one menu; when no place has them all, the first alone.
     if (diets.length)
       out.push({

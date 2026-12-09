@@ -25,6 +25,8 @@ import { shortDayMonth } from "@/lib/dates";
 import { getOrigin, type Origin } from "@/lib/origin";
 
 import { interestById } from "@/fixtures/catalog/interests";
+import { isMenuVenue, menuForPlace, type MenuLabel } from "@/fixtures/menus";
+import { dietMenuLabels } from "@/lib/diet";
 
 import { ITEM_TYPE_LABEL, experienceType, type ItemType } from "./itemType";
 import { experienceMatchesQuery, placeMatchesQuery } from "./mapSearch";
@@ -105,6 +107,11 @@ export type MapFilters = {
   timeOfDay: string[]; // "Tid på dagen" keys (OR match)
   languages: string[]; // "Språk som tilbys" (OR match)
   accessibility: string[]; // "Tilgjengelighetsfunksjoner" (AND match)
+  // "Mat" (F28, onboarding v69): diet answers. A place with a menu must carry
+  // the menu label each answer speaks for (dietMenuLabels, AND); places
+  // without a menu and experiences are not narrowed, nor are answers no
+  // menu label speaks for (our reading, onboarding ledger 0659).
+  diet: string[];
   time: TimeWindow | null; // null = any (applies to experiences)
   openNowOnly: boolean;
   hasSpots: boolean; // ledige plasser — applies to experiences
@@ -132,6 +139,7 @@ export const DEFAULT_FILTERS: MapFilters = {
   timeOfDay: [],
   languages: [],
   accessibility: [],
+  diet: [],
   time: null,
   openNowOnly: false,
   hasSpots: false,
@@ -158,6 +166,21 @@ export function categoryMatch(
 
 // Applies search text + place-level filters to the place list. Time and
 // hasSpots are experience concepts and are applied by the discovery adapter.
+// A place's menu labels, read once per place (menus are fixtures).
+const menuLabelCache = new Map<string, Set<MenuLabel>>();
+export function menuLabelsOf(placeId: string): Set<MenuLabel> {
+  let seen = menuLabelCache.get(placeId);
+  if (seen) return seen;
+  seen = new Set<MenuLabel>();
+  const m = menuForPlace(placeId);
+  if (m)
+    for (const o of m.offerings)
+      for (const s of o.sections)
+        for (const it of s.items) for (const l of it.labels ?? []) seen.add(l);
+  menuLabelCache.set(placeId, seen);
+  return seen;
+}
+
 export function applyFilters(
   all: MockPlace[],
   query: string,
@@ -167,6 +190,7 @@ export function applyFilters(
   origin: Origin = getOrigin(),
 ): MockPlace[] {
   const q = query.trim().toLowerCase();
+  const diet = dietMenuLabels(f.diet);
   return all.filter((p) => {
     if (
       !categoryMatch(
@@ -213,6 +237,10 @@ export function applyFilters(
       !f.accessibility.every((a) => p.accessibility.includes(a))
     )
       return false;
+    if (diet.length > 0 && isMenuVenue(p)) {
+      const have = menuLabelsOf(p.id);
+      if (!diet.every((l) => have.has(l))) return false;
+    }
     // "Åpent nå" reads the place's hours at this moment (src/lib/openingHours.ts).
     if (f.openNowOnly && !isPlaceOpen(p)) return false;
     // Same matcher as the overlay search (name/category/tags) so submitting a
@@ -242,6 +270,7 @@ export function activeExtraFilterCount(f: MapFilters): number {
     (f.timeOfDay.length > 0 ? 1 : 0) +
     (f.languages.length > 0 ? 1 : 0) +
     (f.accessibility.length > 0 ? 1 : 0) +
+    (f.diet.length > 0 ? 1 : 0) +
     (f.time !== null ? 1 : 0) +
     (f.time === null && f.dateStart !== null ? 1 : 0) +
     (f.openNowOnly ? 1 : 0) +

@@ -1,8 +1,9 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { places } from "@/fixtures";
 import { getA11yPrefs, useA11yPrefs, withWheelchair } from "@/lib/a11yPrefs";
 import { useOrigin } from "@/lib/origin";
+import { clearPendingPreset, peekPendingPreset } from "@/lib/pendingPreset";
 
 import {
   activeExtraFilterCount,
@@ -19,9 +20,13 @@ export function useMapFilters() {
   // "Vis kun rullestolvennlige" (Tilgjengelighet) starts the map with the
   // step-free filter on and adds or removes it when switched.
   const { wheelchairOnly } = useA11yPrefs();
-  const [filters, setFilters] = useState<MapFilters>(() =>
-    withWheelchair(DEFAULT_FILTERS, getA11yPrefs().wheelchairOnly),
-  );
+  // The onboarding's pre-sets (Tid, Språk, Tilrettelegging, Mat), once. The
+  // switch only adds step-free here: off, it must not drop a pre-set one.
+  const [filters, setFilters] = useState<MapFilters>(() => {
+    const start = { ...DEFAULT_FILTERS, ...peekPendingPreset() };
+    return getA11yPrefs().wheelchairOnly ? withWheelchair(start, true) : start;
+  });
+  useEffect(() => clearPendingPreset(), []);
   // Adjusted while rendering when the switch changes (React's pattern for
   // state that follows a changing input), not in an effect.
   const [seen, setSeen] = useState(wheelchairOnly);

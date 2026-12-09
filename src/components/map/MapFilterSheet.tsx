@@ -48,6 +48,7 @@ import {
   VIBES,
 } from "@/fixtures";
 import { formatThreshold } from "@/lib/format";
+import { DIET_GROUPS } from "@/lib/diet";
 
 import { countResults } from "./services/mapFixtureAdapter";
 import {
@@ -1329,9 +1330,38 @@ function FilterBody({
             </View>
           </Accordion>
         </View>
+        {/* Mat (F28): the onboarding's 24 diet answers, read against each
+            venue's own menu labels. */}
+        <View className="border-t border-line py-2">
+          <Accordion title="Mat" subtitle="Merket av stedet" lazy>
+            <View className="gap-4">
+              {DIET_GROUPS.map((g) => (
+                <View key={g.title}>
+                  <Text variant="label" weight="semibold">
+                    {g.title}
+                  </Text>
+                  {g.items.map((o, i) => (
+                    <CheckboxRow
+                      key={o.label}
+                      label={o.label}
+                      divider={i < g.items.length - 1}
+                      checked={draft.diet.includes(o.label)}
+                      onToggle={() =>
+                        setDraft((d) => ({
+                          ...d,
+                          diet: toggleIn(d.diet, o.label),
+                        }))
+                      }
+                    />
+                  ))}
+                </View>
+              ))}
+            </View>
+          </Accordion>
+        </View>
       </>
     ),
-    [draft.accessibility],
+    [draft.accessibility, draft.diet],
   );
   const availabilitySection = useMemo(
     () => (

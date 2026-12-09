@@ -1,5 +1,5 @@
-// Preferanser (PDF p13): the onboarding's "Dine preferanser" plus
-// Gruppestørrelse, one single-choice row each. Lagre keeps them in the shared
+// Preferanser (PDF p13): the PDF's five rows and the onboarding's four new
+// ones (v69), one choice each except Tid på dagen, which takes several. Lagre keeps them in the shared
 // in-memory store (src/lib/preferences.ts) and goes back. Left out from the
 // PDF: "Endringer oppdaterer anbefalingene dine." and "Score beregnes på nytt
 // når du lagrer": how preferences feed recommendations is a ranking rule that
@@ -13,8 +13,10 @@ import { ChipGroup, FormPage, Text, Button } from "@/components/ui";
 import { confirmToast } from "@/copy";
 import { goBackOr } from "@/lib/navigation";
 import {
+  MULTI_SEP,
   PREFERENCE_ROWS,
   setPreferences,
+  splitMulti,
   usePreferences,
 } from "@/lib/preferences";
 
@@ -44,17 +46,41 @@ export default function PreferencesScreen() {
           <Text variant="label" weight="semibold">
             {row.label}
           </Text>
-          <ChipGroup
-            label={row.label}
-            options={row.options}
-            value={draft[row.label] ?? null}
-            onChange={(o) =>
-              setDraft((d) => ({
-                ...d,
-                [row.label]: d[row.label] === o ? "" : o,
-              }))
-            }
-          />
+          {row.multi ? (
+            <ChipGroup
+              multiple
+              label={row.label}
+              options={row.options}
+              value={splitMulti(draft[row.label])}
+              onChange={(o) =>
+                setDraft((d) => {
+                  const on = splitMulti(d[row.label]);
+                  const next = on.includes(o)
+                    ? on.filter((x) => x !== o)
+                    : [...on, o];
+                  // Kept in the row's own order.
+                  return {
+                    ...d,
+                    [row.label]: row.options
+                      .filter((x) => next.includes(x))
+                      .join(MULTI_SEP),
+                  };
+                })
+              }
+            />
+          ) : (
+            <ChipGroup
+              label={row.label}
+              options={row.options}
+              value={draft[row.label] ?? null}
+              onChange={(o) =>
+                setDraft((d) => ({
+                  ...d,
+                  [row.label]: d[row.label] === o ? "" : o,
+                }))
+              }
+            />
+          )}
         </View>
       ))}
     </FormPage>

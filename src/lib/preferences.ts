@@ -7,7 +7,19 @@ import { createStore, useStore } from "zustand";
 // how answers affect recommendations is not specified, so the app makes no
 // claim about it. A reload clears the store, like the other demo stores.
 
-export type PreferenceRow = { label: string; options: readonly string[] };
+export type PreferenceRow = {
+  label: string;
+  options: readonly string[];
+  /** Several answers (Tid på dagen); stored joined with MULTI_SEP. */
+  multi?: boolean;
+};
+
+/** How a row with several answers is stored («Morgen, Kveld»). */
+export const MULTI_SEP = ", ";
+/** A stored multi-answer row as its answers. */
+export function splitMulti(value: string | undefined): string[] {
+  return value ? value.split(MULTI_SEP).filter(Boolean) : [];
+}
 
 /** "Hva liker du?" (PDF p3) and Rediger profil's "Legg til" (PDF p13). */
 export const INTEREST_OPTIONS: readonly string[] = [
@@ -53,7 +65,27 @@ const GROUP_SIZE: PreferenceRow = {
 };
 const ALCOHOL: PreferenceRow = {
   label: "Alkohol",
-  options: ["Nei", "Av og til", "Gjerne"],
+  // «Ofte» (onboarding v69, user 2026-12-08): «Gjerne» read as a wish.
+  options: ["Nei", "Av og til", "Ofte"],
+};
+// The onboarding's new rows (v69, spec §2.2 table) [F]. Avstand's stops are
+// Filtre's (MapFilterSheet DISTANCE_STEPS) with the prototype's last word.
+const DISTANCE: PreferenceRow = {
+  label: "Avstand",
+  options: ["1 km", "5 km", "10 km", "25 km", "50 km", "Uansett avstand"],
+};
+const TIME_OF_DAY_ROW: PreferenceRow = {
+  label: "Tid på dagen",
+  options: ["Morgen", "Ettermiddag", "Kveld"],
+  multi: true,
+};
+const PERSONALITY: PreferenceRow = {
+  label: "Personlighet",
+  options: ["Introvert", "Ambivert", "Ekstrovert"],
+};
+const PLANNING: PreferenceRow = {
+  label: "Planleggingsstil",
+  options: ["Spontan", "Fleksibel", "Planlegger"],
 };
 
 /** Onboarding "Slik er du sosialt" (founder regroup 2026-11-17, 0455). */
@@ -65,9 +97,14 @@ export const ONBOARDING_PREFERENCES: readonly PreferenceRow[] = [
   ALCOHOL,
 ];
 
-/** Preferanser (PDF p13): adds Gruppestørrelse, in the PDF's order. */
+/** Preferanser: the PDF's five (p13, in its order) with the onboarding's
+ *  four new rows (v69) where their questions sit: nine rows. */
 export const PREFERENCE_ROWS: readonly PreferenceRow[] = [
+  DISTANCE,
+  TIME_OF_DAY_ROW,
   SOCIAL,
+  PERSONALITY,
+  PLANNING,
   SPENDING,
   ENERGY,
   GROUP_SIZE,
