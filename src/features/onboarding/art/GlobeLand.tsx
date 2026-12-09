@@ -146,7 +146,12 @@ export function GlobeLand({ v, nat }: { v: View128; nat: string }) {
                 r={2.3}
                 fill={String(c.ember)}
               />
-              <Circle cx={v.at[0]} cy={v.at[1]} r={1} fill="#FFFFFF" />
+              <Circle
+                cx={v.at[0]}
+                cy={v.at[1]}
+                r={1}
+                fill={String(c.onEmber)}
+              />
             </>
           ) : null}
         </Svg>

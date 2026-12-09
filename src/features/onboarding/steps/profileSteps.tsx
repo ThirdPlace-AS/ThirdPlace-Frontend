@@ -65,6 +65,7 @@ import {
   duration,
   easing,
   mapPalette,
+  useElevation,
   useScheme,
   useThemeColors,
 } from "@/theme";
@@ -1225,6 +1226,7 @@ function NatRow({
  *  on a tag under it, «+N» for the others. */
 function Globe({ nats }: { nats: readonly string[] }) {
   const last = nats[nats.length - 1];
+  const elevTag = useElevation().e1;
   // Round 15/38: the land turns to the country picked last and zooms on it;
   // the tag sits left of its dot, its line ending by the dot. A country the
   // map does not hold: the tag under the globe (audit 0678).
@@ -1283,14 +1285,6 @@ function Globe({ nats }: { nats: readonly string[] }) {
     </OnbStage>
   );
 }
-
-const elevTag = {
-  shadowColor: "#000",
-  shadowOpacity: 0.18,
-  shadowRadius: 3,
-  shadowOffset: { width: 0, height: 2 },
-  elevation: 2,
-} as const;
 
 /** The rows: without a search the picks, then the Nordic countries; with
  *  one, up to five countries, those starting with it first. */
