@@ -1453,10 +1453,10 @@ function PersPage({ n }: StepPageProps) {
 export const PROFILE_STEPS: StepDefs = {
   15: { Page: PhotoPage, question: true },
   16: { Page: BioPage, question: true },
-  17: { Page: LangPage, question: true },
+  17: { Page: LangPage, question: true, search: true },
   18: { Page: DietPage, question: true },
   19: { Page: AccessPage, question: true },
   20: { Page: GenderPage, question: true },
-  21: { Page: NatPage, question: true },
+  21: { Page: NatPage, question: true, search: true },
   22: { Page: PersPage, question: true },
 };

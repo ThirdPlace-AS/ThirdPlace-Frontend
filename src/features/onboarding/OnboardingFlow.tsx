@@ -61,6 +61,20 @@ const ASK_MSG = "Svar på spørsmålet, eller trykk «Hopp over»."; // [F] (pro
 // Text grows to at most twice its size here (Større tekst × the phone).
 const TEXT_CAP = 2;
 
+/** Whether the keyboard is up. */
+function useKeyboardUp(): boolean {
+  const [up, setUp] = useState(false);
+  useEffect(() => {
+    const a = Keyboard.addListener("keyboardDidShow", () => setUp(true));
+    const b = Keyboard.addListener("keyboardDidHide", () => setUp(false));
+    return () => {
+      a.remove();
+      b.remove();
+    };
+  }, []);
+  return up;
+}
+
 export default function OnboardingFlow() {
   const c = useThemeColors();
   const step = useOnbDraft((s) => s.step);
@@ -167,6 +181,7 @@ export default function OnboardingFlow() {
       : false;
   const ready = isQuestion ? !skip : (def.ready?.(draft) ?? true);
   const cta = def.cta ? def.cta(draft) : "Fortsett";
+  const kbUp = useKeyboardUp();
   // The line says what is missing; once nothing is, it goes.
   const shownMsg = !ready && msg && msg.of === draft ? msg.text : "";
   const onFooter = () => {
@@ -247,7 +262,7 @@ export default function OnboardingFlow() {
               background={c.background ?? "transparent"}
             />
           </View>
-          {cta !== null ? (
+          {cta !== null && !(def.search && kbUp) ? (
             <StickyFooter safeBottom>
               {shownMsg ? (
                 <View

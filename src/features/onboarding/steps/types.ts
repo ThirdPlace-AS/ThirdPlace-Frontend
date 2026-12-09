@@ -34,6 +34,10 @@ export type StepDef = {
   /** One of the seventeen questions: the header shows «Hopp over» while it
    *  has no answer (draft.answered). */
   question?: boolean;
+  /** A search page (Område, Språk, Nasjonalitet): while the keyboard is up
+   *  the footer button waits behind it, so the hits have the room (spec
+   *  round 37). */
+  search?: boolean;
   /** Full-bleed page (the map steps): the shell draws no padding. */
   bleed?: boolean;
 };

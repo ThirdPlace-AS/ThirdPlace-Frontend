@@ -1094,6 +1094,7 @@ export const START_STEPS: StepDefs = {
   },
   [AREA]: {
     Page: AreaPage,
+    search: true,
     ready: (d) => !!d.area,
     why: () => "Velg et område, eller trykk «Hopp over».", // [F]
   },
