@@ -38,7 +38,10 @@ export function ProgressBar({ fill }: { fill: number }) {
       accessibilityRole="progressbar"
       accessibilityLabel="Fremdrift"
       accessibilityValue={{ min: 0, max: 100, now: pct }}
-      className="mx-6 h-1 overflow-hidden rounded-full bg-surfaceMuted"
+      // Inset 16 pt on a grey (line) track like the prototype's .prog; the
+      // mx-6 class never reached this view on Android (audit 0686).
+      style={{ marginHorizontal: 16 }}
+      className="h-1 overflow-hidden rounded-full bg-line"
     >
       <Animated.View style={style}>
         <View className="h-1 rounded-full bg-ember" />
