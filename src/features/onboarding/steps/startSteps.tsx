@@ -101,6 +101,8 @@ const JR_PTS: readonly [number, number][] = [
   [181, 117],
 ];
 const JR = SCENES.journey;
+const PILL_BOX_W = 200;
+const PILL_BOX_H = 40;
 const JPILLS: readonly [string, string, number, number][] = [
   ["home", "Hjem", 54, 45], // [F]
   ["work", "Jobb", 262, 27], // [F]
@@ -279,8 +281,13 @@ function IntroPage(_: StepPageProps) {
                   style={{
                     left: `${(x / JR.w) * 100}%`,
                     top: `${(y / JR.h) * 100}%`,
-                    width: 0,
-                    height: 0,
+                    // A box centred on the anchor, wide enough for the
+                    // longest label: a zero-size anchor left Android's Text
+                    // no width and the pills came out empty (audit 0673).
+                    width: PILL_BOX_W,
+                    height: PILL_BOX_H,
+                    marginLeft: -PILL_BOX_W / 2,
+                    marginTop: -PILL_BOX_H / 2,
                     opacity: on[k] ? 1 : 0,
                   }}
                 >
@@ -288,7 +295,6 @@ function IntroPage(_: StepPageProps) {
                     className={`rounded-full border px-3 py-1 ${
                       third ? "border-ink bg-ink" : "border-line bg-surface"
                     }`}
-                    style={{ minWidth: 0 }}
                   >
                     <Text
                       variant="caption"
