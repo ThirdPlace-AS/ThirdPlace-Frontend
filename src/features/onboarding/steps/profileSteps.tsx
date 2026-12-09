@@ -169,15 +169,27 @@ function FadeLayer({
 }
 
 /** The prototype's `ion:` / `mci:` / `fa6:` glyph names. */
-function Glyph({ name, size = 20 }: { name: string; size?: number }) {
+function Glyph({
+  name,
+  size = 20,
+  onInk = false,
+}: {
+  name: string;
+  size?: number;
+  onInk?: boolean;
+}) {
   const c = useThemeColors();
   const i = name.indexOf(":");
   const fam = name.slice(0, i);
   const id = name.slice(i + 1);
-  if (fam === "ion") return <Icon name={id as IconName} size="md" />;
+  const tone = onInk ? "onInk" : "ink";
+  if (fam === "ion")
+    return <Icon name={id as IconName} size="md" tone={tone} />;
   if (isPinGlyph(id))
-    return <PinGlyph name={id} size={size} color={String(c.ink)} />;
-  return <Icon name="ellipse-outline" size="md" />;
+    return (
+      <PinGlyph name={id} size={size} color={String(onInk ? c.onInk : c.ink)} />
+    );
+  return <Icon name="ellipse-outline" size="md" tone={tone} />;
 }
 
 /** One answer card (.opt): radio or square check on the right; picked = ink edge. */
@@ -248,13 +260,25 @@ const CheckRow = memo(function CheckRow({
       accessibilityLabel={label}
       onPress={() => onToggle(label)}
       pressedScale={0.99}
-      contentClassName={`flex-row items-center gap-3 py-3 ${
+      // The prototype's .arow: inset 10/14, a 36 pt icon tile that turns ink
+      // when picked, the label bold when picked (audit 0676).
+      contentClassName={`flex-row items-center gap-3 py-2 pl-3 pr-4 ${
         divider ? "border-b border-line" : ""
       }`}
-      contentStyle={{ minHeight: 48 }}
+      contentStyle={{ minHeight: 56 }}
     >
-      <Glyph name={icon} />
-      <Text variant="body" className="flex-1">
+      <View
+        className={`h-9 w-9 items-center justify-center rounded-sm ${
+          checked ? "bg-ink" : "bg-surfaceMuted"
+        }`}
+      >
+        <Glyph name={icon} onInk={checked} />
+      </View>
+      <Text
+        variant="body"
+        weight={checked ? "semibold" : "regular"}
+        className="flex-1"
+      >
         {label}
       </Text>
       <CheckboxMark checked={checked} />
