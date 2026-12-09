@@ -43,17 +43,17 @@ import {
   Accordion,
   Avatar,
   Button,
-  CheckboxMark,
   Chip,
   Icon,
   type IconName,
   isPinGlyph,
   PinGlyph,
   Pressable,
-  RadioMark,
   SearchBar,
   Text,
 } from "@/components/ui";
+
+import { OnbMark, PickedRing } from "./marks";
 import { confirmToast } from "@/copy";
 import { LANGUAGES } from "@/fixtures";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
@@ -219,7 +219,7 @@ function OptRow({
       pressedScale={0.99}
       contentClassName={`flex-row items-center gap-4 bg-surface px-4 py-3 ${
         pill ? "rounded-full" : "rounded-md"
-      } ${checked ? "border-2 border-ink" : "border border-line"}`}
+      } border ${checked ? "border-ink" : "border-line"}`}
       contentStyle={{ minHeight: pill ? 56 : 60 }}
     >
       <View className={`flex-1 gap-1 ${pill ? "items-center" : ""}`}>
@@ -232,11 +232,8 @@ function OptRow({
           </Text>
         ) : null}
       </View>
-      {multi ? (
-        <CheckboxMark checked={checked} />
-      ) : (
-        <RadioMark checked={checked} />
-      )}
+      <OnbMark checked={checked} square={multi} />
+      <PickedRing on={checked} pill={pill} />
     </Pressable>
   );
 }
@@ -283,7 +280,7 @@ const CheckRow = memo(function CheckRow({
       >
         {label}
       </Text>
-      <CheckboxMark checked={checked} />
+      <OnbMark checked={checked} square />
     </Pressable>
   );
 });
@@ -1216,7 +1213,7 @@ function NatRow({
       >
         {label}
       </Text>
-      <CheckboxMark checked={checked} />
+      <OnbMark checked={checked} square />
     </Pressable>
   );
 }

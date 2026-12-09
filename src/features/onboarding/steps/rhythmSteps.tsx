@@ -11,14 +11,14 @@ import { View } from "react-native";
 
 import { SteppedSlider } from "@/components/SteppedSlider";
 import {
-  CheckboxMark,
   Icon,
   PinGlyph,
   Pressable,
-  RadioMark,
   Text,
   type PinGlyphName,
 } from "@/components/ui";
+
+import { OnbMark, PickedRing } from "./marks";
 import { useA11yPrefs } from "@/lib/a11yPrefs";
 import { useThemeColors } from "@/theme";
 
@@ -84,15 +84,16 @@ function OptionRow({
       accessibilityLabel={label}
       accessibilityState={{ checked }}
       onPress={onPress}
-      contentClassName={`min-h-14 flex-row items-center gap-4 rounded-md bg-surface px-4 py-3 ${
-        checked ? "border-2 border-ink" : "m-px border border-line"
+      contentClassName={`min-h-14 flex-row items-center gap-4 rounded-md border bg-surface px-4 py-3 ${
+        checked ? "border-ink" : "border-line"
       }`}
     >
       <View className="flex-1 gap-1">
         <Text variant="title">{label}</Text>
       </View>
       {children}
-      <RadioMark checked={checked} />
+      <OnbMark checked={checked} />
+      <PickedRing on={checked} />
     </Pressable>
   );
 }
@@ -270,7 +271,7 @@ function UseCard({
       onPress={onPress}
       contentClassName={`rounded-md bg-surface px-3 pb-3 pt-2 ${
         big ? "flex-row items-center gap-3 pr-12" : "gap-1"
-      } ${checked ? "border-2 border-ink" : "m-px border border-line"}`}
+      } border ${checked ? "border-ink" : "border-line"}`}
       contentStyle={big ? undefined : { minHeight: 120 }}
     >
       <UseArt art={use.art} />
@@ -281,8 +282,9 @@ function UseCard({
         </Text>
       </View>
       <View className="absolute right-3 top-3">
-        <CheckboxMark checked={checked} />
+        <OnbMark checked={checked} square />
       </View>
+      <PickedRing on={checked} />
     </Pressable>
   );
 }
@@ -524,7 +526,7 @@ function TidPage({ n }: StepPageProps) {
                   {hint}
                 </Text>
               </View>
-              <CheckboxMark checked={checked} />
+              <OnbMark checked={checked} square />
             </Pressable>
           );
         })}

@@ -1,0 +1,48 @@
+// Onboarding's picked look (prototype v69 .ck and .opt, round 24 «Ink
+// everywhere»): a 24 pt mark with a 2 pt grey ring, filled ink with a white
+// tick when picked (round for one answer, square for several), and a row frame
+// that turns ink without moving what is inside it (audit 0688: the old
+// 1 → 2 pt border shifted the row's content; the ring was the line grey,
+// too faint in dark).
+import { View } from "react-native";
+
+import { Icon } from "@/components/ui";
+
+export function OnbMark({
+  checked,
+  square = false,
+}: {
+  checked: boolean;
+  square?: boolean;
+}) {
+  return (
+    <View
+      className={`h-6 w-6 items-center justify-center border-2 ${
+        square ? "rounded-xs" : "rounded-full"
+      } ${checked ? "border-ink bg-ink" : "border-muted bg-surface"}`}
+    >
+      {checked ? <Icon name="checkmark" size="sm" tone="onInk" /> : null}
+    </View>
+  );
+}
+
+/** The second pt of a picked row's ink frame, inside its 1 pt border (the
+ *  prototype's inset box-shadow), so the row keeps its size. Put it last in
+ *  a row whose border turns ink when picked. */
+export function PickedRing({
+  on,
+  pill = false,
+}: {
+  on: boolean;
+  pill?: boolean;
+}) {
+  if (!on) return null;
+  return (
+    <View
+      pointerEvents="none"
+      className={`absolute inset-0 border border-ink ${
+        pill ? "rounded-full" : "rounded-md"
+      }`}
+    />
+  );
+}
