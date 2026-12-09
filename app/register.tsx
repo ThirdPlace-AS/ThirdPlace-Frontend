@@ -1,103 +1,250 @@
-import { Link, router } from "expo-router";
-import { useState } from "react";
-import { Pressable, ScrollView, View } from "react-native";
+import { Image } from "expo-image";
+import { Link, router, useFocusEffect } from "expo-router";
+import { useCallback, useRef, useState } from "react";
+import {
+  AccessibilityInfo,
+  Pressable,
+  ScrollView,
+  View,
+  type TextInput,
+} from "react-native";
 
 import {
-  pageBody,
-  Screen,
-  Text,
-  KeyboardAvoider,
+  BACK_ICON,
   Button,
+  Icon,
   Input,
+  KeyboardAvoider,
   LINK_SLOP,
+  Screen,
+  StickyFooter,
+  Text,
 } from "@/components/ui";
 import { SocialAuthButtons } from "@/components/auth/SocialAuthButtons";
 import { LogoLockup } from "@/components/Logo";
-import { ScreenHeader } from "@/components/ScreenHeader";
-import { resetTo } from "@/lib/navigation";
+import { useOnbDraft } from "@/features/onboarding/draft";
+import { SignupBar } from "@/features/onboarding/SignupBar";
+import { imagePreview, libImage } from "@/fixtures/images";
+import { useKeyboardUp } from "@/hooks/useKeyboardUp";
+import { goBackOr, resetTo } from "@/lib/navigation";
 import { startSession } from "@/lib/startSession";
 import { useBackToSignInSpot } from "@/lib/useBackToSignInSpot";
 import {
   getSignupEmail,
   markAccountCreated,
   setSignupEmail,
+  takeEmailFocus,
   useSignupProgress,
 } from "@/lib/signupProgress";
 
 // Sign-up. From the welcome screen it is the last step after onboarding
-// ("Lag kontoen din"); from "Registrer deg" it comes first and onboarding
-// follows the code. BLOCKED_CONTRACT_GAP: no auth backend.
+// («Nesten inne», spec §2.23 round 26); from "Registrer deg" it comes first and
+// onboarding follows the code. BLOCKED_CONTRACT_GAP: no auth backend, so only
+// the shape of the address and the password's length are checked on the
+// device, and none of the server's answers (address in use, no network, an
+// error, waiting) can happen yet.
+
+const PHOTO = libImage("group-coffee");
+const PHOTO_PREVIEW = imagePreview(PHOTO);
+const PHOTO_MAX = 160;
+const PHOTO_MIN = 104; // under this a strip would cut the four faces
+const PW_MIN = 8;
+const EMAIL_SHAPE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+const EMAIL_EMPTY = "Skriv inn e-postadressen din."; // [F]
+const EMAIL_BAD = "Skriv en gyldig e-postadresse, som navn@epost.no."; // [F]
+const PW_SHORT = "Passordet må ha minst 8 tegn.";
+
 export default function Register() {
   const { onboarded } = useSignupProgress();
   // Opened from a guest's sign-in prompt: back returns to that spot (0582).
   useBackToSignInSpot();
-  // Typed values stay on the device; nothing is checked or sent.
+  const first = useOnbDraft((s) => s.name.trim().split(/\s+/)[0] ?? "");
+  const kb = useKeyboardUp();
+  // Typed values stay on the device; nothing is sent.
   // Prefilled from business onboarding's e-mail (review 2026-11-18 #17).
   const [email, setEmail] = useState(getSignupEmail);
   const [password, setPassword] = useState("");
+  const [emailErr, setEmailErr] = useState("");
+  const [pwErr, setPwErr] = useState("");
+  const [show, setShow] = useState(false);
+  const emailRef = useRef<TextInput>(null);
+  const pwRef = useRef<TextInput>(null);
+  // The photo takes the room the form leaves (user: «Photo, shrinks to fit»).
+  const [viewH, setViewH] = useState(0);
+  const [formH, setFormH] = useState(0);
+  const room = viewH - formH - 16 * 3;
+  const photoH =
+    onboarded && !kb && viewH > 0 && room >= PHOTO_MIN
+      ? Math.min(PHOTO_MAX, room)
+      : 0;
+
+  useFocusEffect(
+    useCallback(() => {
+      // «Endre e-postadresse» on the code page: the caret back in the address.
+      if (takeEmailFocus()) setTimeout(() => emailRef.current?.focus(), 250);
+      // Leaving the page hides the password again.
+      return () => setShow(false);
+    }, []),
+  );
+
+  const checkEmail = (v: string, onPress: boolean) => {
+    const t = v.trim();
+    if (!t) return onPress ? EMAIL_EMPTY : "";
+    return EMAIL_SHAPE.test(t) ? "" : EMAIL_BAD;
+  };
+  const checkPw = (v: string, onPress: boolean) =>
+    v.length >= PW_MIN || (!v && !onPress) ? "" : PW_SHORT;
+
+  const create = () => {
+    const e = checkEmail(email, true);
+    const p = checkPw(password, true);
+    setEmailErr(e);
+    setPwErr(p);
+    if (e || p) {
+      (e ? emailRef : pwRef).current?.focus();
+      AccessibilityInfo.announceForAccessibility(e || p);
+      return;
+    }
+    // Kontoinformasjon shows the address typed here (O6), not the demo
+    // persona's; the code page names it.
+    setSignupEmail(email.trim());
+    router.push({ pathname: "/verify-code", params: { mode: "email" } });
+  };
+
   // A social sign-in creates the account without a code.
   const social = () => {
     const nextHref = markAccountCreated();
     if (nextHref === "/map") startSession();
     else resetTo(nextHref);
   };
+
+  const toggleShow = () => {
+    const next = !show;
+    setShow(next);
+    AccessibilityInfo.announceForAccessibility(
+      next ? "Passordet vises." : "Passordet er skjult.", // [F]
+    );
+  };
+
   return (
-    <Screen>
-      {/* Edge-to-edge Android does not resize for the keyboard: pad instead,
-          so the button under the fields can be scrolled to. */}
+    <Screen edges={["top"]}>
       <KeyboardAvoider>
-        <ScrollView
-          contentContainerClassName={pageBody.sections}
-          // The first tap on a button lands while the keyboard is open.
-          keyboardShouldPersistTaps="handled"
-        >
-          <View className="items-center">
-            <LogoLockup height={28} />
+        <View className="flex-row items-center px-2">
+          <View className="w-11">
+            {onboarded ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Tilbake"
+                onPress={() => goBackOr("/welcome")}
+                hitSlop={8}
+                className="h-11 w-11 items-center justify-center"
+              >
+                <Icon name={BACK_ICON} />
+              </Pressable>
+            ) : null}
           </View>
-          <ScreenHeader
-            // After onboarding this is the last step (founder 2026-11-06).
-            title={onboarded ? "Lag kontoen din" : "Bli med i ThirdPlace"}
-            subtitle={
-              onboarded
-                ? "Siste steg. Så er du klar til å utforske."
-                : "Finn folk og steder i byen din."
-            }
-            showBack={onboarded}
-          />
-          <View className="gap-4">
+          <View className="flex-1 items-center">
+            <LogoLockup height={24} />
+          </View>
+          <View className="w-11" />
+        </View>
+        {onboarded ? (
+          <View className="pb-2 pt-1">
+            <SignupBar at="reg" />
+          </View>
+        ) : null}
+        <ScrollView
+          className="flex-1"
+          contentContainerClassName="gap-4 px-6 pb-6 pt-4"
+          keyboardShouldPersistTaps="handled"
+          onLayout={(e) => setViewH(e.nativeEvent.layout.height)}
+        >
+          {photoH > 0 ? (
+            <Image
+              source={PHOTO}
+              placeholder={PHOTO_PREVIEW}
+              contentFit="cover"
+              contentPosition={{ left: "50%", top: "58%" }}
+              className="w-full rounded-md"
+              style={{ height: photoH, borderRadius: 14 }}
+              accessible={false}
+              accessibilityIgnoresInvertColors
+            />
+          ) : null}
+          <View
+            className="gap-4"
+            onLayout={(e) => setFormH(e.nativeEvent.layout.height)}
+          >
+            <View className="gap-2">
+              <Text
+                variant="display"
+                accessibilityRole="header"
+                accessibilityLabel={
+                  onboarded ? "Lag kontoen din" : "Bli med i ThirdPlace"
+                }
+              >
+                {onboarded
+                  ? first
+                    ? `Nesten inne, ${first}` // [F]
+                    : "Nesten inne" // [F]
+                  : "Bli med i ThirdPlace"}
+              </Text>
+              <Text variant="body" tone="muted">
+                {onboarded
+                  ? "Lag en konto, så kan du bli med i grupper og chatte med folk." // [F]
+                  : "Finn folk og steder i byen din."}
+              </Text>
+            </View>
             <Input
+              inputRef={emailRef}
               label="E-postadresse"
               placeholder="navn@epost.no"
               type="email"
               value={email}
-              onChangeText={setEmail}
+              onChangeText={(v) => {
+                setEmail(v);
+                if (emailErr) setEmailErr("");
+              }}
+              onBlur={() => setEmailErr(checkEmail(email, false))}
+              returnKeyType="next"
+              onSubmitEditing={() => pwRef.current?.focus()}
+              error={emailErr || undefined}
+              errorIcon
             />
             <Input
+              inputRef={pwRef}
               label="Passord"
-              placeholder="Minst 8 tegn"
               type="newPassword"
-              secureTextEntry
+              secureTextEntry={!show}
               value={password}
-              onChangeText={setPassword}
-            />
-            <Button
-              label="Opprett konto"
-              variant="ember"
-              onPress={() => {
-                // Kontoinformasjon shows the address typed here (O6),
-                // not the demo persona's.
-                setSignupEmail(email.trim());
-                router.push({
-                  pathname: "/verify-code",
-                  params: { mode: "email" },
-                });
+              onChangeText={(v) => {
+                setPassword(v);
+                if (pwErr) setPwErr("");
               }}
+              onBlur={() => setPwErr(checkPw(password, false))}
+              returnKeyType="done"
+              onSubmitEditing={create}
+              error={pwErr || undefined}
+              errorIcon
+              helper="Minst 8 tegn"
+              helperTone={password.length >= PW_MIN ? "success" : "muted"}
+              trailing={
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={show ? "Skjul passord" : "Vis passord"} // [F]
+                  onPress={toggleShow}
+                  className="h-14 justify-center px-4"
+                >
+                  <Text variant="label" weight="semibold">
+                    {show ? "Skjul" : "Vis"}
+                    {/* [F] */}
+                  </Text>
+                </Pressable>
+              }
             />
-            <SocialAuthButtons verb="Fortsett med" onContinue={social} />
           </View>
-          <Text variant="caption" tone="muted" className="px-4 text-center">
-            Ved å fortsette godtar du våre vilkår og personvernerklæring.
-          </Text>
+          <SocialAuthButtons verb="Fortsett med" onContinue={social} />
           <View className="flex-row flex-wrap items-center justify-center">
             <Text variant="caption" tone="muted">
               Allerede medlem?{" "}
@@ -111,6 +258,18 @@ export default function Register() {
             </Link>
           </View>
         </ScrollView>
+        <StickyFooter safeBottom>
+          {kb ? null : (
+            // BLOCKED: the terms and privacy texts do not exist yet (F36), so
+            // the line names them without links to empty pages.
+            <Text variant="caption" tone="muted" className="text-center">
+              Ved å opprette konto godtar du vilkårene og personvernerklæringen
+              vår.
+              {/* [F] */}
+            </Text>
+          )}
+          <Button label="Opprett konto" variant="ember" onPress={create} />
+        </StickyFooter>
       </KeyboardAvoider>
     </Screen>
   );

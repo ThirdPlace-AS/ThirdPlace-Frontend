@@ -9,12 +9,6 @@
 import { router, type Href } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AppState, Keyboard, View } from "react-native";
-import Animated, {
-  Easing,
-  useAnimatedStyle,
-  useSharedValue,
-  withTiming,
-} from "react-native-reanimated";
 
 import {
   BACK_ICON,
@@ -27,12 +21,10 @@ import {
   Text,
   TextScaleCap,
 } from "@/components/ui";
-import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { setGuestMode } from "@/components/map/hooks/useGuestMode";
 import { resetTo } from "@/lib/navigation";
 import { markOnboarded } from "@/lib/signupProgress";
 import { useStepBack } from "@/lib/useStepBack";
-import { duration, easing } from "@/theme/motion";
 import { useThemeColors } from "@/theme";
 
 import {
@@ -57,6 +49,7 @@ import {
 import { StepTransition } from "./motion/StepTransition";
 import { StepScope } from "./motion/stage";
 import { completeOnboarding } from "./receipt";
+import { ProgressBar } from "./SignupBar";
 import { STEP_DEFS } from "./steps";
 import { useRevealHas } from "./steps/revealSteps";
 import type { StepDef } from "./steps/types";
@@ -65,36 +58,6 @@ const FALLBACK: StepDef = {
   Page: () => null,
 };
 const ASK_MSG = "Svar på spørsmålet, eller trykk «Hopp over»."; // [F] (prototype)
-const [x1, y1, x2, y2] = easing.standard;
-const BAR_EASE = Easing.bezier(x1, y1, x2, y2);
-
-function ProgressBar({ fill }: { fill: number }) {
-  const reduced = useReducedMotion();
-  const w = useSharedValue(fill);
-  useEffect(() => {
-    w.set(
-      reduced
-        ? fill
-        : withTiming(fill, { duration: duration.base, easing: BAR_EASE }),
-    );
-  }, [fill, reduced, w]);
-  const style = useAnimatedStyle(() => ({ width: `${w.get() * 100}%` }));
-  const pct = Math.round(fill * 100);
-  return (
-    <View
-      accessible
-      accessibilityRole="progressbar"
-      accessibilityLabel="Fremdrift"
-      accessibilityValue={{ min: 0, max: 100, now: pct }}
-      className="mx-6 h-1 overflow-hidden rounded-full bg-surfaceMuted"
-    >
-      <Animated.View style={style}>
-        <View className="h-1 rounded-full bg-ember" />
-      </Animated.View>
-    </View>
-  );
-}
-
 // Text grows to at most twice its size here (Større tekst × the phone).
 const TEXT_CAP = 2;
 
