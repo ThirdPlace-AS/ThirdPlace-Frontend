@@ -71,6 +71,10 @@ function useKeyboardUp(): boolean {
   return up;
 }
 
+// Android refuses a text of size 0 with letter spacing (a red box at the
+// first commit, before the drawing has a width).
+const textSize = (n: number) => Math.max(1, n);
+
 /** A drawing's width, for text sized to it (the prototype's cqw). */
 function useWidth(): [number, (e: LayoutChangeEvent) => void] {
   const [w, setW] = useState(0);
@@ -603,7 +607,7 @@ function AgePage(_: StepPageProps) {
                 numberOfLines={1}
                 style={{
                   color: colors.surface, // white on the card's band, both themes
-                  fontSize: w * 0.034,
+                  fontSize: textSize(w * 0.034),
                   lineHeight: w * 0.04,
                   letterSpacing: 1,
                   textTransform: "uppercase",
@@ -623,7 +627,7 @@ function AgePage(_: StepPageProps) {
               numberOfLines={1}
               style={{
                 color: colors.ink, // the card is white in both themes
-                fontSize: w * 0.1,
+                fontSize: textSize(w * 0.1),
                 lineHeight: w * 0.11,
                 letterSpacing: -0.4,
               }}
@@ -642,7 +646,7 @@ function AgePage(_: StepPageProps) {
                 numberOfLines={1}
                 style={{
                   color: colors.muted,
-                  fontSize: w * 0.042,
+                  fontSize: textSize(w * 0.042),
                   lineHeight: w * 0.05,
                 }}
               >

@@ -1,13 +1,6 @@
 import { router, useLocalSearchParams, type Href } from "expo-router";
 import { useEffect, useState } from "react";
-import {
-  AccessibilityInfo,
-  Linking,
-  Platform,
-  Pressable,
-  ScrollView,
-  View,
-} from "react-native";
+import { AccessibilityInfo, Pressable, ScrollView, View } from "react-native";
 
 import {
   BACK_ICON,
@@ -28,6 +21,7 @@ import { completeOnboarding } from "@/features/onboarding/receipt";
 import { SignupBar } from "@/features/onboarding/SignupBar";
 import { useKeyboardUp } from "@/hooks/useKeyboardUp";
 import { goBackOr, resetTo } from "@/lib/navigation";
+import { canOpenMail, openMail } from "@/lib/openMail";
 import { startSession } from "@/lib/startSession";
 import {
   getSignupEmail,
@@ -39,9 +33,6 @@ import {
 const RESEND_SECONDS = 60;
 const LEN = 6;
 const MISSING = "Skriv inn alle 6 sifrene."; // [F]
-// iOS opens the mail app's inbox with this link. Android needs an intent the
-// app has no library for yet (spec F36 (5)), so the button is left out there.
-const MAIL_URL = "message:";
 
 const waitLine = (n: number) =>
   n === 1
@@ -74,11 +65,9 @@ export default function VerifyCode() {
   }, [left]);
 
   useEffect(() => {
-    if (identity || Platform.OS !== "ios") return;
+    if (identity) return;
     let live = true;
-    Linking.canOpenURL(MAIL_URL)
-      .then((ok) => live && setMail(ok))
-      .catch(() => undefined);
+    void canOpenMail().then((ok) => live && setMail(ok));
     return () => {
       live = false;
     };
@@ -217,7 +206,10 @@ export default function VerifyCode() {
               icon="mail-outline"
               variant="outline"
               onPress={() => {
-                void Linking.openURL(MAIL_URL).catch(() => undefined);
+                // Where no mail app answers, the button goes.
+                void openMail().then((ok) => {
+                  if (!ok) setMail(false);
+                });
               }}
             />
           ) : null}
