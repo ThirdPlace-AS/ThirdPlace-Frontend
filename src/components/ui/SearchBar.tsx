@@ -2,7 +2,7 @@
 // shape (PDF p5/p9/p26), leading magnifier, built-in clear button when there
 // is text, optional trailing control. Local filtering only — no network search
 // (that needs an approved contract).
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
 
 import { fontFamilyFor } from "@/theme/fonts";
@@ -24,6 +24,8 @@ export function SearchBar({
   size = "md",
   outline = false,
   accessibilityLabel,
+  autoCapitalize,
+  focusRing = false,
 }: {
   placeholder?: string;
   value?: string;
@@ -41,8 +43,14 @@ export function SearchBar({
   /** Border only, the page shows through (Søk, 0601). */
   outline?: boolean;
   accessibilityLabel?: string;
+  autoCapitalize?: "none" | "sentences" | "words";
+  /** A 2 pt ink ring while the field has focus (onboarding, the prototype's
+   *  .search:focus-within). */
+  focusRing?: boolean;
 }) {
   const c = useThemeColors();
+  const [focused, setFocused] = useState(false);
+  const ring = focusRing && focused;
   const hasText = !!value && value.length > 0 && !!onChangeText;
   return (
     <View
@@ -51,7 +59,12 @@ export function SearchBar({
           ? searchShellClass.replace("bg-surface", "bg-transparent")
           : searchShellClass
       }
-      style={{ minHeight: size === "sm" ? 44 : 48 }}
+      style={[
+        { minHeight: size === "sm" ? 44 : 48 },
+        ring
+          ? { borderWidth: 2, borderColor: c.ink, paddingHorizontal: 15 }
+          : null,
+      ]}
     >
       {left ?? (
         <Icon name="search" size={size === "sm" ? "sm" : "md"} tone="muted" />
@@ -70,7 +83,12 @@ export function SearchBar({
         placeholderTextColor={c.muted}
         value={value}
         onChangeText={onChangeText}
-        onFocus={onFocus}
+        onFocus={() => {
+          setFocused(true);
+          onFocus?.();
+        }}
+        onBlur={() => setFocused(false)}
+        autoCapitalize={autoCapitalize}
         onSubmitEditing={(e) => onSubmit?.(e.nativeEvent.text)}
         autoFocus={autoFocus}
         editable={editable}

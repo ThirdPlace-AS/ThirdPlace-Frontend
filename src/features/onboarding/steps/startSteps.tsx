@@ -940,6 +940,8 @@ function AreaPage(_: StepPageProps) {
       art={art}
     >
       <SearchBar
+        autoCapitalize="none"
+        focusRing
         placeholder="Søk etter område"
         value={q}
         onChangeText={setQ}

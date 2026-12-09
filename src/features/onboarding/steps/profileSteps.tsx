@@ -22,7 +22,6 @@ import {
 } from "react";
 import {
   AccessibilityInfo,
-  Keyboard,
   TextInput,
   View,
   type StyleProp,
@@ -98,25 +97,11 @@ const T_PERS_LOCK = "Du kan endre dette i Personvern."; // [F]
 
 // ---------- Shared bits ----------
 
-/** Whether the keyboard is up (the prototype hides .stage and .bubs then). */
-function useKeyboardUp(): boolean {
-  const [up, setUp] = useState(false);
-  useEffect(() => {
-    const a = Keyboard.addListener("keyboardDidShow", () => setUp(true));
-    const b = Keyboard.addListener("keyboardDidHide", () => setUp(false));
-    return () => {
-      a.remove();
-      b.remove();
-    };
-  }, []);
-  return up;
-}
-
-/** Decorative art (.mood) hides at Større tekst; with `kb`, also while typing. */
-function useArtShown(kb = false): boolean {
+/** Decorative art (.mood) hides at Større tekst. It stays while a search
+ *  field types (prototype round 37; audit 0690). */
+function useArtShown(): boolean {
   const { largerText } = useA11yPrefs();
-  const up = useKeyboardUp();
-  return !largerText && !(kb && up);
+  return !largerText;
 }
 
 const useAnswers = () => useOnbDraft((s) => s.answers);
@@ -822,7 +807,7 @@ function Bubbles({ langs }: { langs: readonly string[] }) {
 function LangPage({ n }: StepPageProps) {
   const { langs } = useAnswers();
   const answer = useAnswer();
-  const art = useArtShown(true);
+  const art = useArtShown();
   const [q, setQ] = useState("");
   const f = foldNb(q.trim());
   const list = LANGS.filter(
@@ -844,6 +829,8 @@ function LangPage({ n }: StepPageProps) {
       preset={presetLine(n, "Språk som tilbys")}
     >
       <SearchBar
+        autoCapitalize="none"
+        focusRing
         placeholder="Søk etter språk" // [F]
         accessibilityLabel="Søk etter språk"
         value={q}
@@ -1307,7 +1294,7 @@ export function natList(f: string, nats: readonly string[]): string[] {
 function NatPage({ n }: StepPageProps) {
   const { nats } = useAnswers();
   const answer = useAnswer();
-  const art = useArtShown(true);
+  const art = useArtShown();
   const [q, setQ] = useState("");
   const qt = q.trim();
   const f = foldNb(qt);
@@ -1331,6 +1318,8 @@ function NatPage({ n }: StepPageProps) {
       art={art ? <Globe nats={nats} /> : null}
     >
       <SearchBar
+        autoCapitalize="none"
+        focusRing
         placeholder="Søk etter land" // [F]
         accessibilityLabel="Søk etter land"
         value={q}
