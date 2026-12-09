@@ -123,7 +123,19 @@ const SCENES = {
 };
 // Named so the hooks lint rule does not take the prototype's useIcon for a hook.
 const iconScene = ART5.useIcon;
-for (const key of ART3.INTENT_KEYS)
+// Bruk's cards (step 1) draw from intentArt too, beyond its INTENT_KEYS.
+const USE_KEYS = [
+  "groups",
+  "plan",
+  "save",
+  "share",
+  "review",
+  "start",
+  "list",
+  "market",
+  "collab",
+];
+for (const key of [...ART3.INTENT_KEYS, ...USE_KEYS])
   SCENES[`use_${key}`] = (t) => iconScene(ART3.intentArt(key), key, t);
 for (const key of ["creator", "business"])
   SCENES[`use_${key}`] = (t) => iconScene(ART2.roleArt(key), key, t);
