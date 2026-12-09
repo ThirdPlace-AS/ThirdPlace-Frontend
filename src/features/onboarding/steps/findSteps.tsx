@@ -1,0 +1,389 @@
+// The «find» pages of the onboarding (prototype v69): Steder (3), Utvalget
+// (30, the stack), Interesser (4) and «Her er noen steder» (5). They give
+// before they ask: kinds of places, five real places to swipe, the interests
+// lighting up the town, and five places for those interests to keep. Every
+// list is a plain lookup over the fixtures (find/places.ts); nothing is
+// ranked. A place kept here goes to the draft's `saved` and reaches Lagret
+// once the account is made (finish.ts); nothing opens a page before then
+// (founder answer #1).
+import { Image } from "expo-image";
+import { useEffect, useMemo, useState } from "react";
+import { AccessibilityInfo, ScrollView, StyleSheet, View } from "react-native";
+
+import { placeTypeLabel } from "@/components/map/services/itemType";
+import { SearchField } from "@/components/pickers/Pickers";
+import { ChipGroup, HeartToggle, Icon, Pressable, Text } from "@/components/ui";
+import {
+  interestById,
+  interestForLabel,
+  type Interest,
+} from "@/fixtures/catalog/interests";
+import { coverForPlace, libThumb, libImage } from "@/fixtures/images";
+import { distanceLabelFor } from "@/lib/origin";
+
+import { useOnbDraft, type OnbDraft } from "../draft";
+import { STACK } from "../flow";
+import { MapHero } from "../find/MapHero";
+import {
+  KINDS,
+  findOrigin,
+  interestMatches,
+  payoff,
+  pickerSections,
+  stackItems,
+} from "../find/places";
+import { StackDeck } from "../find/StackDeck";
+import { OnbPage } from "./OnbPage";
+import type { StepDefs } from "./types";
+
+const MIN_PICKS = 5;
+
+const toggle = (list: readonly string[], v: string) =>
+  list.includes(v) ? list.filter((x) => x !== v) : [...list, v];
+
+// ---------- 3 Steder ----------
+
+function KindTile({
+  label,
+  photo,
+  on,
+  onPress,
+}: {
+  label: string;
+  photo: (typeof KINDS)[number]["photo"];
+  on: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked: on }}
+      accessibilityLabel={label}
+      onPress={onPress}
+      className="flex-1"
+      contentClassName={`h-32 overflow-hidden rounded-md border-2 ${on ? "border-ink" : "border-surface"}`}
+    >
+      <Image
+        source={libThumb(photo)}
+        contentFit="cover"
+        style={StyleSheet.absoluteFill}
+        accessibilityIgnoresInvertColors
+      />
+      <View className="absolute bottom-0 left-0 right-0 bg-scrim/40 px-3 py-2">
+        <Text
+          variant="label"
+          weight="semibold"
+          tone="onMedia"
+          numberOfLines={2}
+        >
+          {label}
+        </Text>
+      </View>
+      {on ? (
+        <View className="absolute right-2 top-2 h-6 w-6 items-center justify-center rounded-full bg-ink">
+          <Icon name="checkmark" size="sm" tone="onInk" />
+        </View>
+      ) : null}
+    </Pressable>
+  );
+}
+
+function StederPage() {
+  const kinds = useOnbDraft((s) => s.kinds);
+  const patch = useOnbDraft((s) => s.patch);
+  const rows: (typeof KINDS)[number][][] = [];
+  for (let i = 0; i < KINDS.length; i += 2) rows.push(KINDS.slice(i, i + 2));
+  return (
+    <OnbPage
+      title="Hva slags steder liker du?" // [F]
+      sub="Velg én eller flere. Så viser vi deg steder." // [F]
+    >
+      <View
+        className="gap-3"
+        accessibilityLabel="Hva slags steder liker du?" // [F]
+      >
+        {rows.map((row) => (
+          <View key={row[0]!.key} className="flex-row gap-3">
+            {row.map((k) => (
+              <KindTile
+                key={k.key}
+                label={k.label}
+                photo={k.photo}
+                on={kinds.includes(k.key)}
+                onPress={() => patch({ kinds: toggle(kinds, k.key) })}
+              />
+            ))}
+          </View>
+        ))}
+      </View>
+    </OnbPage>
+  );
+}
+
+// ---------- 30 Utvalget ----------
+
+function StackPage() {
+  const kinds = useOnbDraft((s) => s.kinds);
+  const area = useOnbDraft((s) => s.area);
+  const origin = useMemo(() => findOrigin(area), [area]);
+  const items = useMemo(() => stackItems(kinds, origin), [kinds, origin]);
+  return (
+    <View className="flex-1 gap-4 px-6 pb-6 pt-2">
+      <View className="gap-2">
+        <Text variant="display" accessibilityRole="header">
+          Hva liker du?
+        </Text>
+        <Text variant="body" tone="muted">
+          {
+            "Sveip til høyre på det du liker, så lærer vi smaken din å kjenne." // [F]
+          }
+        </Text>
+      </View>
+      <StackDeck items={items} origin={origin} showDist={!!area} />
+    </View>
+  );
+}
+
+// ---------- 4 Interesser ----------
+
+function InteresserPage() {
+  const kinds = useOnbDraft((s) => s.kinds);
+  const picks = useOnbDraft((s) => s.picks);
+  const patch = useOnbDraft((s) => s.patch);
+  const [q, setQ] = useState("");
+  const [allCats, setAllCats] = useState(false);
+  const matches = useMemo(() => interestMatches(q), [q]);
+  const sections = useMemo(
+    () => pickerSections(kinds, picks, allCats),
+    [kinds, picks, allCats],
+  );
+  const pickedLabels = useMemo(
+    () =>
+      picks.flatMap((id) => {
+        const i = interestById(id);
+        return i ? [i.label] : [];
+      }),
+    [picks],
+  );
+  const onToggle = (label: string) => {
+    const i = interestForLabel(label);
+    if (i) patch({ picks: toggle(picks, i.id) });
+  };
+  const group = (title: string, items: readonly Interest[]) => (
+    <View key={title} className="gap-2">
+      <Text variant="caption" tone="muted" accessibilityRole="header">
+        {title}
+      </Text>
+      <ChipGroup
+        multiple
+        label={title}
+        options={items.map((i) => i.label)}
+        value={pickedLabels}
+        onChange={onToggle}
+      />
+    </View>
+  );
+  const rest = sections.filter((s) => !s.open).length;
+  return (
+    <View className="flex-1">
+      <MapHero picks={picks} />
+      <ScrollView
+        className="flex-1"
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+        stickyHeaderIndices={[1]}
+      >
+        <View className="gap-2 px-6 pt-4">
+          <Text variant="display" accessibilityRole="header">
+            Lys opp byen din
+          </Text>
+          <Text variant="body" tone="muted">
+            Velg minst 5 interesser.
+          </Text>
+        </View>
+        <View className="bg-background px-6 py-3">
+          <SearchField
+            value={q}
+            onChange={setQ}
+            placeholder="Søk etter en interesse"
+            autoFocus={false}
+          />
+        </View>
+        <View className="gap-4 px-6 pb-6">
+          {matches ? (
+            matches.length ? (
+              group("Treff", matches)
+            ) : (
+              <Text variant="label" tone="muted">
+                {`Ingen interesser passer «${q.trim()}».`}
+              </Text>
+            )
+          ) : (
+            <>
+              {sections
+                .filter((s) => s.open)
+                .map((s) => group(s.title, s.items))}
+              {rest ? (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => setAllCats(true)}
+                  contentClassName="min-h-12 flex-row items-center gap-3 rounded-md border border-line px-4 py-3"
+                >
+                  <View className="flex-1 gap-1">
+                    <Text variant="body" weight="semibold">
+                      {"Vis alle kategorier" /* [F] */}
+                    </Text>
+                    <Text variant="label" tone="muted">
+                      {
+                        `${rest} ${rest === 1 ? "kategori" : "kategorier"} til` /* [F] */
+                      }
+                    </Text>
+                  </View>
+                  <Icon name="chevron-down" size="md" tone="muted" />
+                </Pressable>
+              ) : null}
+            </>
+          )}
+        </View>
+      </ScrollView>
+    </View>
+  );
+}
+
+// ---------- 5 «Her er noen steder» ----------
+
+function HerErPage() {
+  const picks = useOnbDraft((s) => s.picks);
+  const kinds = useOnbDraft((s) => s.kinds);
+  const area = useOnbDraft((s) => s.area);
+  const saved = useOnbDraft((s) => s.saved);
+  const patch = useOnbDraft((s) => s.patch);
+  const origin = useMemo(() => findOrigin(area), [area]);
+  const rows = useMemo(
+    () => payoff(picks, kinds, origin),
+    [picks, kinds, origin],
+  );
+  // The rows count as seen, so the reveal pages do not show them again.
+  useEffect(() => {
+    const d = useOnbDraft.getState();
+    const add = rows
+      .map((r) => r.place.id)
+      .filter((id) => !d.seen.includes(id));
+    if (add.length) d.patch({ seen: [...d.seen, ...add] });
+  }, [rows]);
+  const onToggleSave = (id: string, title: string) => {
+    const on = !saved.includes(id);
+    patch({ saved: on ? [...saved, id] : saved.filter((x) => x !== id) });
+    AccessibilityInfo.announceForAccessibility(
+      on ? `${title} er lagret.` : `${title} er ikke lagret lenger.`, // [F]
+    );
+  };
+  return (
+    <View className="flex-1">
+      <MapHero picks={picks} />
+      <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
+        <View className="gap-4 px-6 pb-6 pt-4">
+          <View className="gap-2">
+            <Text variant="caption" tone="muted">
+              {"Fra interessene dine" /* [F] */}
+            </Text>
+            <Text variant="display" accessibilityRole="header">
+              {"Her er noen steder" /* [F] */}
+            </Text>
+            <Text variant="body" tone="muted">
+              {
+                "Steder ut fra det du valgte. Lagre dem du vil se igjen." /* [F] */
+              }
+            </Text>
+          </View>
+          <View className="gap-4">
+            {rows.map(({ place, interest }) => {
+              const on = saved.includes(place.id);
+              const meta = [
+                placeTypeLabel(place),
+                area ? distanceLabelFor(place.coord, origin) : null,
+              ]
+                .filter(Boolean)
+                .join(" · ");
+              const why = `Du valgte ${interest.label}`;
+              return (
+                <View key={place.id} className="flex-row items-center gap-3">
+                  <View
+                    accessible
+                    accessibilityLabel={`${place.name}, ${meta}, ${why}`}
+                    className="flex-1 flex-row items-center gap-3"
+                  >
+                    <View className="overflow-hidden rounded-sm bg-surfaceMuted">
+                      <Image
+                        source={libImage(coverForPlace(place))}
+                        contentFit="cover"
+                        style={{ width: 72, height: 72 }}
+                        accessibilityIgnoresInvertColors
+                      />
+                    </View>
+                    <View className="flex-1 gap-1">
+                      <Text variant="title" numberOfLines={2}>
+                        {place.name}
+                      </Text>
+                      <Text variant="caption" tone="muted" numberOfLines={1}>
+                        {meta}
+                      </Text>
+                      <Text
+                        variant="caption"
+                        weight="semibold"
+                        numberOfLines={1}
+                      >
+                        {why}
+                      </Text>
+                    </View>
+                  </View>
+                  <HeartToggle
+                    kind="bookmark"
+                    variant="ghost"
+                    selected={on}
+                    onToggle={() => onToggleSave(place.id, place.name)}
+                    label={
+                      on
+                        ? `Fjern ${place.name} fra lagret`
+                        : `Lagre ${place.name}`
+                    }
+                  />
+                </View>
+              );
+            })}
+          </View>
+        </View>
+      </ScrollView>
+    </View>
+  );
+}
+
+export const FIND_STEPS: StepDefs = {
+  3: {
+    Page: StederPage,
+    ready: (d: OnbDraft) => d.kinds.length > 0,
+    why: () => "Velg minst ett sted.", // [F]
+  },
+  [STACK]: {
+    Page: StackPage,
+  },
+  4: {
+    Page: InteresserPage,
+    bleed: true,
+    cta: (d: OnbDraft) => {
+      const n = d.picks.length;
+      return n < MIN_PICKS ? `Velg ${MIN_PICKS - n} til` : "Fortsett"; // [F]
+    },
+    ready: (d: OnbDraft) => d.picks.length >= MIN_PICKS,
+    why: (d: OnbDraft) => {
+      const n = d.picks.length;
+      return n
+        ? `Du har valgt ${n}. Velg ${MIN_PICKS - n} til.` // [F]
+        : "Velg minst 5 interesser.";
+    },
+  },
+  5: {
+    Page: HerErPage,
+    bleed: true,
+  },
+};
