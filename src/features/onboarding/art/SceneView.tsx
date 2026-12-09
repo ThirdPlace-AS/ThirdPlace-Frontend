@@ -6,12 +6,12 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
-import { SvgXml } from "react-native-svg";
 
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { useScheme } from "@/theme";
 import { duration, easing } from "@/theme/motion";
 
+import { CachedXml } from "./CachedXml";
 import { SCENES, type SceneLayer, type SceneName } from "./scenes.generated";
 
 // One onboarding drawing (R1): the scene's static base as one SvgXml, each layer
@@ -55,6 +55,10 @@ function LayerView({
   const target = shown ? dim : 0;
   const v = useSharedValue(target);
   useEffect(() => {
+    // Only a change animates: a timing started on mount would outlive a copy
+    // that unmounts within 320 ms (the step change's world), and Reanimated
+    // then retries its updates on the gone view on every event.
+    if (v.value === target) return;
     v.value = withTiming(target, {
       duration: reduced ? duration.fast : duration.slow,
       easing: reduced ? Easing.linear : STANDARD,
@@ -74,7 +78,7 @@ function LayerView({
       pointerEvents="none"
       style={[StyleSheet.absoluteFill, origin, style]}
     >
-      <SvgXml xml={xml} width="100%" height="100%" />
+      <CachedXml xml={xml} />
     </Animated.View>
   );
 }
@@ -97,7 +101,7 @@ export const SceneView = memo(function SceneView({
       importantForAccessibility="no-hide-descendants"
       style={[{ aspectRatio: scene.w / scene.h }, style]}
     >
-      <SvgXml xml={art.base} width="100%" height="100%" />
+      <CachedXml xml={art.base} />
       {art.layers.map((l) => (
         <LayerView
           key={l.id}
