@@ -909,7 +909,9 @@ function AreaPage(_: StepPageProps) {
     <View
       onLayout={onLayout}
       className="w-full self-center"
-      style={{ maxWidth: 420 }}
+      // At rest the sign is the prototype's size, ~70 % of the column (audit
+      // 2026-12-09 a15: it was 40 % larger and pushed the chips down).
+      style={{ maxWidth: 240 }}
     >
       <OnbStage name="placeSign" on={{ blank: !a, named: !!a }}>
         <View
