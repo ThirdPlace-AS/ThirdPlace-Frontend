@@ -68,7 +68,8 @@ export function useRevealHas(): (n: StepId) => boolean {
 }
 
 function ProfileCard() {
-  const name = useOnbDraft((s) => s.name.trim().split(/\s+/)[0] ?? "");
+  const full = useOnbDraft((s) => s.name.trim());
+  const name = full.split(/\s+/)[0] ?? "";
   const bday = useOnbDraft((s) => s.bday);
   const a = useOnbDraft((s) => s.answers);
   const age = checkBirthday(bday);
@@ -85,7 +86,9 @@ function ProfileCard() {
   return (
     <View className="gap-3 rounded-md border border-line bg-surface p-4">
       <View className="flex-row items-center gap-3">
-        <Avatar name={name || "?"} size="lg" />
+        {/* The full name, as Profil's own head does: «KN», and the same colour
+            (audit b4). */}
+        <Avatar name={full || "?"} size="lg" />
         <View className="flex-1">
           <Text variant="title">{who}</Text>
           {sub ? (
