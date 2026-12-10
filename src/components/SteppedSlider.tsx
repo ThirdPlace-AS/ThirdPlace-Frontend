@@ -305,29 +305,36 @@ function StopLabels({
       importantForAccessibility="no-hide-descendants"
     >
       {trackW > 0
-        ? labels.map((l, i) => (
-            <Pressable
-              key={l}
-              onPress={() => onChange(i)}
-              hitSlop={{ top: 10, bottom: 6 }}
-              style={{
-                position: "absolute",
-                top: 0,
-                width: w,
-                left: THUMB / 2 + (i / last) * trackW - w / 2,
-              }}
-            >
-              <Text
-                variant="caption"
-                weight={i === index ? "semibold" : "regular"}
-                tone={i === index ? "ink" : "muted"}
-                className="text-center"
-                numberOfLines={2}
+        ? labels.map((l, i) => {
+            // Centred under its stop, but kept inside the row: the end
+            // labels sit flush with the row's edges (0693: «Liten gruppe»
+            // ran off the screen).
+            const centre = THUMB / 2 + (i / last) * trackW;
+            const left = Math.max(
+              0,
+              Math.min(centre - w / 2, trackW + THUMB - w),
+            );
+            const textAlign =
+              i === 0 ? "left" : i === last ? "right" : "center";
+            return (
+              <Pressable
+                key={l}
+                onPress={() => onChange(i)}
+                hitSlop={{ top: 10, bottom: 6 }}
+                style={{ position: "absolute", top: 0, width: w, left }}
               >
-                {l}
-              </Text>
-            </Pressable>
-          ))
+                <Text
+                  variant="caption"
+                  weight={i === index ? "semibold" : "regular"}
+                  tone={i === index ? "ink" : "muted"}
+                  style={{ textAlign }}
+                  numberOfLines={2}
+                >
+                  {l}
+                </Text>
+              </Pressable>
+            );
+          })
         : null}
     </View>
   );
