@@ -315,6 +315,8 @@ function FoldGroups({
             key={g.title}
             title={g.title}
             subtitle={sub}
+            // One line with an ellipsis, as the prototype (audit F10).
+            subtitleLines={1}
             variant="card"
             open={open.has(gi)}
             onToggle={() => toggle(gi)}
