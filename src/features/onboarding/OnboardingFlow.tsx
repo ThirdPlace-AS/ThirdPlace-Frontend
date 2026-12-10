@@ -298,6 +298,16 @@ export default function OnboardingFlow() {
                 softDisabled={!ready}
                 onPress={onFooter}
               />
+              {def.alt ? (
+                <Button
+                  label={def.alt.label}
+                  variant="ghost"
+                  onPress={() => {
+                    patch(def.alt!.set);
+                    next();
+                  }}
+                />
+              ) : null}
             </StickyFooter>
           ) : null}
         </KeyboardAvoider>

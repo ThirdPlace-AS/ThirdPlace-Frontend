@@ -43,6 +43,9 @@ export type StepDef = {
   /** The map hero: the page draws the shell's header in its sheet over a
    *  map that runs up under the status bar (ShellHeader). */
   hero?: boolean;
+  /** A second, quieter footer action under the main one (prototype .falt):
+   *  its label and the draft fields it sets before the step moves on. */
+  alt?: { label: string; set: Partial<OnbDraft> };
 };
 
 export type StepDefs = Partial<Record<StepId, StepDef>>;

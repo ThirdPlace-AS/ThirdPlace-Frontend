@@ -1011,12 +1011,11 @@ export function sayBack(
   return out;
 }
 
-function PausePage({ next }: StepPageProps) {
+function PausePage(_: StepPageProps) {
   const kinds = useOnbDraft((s) => s.kinds);
   const picks = useOnbDraft((s) => s.picks);
   const area = useOnbDraft((s) => s.area);
   const saved = useOnbDraft((s) => s.saved);
-  const patch = useOnbDraft((s) => s.patch);
   const big = useTextScale() > 1;
   const bits = sayBack({ kinds, picks, area, saved });
   // TODO(R4 tokens): the prototype's pauseTokens (v67d) fly a token onto each
@@ -1043,10 +1042,10 @@ function PausePage({ next }: StepPageProps) {
           {/* [F] */}
         </Text>
         {bits.length ? (
-          <Text variant="body" className="text-center">
+          <Text variant="body" tone="muted" className="text-center">
             {bits.map((b, i) =>
               b.b ? (
-                <Text key={i} variant="body" weight="semibold">
+                <Text key={i} variant="body" weight="semibold" tone="ink">
                   {b.t}
                 </Text>
               ) : (
@@ -1055,19 +1054,6 @@ function PausePage({ next }: StepPageProps) {
             )}
           </Text>
         ) : null}
-      </View>
-      {/* A row, so the button's own self-start does not pull it left. */}
-      <View className="flex-row justify-center">
-        <Button
-          label="Hopp over alle" // [F]
-          variant="ghost"
-          fullWidth={false}
-          onPress={() => {
-            // The shell sends a skippedAll pause on to the account page.
-            patch({ skippedAll: true });
-            next();
-          }}
-        />
       </View>
     </ScrollView>
   );
@@ -1104,5 +1090,8 @@ export const START_STEPS: StepDefs = {
   },
   [PB]: {
     Page: PausePage,
+    // «Hopp over alle» sits under Fortsett (prototype v69, audit b9); the
+    // shell sends a skippedAll pause on to the account page.
+    alt: { label: "Hopp over alle", set: { skippedAll: true } }, // [F]
   },
 };
