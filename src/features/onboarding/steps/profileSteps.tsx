@@ -22,6 +22,7 @@ import {
 } from "react";
 import {
   AccessibilityInfo,
+  StyleSheet,
   TextInput,
   View,
   type StyleProp,
@@ -771,6 +772,7 @@ function Bubble({
  *  then the last four picked, and «+N». */
 function Bubbles({ langs }: { langs: readonly string[] }) {
   const c = useThemeColors();
+  const scheme = useScheme();
   const word = (l: string, i: number, wait?: boolean) => {
     const h = HELLO[l];
     return (
@@ -787,19 +789,37 @@ function Bubbles({ langs }: { langs: readonly string[] }) {
   };
   const shown = langs.slice(-4);
   const more = langs.length - shown.length;
+  // The prototype's --warm band: the muted surface with a touch of the eat
+  // and social pin colours over it (6 % each; dark 10 % and 5 %), the
+  // bubbles centred in it (audit b15).
+  const dark = scheme === "dark";
   return (
     <View
-      className="flex-row flex-wrap content-center items-center justify-center gap-x-2 gap-y-3 overflow-hidden rounded-lg bg-surfaceMuted px-3"
+      className="items-center justify-center overflow-hidden rounded-lg bg-surfaceMuted px-3"
       style={{ height: 96 }}
     >
-      {langs.length
-        ? shown.map((l, i) => word(l, i))
-        : LANGS.slice(0, 3).map((l, i) => word(l, i, true))}
-      {more > 0 ? (
-        <Bubble colour={String(c.muted)}>
-          <Text variant="body" weight="semibold">{`+${more}`}</Text>
-        </Bubble>
-      ) : null}
+      <View
+        style={[
+          StyleSheet.absoluteFill,
+          { backgroundColor: mapPalette.eat, opacity: dark ? 0.1 : 0.06 },
+        ]}
+      />
+      <View
+        style={[
+          StyleSheet.absoluteFill,
+          { backgroundColor: mapPalette.social, opacity: dark ? 0.05 : 0.06 },
+        ]}
+      />
+      <View className="flex-row flex-wrap items-center justify-center gap-x-2 gap-y-3">
+        {langs.length
+          ? shown.map((l, i) => word(l, i))
+          : LANGS.slice(0, 3).map((l, i) => word(l, i, true))}
+        {more > 0 ? (
+          <Bubble colour={String(c.muted)}>
+            <Text variant="body" weight="semibold">{`+${more}`}</Text>
+          </Bubble>
+        ) : null}
+      </View>
     </View>
   );
 }
