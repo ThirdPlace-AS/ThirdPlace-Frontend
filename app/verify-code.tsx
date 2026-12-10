@@ -19,7 +19,6 @@ import { setGuestMode } from "@/components/map/hooks/useGuestMode";
 import { SceneView } from "@/features/onboarding/art/SceneView";
 import { completeOnboarding } from "@/features/onboarding/receipt";
 import { SignupBar } from "@/features/onboarding/SignupBar";
-import { useKeyboardUp } from "@/hooks/useKeyboardUp";
 import { goBackOr, resetTo } from "@/lib/navigation";
 import { canOpenMail, openMail } from "@/lib/openMail";
 import { startSession } from "@/lib/startSession";
@@ -50,7 +49,6 @@ export default function VerifyCode() {
   const identity = mode === "identity";
   const { onboarded } = useSignupProgress();
   const sentTo = getSignupEmail();
-  const kb = useKeyboardUp();
   const [code, setCode] = useState("");
   // A new key empties the boxes (the field keeps its own state).
   const [round, setRound] = useState(0);
@@ -242,7 +240,7 @@ export default function VerifyCode() {
               </Text>
             ) : null}
           </View>
-          {!identity && !kb ? (
+          {!identity ? (
             <View className="items-center" accessible={false}>
               <SceneView
                 name="envelope"

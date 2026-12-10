@@ -11,7 +11,8 @@ type Props = {
   title: string;
   sub?: string | null;
   /** The drawing (usually an OnbStage); hidden by the page itself where the
-   *  prototype hides it (Større tekst, keyboard up). */
+   *  prototype hides it (Større tekst). It stays while the keyboard is up
+   *  (user 2026-12-10). */
   art?: ReactNode;
   /** The line naming the Filtre section an answer pre-sets [F]. */
   preset?: string | null;

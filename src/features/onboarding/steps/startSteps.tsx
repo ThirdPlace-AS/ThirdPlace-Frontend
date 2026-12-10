@@ -13,7 +13,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   AccessibilityInfo,
-  Keyboard,
   ScrollView,
   TextInput,
   View,
@@ -55,21 +54,6 @@ import type { StepDefs, StepPageProps } from "./types";
 // ---------- shared ----------
 
 const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? "";
-
-/** Whether the keyboard is up (the prototype's .phone.kb: a typing page's
- *  drawing goes while it is). */
-function useKeyboardUp(): boolean {
-  const [up, setUp] = useState(false);
-  useEffect(() => {
-    const a = Keyboard.addListener("keyboardDidShow", () => setUp(true));
-    const b = Keyboard.addListener("keyboardDidHide", () => setUp(false));
-    return () => {
-      a.remove();
-      b.remove();
-    };
-  }, []);
-  return up;
-}
 
 // Android refuses a text of size 0 with letter spacing (a red box at the
 // first commit, before the drawing has a width).
@@ -399,44 +383,41 @@ function NamePage(_: StepPageProps) {
     if (tried) field.current?.focus();
   }, [tried]);
   useEffect(() => () => useTried.setState({ name: 0 }), []);
-  const kb = useKeyboardUp();
   const big = useTextScale() > 1;
   const [w, onLayout] = useWidth();
   const nm = firstName(name);
   const nl = Math.max(4, [...nm].length);
-  const art =
-    kb || big ? null : (
-      <View
-        onLayout={onLayout}
-        className="w-full self-center"
-        style={{ maxWidth: 340 }}
-      >
-        <OnbStage name="nameTag" on={{ blank: !nm, named: !!nm }}>
-          <View
-            pointerEvents="none"
-            className="items-center justify-center"
-            style={[
-              sceneBox("nameTag", TAG_NAME, "percent"),
-              { transform: [{ rotate: "-2deg" }] },
-            ]}
+  const art = big ? null : (
+    <View
+      onLayout={onLayout}
+      className="w-full self-center"
+      style={{ maxWidth: 340 }}
+    >
+      <OnbStage name="nameTag" on={{ blank: !nm, named: !!nm }}>
+        <View
+          pointerEvents="none"
+          className="items-center justify-center"
+          style={[
+            sceneBox("nameTag", TAG_NAME, "percent"),
+            { transform: [{ rotate: "-2deg" }] },
+          ]}
+        >
+          <Text
+            numberOfLines={1}
+            weight="bold"
+            style={{
+              color: colors.ink, // the sticker is white in both themes
+              fontSize: Math.max(9, Math.min(w * 0.06, (w * 0.3) / nl)),
+              lineHeight: Math.max(9, Math.min(w * 0.06, (w * 0.3) / nl)) * 1.1,
+              letterSpacing: -0.3,
+            }}
           >
-            <Text
-              numberOfLines={1}
-              weight="bold"
-              style={{
-                color: colors.ink, // the sticker is white in both themes
-                fontSize: Math.max(9, Math.min(w * 0.06, (w * 0.3) / nl)),
-                lineHeight:
-                  Math.max(9, Math.min(w * 0.06, (w * 0.3) / nl)) * 1.1,
-                letterSpacing: -0.3,
-              }}
-            >
-              {nm}
-            </Text>
-          </View>
-        </OnbStage>
-      </View>
-    );
+            {nm}
+          </Text>
+        </View>
+      </OnbStage>
+    </View>
+  );
   return (
     <OnbPage
       title="Hva heter du?" // [F]
@@ -562,7 +543,6 @@ function AgePage(_: StepPageProps) {
   const bday = useOnbDraft((s) => s.bday);
   const patch = useOnbDraft((s) => s.patch);
   const under = useUnder((s) => s.bday);
-  const kb = useKeyboardUp();
   const big = useTextScale() > 1;
   const [w, onLayout] = useWidth();
   const [p, setP] = useState<BdParts>(() => partsOf(bday));
@@ -640,78 +620,77 @@ function AgePage(_: StepPageProps) {
   const fName = firstName(name);
   const small = w > 0 && w <= 238;
 
-  const art =
-    kb || big ? null : (
-      <View
-        onLayout={onLayout}
-        className="w-full self-center"
-        style={{ maxWidth: 340 }}
+  const art = big ? null : (
+    <View
+      onLayout={onLayout}
+      className="w-full self-center"
+      style={{ maxWidth: 340 }}
+    >
+      <OnbStage
+        name="bdayCake"
+        on={{ blankDay: !lp.day, blankYear: !lp.yr, lit: st === "ok" }}
       >
-        <OnbStage
-          name="bdayCake"
-          on={{ blankDay: !lp.day, blankYear: !lp.yr, lit: st === "ok" }}
-        >
-          {!small ? (
-            <View
-              pointerEvents="none"
-              className="items-center justify-center"
-              style={sceneBox("bdayCake", BIRTH.mo, "percent")}
-            >
-              <Text
-                weight="bold"
-                numberOfLines={1}
-                style={{
-                  color: colors.surface, // white on the card's band, both themes
-                  fontSize: textSize(w * 0.034),
-                  lineHeight: w * 0.04,
-                  letterSpacing: 1,
-                  textTransform: "uppercase",
-                }}
-              >
-                {lp.mon}
-              </Text>
-            </View>
-          ) : null}
+        {!small ? (
           <View
             pointerEvents="none"
             className="items-center justify-center"
-            style={sceneBox("bdayCake", BIRTH.dd, "percent")}
+            style={sceneBox("bdayCake", BIRTH.mo, "percent")}
           >
             <Text
               weight="bold"
               numberOfLines={1}
               style={{
-                color: colors.ink, // the card is white in both themes
-                fontSize: textSize(w * 0.1),
-                lineHeight: w * 0.11,
-                letterSpacing: -0.4,
+                color: colors.surface, // white on the card's band, both themes
+                fontSize: textSize(w * 0.034),
+                lineHeight: w * 0.04,
+                letterSpacing: 1,
+                textTransform: "uppercase",
               }}
             >
-              {lp.day}
+              {lp.mon}
             </Text>
           </View>
-          {!small ? (
-            <View
-              pointerEvents="none"
-              className="items-center justify-center"
-              style={sceneBox("bdayCake", BIRTH.yy, "percent")}
+        ) : null}
+        <View
+          pointerEvents="none"
+          className="items-center justify-center"
+          style={sceneBox("bdayCake", BIRTH.dd, "percent")}
+        >
+          <Text
+            weight="bold"
+            numberOfLines={1}
+            style={{
+              color: colors.ink, // the card is white in both themes
+              fontSize: textSize(w * 0.1),
+              lineHeight: w * 0.11,
+              letterSpacing: -0.4,
+            }}
+          >
+            {lp.day}
+          </Text>
+        </View>
+        {!small ? (
+          <View
+            pointerEvents="none"
+            className="items-center justify-center"
+            style={sceneBox("bdayCake", BIRTH.yy, "percent")}
+          >
+            <Text
+              weight="semibold"
+              numberOfLines={1}
+              style={{
+                color: colors.muted,
+                fontSize: textSize(w * 0.042),
+                lineHeight: w * 0.05,
+              }}
             >
-              <Text
-                weight="semibold"
-                numberOfLines={1}
-                style={{
-                  color: colors.muted,
-                  fontSize: textSize(w * 0.042),
-                  lineHeight: w * 0.05,
-                }}
-              >
-                {lp.yr}
-              </Text>
-            </View>
-          ) : null}
-        </OnbStage>
-      </View>
-    );
+              {lp.yr}
+            </Text>
+          </View>
+        ) : null}
+      </OnbStage>
+    </View>
+  );
 
   return (
     <>
