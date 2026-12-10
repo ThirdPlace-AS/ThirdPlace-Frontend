@@ -49,6 +49,7 @@ import {
 import { StepTransition } from "./motion/StepTransition";
 import { StepScope } from "./motion/stage";
 import { completeOnboarding } from "./receipt";
+import { ShellHeaderContext } from "./shellHeader";
 import { ProgressBar } from "./SignupBar";
 import { STEP_DEFS } from "./steps";
 import { useRevealHas } from "./steps/revealSteps";
@@ -225,42 +226,53 @@ export default function OnboardingFlow() {
     [next],
   );
 
+  // A map page (hero) draws the header in its own sheet, under the map that
+  // runs up behind the status bar; every other page has it at the top.
+  const hero = !!def.hero;
+  const header = (
+    <>
+      <View className="flex-row items-center justify-between px-2">
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Tilbake"
+          onPress={goBack}
+          hitSlop={8}
+          className="h-11 w-11 items-center justify-center"
+        >
+          <Icon name={BACK_ICON} />
+        </Pressable>
+        {skip ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Hopp over spørsmålet"
+            onPress={next}
+            className="h-11 justify-center px-4"
+          >
+            <Text variant="label" weight="semibold">
+              Hopp over
+            </Text>
+          </Pressable>
+        ) : null}
+      </View>
+      <ProgressBar fill={fill} />
+    </>
+  );
+
   return (
     <TextScaleCap.Provider value={TEXT_CAP}>
-      <Screen edges={["top", "bottom"]}>
+      <Screen edges={hero ? ["bottom"] : ["top", "bottom"]}>
         <KeyboardAvoider>
-          <View className="flex-row items-center justify-between px-2">
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Tilbake"
-              onPress={goBack}
-              hitSlop={8}
-              className="h-11 w-11 items-center justify-center"
-            >
-              <Icon name={BACK_ICON} />
-            </Pressable>
-            {skip ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Hopp over spørsmålet"
-                onPress={next}
-                className="h-11 justify-center px-4"
-              >
-                <Text variant="label" weight="semibold">
-                  Hopp over
-                </Text>
-              </Pressable>
-            ) : null}
-          </View>
-          <ProgressBar fill={fill} />
+          {hero ? null : header}
           <View className="flex-1">
-            <StepTransition
-              step={step}
-              back={back}
-              cut={cut}
-              renderStep={renderStep}
-              background={c.background ?? "transparent"}
-            />
+            <ShellHeaderContext.Provider value={header}>
+              <StepTransition
+                step={step}
+                back={back}
+                cut={cut}
+                renderStep={renderStep}
+                background={c.background ?? "transparent"}
+              />
+            </ShellHeaderContext.Provider>
           </View>
           {cta !== null && !(def.search && kbUp) ? (
             <StickyFooter safeBottom>

@@ -30,7 +30,8 @@ import { useThemeColors } from "@/theme";
 
 import { useOnbDraft, type OnbDraft } from "../draft";
 import { STACK } from "../flow";
-import { MapHero } from "../find/MapHero";
+import { HERO_OVERLAP, MapHero } from "../find/MapHero";
+import { ShellHeader } from "../shellHeader";
 import {
   KINDS,
   findOrigin,
@@ -228,65 +229,75 @@ function InteresserPage() {
   return (
     <View className="flex-1">
       <MapHero picks={picks} />
-      <ScrollView
-        className="flex-1"
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-        stickyHeaderIndices={[1]}
+      {/* The page is a sheet over the map's lower edge, holding the header
+          (prototype mapmode). */}
+      <View
+        className="flex-1 overflow-hidden rounded-t-xl bg-background"
+        style={{ marginTop: -HERO_OVERLAP }}
       >
-        <View className="gap-2 px-4 pt-4">
-          <Text variant="display" accessibilityRole="header">
-            Lys opp byen din
-          </Text>
-          <Text variant="body" tone="muted">
-            Velg minst 5 interesser.
-          </Text>
+        <View className="pt-2">
+          <ShellHeader />
         </View>
-        <View className="bg-background px-4 py-3">
-          <SearchField
-            value={q}
-            onChange={setQ}
-            placeholder="Søk etter en interesse"
-            autoFocus={false}
-          />
-        </View>
-        <View className="gap-4 px-4 pb-6">
-          {matches ? (
-            matches.length ? (
-              group("Treff", matches)
+        <ScrollView
+          className="flex-1"
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+          stickyHeaderIndices={[1]}
+        >
+          <View className="gap-2 px-4 pt-4">
+            <Text variant="display" accessibilityRole="header">
+              Lys opp byen din
+            </Text>
+            <Text variant="body" tone="muted">
+              Velg minst 5 interesser.
+            </Text>
+          </View>
+          <View className="bg-background px-4 py-3">
+            <SearchField
+              value={q}
+              onChange={setQ}
+              placeholder="Søk etter en interesse"
+              autoFocus={false}
+            />
+          </View>
+          <View className="gap-4 px-4 pb-6">
+            {matches ? (
+              matches.length ? (
+                group("Treff", matches)
+              ) : (
+                <Text variant="label" tone="muted">
+                  {`Ingen interesser passer «${q.trim()}».`}
+                </Text>
+              )
             ) : (
-              <Text variant="label" tone="muted">
-                {`Ingen interesser passer «${q.trim()}».`}
-              </Text>
-            )
-          ) : (
-            <>
-              {sections
-                .filter((s) => s.open)
-                .map((s) => group(s.title, s.items))}
-              {rest ? (
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => setAllCats(true)}
-                  contentClassName="min-h-12 flex-row items-center gap-3 rounded-md border border-line px-4 py-3"
-                >
-                  <View className="flex-1 gap-1">
-                    <Text variant="body" weight="semibold">
-                      {"Vis alle kategorier" /* [F] */}
-                    </Text>
-                    <Text variant="label" tone="muted">
-                      {
-                        `${rest} ${rest === 1 ? "kategori" : "kategorier"} til` /* [F] */
-                      }
-                    </Text>
-                  </View>
-                  <Icon name="chevron-down" size="md" tone="muted" />
-                </Pressable>
-              ) : null}
-            </>
-          )}
-        </View>
-      </ScrollView>
+              <>
+                {sections
+                  .filter((s) => s.open)
+                  .map((s) => group(s.title, s.items))}
+                {rest ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => setAllCats(true)}
+                    contentClassName="min-h-12 flex-row items-center gap-3 rounded-md border border-line px-4 py-3"
+                  >
+                    <View className="flex-1 gap-1">
+                      <Text variant="body" weight="semibold">
+                        {"Vis alle kategorier" /* [F] */}
+                      </Text>
+                      <Text variant="label" tone="muted">
+                        {
+                          `${rest} ${rest === 1 ? "kategori" : "kategorier"} til` /* [F] */
+                        }
+                      </Text>
+                    </View>
+                    <Icon name="chevron-down" size="md" tone="muted" />
+                  </Pressable>
+                ) : null}
+              </>
+            )}
+          </View>
+        </ScrollView>
+      </View>
     </View>
   );
 }
@@ -322,70 +333,78 @@ function HerErPage() {
   return (
     <View className="flex-1">
       <MapHero picks={picks} />
-      <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
-        <View className="gap-6 px-4 pb-6 pt-4">
-          <OnbTitle
-            eyebrow={"Fra interessene dine" /* [F] */}
-            title={"Her er noen steder" /* [F] */}
-            sub={
-              "Steder ut fra det du valgte. Lagre dem du vil se igjen." /* [F] */
-            }
-          />
-          <View className="gap-4">
-            {rows.map(({ place, interest }) => {
-              const on = saved.includes(place.id);
-              const meta = [
-                placeTypeLabel(place),
-                area ? distanceLabelFor(place.coord, origin) : null,
-              ]
-                .filter(Boolean)
-                .join(" · ");
-              const why = `Du valgte ${interest.label}`;
-              return (
-                <View key={place.id} className="flex-row items-center gap-3">
-                  <View
-                    accessible
-                    accessibilityLabel={`${place.name}, ${meta}, ${why}`}
-                    className="flex-1 flex-row items-center gap-3"
-                  >
-                    <View className="overflow-hidden rounded-sm bg-surfaceMuted">
-                      <Image
-                        source={libThumb(coverForPlace(place))}
-                        placeholder={imagePreview(
-                          libThumb(coverForPlace(place)),
-                        )}
-                        contentFit="cover"
-                        style={{ width: 72, height: 72 }}
-                        accessibilityIgnoresInvertColors
-                      />
-                    </View>
-                    <View className="flex-1 gap-1">
-                      <Text variant="title" numberOfLines={2}>
-                        {place.name}
-                      </Text>
-                      <Text variant="caption" tone="muted" numberOfLines={1}>
-                        {meta}
-                      </Text>
-                      <WhyChip text={why} />
-                    </View>
-                  </View>
-                  <HeartToggle
-                    kind="bookmark"
-                    variant="ghost"
-                    selected={on}
-                    onToggle={() => onToggleSave(place.id, place.name)}
-                    label={
-                      on
-                        ? `Fjern ${place.name} fra lagret`
-                        : `Lagre ${place.name}`
-                    }
-                  />
-                </View>
-              );
-            })}
-          </View>
+      <View
+        className="flex-1 overflow-hidden rounded-t-xl bg-background"
+        style={{ marginTop: -HERO_OVERLAP }}
+      >
+        <View className="pt-2">
+          <ShellHeader />
         </View>
-      </ScrollView>
+        <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
+          <View className="gap-6 px-4 pb-6 pt-4">
+            <OnbTitle
+              eyebrow={"Fra interessene dine" /* [F] */}
+              title={"Her er noen steder" /* [F] */}
+              sub={
+                "Steder ut fra det du valgte. Lagre dem du vil se igjen." /* [F] */
+              }
+            />
+            <View className="gap-4">
+              {rows.map(({ place, interest }) => {
+                const on = saved.includes(place.id);
+                const meta = [
+                  placeTypeLabel(place),
+                  area ? distanceLabelFor(place.coord, origin) : null,
+                ]
+                  .filter(Boolean)
+                  .join(" · ");
+                const why = `Du valgte ${interest.label}`;
+                return (
+                  <View key={place.id} className="flex-row items-center gap-3">
+                    <View
+                      accessible
+                      accessibilityLabel={`${place.name}, ${meta}, ${why}`}
+                      className="flex-1 flex-row items-center gap-3"
+                    >
+                      <View className="overflow-hidden rounded-sm bg-surfaceMuted">
+                        <Image
+                          source={libThumb(coverForPlace(place))}
+                          placeholder={imagePreview(
+                            libThumb(coverForPlace(place)),
+                          )}
+                          contentFit="cover"
+                          style={{ width: 72, height: 72 }}
+                          accessibilityIgnoresInvertColors
+                        />
+                      </View>
+                      <View className="flex-1 gap-1">
+                        <Text variant="title" numberOfLines={2}>
+                          {place.name}
+                        </Text>
+                        <Text variant="caption" tone="muted" numberOfLines={1}>
+                          {meta}
+                        </Text>
+                        <WhyChip text={why} />
+                      </View>
+                    </View>
+                    <HeartToggle
+                      kind="bookmark"
+                      variant="ghost"
+                      selected={on}
+                      onToggle={() => onToggleSave(place.id, place.name)}
+                      label={
+                        on
+                          ? `Fjern ${place.name} fra lagret`
+                          : `Lagre ${place.name}`
+                      }
+                    />
+                  </View>
+                );
+              })}
+            </View>
+          </View>
+        </ScrollView>
+      </View>
     </View>
   );
 }
@@ -402,6 +421,7 @@ export const FIND_STEPS: StepDefs = {
   4: {
     Page: InteresserPage,
     bleed: true,
+    hero: true,
     cta: (d: OnbDraft) => {
       const n = d.picks.length;
       return n < MIN_PICKS ? `Velg ${MIN_PICKS - n} til` : "Fortsett"; // [F]
@@ -417,5 +437,6 @@ export const FIND_STEPS: StepDefs = {
   5: {
     Page: HerErPage,
     bleed: true,
+    hero: true,
   },
 };

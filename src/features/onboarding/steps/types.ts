@@ -40,6 +40,9 @@ export type StepDef = {
   search?: boolean;
   /** Full-bleed page (the map steps): the shell draws no padding. */
   bleed?: boolean;
+  /** The map hero: the page draws the shell's header in its sheet over a
+   *  map that runs up under the status bar (ShellHeader). */
+  hero?: boolean;
 };
 
 export type StepDefs = Partial<Record<StepId, StepDef>>;
