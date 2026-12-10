@@ -503,12 +503,14 @@ function TidPage({ n }: StepPageProps) {
       sub="Velg alt som passer." // [F]
       art={
         big ? null : (
-          <Stage name="dayCafe" on={timeOn} wait={!time.length} maxW={400} />
+          // The prototype draws the café at ≈300 pt on a 390 pt phone (audit b18).
+          <Stage name="dayCafe" on={timeOn} wait={!time.length} maxW={300} />
         )
       }
       preset={`Svaret ditt er forhåndsvalgt i ${presetWhere(n)}, under Tid på dagen.`} // [F]
     >
-      <View className="overflow-hidden rounded-md border border-line bg-surface pt-px">
+      {/* Divider rows, as the prototype's .trows (audit b18), not a card. */}
+      <View>
         {TIMES.map(([label, hint, glyph], i) => {
           const checked = time.includes(label);
           return (
