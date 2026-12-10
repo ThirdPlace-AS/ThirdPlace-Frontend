@@ -1,7 +1,7 @@
 // One onboarding page's frame (prototype v69 qStep): the part's eyebrow, the
 // title (the page's h2), the line under it, the drawing, the answers, and the
 // Filtre pre-set line. The header and the footer belong to the shell.
-import { type ReactNode } from "react";
+import { type ReactNode, type RefObject } from "react";
 import { ScrollView, View } from "react-native";
 
 import { Icon, Text } from "@/components/ui";
@@ -18,6 +18,8 @@ type Props = {
   preset?: string | null;
   /** Scroll the page (default); a page that lays out its own list says no. */
   scroll?: boolean;
+  /** The page's ScrollView, for a page that scrolls something into view. */
+  scrollRef?: RefObject<ScrollView | null>;
   children?: ReactNode;
 };
 
@@ -68,6 +70,7 @@ export function OnbPage({
   art,
   preset,
   scroll = true,
+  scrollRef,
   children,
 }: Props) {
   // Content starts at the top and runs down: title block, drawing, answers,
@@ -98,6 +101,7 @@ export function OnbPage({
   if (!scroll) return <View className="flex-1">{body}</View>;
   return (
     <ScrollView
+      ref={scrollRef}
       className="flex-1"
       contentContainerStyle={{ flexGrow: 1 }}
       keyboardShouldPersistTaps="handled"

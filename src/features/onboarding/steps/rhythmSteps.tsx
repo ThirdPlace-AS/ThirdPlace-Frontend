@@ -6,8 +6,8 @@
 // default layer waits faded, the prototype's .wait) and the answers. The
 // stored words are Preferanser's (src/lib/preferences.ts), so finish.ts
 // writes valid values. Decorative drawings hide at Større tekst (.mood).
-import { useState, type ReactNode } from "react";
-import { View } from "react-native";
+import { useRef, useState, type ReactNode } from "react";
+import { ScrollView, View } from "react-native";
 
 import { SteppedSlider } from "@/components/SteppedSlider";
 import {
@@ -19,6 +19,7 @@ import {
 } from "@/components/ui";
 
 import { OnbMark, PickedRing } from "./marks";
+import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { useA11yPrefs } from "@/lib/a11yPrefs";
 import { useThemeColors } from "@/theme";
 
@@ -265,6 +266,7 @@ function UseCard({
   return (
     <Pressable
       className="flex-1"
+      fill
       accessibilityRole="checkbox"
       accessibilityLabel={`${use.title}. ${use.hint}`}
       accessibilityState={{ checked }}
@@ -329,8 +331,22 @@ function BrukPage({ n }: StepPageProps) {
   // one of them is already picked, its badge counting them while closed.
   const [more, setMore] = useState(hidden > 0);
   const note = noteFor(use);
+  const scrollRef = useRef<ScrollView>(null);
+  const reduced = useReducedMotion();
+  const toggleMore = () => {
+    const open = !more;
+    setMore(open);
+    // Opening brings the new groups into view, as the prototype's
+    // scrollIntoView does (audit b14); they sit at the end of the page.
+    if (open)
+      setTimeout(
+        () => scrollRef.current?.scrollToEnd({ animated: !reduced }),
+        60,
+      );
+  };
   return (
     <OnbPage
+      scrollRef={scrollRef}
       eyebrow={eyebrowOf(n)}
       title="Hvordan vil du bruke ThirdPlace?" // [F]
       sub="Velg alt som passer." // [F]
@@ -339,7 +355,7 @@ function BrukPage({ n }: StepPageProps) {
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded: more }}
-        onPress={() => setMore((m) => !m)}
+        onPress={toggleMore}
         contentClassName="min-h-14 flex-row items-center gap-3 rounded-md border border-line bg-surface px-3 py-2"
       >
         <View className="flex-1 gap-px">

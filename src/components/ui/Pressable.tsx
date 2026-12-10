@@ -50,6 +50,8 @@ export type PressableProps = Omit<RNPressableProps, "children" | "style"> & {
   /** Fade to 40 % when disabled (default). Off when the child draws its own
    * disabled look (Button). */
   dimWhenDisabled?: boolean;
+  /** The surface fills the touch target (a tile in a row of equal heights). */
+  fill?: boolean;
 };
 
 // NativeWind turns `active:`/`focus:` classes into press handlers on the
@@ -84,6 +86,7 @@ export const Pressable = forwardRef<View, PressableProps>(function Pressable(
     feedback = "scale",
     pressedScale = 0.97,
     dimWhenDisabled = true,
+    fill = false,
     disabled,
     onPressIn,
     onPressOut,
@@ -163,11 +166,12 @@ export const Pressable = forwardRef<View, PressableProps>(function Pressable(
         style={[
           animated,
           disabled && dimWhenDisabled ? { opacity: 0.4 } : null,
+          fill ? { flexGrow: 1 } : null,
         ]}
       >
         <View
           className={stripInteractive(contentClassName)}
-          style={contentStyle}
+          style={[fill ? { flexGrow: 1 } : null, contentStyle]}
         >
           {children}
         </View>
