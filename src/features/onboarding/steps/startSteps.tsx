@@ -1009,7 +1009,7 @@ function PausePage({ next }: StepPageProps) {
   return (
     <ScrollView
       className="flex-1"
-      contentContainerClassName="flex-grow justify-center gap-4 px-4 pb-6 pt-2"
+      contentContainerClassName="flex-grow justify-center gap-6 px-4 pb-6 pt-4"
       showsVerticalScrollIndicator={false}
     >
       <View

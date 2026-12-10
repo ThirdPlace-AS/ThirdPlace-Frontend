@@ -428,7 +428,7 @@ function AvstandPage({ n }: StepPageProps) {
       sub="Velg det som passer best." // [F]
       art={big ? null : <Stage name="reach" on={reachOn(dist)} maxW={420} />}
     >
-      <View className={big ? "gap-2 pt-6" : "gap-2 pt-3"}>
+      <View className="gap-2">
         {set ? (
           <Text variant="display" importantForAccessibility="no">
             {DIST_LABELS[dist]}
@@ -630,7 +630,7 @@ function ScalePage({ n }: StepPageProps) {
       sub="Ingen riktige svar." // [F]
       art={big ? null : <Stage name={c.scene} on={on} wait={!set} maxW={420} />}
     >
-      <View className={big ? "gap-2 pt-6" : "gap-2 pt-1"}>
+      <View className="gap-2">
         <Text
           variant="title"
           tone={set ? "ink" : "muted"}

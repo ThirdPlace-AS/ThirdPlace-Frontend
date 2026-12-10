@@ -33,7 +33,7 @@ import {
   stackItems,
 } from "../find/places";
 import { StackDeck } from "../find/StackDeck";
-import { OnbPage } from "./OnbPage";
+import { OnbPage, OnbTitle } from "./OnbPage";
 import type { StepDefs } from "./types";
 import { WhyChip } from "./marks";
 
@@ -134,7 +134,7 @@ function StackPage() {
   const origin = useMemo(() => findOrigin(area), [area]);
   const items = useMemo(() => stackItems(kinds, origin), [kinds, origin]);
   return (
-    <View className="flex-1 gap-4 px-4 pb-6 pt-2">
+    <View className="flex-1 gap-6 px-4 pb-6 pt-4">
       <View className="gap-2">
         <Text variant="display" accessibilityRole="header">
           Hva liker du?
@@ -295,20 +295,14 @@ function HerErPage() {
     <View className="flex-1">
       <MapHero picks={picks} />
       <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
-        <View className="gap-4 px-4 pb-6 pt-4">
-          <View className="gap-2">
-            <Text variant="caption" tone="muted">
-              {"Fra interessene dine" /* [F] */}
-            </Text>
-            <Text variant="display" accessibilityRole="header">
-              {"Her er noen steder" /* [F] */}
-            </Text>
-            <Text variant="body" tone="muted">
-              {
-                "Steder ut fra det du valgte. Lagre dem du vil se igjen." /* [F] */
-              }
-            </Text>
-          </View>
+        <View className="gap-6 px-4 pb-6 pt-4">
+          <OnbTitle
+            eyebrow={"Fra interessene dine" /* [F] */}
+            title={"Her er noen steder" /* [F] */}
+            sub={
+              "Steder ut fra det du valgte. Lagre dem du vil se igjen." /* [F] */
+            }
+          />
           <View className="gap-4">
             {rows.map(({ place, interest }) => {
               const on = saved.includes(place.id);

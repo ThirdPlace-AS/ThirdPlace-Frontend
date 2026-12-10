@@ -23,6 +23,7 @@ import { easing } from "@/theme/motion";
 import type { Part } from "../flow";
 import type { RevealCard, RevealItem, RevealStepId } from "./revealFacts";
 import { WhyChip } from "../steps/marks";
+import { OnbTitle } from "../steps/OnbPage";
 
 // A reveal page (v67c): «Fra {del}», then either the profile as others see it
 // (36) or «Her er mer å utforske» (37–39) and up to three cards, each with the
@@ -153,19 +154,15 @@ export function RevealStep({
   const about = n === 36;
   return (
     <View className="gap-6">
-      <View className="gap-2">
-        <Text variant="caption" tone="muted">
-          {`Fra ${part}`}
-        </Text>
-        <Text variant="display" accessibilityRole="header">
-          {about ? "Slik ser andre deg" : "Her er mer å utforske"}
-        </Text>
-        <Text variant="body" tone="muted">
-          {about
+      <OnbTitle
+        eyebrow={`Fra ${part}`}
+        title={about ? "Slik ser andre deg" : "Her er mer å utforske"}
+        sub={
+          about
             ? "Dette står på profilen din. Du kan endre det senere."
-            : "Steder og opplevelser ut fra svarene dine. Lagre dem du vil se igjen."}
-        </Text>
-      </View>
+            : "Steder og opplevelser ut fra svarene dine. Lagre dem du vil se igjen."
+        }
+      />
       {about && profile ? <Rise index={0}>{profile}</Rise> : null}
       {cards.length ? (
         <View className="gap-4">

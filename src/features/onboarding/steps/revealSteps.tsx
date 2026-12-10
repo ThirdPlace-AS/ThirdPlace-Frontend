@@ -128,7 +128,7 @@ function Reveal({ n }: StepPageProps) {
   return (
     <ScrollView
       className="flex-1"
-      contentContainerClassName="px-4 pb-6 pt-2"
+      contentContainerClassName="px-4 pb-6 pt-4"
       keyboardShouldPersistTaps="handled"
     >
       <RevealStep

@@ -21,6 +21,46 @@ type Props = {
   children?: ReactNode;
 };
 
+/** Every onboarding page body: 16 at the sides, 16 under the bar, 24 at the
+ *  foot, 24 between its sections (0696). */
+export const ONB_BODY = "gap-6 px-4 pb-6 pt-4";
+
+/** A page's title block: the part's eyebrow, the title, the line under it. */
+export function OnbTitle({
+  eyebrow,
+  title,
+  sub,
+}: {
+  eyebrow?: string | null;
+  title: string;
+  sub?: string | null;
+}) {
+  return (
+    <View className="gap-2">
+      {eyebrow ? (
+        // The part's name: uppercase, tracked, semibold (prototype
+        // .eyebrow; audit 0684), the same on question and reveal pages.
+        <Text
+          variant="caption"
+          weight="semibold"
+          tone="muted"
+          className="uppercase tracking-wider"
+        >
+          {eyebrow}
+        </Text>
+      ) : null}
+      <Text variant="display" accessibilityRole="header">
+        {title}
+      </Text>
+      {sub ? (
+        <Text variant="body" tone="muted">
+          {sub}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
 export function OnbPage({
   eyebrow,
   title,
@@ -30,43 +70,27 @@ export function OnbPage({
   scroll = true,
   children,
 }: Props) {
+  // Content starts at the top and runs down: title block, drawing, answers,
+  // 24 between them (DESIGN_SYSTEM "Spacing": between sections). The answers
+  // used to sit low with an open gap above them (0684); the user found the
+  // spacing off (2026-12-10), so the leftover room now falls below.
   const body = (
-    <View className={`gap-4 px-4 pb-6 pt-2${scroll ? " grow" : ""}`}>
-      <View className="gap-2">
-        {eyebrow ? (
-          // The part's name: uppercase, tracked, semibold (prototype
-          // .eyebrow; audit 0684).
-          <Text
-            variant="caption"
-            weight="semibold"
-            tone="muted"
-            className="uppercase tracking-wider"
-          >
-            {eyebrow}
-          </Text>
-        ) : null}
-        <Text variant="display" accessibilityRole="header">
-          {title}
-        </Text>
-        {sub ? (
-          <Text variant="body" tone="muted">
-            {sub}
-          </Text>
-        ) : null}
-      </View>
+    <View className={`${ONB_BODY}${scroll ? " grow" : ""}`}>
+      <OnbTitle eyebrow={eyebrow} title={title} sub={sub} />
       {art ? (
         <View importantForAccessibility="no-hide-descendants">{art}</View>
       ) : null}
-      {/* The drawing stays in its slot under the title; the answers sit
-          low, in the thumb's reach (prototype round 24; audit 0684). */}
-      {scroll && art ? <View style={{ flexGrow: 1 }} /> : null}
-      {children}
-      {preset ? (
-        <View className="flex-row items-start gap-2">
-          <Icon name="options-outline" size="sm" tone="muted" />
-          <Text variant="caption" tone="muted" className="flex-1">
-            {preset}
-          </Text>
+      {children || preset ? (
+        <View className="gap-4">
+          {children}
+          {preset ? (
+            <View className="flex-row items-start gap-2">
+              <Icon name="options-outline" size="sm" tone="muted" />
+              <Text variant="caption" tone="muted" className="flex-1">
+                {preset}
+              </Text>
+            </View>
+          ) : null}
         </View>
       ) : null}
     </View>
