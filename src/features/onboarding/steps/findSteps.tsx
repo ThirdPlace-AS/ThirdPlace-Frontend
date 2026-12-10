@@ -8,7 +8,13 @@
 // (founder answer #1).
 import { Image } from "expo-image";
 import { useEffect, useMemo, useState } from "react";
-import { AccessibilityInfo, ScrollView, StyleSheet, View } from "react-native";
+import {
+  AccessibilityInfo,
+  ScrollView,
+  StyleSheet,
+  View,
+  useWindowDimensions,
+} from "react-native";
 
 import { placeTypeLabel } from "@/components/map/services/itemType";
 import { SearchField } from "@/components/pickers/Pickers";
@@ -20,6 +26,7 @@ import {
 } from "@/fixtures/catalog/interests";
 import { coverForPlace, imagePreview, libThumb } from "@/fixtures/images";
 import { distanceLabelFor } from "@/lib/origin";
+import { useThemeColors } from "@/theme";
 
 import { useOnbDraft, type OnbDraft } from "../draft";
 import { STACK } from "../flow";
@@ -44,19 +51,25 @@ const toggle = (list: readonly string[], v: string) =>
 
 // ---------- 3 Steder ----------
 
-const TILE_H = 128;
+/** A tile's height: 128 at most, less on a short phone so all eight fit
+ *  above the footer as in the prototype (audit 2026-12-09 a18). */
+const tileHeight = (screenH: number) =>
+  Math.round(Math.min(128, Math.max(96, screenH * 0.14)));
 
 function KindTile({
   label,
   photo,
   on,
+  height,
   onPress,
 }: {
   label: string;
   photo: (typeof KINDS)[number]["photo"];
   on: boolean;
+  height: number;
   onPress: () => void;
 }) {
+  const c = useThemeColors();
   return (
     <Pressable
       accessibilityRole="checkbox"
@@ -68,7 +81,7 @@ function KindTile({
     >
       {/* A plain height: the class on Pressable's inner view collapsed it on
           the device (emulator walk 2026-12-09). */}
-      <View style={{ height: TILE_H }} />
+      <View style={{ height }} />
       <Image
         source={libThumb(photo)}
         contentFit="cover"
@@ -86,8 +99,21 @@ function KindTile({
         </Text>
       </View>
       {on ? (
-        <View className="absolute right-2 top-2 h-6 w-6 items-center justify-center rounded-full bg-ink">
-          <Icon name="checkmark" size="sm" tone="onInk" />
+        // A white tick on an ember disc, top right (prototype). Place and
+        // fill are plain styles: the classes were dropped inside Pressable's
+        // inner view on the device (audit 2026-12-09 a17).
+        <View
+          className="items-center justify-center rounded-full"
+          style={{
+            position: "absolute",
+            top: 8,
+            right: 8,
+            width: 24,
+            height: 24,
+            backgroundColor: c.ember,
+          }}
+        >
+          <Icon name="checkmark" size="sm" tone="onMedia" />
         </View>
       ) : null}
     </Pressable>
@@ -97,6 +123,7 @@ function KindTile({
 function StederPage() {
   const kinds = useOnbDraft((s) => s.kinds);
   const patch = useOnbDraft((s) => s.patch);
+  const tileH = tileHeight(useWindowDimensions().height);
   const rows: (typeof KINDS)[number][][] = [];
   for (let i = 0; i < KINDS.length; i += 2) rows.push(KINDS.slice(i, i + 2));
   return (
@@ -116,6 +143,7 @@ function StederPage() {
                 label={k.label}
                 photo={k.photo}
                 on={kinds.includes(k.key)}
+                height={tileH}
                 onPress={() => patch({ kinds: toggle(kinds, k.key) })}
               />
             ))}
