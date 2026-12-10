@@ -48,7 +48,6 @@ import {
 } from "@/components/swipe/deckLogic";
 import {
   Icon,
-  IconButton,
   LINK_SLOP,
   Pressable,
   Text,
@@ -58,6 +57,7 @@ import type { MockPlace } from "@/fixtures";
 import { coverForPlace, libImage, libThumb } from "@/fixtures/images";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { distanceLabelFor, type Origin } from "@/lib/origin";
+import { media } from "@/theme/media";
 import { duration, gesture as G } from "@/theme/motion";
 
 import { useOnbDraft } from "../draft";
@@ -284,8 +284,9 @@ function Card({
         />
         <Animated.View
           pointerEvents="none"
-          style={words}
-          className="absolute bottom-0 left-0 right-0 gap-1 bg-scrim/40 px-4 pb-4 pt-3"
+          className="absolute bottom-0 left-0 right-0 gap-1 bg-scrim/40 px-4 pt-3"
+          // Room under the name for the action row that sits on the card.
+          style={[words, { paddingBottom: ACTIONS_H + 8 }]}
         >
           <Text variant="caption" tone="onMedia" numberOfLines={1}>
             {meta}
@@ -302,6 +303,12 @@ function Card({
   );
 }
 
+/** The action row's height on the card: a 56 pt disc, its label, the gap
+ *  and the bottom inset. */
+const ACTIONS_H = 56 + 4 + 18 + 16;
+
+/** A dark disc with a white label, on the card's photo (prototype v69: the
+ *  three actions sit inside the card; audit 2026-12-09 a19). */
 function Disc({
   icon,
   label,
@@ -317,23 +324,27 @@ function Disc({
   selected?: boolean;
   onPress: () => void;
 }) {
+  const d = size === "xl" ? 56 : 44;
   return (
-    <View className="items-center gap-2">
-      <IconButton
-        icon={icon}
-        label={label}
-        variant="floating"
-        size={size}
-        tone={tone}
-        selected={selected}
-        onPress={onPress}
-      />
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={selected ? { selected: true } : undefined}
+      onPress={onPress}
+      className="items-center gap-1"
+    >
+      <View
+        className="items-center justify-center rounded-full"
+        style={{ width: d, height: d, backgroundColor: media.scrimStrong }}
+      >
+        <Icon name={icon} size="md" tone={tone ?? "onMedia"} />
+      </View>
       <View accessible={false} importantForAccessibility="no-hide-descendants">
-        <Text variant="caption" tone="muted">
+        <Text variant="caption" weight="semibold" tone="onMedia">
           {label}
         </Text>
       </View>
-    </View>
+    </Pressable>
   );
 }
 
@@ -348,8 +359,9 @@ const WORD: Record<How, string> = {
   nope: "Hoppet over", // [F]
 };
 
-/** The end of the stack: what was liked or kept as a hand of cards, the
- *  skipped ones in a row under it, and a quiet way back to the top. */
+/** The end of the stack: every card fanned out on a grey panel with its kind,
+ *  name and mark (skipped ones dimmed, no mark), and an underlined way back
+ *  to the top (prototype v69; audit 2026-12-09 a20). */
 function StackEnd({
   items,
   how,
@@ -363,23 +375,21 @@ function StackEnd({
   width: number;
   onAgain: () => void;
 }) {
-  const all = items.map((p) => ({ p, how: how(p) }));
-  const liked = all.filter((x) => x.how !== "nope");
-  const skipped = all.filter((x) => x.how === "nope");
-  const hand = liked.length ? liked : skipped;
+  const hand = items.map((p) => ({ p, how: how(p) }));
   const hn = hand.length;
   const layout = HAND_LAYOUT[hn] ?? HAND_LAYOUT[1]!;
   const mr = Math.max(...layout.map((c) => c[1]));
-  const cw = Math.min(104, Math.max(64, (width - 32) / (hn + 0.6)));
+  const inner = Math.max(0, width - 32);
+  const cw = Math.round(Math.min(100, Math.max(72, inner * 0.29)));
   const ch = Math.round(cw * 1.3);
-  const drop = 14;
+  // Each row down sits ~40 % of a card lower, so the names of the cards
+  // behind show under the ones in front.
+  const drop = Math.round(ch * 0.42);
   const n = items.filter((p) => saved.includes(p.id)).length;
   return (
-    <View className="flex-1 justify-center gap-4">
+    <View className="flex-1 justify-center gap-4 rounded-lg bg-surfaceMuted px-4 py-6">
       <View
-        accessibilityLabel={
-          liked.length ? "Det du likte eller lagret" : "Kortene" // [F]
-        }
+        accessibilityLabel="Kortene" // [F]
         style={{ height: ch + mr * drop }}
       >
         {hand.map((x, i) => {
@@ -391,15 +401,15 @@ function StackEnd({
               accessibilityLabel={`${x.p.name}, ${WORD[x.how]}`}
               style={{
                 position: "absolute",
-                left: width / 2 + cx * cw - cw / 2,
+                left: inner / 2 + cx * cw * 1.2 - cw / 2,
                 top: dr * drop,
                 width: cw,
                 height: ch,
                 zIndex: 10 - dr * 2,
                 transform: [{ rotate: `${r}deg` }],
-                opacity: liked.length ? 1 : 0.6,
+                opacity: x.how === "nope" ? 0.6 : 1,
               }}
-              className="overflow-hidden rounded-sm border-2 border-surface bg-surfaceMuted"
+              className="overflow-hidden rounded-sm bg-surfaceMuted"
             >
               <Image
                 source={libThumb(coverForPlace(x.p))}
@@ -407,6 +417,27 @@ function StackEnd({
                 style={StyleSheet.absoluteFill}
                 accessibilityIgnoresInvertColors
               />
+              <View className="absolute bottom-0 left-0 right-0 bg-scrim/50 px-2 pb-2 pt-1">
+                <Text
+                  variant="caption"
+                  weight="semibold"
+                  tone="onMedia"
+                  numberOfLines={1}
+                  className="uppercase"
+                  style={{ fontSize: 9, lineHeight: 12 }}
+                >
+                  {placeTypeLabel(x.p)}
+                </Text>
+                <Text
+                  variant="caption"
+                  weight="bold"
+                  tone="onMedia"
+                  numberOfLines={2}
+                  style={{ fontSize: 11, lineHeight: 14 }}
+                >
+                  {x.p.name}
+                </Text>
+              </View>
               {x.how !== "nope" ? (
                 <View className="absolute right-1 top-1 h-6 w-6 items-center justify-center rounded-full bg-surface">
                   <Icon name={MARK[x.how]} size="sm" tone="ember" />
@@ -416,33 +447,6 @@ function StackEnd({
           );
         })}
       </View>
-      <View accessible={false} importantForAccessibility="no-hide-descendants">
-        <Text variant="caption" tone="muted" className="text-center">
-          {hand.map((x) => x.p.name).join(" · ")}
-        </Text>
-      </View>
-      {liked.length && skipped.length ? (
-        <View className="flex-row items-center justify-center gap-2">
-          <Text variant="label" tone="muted">
-            Hoppet over
-          </Text>
-          {skipped.map((x) => (
-            <View
-              key={x.p.id}
-              accessible
-              accessibilityLabel={x.p.name}
-              className="h-8 w-8 overflow-hidden rounded-xs bg-surfaceMuted"
-            >
-              <Image
-                source={libThumb(coverForPlace(x.p))}
-                contentFit="cover"
-                style={StyleSheet.absoluteFill}
-                accessibilityIgnoresInvertColors
-              />
-            </View>
-          ))}
-        </View>
-      ) : null}
       <View className="items-center gap-2">
         <Text variant="title" accessibilityRole="header">
           Det var alle fem
@@ -460,7 +464,7 @@ function StackEnd({
           onPress={onAgain}
           className="min-h-12 justify-center"
         >
-          <Text variant="label" weight="semibold">
+          <Text variant="label" weight="semibold" className="underline">
             Se kortene igjen
           </Text>
         </Pressable>
@@ -711,35 +715,36 @@ export function StackDeck({
             </View>
           </GestureDetector>
         ) : null}
+        {ended || area.w === 0 ? null : (
+          <View
+            pointerEvents="box-none"
+            className="absolute bottom-0 left-0 right-0 flex-row items-end justify-center gap-6 pb-4"
+            accessibilityLabel="Kortet" // [F]
+          >
+            <Disc
+              icon="close"
+              label="Hopp over"
+              size="xl"
+              onPress={() => fly("nope", 0)}
+            />
+            <Disc
+              icon={frontSaved ? "bookmark" : "bookmark-outline"}
+              label={frontSaved ? "Lagret" : "Lagre"}
+              size="lg"
+              tone={frontSaved ? "ember" : undefined}
+              selected={frontSaved}
+              onPress={() => fly("save", 0)}
+            />
+            <Disc
+              icon="heart"
+              label="Liker"
+              size="xl"
+              tone="ember"
+              onPress={() => fly("like", 0)}
+            />
+          </View>
+        )}
       </View>
-      {ended ? null : (
-        <View
-          className="flex-row items-start justify-center gap-6"
-          accessibilityLabel="Kortet" // [F]
-        >
-          <Disc
-            icon="close"
-            label="Hopp over"
-            size="xl"
-            onPress={() => fly("nope", 0)}
-          />
-          <Disc
-            icon={frontSaved ? "bookmark" : "bookmark-outline"}
-            label={frontSaved ? "Lagret" : "Lagre"}
-            size="lg"
-            tone={frontSaved ? "ember" : undefined}
-            selected={frontSaved}
-            onPress={() => fly("save", 0)}
-          />
-          <Disc
-            icon="heart"
-            label="Liker"
-            size="xl"
-            tone="ember"
-            onPress={() => fly("like", 0)}
-          />
-        </View>
-      )}
     </View>
   );
 }
