@@ -61,7 +61,7 @@ export default function Welcome() {
               2026-12-03, 0650): on this photo's dark top it measures at
               least 5.3:1 at 360–430 dp wide. Check again if the photo
               changes. */}
-          <LogoLockup height={28} surface="photo" />
+          <LogoLockup height={22} surface="photo" />
         </View>
 
         {/* The sheet sits flush on the bottom edge with xl top corners
