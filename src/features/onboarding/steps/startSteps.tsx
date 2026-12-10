@@ -48,7 +48,7 @@ import { draftOf, dropDraft, useOnbDraft, type OnbDraft } from "../draft";
 import { AGE, AREA, INTRO, PB } from "../flow";
 import { OnbStage } from "../motion/stage";
 import { areaBySlug, areaSlug } from "./area";
-import { OnbPage } from "./OnbPage";
+import { ONB_BODY, OnbPage, OnbTitle } from "./OnbPage";
 import type { StepDefs, StepPageProps } from "./types";
 
 // ---------- shared ----------
@@ -197,10 +197,12 @@ function IntroPage(_: StepPageProps) {
       t += d;
       timers.current.push(setTimeout(f, t));
     };
-    at(run ? 0 : 250, () => set("home"));
-    at(450, () => set("work"));
-    at(550, () => set("cafe"));
-    at(900, () => set("me"));
+    // The three places and their pills are all up by ~0.7 s, as in the
+    // prototype (audit 2026-12-09 a11).
+    at(run ? 0 : 150, () => set("home"));
+    at(250, () => set("work"));
+    at(250, () => set("cafe"));
+    at(450, () => set("me"));
     for (let k = 0; k < 5; k++) {
       at(k ? HOLD : 520, () => set(`r${k}`));
       // The leg's end: the pin at the next stop (it hops; see the report).
@@ -243,120 +245,134 @@ function IntroPage(_: StepPageProps) {
   const pillSize = clamp(10, w * 0.039, 13);
 
   return (
-    <OnbPage
-      title="Ditt tredje sted" // [F]
-      sub="Ikke hjemme, ikke på jobben, men stedet der du treffer folk. Fire deler, så lager du kontoen. Det meste kan du hoppe over." // [F]
+    // Its own frame: the drawing sits centred in the room left over and the
+    // legend rests above the footer, as in the prototype (audit 2026-12-09
+    // a12). Other pages run top down (OnbPage).
+    <ScrollView
+      className="flex-1"
+      contentContainerStyle={{ flexGrow: 1 }}
+      showsVerticalScrollIndicator={false}
     >
-      <View onLayout={onLayout} className="my-2">
-        <Pressable
-          onPress={jump}
-          accessible={false}
-          importantForAccessibility="no-hide-descendants"
-        >
-          <OnbStage name="journey" on={on} xmlFor={xmlFor}>
-            {JPILLS.map(([k, label, x, y]) => {
-              const third = k === "cafe";
-              if (!third && w > 0 && w <= 230) return null;
-              return (
-                <View
-                  key={k}
-                  pointerEvents="none"
-                  className="absolute items-center justify-center"
-                  style={{
-                    left: `${(x / JR.w) * 100}%`,
-                    top: `${(y / JR.h) * 100}%`,
-                    // A box centred on the anchor, wide enough for the
-                    // longest label: a zero-size anchor left Android's Text
-                    // no width and the pills came out empty (audit 0673).
-                    width: PILL_BOX_W,
-                    height: PILL_BOX_H,
-                    marginLeft: -PILL_BOX_W / 2,
-                    marginTop: -PILL_BOX_H / 2,
-                    opacity: on[k] ? 1 : 0,
-                  }}
-                >
-                  <View
-                    className={`rounded-full border px-3 py-1 ${
-                      third ? "border-ink bg-ink" : "border-line bg-surface"
-                    }`}
-                  >
-                    <Text
-                      variant="caption"
-                      weight="semibold"
-                      tone={third ? "onInk" : "ink"}
-                      numberOfLines={1}
-                      style={{ fontSize: third && w <= 230 ? 10 : pillSize }}
+      <View className={`${ONB_BODY} grow`}>
+        <OnbTitle
+          title="Ditt tredje sted" // [F]
+          sub="Ikke hjemme, ikke på jobben, men stedet der du treffer folk. Fire deler, så lager du kontoen. Det meste kan du hoppe over." // [F]
+        />
+        <View className="grow justify-center">
+          <View onLayout={onLayout}>
+            <Pressable
+              onPress={jump}
+              accessible={false}
+              importantForAccessibility="no-hide-descendants"
+            >
+              <OnbStage name="journey" on={on} xmlFor={xmlFor}>
+                {JPILLS.map(([k, label, x, y]) => {
+                  const third = k === "cafe";
+                  if (!third && w > 0 && w <= 230) return null;
+                  return (
+                    <View
+                      key={k}
+                      pointerEvents="none"
+                      className="absolute items-center justify-center"
+                      style={{
+                        left: `${(x / JR.w) * 100}%`,
+                        top: `${(y / JR.h) * 100}%`,
+                        // A box centred on the anchor, wide enough for the
+                        // longest label: a zero-size anchor left Android's Text
+                        // no width and the pills came out empty (audit 0673).
+                        width: PILL_BOX_W,
+                        height: PILL_BOX_H,
+                        marginLeft: -PILL_BOX_W / 2,
+                        marginTop: -PILL_BOX_H / 2,
+                        opacity: on[k] ? 1 : 0,
+                      }}
                     >
-                      {label}
-                    </Text>
-                  </View>
-                </View>
-              );
-            })}
-          </OnbStage>
-        </Pressable>
-        {phase !== "still" ? (
-          <Pressable
-            onPress={phase === "play" ? jump : replay}
-            accessibilityRole="button"
-            accessibilityLabel={
-              phase === "play" ? "Hopp til slutten" : "Spill av på nytt" // [F]
-            }
-            hitSlop={6}
-            className="absolute bottom-0 right-0"
-          >
-            <View
-              className="items-center justify-center rounded-full border border-line bg-surface"
-              style={{ width: 32, height: 32 }}
-            >
-              <Icon
-                name={
-                  phase === "play" ? "play-skip-forward-outline" : "refresh"
+                      <View
+                        className={`rounded-full border px-3 py-1 ${
+                          third ? "border-ink bg-ink" : "border-line bg-surface"
+                        }`}
+                      >
+                        <Text
+                          variant="caption"
+                          weight="semibold"
+                          tone={third ? "onInk" : "ink"}
+                          numberOfLines={1}
+                          style={{
+                            fontSize: third && w <= 230 ? 10 : pillSize,
+                          }}
+                        >
+                          {label}
+                        </Text>
+                      </View>
+                    </View>
+                  );
+                })}
+              </OnbStage>
+            </Pressable>
+            {phase !== "still" ? (
+              <Pressable
+                onPress={phase === "play" ? jump : replay}
+                accessibilityRole="button"
+                accessibilityLabel={
+                  phase === "play" ? "Hopp til slutten" : "Spill av på nytt" // [F]
                 }
-                size="sm"
-                tone="muted"
-              />
-            </View>
-          </Pressable>
-        ) : null}
-      </View>
-      <View
-        className="flex-row flex-wrap justify-center gap-2"
-        accessibilityLabel="Det du skal gjøre" // [F]
-        accessibilityRole="list"
-      >
-        {INTRO_PARTS.map(([g, icon, t, d], i) => {
-          const fill = g === "ink" ? c.ink : mapPalette[g];
-          const dim = row < 4 && i > row;
-          const cur = row === i;
-          return (
-            <View
-              key={t}
-              accessible
-              accessibilityLabel={`${t}: ${d}`}
-              className="flex-row items-center gap-2 px-1"
-              style={{ opacity: dim ? 0.35 : 1 }}
-            >
-              <View
-                className={`items-center justify-center rounded-full ${
-                  cur ? "border-2 border-ink" : ""
-                }`}
-                style={{ width: 22, height: 22, backgroundColor: fill }}
+                hitSlop={6}
+                className="absolute bottom-0 right-0"
               >
-                <Icon
-                  name={icon}
-                  size="sm"
-                  tone={g === "ink" ? "onInk" : "onMedia"}
-                />
+                <View
+                  className="items-center justify-center rounded-full border border-line bg-surface"
+                  style={{ width: 32, height: 32 }}
+                >
+                  <Icon
+                    name={
+                      phase === "play" ? "play-skip-forward-outline" : "refresh"
+                    }
+                    size="sm"
+                    tone="muted"
+                  />
+                </View>
+              </Pressable>
+            ) : null}
+          </View>
+        </View>
+        <View
+          className="flex-row flex-wrap justify-center gap-x-3 gap-y-2"
+          accessibilityLabel="Det du skal gjøre" // [F]
+          accessibilityRole="list"
+        >
+          {INTRO_PARTS.map(([g, icon, t, d], i) => {
+            const fill = g === "ink" ? c.ink : mapPalette[g];
+            const dim = row < 4 && i > row;
+            const cur = row === i;
+            return (
+              <View
+                key={t}
+                accessible
+                accessibilityLabel={`${t}: ${d}`}
+                className="flex-row items-center gap-1"
+                style={{ opacity: dim ? 0.35 : 1 }}
+              >
+                <View
+                  className={`items-center justify-center rounded-full ${
+                    cur ? "border-2 border-ink" : ""
+                  }`}
+                  style={{ width: 22, height: 22, backgroundColor: fill }}
+                >
+                  <Icon
+                    name={icon}
+                    size="sm"
+                    tone={g === "ink" ? "onInk" : "onMedia"}
+                  />
+                </View>
+                <Text variant="caption" weight="semibold">
+                  {t}
+                </Text>
               </View>
-              <Text variant="label" weight="semibold">
-                {t}
-              </Text>
-            </View>
-          );
-        })}
+            );
+          })}
+        </View>
       </View>
-    </OnbPage>
+    </ScrollView>
   );
 }
 
