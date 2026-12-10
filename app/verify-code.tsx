@@ -16,7 +16,6 @@ import {
 import { CodeInput } from "@/components/auth/CodeInput";
 import { showToast } from "@/components/Toast";
 import { setGuestMode } from "@/components/map/hooks/useGuestMode";
-import { SceneView } from "@/features/onboarding/art/SceneView";
 import { completeOnboarding } from "@/features/onboarding/receipt";
 import { SignupBar } from "@/features/onboarding/SignupBar";
 import { goBackOr, resetTo } from "@/lib/navigation";
@@ -240,15 +239,6 @@ export default function VerifyCode() {
               </Text>
             ) : null}
           </View>
-          {!identity ? (
-            <View className="items-center" accessible={false}>
-              <SceneView
-                name="envelope"
-                on={{ pocket: true, letter: code.length > 0 }}
-                style={{ width: 160, height: (160 * 140) / 220 }}
-              />
-            </View>
-          ) : null}
           {identity ? (
             <View className="gap-1 rounded-md border border-line bg-surface p-3">
               <Text variant="label" weight="semibold">
