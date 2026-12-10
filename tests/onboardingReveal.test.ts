@@ -195,10 +195,32 @@ describe("reveal facts", () => {
     });
     expect(presetFilters(a, 39)).toMatchObject({
       timeOfDay: ["kveld"],
-      languages: ["engelsk", "kinesisk (forenklet)"],
+      // No place or experience offers Mandarin, so it pre-sets nothing.
+      languages: ["engelsk"],
       accessibility: ["Alternativer for tegnspråk", "Heis"],
       maxDistanceM: null,
     });
+  });
+
+  test("a language nobody offers leaves Språk unset and the reveal pages full", () => {
+    const a: OnbAnswers = {
+      ...emptyAnswers(),
+      time: ["Kveld"],
+      social: "Liten gruppe",
+      langs: ["Kinesisk (mandarin)"],
+    };
+    expect(presetFilters(a, 39).languages).toEqual([]);
+    const pages = revealCards({
+      answers: a,
+      picks: [],
+      kinds: [],
+      area: null,
+      origin: LOKKA.coord,
+      shown: [],
+      now: NOW,
+    });
+    expect(pages[37].length).toBeGreaterThan(0);
+    expect(pages[38].length).toBeGreaterThan(0);
   });
 
   test("Om deg's page shows only once the profile has more than name and age", () => {

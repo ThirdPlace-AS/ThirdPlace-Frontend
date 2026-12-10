@@ -102,6 +102,25 @@ const FILTRE_LANG: Record<string, string> = {
 const lower = (s: string) => s.toLocaleLowerCase("nb");
 const filtreLang = (l: string) => FILTRE_LANG[lower(l)] ?? lower(l);
 
+// The languages some place or experience offers. A language nobody offers
+// would leave Filtre's «Språk som tilbys» (an OR match) with nothing, the
+// reveal pages and the map empty, so it pre-sets nothing.
+let offeredCache: { p: number; e: number; set: Set<string> } | null = null;
+function offeredLangs(): Set<string> {
+  if (
+    offeredCache &&
+    offeredCache.p === allPlaces.length &&
+    offeredCache.e === allExperiences.length
+  )
+    return offeredCache.set;
+  const set = new Set<string>();
+  for (const p of allPlaces) for (const l of p.languages) set.add(lower(l));
+  for (const e of allExperiences)
+    for (const l of e.languages) set.add(lower(l));
+  offeredCache = { p: allPlaces.length, e: allExperiences.length, set };
+  return set;
+}
+
 // Filtre's eight accessibility words; onboarding's «Tegnspråk» is Filtre's
 // «Alternativer for tegnspråk». The other sixteen options have no fact on any
 // place yet (F17/F28), so they gate nothing.
@@ -126,7 +145,7 @@ export function presetFilters(
     ...DEFAULT_FILTERS,
     timeOfDay:
       upTo >= 37 ? a.time.map((t) => TOD[t]).filter((t) => t != null) : [],
-    languages: a.langs.map(filtreLang),
+    languages: a.langs.map(filtreLang).filter((l) => offeredLangs().has(l)),
     accessibility: upTo >= 39 ? accessNeeds(a.access) : [],
     diet: upTo >= 39 ? a.diet.filter((d) => d !== DIET_NONE) : [],
   };
