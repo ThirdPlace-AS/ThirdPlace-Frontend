@@ -96,7 +96,7 @@ describe("Sjekk innboksen", () => {
     fireEvent.press(screen.getByText("Bekreft"));
     expect(screen.getByText("Skriv inn alle 6 sifrene.")).toBeTruthy();
     expect(
-      screen.getByText("Du kan sende ny kode om 60 sekunder"),
+      screen.getByText("Du kan sende en ny kode om 60 sekunder."),
     ).toBeTruthy();
   });
 });

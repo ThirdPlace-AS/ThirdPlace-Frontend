@@ -34,8 +34,8 @@ const MISSING = "Skriv inn alle 6 sifrene."; // [F]
 
 const waitLine = (n: number) =>
   n === 1
-    ? "Du kan sende ny kode om 1 sekund" // [F]
-    : `Du kan sende ny kode om ${n} sekunder`;
+    ? "Du kan sende en ny kode om 1 sekund." // [F]
+    : `Du kan sende en ny kode om ${n} sekunder.`; // [F]
 
 // One-time-code screens (PDF p2). mode=email: «Sjekk innboksen» after
 // register (spec §2.24 round 26); it completes the account, then onboarding
@@ -203,6 +203,7 @@ export default function VerifyCode() {
               label="Åpne e-post" // [F]
               icon="mail-outline"
               variant="outline"
+              rounded="full"
               onPress={() => {
                 // Where no mail app answers, the button goes.
                 void openMail().then((ok) => {

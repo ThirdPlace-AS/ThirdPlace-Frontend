@@ -39,6 +39,10 @@ export function CodeInput({
       // A tap focuses the field; it does not wipe what was typed.
       clearTextOnFocus={false}
       keyboardType="number-pad"
+      // The hidden field lies over the boxes. The library's own absolute
+      // fill did not reach Android (the field sat ~40 pt under the boxes and
+      // pushed the error away from them, audit F14), so it is given here.
+      style={HIDDEN_FIELD}
       autoFocus
       accessibilityLabel={`Kode, ${length} siffer`}
       render={({ slots }) => (
@@ -56,17 +60,26 @@ export function CodeInput({
   );
 }
 
+const HIDDEN_FIELD = {
+  position: "absolute",
+  top: 0,
+  right: 0,
+  bottom: 0,
+  left: 0,
+  opacity: 0,
+} as const;
+
 function Slot({ char, isActive, danger }: SlotProps & { danger: boolean }) {
   return (
     <View
-      className={`flex-1 items-center justify-center rounded-sm border-2 bg-surface ${
+      // The box being typed in is dark; filled and empty boxes keep the
+      // hairline (prototype .codes span / .cur / .bad, audit F14).
+      className={`flex-1 items-center justify-center rounded-sm bg-surface ${
         danger
-          ? "border-danger"
-          : char
-            ? "border-ink"
-            : isActive
-              ? "border-ink/40"
-              : "border-line"
+          ? "border-2 border-danger"
+          : isActive
+            ? "border-2 border-ink"
+            : "border border-line"
       }`}
       // 56 px boxes (design system); a style, since h-14 is 49 under rem 14.
       style={{ height: 56 }}
