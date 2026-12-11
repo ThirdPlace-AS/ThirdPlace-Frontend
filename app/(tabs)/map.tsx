@@ -174,6 +174,15 @@ export default function MapScreen() {
   // onboarding froze for seconds on a grey map (emulator 2026-12-11).
   const [mapReady, setMapReady] = useState(false);
   const handleMapReady = useCallback(() => setMapReady(true), []);
+  // The browse list and the (closed) page sheet mount one frame after the
+  // screen's first commit (0721): mounted with it, they held that commit, and
+  // with it the tap's move off «Du er inne», for about 0.8 s. Nothing on the
+  // first frame needs them; a linked item opens once both are in.
+  const [sheetsMounted, setSheetsMounted] = useState(false);
+  useEffect(() => {
+    const id = requestAnimationFrame(() => setSheetsMounted(true));
+    return () => cancelAnimationFrame(id);
+  }, []);
   useEffect(() => {
     const t = setTimeout(handleMapReady, MAP_READY_FALLBACK_MS);
     return () => clearTimeout(t);
@@ -181,7 +190,7 @@ export default function MapScreen() {
   // A pick from the list or a link zooms the map in until its pin leaves the
   // cluster; a pin tap keeps the zoom (Phase 19 S4b).
   const [zoomToPick, setZoomToPick] = useState(false);
-  if (focusKey && focusKey !== focusedKey && mapReady) {
+  if (focusKey && focusKey !== focusedKey && mapReady && sheetsMounted) {
     setFocusedKey(focusKey);
     setZoomToPick(true);
     const [kind, id] = (focus ?? "").split(":");
@@ -757,7 +766,7 @@ export default function MapScreen() {
           the Airbnb list of the active mode. Rendered BEFORE the detail sheet so
           it sits behind it — while a marker detail is open the sheet collapses
           to its peek (never below) and the detail, on top, covers it. */}
-      {!errored ? (
+      {sheetsMounted && !errored ? (
         <MapBrowseSheet
           detailPosition={detailPosition}
           items={loading ? NO_ITEMS : items}
@@ -781,17 +790,19 @@ export default function MapScreen() {
       {/* Always mounted (0384): closed, the page sheet waits at the app root,
           so a marker tap only slides it up. Its closed body sits below the
           screen in box-none containers: taps reach the map's buttons. */}
-      <MapDetailSheet
-        ref={detailRef}
-        position={detailPosition}
-        onPageChange={handlePageChange}
-        stack={selection.sheetStack}
-        openIndex={selection.openIndex}
-        openNonce={selection.openNonce}
-        push={selection.push}
-        onBack={selection.back}
-        onClose={selection.close}
-      />
+      {sheetsMounted ? (
+        <MapDetailSheet
+          ref={detailRef}
+          position={detailPosition}
+          onPageChange={handlePageChange}
+          stack={selection.sheetStack}
+          openIndex={selection.openIndex}
+          openNonce={selection.openNonce}
+          push={selection.push}
+          onBack={selection.back}
+          onClose={selection.close}
+        />
+      ) : null}
     </View>
   );
 }
