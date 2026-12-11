@@ -23,8 +23,12 @@
 //   assets/adaptive-icon-mono.png   Android 13 themed icon: the flat mark
 //   assets/favicon.png              web: the flat mark on emberStrong
 //
-// The mark fills 52 % of the icon's visible height (the adaptive icon shows
-// the middle 72 of its 108 dp) and sits a hair above centre. No dependencies:
+// The mark fills 66 % of the icon's visible height (the adaptive icon shows
+// the middle 72 of its 108 dp) and sits a hair above centre. At 66 % its
+// bottom corners, the points farthest out, stay 32.3 dp from the centre:
+// inside Android's 66 dp safe circle, so no launcher mask clips it (0719;
+// at 52 % it sat small in the tile next to other apps' icons, user
+// 2026-12-11). No dependencies:
 // scanline fills with 4×4 supersampling, written as RGBA PNGs.
 //
 // Usage: node scripts/build-logo-assets.js [outdir]
@@ -41,7 +45,7 @@ const geometry = fs.readFileSync(
 
 const SIZE = 1024;
 const SS = 4;
-const MARK_SHARE = 0.52;
+const MARK_SHARE = 0.66;
 const OPTICAL_LIFT = 1 / 108; // of the visible height
 
 function constant(name) {
