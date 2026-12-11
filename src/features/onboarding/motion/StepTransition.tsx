@@ -1,4 +1,5 @@
 import {
+  memo,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -98,8 +99,10 @@ type Props = {
 };
 
 const NO_STEPS: readonly StepId[] = [];
-/** Frames to wait for the new drawing to lay out before moving without the world. */
-const WAIT_FRAMES = 6;
+/** Frames to wait for the new drawing to report before moving without the
+ *  world. Kept short: a page with no drawing never reports, and the new page
+ *  stays unseen while this waits (up to 7 frames were 0.3–1.2 s on Android). */
+const WAIT_FRAMES = 2;
 const PANS = new Set<PanKind>(["push", "back", "walk"]);
 
 export function StepTransition({
@@ -198,7 +201,8 @@ export function StepTransition({
       }
       const o = stages.current.get(m.from);
       const n = stages.current.get(m.to);
-      if ((!o || !n) && frames++ < WAIT_FRAMES) {
+      // The world needs both drawings; without the old one, go at once.
+      if (o && !n && frames++ < WAIT_FRAMES) {
         raf = requestAnimationFrame(tryStart);
         return;
       }
@@ -244,7 +248,7 @@ export function StepTransition({
               started={!!move?.run}
               moving={!!move}
             >
-              <StepScope value={n}>{renderStep(n)}</StepScope>
+              <StepPage n={n} render={renderStep} />
             </PageLayer>
           ))}
           {move?.world ? (
@@ -264,6 +268,18 @@ export function StepTransition({
     </StageProvider>
   );
 }
+
+/** A page, rendered again only when its step or render function changes: the
+ *  step change re-renders this component four or five times per move. */
+const StepPage = memo(function StepPage({
+  n,
+  render,
+}: {
+  n: StepId;
+  render: (n: StepId) => ReactNode;
+}) {
+  return <StepScope value={n}>{render(n)}</StepScope>;
+});
 
 function worldOf(
   m: Move,

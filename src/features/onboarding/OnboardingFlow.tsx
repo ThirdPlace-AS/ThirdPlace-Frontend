@@ -7,7 +7,14 @@
 // the page groups (steps/*). Leaving the last page goes to «Lag kontoen din»;
 // the answers are written once the code is confirmed (finish.ts).
 import { router, type Href } from "expo-router";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { AppState, Keyboard, View } from "react-native";
 
 import {
@@ -214,16 +221,24 @@ export default function OnboardingFlow() {
     if (to != null) patch({ step: to });
   }, [onRoute, patch, revealHas, step]);
 
+  // One stable render function: the pages read the draft themselves, so a
+  // change here (an answer, the footer line, a step change's own re-renders)
+  // does not re-render both mounted pages. `next` is read through a ref.
+  const nextRef = useRef(next);
+  useLayoutEffect(() => {
+    nextRef.current = next;
+  }, [next]);
+  const stableNext = useCallback(() => nextRef.current(), []);
   const renderStep = useCallback(
     (n: StepId) => {
       const D = (STEP_DEFS[n] ?? FALLBACK).Page;
       return (
         <StepScope value={n}>
-          <D n={n} next={next} />
+          <D n={n} next={stableNext} />
         </StepScope>
       );
     },
-    [next],
+    [stableNext],
   );
 
   // A map page (hero) draws the header in its own sheet, under the map that
