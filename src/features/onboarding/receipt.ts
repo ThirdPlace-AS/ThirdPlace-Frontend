@@ -15,7 +15,16 @@ import { applyOnboardingWrites, onboardingWrites } from "./finish";
 import { areaBySlug } from "./steps/area";
 import { clearOnboardingPhoto, onboardingPhoto } from "./steps/profileSteps";
 
-export type ReceiptRow = { label: string; tags: string[]; note?: string };
+/** One receipt row. `text`: the value is a line of bold text (Område,
+ *  Spørsmål), not chips. `max`: chips shown before «+N» (the prototype's
+ *  doneRows: Lagret 3, Interesser 5, Profilen din 3, Filtre 4). */
+export type ReceiptRow = {
+  label: string;
+  tags: string[];
+  note?: string;
+  text?: boolean;
+  max?: number;
+};
 export type Receipt = {
   firstName: string;
   hasArea: boolean;
@@ -44,6 +53,7 @@ export function receiptOf(d: OnbDraft): Receipt {
     rows.push({
       label: "Område",
       tags: [area.name],
+      text: true,
       note: "Avstander regnes herfra.", // [F]
     });
   const kept = w.saved
@@ -54,6 +64,7 @@ export function receiptOf(d: OnbDraft): Receipt {
     rows.push({
       label: "Lagret",
       tags: kept,
+      max: 3,
       note:
         kept.length === 1
           ? "Du finner det i Lagret."
@@ -66,6 +77,7 @@ export function receiptOf(d: OnbDraft): Receipt {
     rows.push({
       label: "Interesser",
       tags: picks,
+      max: 5,
       note: a.pers === "nei" ? undefined : "Står først i For deg.", // [F]
     });
   const prof = [
@@ -73,7 +85,7 @@ export function receiptOf(d: OnbDraft): Receipt {
     a.bio.trim() && "Om deg",
     a.langs.length > 0 && "Språk",
   ].filter((t): t is string => !!t);
-  if (prof.length) rows.push({ label: "Profilen din", tags: prof });
+  if (prof.length) rows.push({ label: "Profilen din", tags: prof, max: 3 });
   const pre = PRESET_NAMES.filter(([k]) => w.preset[k].length > 0).map(
     ([, l]) => l,
   );
@@ -81,6 +93,7 @@ export function receiptOf(d: OnbDraft): Receipt {
     rows.push({
       label: "Filtre",
       tags: pre,
+      max: 4,
       note: "Svarene dine er forhåndsvalgt.", // [F]
     });
   const n = Object.values(w.preferences).filter(Boolean).length;
@@ -88,6 +101,7 @@ export function receiptOf(d: OnbDraft): Receipt {
     rows.push({
       label: "Spørsmål",
       tags: [`${n} svar`],
+      text: true,
       note: "Du kan endre dem i Preferanser.", // [F]
     });
   const first = w.saved.find((k) => k.startsWith("place:"));
