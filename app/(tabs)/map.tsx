@@ -87,6 +87,8 @@ import { setMapTarget } from "@/lib/signInReturn";
 // filters/search, discovery mode, selection (detail sheet), camera, location.
 // One empty list while loading, so the memoised map children keep their props.
 const NO_ITEMS: DiscoveryItem[] = [];
+/** A linked item opens even if the basemap has not loaded by then. */
+const MAP_READY_FALLBACK_MS = 3000;
 
 // Map-only — no list view. All data is MOCK fixtures (no backend).
 export default function MapScreen() {
@@ -166,10 +168,20 @@ export default function MapScreen() {
   } | null>(null);
   const focusKey = focus ? `${focus}:${at ?? ""}` : undefined;
   const [focusedKey, setFocusedKey] = useState<string | undefined>(undefined);
+  // A linked item opens once the map is up (its first style loaded, or
+  // MAP_READY_FALLBACK_MS without one): opened with the map's first mount,
+  // its page rode the same passes as the native map and the first map after
+  // onboarding froze for seconds on a grey map (emulator 2026-12-11).
+  const [mapReady, setMapReady] = useState(false);
+  const handleMapReady = useCallback(() => setMapReady(true), []);
+  useEffect(() => {
+    const t = setTimeout(handleMapReady, MAP_READY_FALLBACK_MS);
+    return () => clearTimeout(t);
+  }, [handleMapReady]);
   // A pick from the list or a link zooms the map in until its pin leaves the
   // cluster; a pin tap keeps the zoom (Phase 19 S4b).
   const [zoomToPick, setZoomToPick] = useState(false);
-  if (focusKey && focusKey !== focusedKey) {
+  if (focusKey && focusKey !== focusedKey && mapReady) {
     setFocusedKey(focusKey);
     setZoomToPick(true);
     const [kind, id] = (focus ?? "").split(":");
@@ -524,6 +536,7 @@ export default function MapScreen() {
         darkBasemap={darkBasemap}
         cameraTarget={camera.target}
         center={initialCenter}
+        onReady={handleMapReady}
       />
       {/* A soft fade behind the status bar, as Google Maps has, so the clock
           and icons read over streets, labels and pins (0598). */}

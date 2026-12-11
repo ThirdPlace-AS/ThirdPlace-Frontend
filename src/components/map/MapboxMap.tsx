@@ -221,6 +221,7 @@ export const MapboxMap = memo(function MapboxMap({
   ornamentBottom = 8,
   darkBasemap = false,
   focusPadding,
+  onReady,
 }: {
   markers: DiscoveryItem[];
   selectedMarkerId?: string | null;
@@ -248,6 +249,8 @@ export const MapboxMap = memo(function MapboxMap({
   /** Room around a centred pin: below the top controls, above the detail
    *  sheet's peek (services/pinCamera.ts, measured by the map screen). */
   focusPadding?: FocusPadding;
+  /** Called when a style has loaded (the screen waits for the first). */
+  onReady?: () => void;
 }) {
   const paint = useMemo(() => pinPaint(pin, darkBasemap), [darkBasemap]);
   const relief = useMemo(() => terrainPaint(darkBasemap), [darkBasemap]);
@@ -552,7 +555,8 @@ export const MapboxMap = memo(function MapboxMap({
       pitch: 0,
       animationDuration: 0,
     });
-  }, [currentStyle]);
+    onReady?.();
+  }, [currentStyle, onReady]);
 
   const logoPosition = useMemo(
     () => ({ bottom: ornamentBottom, left: 8 }),
@@ -621,18 +625,28 @@ export const MapboxMap = memo(function MapboxMap({
           per fix, so after Posisjon the map kept jumping back to the user
           (found in Phase 16). Moves go through cameraRef. */}
         <Camera ref={cameraRef} defaultSettings={firstView} />
-        <PinImages />
-        <PinsSource
-          indexRef={indexRef}
-          levels={levels}
-          shape={shape}
-          paint={paint}
-          selectedMarkerId={selectedMarkerId ?? null}
-          selectedLayers={selectedLayers}
-          onPress={handlePinPress}
-          reduced={reduced}
-          ready={loadedStyle !== null}
-        />
+        {/* The pin images and layers mount once the first style has loaded:
+          mounted with the map, their ~90 image snapshots and layer styles
+          rode the same commit as the native map view, so the basemap could
+          only start loading after them (first map after onboarding froze
+          for seconds, emulator 2026-12-11). Nothing can draw them before
+          the style anyway. */}
+        {loadedStyle !== null ? (
+          <>
+            <PinImages />
+            <PinsSource
+              indexRef={indexRef}
+              levels={levels}
+              shape={shape}
+              paint={paint}
+              selectedMarkerId={selectedMarkerId ?? null}
+              selectedLayers={selectedLayers}
+              onPress={handlePinPress}
+              reduced={reduced}
+              ready
+            />
+          </>
+        ) : null}
         <UserPuck />
       </MapView>
       {/* Until the first style has loaded, the native surface shows a black

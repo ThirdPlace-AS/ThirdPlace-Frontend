@@ -1,5 +1,5 @@
 import Constants, { ExecutionEnvironment } from "expo-constants";
-import { memo, useMemo, useState, type ComponentType } from "react";
+import { memo, useEffect, useMemo, useState, type ComponentType } from "react";
 import { Platform, Pressable, View } from "react-native";
 
 import { env } from "@/lib/env";
@@ -71,6 +71,10 @@ type MapProps = {
   // Room around a centred pin, below the top controls and above the detail
   // sheet's peek (services/pinCamera.ts). SoftMap ignores it.
   focusPadding?: FocusPadding;
+  // The map is up: the native map's first style has loaded (SoftMap: on
+  // mount). The screen opens a linked item only then (first map after
+  // onboarding).
+  onReady?: () => void;
 };
 
 // User-location puck for the SoftMap fallback: an ember dot with a white ring
@@ -380,9 +384,14 @@ export const MapCanvas = memo(function MapCanvas({
   ornamentBottom,
   darkBasemap = false,
   focusPadding,
+  onReady,
   height = 160,
   fill = false,
 }: MapProps & { height?: number; fill?: boolean }) {
+  const soft = !RealMap;
+  useEffect(() => {
+    if (soft) onReady?.();
+  }, [soft, onReady]);
   return (
     <View
       className={
@@ -408,6 +417,7 @@ export const MapCanvas = memo(function MapCanvas({
           ornamentBottom={ornamentBottom}
           darkBasemap={darkBasemap}
           focusPadding={focusPadding}
+          onReady={onReady}
         />
       ) : (
         <SoftMap
