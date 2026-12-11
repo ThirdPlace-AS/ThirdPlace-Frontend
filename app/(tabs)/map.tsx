@@ -66,6 +66,8 @@ import { useMapFilters } from "@/components/map/hooks/useMapFilters";
 import { useMapSaved } from "@/components/map/hooks/useMapSaved";
 import {
   mapBackAction,
+  SNAP_MID,
+  SNAP_PEEK,
   useMapSelection,
 } from "@/components/map/hooks/useMapSelection";
 import { SignInPrompt } from "@/components/SignInPrompt";
@@ -146,9 +148,12 @@ export default function MapScreen() {
   // /map?focus=<kind>:<id>&at=<stamp> (e.g. "Vis på kartet" in the Steder
   // deck) opens that item's detail once per request; the stamp tells repeat
   // taps apart because the tab stays mounted.
-  const { focus, at, q, sq } = useLocalSearchParams<{
+  const { focus, at, q, sq, peek } = useLocalSearchParams<{
     focus?: string;
     at?: string;
+    /** Open the focused item at the peek snap, the tab bar in view (the
+     *  first map after onboarding, audit F19). */
+    peek?: string;
     q?: string;
     /** The /search query a focused item was picked with (0469). */
     sq?: string;
@@ -169,7 +174,7 @@ export default function MapScreen() {
     setZoomToPick(true);
     const [kind, id] = (focus ?? "").split(":");
     if ((kind === "place" || kind === "experience") && id) {
-      selection.openTarget({ kind, id });
+      selection.openTarget({ kind, id }, peek ? SNAP_PEEK : SNAP_MID);
       setFromSearch(
         sq !== undefined ? { query: sq, target: `${kind}:${id}` } : null,
       );
