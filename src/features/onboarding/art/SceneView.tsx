@@ -1,4 +1,4 @@
-import { memo, useEffect, type ReactNode } from "react";
+import { memo, useEffect, useState, type ReactNode } from "react";
 import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import Animated, {
   Easing,
@@ -45,15 +45,18 @@ function LayerView({
   dim,
   reduced,
   xml,
+  instant,
 }: {
   layer: SceneLayer;
   shown: boolean;
   dim: number;
   reduced: boolean;
   xml: string;
+  /** Shown when the drawing mounted: it starts in place, no fade or pop. */
+  instant: boolean;
 }) {
   const target = shown ? dim : 0;
-  const v = useSharedValue(target);
+  const v = useSharedValue(instant ? target : 0);
   useEffect(() => {
     // Only a change animates: a timing started on mount would outlive a copy
     // that unmounts within 320 ms (the step change's world), and Reanimated
@@ -95,6 +98,16 @@ export const SceneView = memo(function SceneView({
   const reduced = useReducedMotion();
   const scene = SCENES[name];
   const art = scene[scheme];
+  // A layer mounts the first time it shows and then stays (so it can fade
+  // out): the hidden ones hold more SVG elements than the bases, and mounting
+  // them all made each step change wait on views nobody sees. Layers shown at
+  // mount start in place; later ones fade or pop in as before.
+  const [atMount] = useState(
+    () => new Set(art.layers.filter((l) => on?.[l.id]).map((l) => l.id)),
+  );
+  const [seen, setSeen] = useState(atMount);
+  const fresh = art.layers.filter((l) => on?.[l.id] && !seen.has(l.id));
+  if (fresh.length) setSeen(new Set([...seen, ...fresh.map((l) => l.id)]));
   return (
     <View
       accessible={false}
@@ -102,16 +115,19 @@ export const SceneView = memo(function SceneView({
       style={[{ aspectRatio: scene.w / scene.h }, style]}
     >
       <CachedXml xml={art.base} />
-      {art.layers.map((l) => (
-        <LayerView
-          key={l.id}
-          layer={l}
-          shown={!!on?.[l.id]}
-          dim={dim}
-          reduced={reduced}
-          xml={xmlFor?.[l.id] ?? l.xml}
-        />
-      ))}
+      {art.layers.map((l) =>
+        seen.has(l.id) ? (
+          <LayerView
+            key={l.id}
+            layer={l}
+            shown={!!on?.[l.id]}
+            dim={dim}
+            reduced={reduced}
+            xml={xmlFor?.[l.id] ?? l.xml}
+            instant={atMount.has(l.id)}
+          />
+        ) : null,
+      )}
       {children}
     </View>
   );
