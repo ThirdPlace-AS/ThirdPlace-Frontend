@@ -177,10 +177,17 @@ export default function MapScreen() {
   // The browse list and the (closed) page sheet mount one frame after the
   // screen's first commit (0721): mounted with it, they held that commit, and
   // with it the tap's move off «Du er inne», for about 0.8 s. Nothing on the
-  // first frame needs them; a linked item opens once both are in.
+  // first frame needs them. A linked item opens one commit after they are in
+  // (sheetsReady): opened in the render that mounted the page sheet, the
+  // sheet started with the item already chosen and never slid up (phone
+  // 2026-12-11).
   const [sheetsMounted, setSheetsMounted] = useState(false);
+  const [sheetsReady, setSheetsReady] = useState(false);
   useEffect(() => {
-    const id = requestAnimationFrame(() => setSheetsMounted(true));
+    let id = requestAnimationFrame(() => {
+      setSheetsMounted(true);
+      id = requestAnimationFrame(() => setSheetsReady(true));
+    });
     return () => cancelAnimationFrame(id);
   }, []);
   useEffect(() => {
@@ -190,7 +197,7 @@ export default function MapScreen() {
   // A pick from the list or a link zooms the map in until its pin leaves the
   // cluster; a pin tap keeps the zoom (Phase 19 S4b).
   const [zoomToPick, setZoomToPick] = useState(false);
-  if (focusKey && focusKey !== focusedKey && mapReady && sheetsMounted) {
+  if (focusKey && focusKey !== focusedKey && mapReady && sheetsReady) {
     setFocusedKey(focusKey);
     setZoomToPick(true);
     const [kind, id] = (focus ?? "").split(":");
