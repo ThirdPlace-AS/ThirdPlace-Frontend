@@ -335,6 +335,12 @@ export default function MapScreen() {
     const map = new Map(items.map((i) => [i.markerId, i]));
     return map;
   }, [items]);
+  // A map opened by a link (/map?focus=, the first map after onboarding)
+  // starts its camera at that item, so the basemap loads once there and not
+  // first at the fitted view (0720). Read once, like initialCenter.
+  const [initialFocus] = useState(() =>
+    focus ? (itemByMarker.get(focus)?.coord ?? null) : null,
+  );
 
   // Room around a centred pin (services/pinCamera.ts): the map's own height
   // (it ends at the tab bar, which the page sheet covers) and the bottom of
@@ -537,6 +543,7 @@ export default function MapScreen() {
         cameraTarget={camera.target}
         center={initialCenter}
         onReady={handleMapReady}
+        initialFocus={initialFocus}
       />
       {/* A soft fade behind the status bar, as Google Maps has, so the clock
           and icons read over streets, labels and pins (0598). */}

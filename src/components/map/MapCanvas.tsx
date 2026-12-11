@@ -75,6 +75,9 @@ type MapProps = {
   // mount). The screen opens a linked item only then (first map after
   // onboarding).
   onReady?: () => void;
+  // A linked item the native map opens on (read once): its first view starts
+  // there, zoomed in. SoftMap ignores it.
+  initialFocus?: [number, number] | null;
 };
 
 // User-location puck for the SoftMap fallback: an ember dot with a white ring
@@ -385,6 +388,7 @@ export const MapCanvas = memo(function MapCanvas({
   darkBasemap = false,
   focusPadding,
   onReady,
+  initialFocus,
   height = 160,
   fill = false,
 }: MapProps & { height?: number; fill?: boolean }) {
@@ -418,6 +422,7 @@ export const MapCanvas = memo(function MapCanvas({
           darkBasemap={darkBasemap}
           focusPadding={focusPadding}
           onReady={onReady}
+          initialFocus={initialFocus}
         />
       ) : (
         <SoftMap

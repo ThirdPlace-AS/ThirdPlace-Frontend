@@ -222,6 +222,7 @@ export const MapboxMap = memo(function MapboxMap({
   darkBasemap = false,
   focusPadding,
   onReady,
+  initialFocus = null,
 }: {
   markers: DiscoveryItem[];
   selectedMarkerId?: string | null;
@@ -251,6 +252,10 @@ export const MapboxMap = memo(function MapboxMap({
   focusPadding?: FocusPadding;
   /** Called when a style has loaded (the screen waits for the first). */
   onReady?: () => void;
+  /** A linked item the map opens on (read once): the first view starts at
+   *  it, zoomed in as a pick from a link would be, instead of the fitted
+   *  view, so the tiles load once (0720). */
+  initialFocus?: [number, number] | null;
 }) {
   const paint = useMemo(() => pinPaint(pin, darkBasemap), [darkBasemap]);
   const relief = useMemo(() => terrainPaint(darkBasemap), [darkBasemap]);
@@ -260,7 +265,11 @@ export const MapboxMap = memo(function MapboxMap({
   const indexRef = useRef<ClusterIndex | null>(null);
   // The camera's cluster level and view: written on every camera change, the
   // pins render only when the level changes.
-  const [levels] = useState(() => createLevelStore(13));
+  // Zoom of the first view: a linked item's pick zoom, else the fit's start.
+  const [startZoom] = useState(() =>
+    initialFocus ? (selectionZoom(null) ?? 13) : 13,
+  );
+  const [levels] = useState(() => createLevelStore(startZoom));
   // The four layers that draw the selected pin, for a filter set from the
   // press itself (setSelectedFilter).
   const [selectedLayers] = useState<SelectedLayers>(() => ({
@@ -286,7 +295,7 @@ export const MapboxMap = memo(function MapboxMap({
   });
   // The camera's zoom when it last came to rest (onMapIdle): a pin tap reads
   // it without asking the native side (no await, no render).
-  const zoomRef = useRef(13);
+  const zoomRef = useRef(startZoom);
   // The pin a tap has just flown to: the selection's focus effect then has
   // nothing left to do for it.
   const flownRef = useRef<[number, number] | null>(null);
@@ -297,12 +306,17 @@ export const MapboxMap = memo(function MapboxMap({
   const [loadedStyle, setLoadedStyle] = useState<string | null>(null);
   const currentStyle = styleURL ?? Mapbox.StyleURL.Street;
   // Where the map opens (then the camera is the user's): north up, flat.
-  const [firstView] = useState(() => ({
-    centerCoordinate: center,
-    zoomLevel: 13,
-    heading: 0,
-    pitch: 0,
-  }));
+  // A map opened on a linked item starts at it and skips the fitted first
+  // view (the camera then belongs to the user, as after the fit).
+  const [firstView] = useState(() => {
+    if (initialFocus) fittedThisSession = true;
+    return {
+      centerCoordinate: initialFocus ?? center,
+      zoomLevel: startZoom,
+      heading: 0,
+      pitch: 0,
+    };
+  });
 
   // Fly only when asked (Posisjon, an area), once per request, to the point
   // the request names. A camera that followed a centre prop kept flying back
