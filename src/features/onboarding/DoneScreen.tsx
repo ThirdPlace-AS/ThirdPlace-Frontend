@@ -21,7 +21,12 @@ import { takeSignInReturn } from "@/lib/signInReturn";
 import { useStepBack } from "@/lib/useStepBack";
 
 import { SceneView } from "./art/SceneView";
-import { clearReceipt, getReceipt, type ReceiptRow } from "./receipt";
+import {
+  clearReceipt,
+  getReceipt,
+  settleOnboarding,
+  type ReceiptRow,
+} from "./receipt";
 
 // The prototype's .rcard .rr: a 92 pt label column in muted text, the value
 // beside it (bold text or chips, «+N» past the row's max), a note under it
@@ -81,6 +86,9 @@ const TEXT_CAP = 2;
 
 export default function DoneScreen() {
   const receipt = useMemo(() => getReceipt(), []);
+  useEffect(() => {
+    settleOnboarding();
+  }, []);
   useEffect(() => {
     haptics.success();
   }, []);

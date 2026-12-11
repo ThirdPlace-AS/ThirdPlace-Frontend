@@ -8,7 +8,11 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import Onboarding from "../app/onboarding";
 import { useOnbDraft } from "@/features/onboarding/draft";
-import { completeOnboarding, getReceipt } from "@/features/onboarding/receipt";
+import {
+  completeOnboarding,
+  getReceipt,
+  settleOnboarding,
+} from "@/features/onboarding/receipt";
 import { getMyProfile, resetMyProfile } from "@/lib/myProfile";
 import { resetSignupProgress } from "@/lib/signupProgress";
 
@@ -104,6 +108,9 @@ describe("onboarding v69", () => {
     const rows = getReceipt()?.rows.map((r) => r.label);
     expect(rows).toContain("Interesser");
     expect(rows).not.toContain("Område");
+    // The draft stays until «Du er inne» has mounted, then clears.
+    expect(useOnbDraft.getState().name).toBe("Kari Nordmann");
+    act(() => settleOnboarding());
     expect(useOnbDraft.getState().name).toBe("");
   });
 });

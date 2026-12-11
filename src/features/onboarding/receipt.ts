@@ -129,9 +129,23 @@ export function completeOnboarding(): boolean {
   if (d.answers.photo && photo) updateMyProfile({ avatar: photo });
   clearOnboardingPhoto();
   last = receiptOf(d);
-  s.reset();
-  void dropDraft();
+  // The draft is cleared once «Du er inne» is up (settleOnboarding): reset
+  // here, the onboarding flow still mounted under the code page re-rendered
+  // from its first page in the same commit as the switch (~0.4 s more
+  // freeze on Bekreft, emulator 2026-12-11).
+  resetPending = true;
   return true;
+}
+
+let resetPending = false;
+
+/** Clears the onboarding draft after completeOnboarding, once the flow has
+ *  unmounted (called when «Du er inne» mounts). */
+export function settleOnboarding() {
+  if (!resetPending) return;
+  resetPending = false;
+  useOnbDraft.getState().reset();
+  void dropDraft();
 }
 
 export function getReceipt(): Receipt | null {
