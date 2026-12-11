@@ -50,12 +50,14 @@ import { Walker } from "./Walker";
 // longer touchable, hidden from screen readers) and the new one, which renders
 // at once so no answer waits on a move.
 //
-//   push / back  the words and answers as Material's shared axis X: the old
-//                fades out by 35 % and slides 20–24 pt, the new slides 24 pt
-//                in after it. The two drawings move as one world with the
-//                street between them, like a camera along one street.
-//   walk         the same at a change of part, longer (560 ms), with a sign
-//                in the street, your pin crossing and the far town behind.
+//   push / back  Material's shared axis X for the whole page, drawing
+//                included: the old fades out by 35 % and slides 20–24 pt, the
+//                new slides 24 pt in after it (user 2026-12-11: the street
+//                world here cost 1–1.8 s per page on the emulator).
+//   walk         at a change of part, longer (560 ms): the words and answers
+//                as above, the two drawings move as one world with the street
+//                between them, a sign in the street, your pin crossing and
+//                the far town behind.
 //   rise         into or out of the map pages: the old is gone by 30 %, the
 //                new rises 12 pt.
 //   fade         reduced motion: a 180 ms cross-fade, nothing moves.
@@ -103,7 +105,10 @@ const NO_STEPS: readonly StepId[] = [];
  *  world. Kept short: a page with no drawing never reports, and the new page
  *  stays unseen while this waits (up to 7 frames were 0.3–1.2 s on Android). */
 const WAIT_FRAMES = 2;
-const PANS = new Set<PanKind>(["push", "back", "walk"]);
+/** Moves that carry the drawings along the street (user 2026-12-11: only a
+ *  change of part; a plain push or back mounted two SVG copies and took
+ *  1–1.8 s on the emulator). */
+const PANS = new Set<PanKind>(["walk"]);
 
 export function StepTransition({
   step,
