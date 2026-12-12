@@ -3,6 +3,7 @@ import { describe, expect, it } from "@jest/globals";
 import {
   autoStyleKey,
   basemapFor,
+  basemapPlaceholder,
   MAP_STYLES,
   MAP_TYPES,
   periodForHour,
@@ -10,6 +11,7 @@ import {
   styleKeyForHour,
 } from "@/components/map/mapStyles";
 import { terrainPaint } from "@/components/map/terrainStyle";
+import { palette } from "@/theme";
 
 describe("periodForHour", () => {
   it("maps band boundaries", () => {
@@ -104,5 +106,13 @@ describe("Karttype (founder 2026-11-07)", () => {
     expect(night.labelText).not.toBe(day.labelText);
     expect(night.labelHalo).not.toBe(day.labelHalo);
     for (const v of Object.values(day)) expect(v).toMatch(/^#[0-9A-F]{6}$/i);
+  });
+});
+
+describe("basemapPlaceholder", () => {
+  // Walk 2026-12-12 S12: a night map opened on a near-white frame.
+  it("follows the basemap tone, not the app theme", () => {
+    expect(basemapPlaceholder(false)).toBe(palette.light.surfaceMuted);
+    expect(basemapPlaceholder(true)).toBe(palette.dark.surfaceMuted);
   });
 });

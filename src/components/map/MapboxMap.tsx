@@ -32,7 +32,7 @@ import { MAP_CENTER } from "@/fixtures";
 import { PinGlyph } from "@/components/ui";
 import { motion, palette } from "@/theme";
 
-import type { MapStylePeriod } from "./mapStyles";
+import { basemapPlaceholder, type MapStylePeriod } from "./mapStyles";
 import {
   CLUSTER_RADIUS,
   CLUSTER_SHADOW,
@@ -666,11 +666,15 @@ export const MapboxMap = memo(function MapboxMap({
       {/* Until the first style has loaded, the native surface shows a black
           frame and then Mapbox's white background (0462: a flash on the
           first map in dark mode). Cover it in the placeholder's colour
-          (MapCanvas's bg-surfaceMuted) so the map appears in one step. */}
+          (MapCanvas's) so the map appears in one step. The placeholder
+          follows the basemap, not the app theme: a near-white cover before
+          a dusk or night map read as a white flash at onboarding's hand-over
+          (walk 2026-12-12 S12). */}
       {loadedStyle === null ? (
         <View
           pointerEvents="none"
-          className="absolute inset-0 bg-surfaceMuted"
+          className="absolute inset-0"
+          style={{ backgroundColor: basemapPlaceholder(darkBasemap) }}
         />
       ) : null}
     </View>

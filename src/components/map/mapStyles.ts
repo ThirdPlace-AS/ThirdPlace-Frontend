@@ -14,6 +14,8 @@
 // Time-of-day period a style represents. Drives the auto (follow-the-clock)
 // base-map switch. Tagged explicitly on each entry below — do NOT infer it from
 // the label or array order.
+import { palette } from "@/theme";
+
 export type MapStylePeriod = "dawn" | "day" | "dusk" | "night";
 
 export const MAP_STYLES = [
@@ -123,4 +125,12 @@ export function basemapFor(type: MapType, key: MapStyleKey): Basemap {
     dark: period === "dusk" || period === "night",
     terrain: type === "terrain",
   };
+}
+
+/** The colour shown where the map will be until its first style has loaded:
+ *  the basemap's own tone (light or dark), not the app theme's, so a dusk or
+ *  night map does not open on a near-white frame (walk 2026-12-12 S12). */
+export function basemapPlaceholder(dark: boolean): string {
+  const p = dark ? palette.dark : palette.light;
+  return p.surfaceMuted ?? p.background ?? "transparent";
 }

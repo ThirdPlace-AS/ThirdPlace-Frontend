@@ -18,6 +18,7 @@ import type { DiscoveryItem } from "./types/mapPresentation";
 import type { FocusPadding } from "./services/pinCamera";
 import type { CameraTarget } from "./hooks/useMapCamera";
 import { markerPaint } from "./pinStyle";
+import { basemapPlaceholder } from "./mapStyles";
 import { USER_PUCK } from "./userPuck";
 import { markerIcon } from "./services/markerIcon";
 import { PinGlyph, Text } from "@/components/ui";
@@ -403,7 +404,12 @@ export const MapCanvas = memo(function MapCanvas({
           ? "flex-1 bg-surfaceMuted"
           : "overflow-hidden rounded-lg border border-line bg-surfaceMuted"
       }
-      style={fill ? undefined : { height }}
+      style={[
+        // Under Mapbox the placeholder takes the basemap's tone, not the app
+        // theme's (walk 2026-12-12 S12); the soft map keeps the theme.
+        soft ? null : { backgroundColor: basemapPlaceholder(darkBasemap) },
+        fill ? null : { height },
+      ]}
     >
       {RealMap ? (
         <RealMap
