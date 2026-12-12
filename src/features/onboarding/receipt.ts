@@ -15,9 +15,9 @@ import { applyOnboardingWrites, onboardingWrites } from "./finish";
 import { areaBySlug } from "./steps/area";
 import { clearOnboardingPhoto, onboardingPhoto } from "./steps/profileSteps";
 
-/** One receipt row. `text`: the value is a line of bold text (Område,
- *  Spørsmål), not chips. `max`: chips shown before «+N» (the prototype's
- *  doneRows: Lagret 3, Interesser 5, Profilen din 3, Filtre 4). */
+/** One receipt row. `text`: the value is a line of bold text (Område), not
+ *  chips. `max`: chips shown before «+N» (the prototype's doneRows: Lagret
+ *  3, Interesser 5, Filtre 4; Profilen din 5 and Spørsmål 3 since S5). */
 export type ReceiptRow = {
   label: string;
   tags: string[];
@@ -41,6 +41,16 @@ const PRESET_NAMES: [
   ["languages", "Språk som tilbys"],
   ["accessibility", "Tilgjengelighetsfunksjoner"],
   ["diet", "Mat"],
+];
+
+/** Which part each Preferanser answer comes from (finish.ts's rows). */
+const PREF_PARTS: [string, string[]][] = [
+  ["Din rytme", ["Avstand", "Tid på dagen"]],
+  [
+    "Deg og andre",
+    ["Sosial komfort", "Personlighet", "Planleggingsstil", "Energinivå"],
+  ],
+  ["Smak og behov", ["Forbruksstil", "Alkohol"]],
 ];
 
 /** The receipt for a draft (pure; tests read it). */
@@ -80,12 +90,16 @@ export function receiptOf(d: OnbDraft): Receipt {
       max: 5,
       note: a.pers === "nei" ? undefined : "Står først i For deg.", // [F]
     });
+  // Everything onboarding put on the profile (walk 2026-12-12 S5), as
+  // «Slik ser andre deg» shows it.
   const prof = [
     a.photo && "Bilde",
     a.bio.trim() && "Om deg",
     a.langs.length > 0 && "Språk",
+    a.gender && "Kjønn",
+    a.nats.length > 0 && "Nasjonalitet",
   ].filter((t): t is string => !!t);
-  if (prof.length) rows.push({ label: "Profilen din", tags: prof, max: 3 });
+  if (prof.length) rows.push({ label: "Profilen din", tags: prof, max: 5 });
   const pre = PRESET_NAMES.filter(([k]) => w.preset[k].length > 0).map(
     ([, l]) => l,
   );
@@ -96,13 +110,16 @@ export function receiptOf(d: OnbDraft): Receipt {
       max: 4,
       note: "Svarene dine er forhåndsvalgt.", // [F]
     });
-  const n = Object.values(w.preferences).filter(Boolean).length;
-  if (n)
+  // The parts whose answers went to Preferanser, not a count (S5).
+  const parts = PREF_PARTS.filter(([, keys]) =>
+    keys.some((k) => w.preferences[k]),
+  ).map(([part]) => part);
+  if (parts.length)
     rows.push({
       label: "Spørsmål",
-      tags: [`${n} svar`],
-      text: true,
-      note: "Du kan endre dem i Preferanser.", // [F]
+      tags: parts,
+      max: 3,
+      note: "Du kan endre svarene i Preferanser.", // [F]
     });
   const first = w.saved.find((k) => k.startsWith("place:"));
   return {

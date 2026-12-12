@@ -13,6 +13,7 @@ import {
 import { places } from "@/fixtures";
 import { isMenuVenue } from "@/fixtures/menus";
 import { emptyDraft, type OnbDraft } from "@/features/onboarding/draft";
+import { receiptOf } from "@/features/onboarding/receipt";
 import {
   applyOnboardingWrites,
   onboardingWrites,
@@ -137,6 +138,32 @@ describe("onboarding writes", () => {
       diet: [],
     });
     expect(peekPendingPreset()).toBeNull();
+  });
+});
+
+describe("«Du er inne»", () => {
+  it("lists what went on the profile and names the parts answered (S5)", () => {
+    const rows = receiptOf(draft()).rows;
+    const row = (l: string) => rows.find((r) => r.label === l);
+    expect(row("Profilen din")?.tags).toEqual([
+      "Om deg",
+      "Språk",
+      "Kjønn",
+      "Nasjonalitet",
+    ]);
+    expect(row("Spørsmål")?.tags).toEqual([
+      "Din rytme",
+      "Deg og andre",
+      "Smak og behov",
+    ]);
+    const d = draft();
+    const only = receiptOf({
+      ...d,
+      answers: { ...d.answers, dist: null, time: [], spend: null, alc: null },
+    }).rows;
+    expect(only.find((r) => r.label === "Spørsmål")?.tags).toEqual([
+      "Deg og andre",
+    ]);
   });
 });
 
