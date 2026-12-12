@@ -92,14 +92,26 @@ describe("onboarding writes", () => {
     const rows = PREFERENCE_ROWS.map((r) => r.label);
     for (const k of Object.keys(w.preferences)) expect(rows).toContain(k);
     // «Ingen» is no diet; Stillerom has no fact on any place yet.
+    // Never Tid, and no Språk with Norsk among the languages (M3).
     expect(w.preset).toEqual({
-      timeOfDay: ["morgen", "kveld"],
-      languages: ["norsk", "engelsk"],
+      timeOfDay: [],
+      languages: [],
       accessibility: ["Heis"],
       diet: [],
     });
     expect(w.saved).toEqual(["place:p1", "experience:e1"]);
     expect(w.personalised).toBe(false);
+  });
+
+  it("keeps Språk for someone without Norsk; Tid stays a preference (M3)", () => {
+    const d = draft();
+    const w = onboardingWrites(
+      { ...d, answers: { ...d.answers, langs: ["Engelsk"] } },
+      { today: TODAY },
+    );
+    expect(w.preset.languages).toEqual(["engelsk"]);
+    expect(w.preset.timeOfDay).toEqual([]);
+    expect(w.preferences["Tid på dagen"]).toBe("Morgen, Kveld");
   });
 
   it("writes them to the stores", () => {

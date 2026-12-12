@@ -62,9 +62,13 @@ export function onboardingWrites(
       Forbruksstil: a.spend ?? "",
       Alkohol: a.alc ?? "",
     },
+    // The first map pre-sets what guards a need or a language the person
+    // lacks: never Tid (a morning answer hid most places at night), and no
+    // Språk when Norsk is among the languages (walk 2026-12-12 M3). Tid stays
+    // a Preferanser answer.
     preset: {
-      timeOfDay: p.timeOfDay,
-      languages: p.languages,
+      timeOfDay: [],
+      languages: a.langs.includes("Norsk") ? [] : p.languages,
       accessibility: p.accessibility,
       diet: p.diet,
     },

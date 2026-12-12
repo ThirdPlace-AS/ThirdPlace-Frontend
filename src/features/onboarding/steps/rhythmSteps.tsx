@@ -26,7 +26,7 @@ import { useThemeColors } from "@/theme";
 import { SceneView } from "../art/SceneView";
 import { SCENES, type SceneName } from "../art/scenes.generated";
 import { useOnbDraft, type OnbAnswers } from "../draft";
-import { CHAPTER, QORDER, type StepId } from "../flow";
+import { CHAPTER, type StepId } from "../flow";
 import { OnbStage } from "../motion/stage";
 import { OnbPage } from "./OnbPage";
 import type { StepDefs, StepPageProps } from "./types";
@@ -477,14 +477,6 @@ const TIMES: [string, string, PinGlyphName][] = [
   ["Kveld", "Etter kl. 17.00", "weather-night"],
 ];
 
-// The Filtre pre-set line (the prototype's PRESET): the first page on the
-// route that has one says «Filtre på kartet», the others «Filtre».
-const PRESET_STEPS: StepId[] = [7, 17, 18, 19];
-const presetWhere = (n: StepId) =>
-  QORDER.find((x) => PRESET_STEPS.includes(x)) === n
-    ? "Filtre på kartet" // [F]
-    : "Filtre";
-
 function TidPage({ n }: StepPageProps) {
   const time = useOnbDraft((s) => s.answers.time);
   const answer = useOnbDraft((s) => s.answer);
@@ -507,7 +499,6 @@ function TidPage({ n }: StepPageProps) {
           <Stage name="dayCafe" on={timeOn} wait={!time.length} maxW={300} />
         )
       }
-      preset={`Svaret ditt er forhåndsvalgt i ${presetWhere(n)}, under Tid på dagen.`} // [F]
     >
       {/* Divider rows, as the prototype's .trows (audit b18), not a card. */}
       <View>

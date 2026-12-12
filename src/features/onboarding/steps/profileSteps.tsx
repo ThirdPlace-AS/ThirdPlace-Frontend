@@ -77,7 +77,7 @@ import { countryOf, dotInBox, GLB, GlobeLand, viewOf } from "../art/GlobeLand";
 import { FRAGMENTS, FOR_YOU_PINS } from "../art/scenes.generated";
 import { COUNTRIES, foldNb, NORDIC } from "../data/countries";
 import { useOnbDraft, type Pers } from "../draft";
-import { CHAPTER, QORDER, type StepId } from "../flow";
+import { CHAPTER } from "../flow";
 import { OnbStage } from "../motion/stage";
 import { OnbPage } from "./OnbPage";
 import type { StepDefs, StepPageProps } from "./types";
@@ -108,14 +108,11 @@ function useArtShown(): boolean {
 const useAnswers = () => useOnbDraft((s) => s.answers);
 const useAnswer = () => useOnbDraft((s) => s.answer);
 
-// Filtre sections an answer pre-sets (PRESET). The first such page on the
-// route says where Filtre is.
-const PRESET_STEPS: readonly StepId[] = [7, 17, 18, 19];
-const FIRST_PRESET = QORDER.find((n) => PRESET_STEPS.includes(n));
-const presetLine = (n: StepId, section: string) =>
-  `Svaret ditt er forhåndsvalgt i ${
-    n === FIRST_PRESET ? "Filtre på kartet" : "Filtre"
-  }, under ${section}.`; // [F]
+// Filtre sections an answer pre-sets on the first map (finish.ts): Språk
+// (not with Norsk among the languages), Mat and Tilrettelegging; Tid never
+// (walk 2026-12-12 M3). Every such page says where Filtre is.
+const presetLine = (section: string) =>
+  `Svaret ditt er forhåndsvalgt i Filtre på kartet, under ${section}.`; // [F]
 
 /** A whole layer laid over a drawing by the page (stickers, Forslag's «Ja»),
  *  shown or hidden as SceneView's layers are: 320 ms, a pop from 0.4 unless
@@ -848,7 +845,9 @@ function LangPage({ n }: StepPageProps) {
       title="Hvilke språk snakker du?" // [F]
       sub="Velg alle du snakker." // [F]
       art={art ? <Bubbles langs={langs} /> : null}
-      preset={presetLine(n, "Språk som tilbys")}
+      preset={
+        langs.includes("Norsk") ? undefined : presetLine("Språk som tilbys")
+      }
     >
       <SearchBar
         autoCapitalize="none"
@@ -947,7 +946,7 @@ function DietPage({ n }: StepPageProps) {
           />
         ) : null
       }
-      preset={presetLine(n, "Mat")}
+      preset={presetLine("Mat")}
     >
       <OptRow
         title={DIET_NONE_LABEL}
@@ -1128,7 +1127,7 @@ function AccessPage({ n }: StepPageProps) {
           </OnbStage>
         ) : null
       }
-      preset={presetLine(n, "Tilgjengelighetsfunksjoner")}
+      preset={presetLine("Tilgjengelighetsfunksjoner")}
     >
       <OptRow
         title={ACCESS_NONE}
