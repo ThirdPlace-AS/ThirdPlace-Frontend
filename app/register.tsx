@@ -273,7 +273,13 @@ export default function Register() {
               Allerede medlem?{" "}
             </Text>
             <Link href="/login" asChild>
-              <Pressable accessibilityRole="link" hitSlop={LINK_SLOP}>
+              <Pressable
+                accessibilityRole="link"
+                hitSlop={LINK_SLOP}
+                // A 44 pt tall target of its own, not only the slop (walk
+                // 2026-12-12 S7).
+                className="min-h-11 justify-center"
+              >
                 <Text variant="caption" weight="semibold" tone="ember">
                   Logg inn
                 </Text>
