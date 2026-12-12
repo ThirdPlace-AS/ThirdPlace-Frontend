@@ -17,6 +17,7 @@ import {
   Input,
   KeyboardAvoider,
   LINK_SLOP,
+  LINK_TARGET,
   Screen,
   StickyFooter,
   Text,
@@ -277,8 +278,10 @@ export default function Register() {
                 accessibilityRole="link"
                 hitSlop={LINK_SLOP}
                 // A 44 pt tall target of its own, not only the slop (walk
-                // 2026-12-12 S7).
-                className="min-h-11 justify-center"
+                // 2026-12-12 S7). A style, not min-h-11: NativeWind's height
+                // steps use a 14 px rem (38.5 pt), and under Link asChild the
+                // className was dropped (emulator check 0743).
+                style={LINK_TARGET}
               >
                 <Text variant="caption" weight="semibold" tone="ember">
                   Logg inn

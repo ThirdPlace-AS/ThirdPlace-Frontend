@@ -13,7 +13,7 @@ import { checkBirthday } from "../age";
 import { useOnbDraft, type OnbDraft } from "../draft";
 import type { SceneName } from "../art/scenes.generated";
 import { REVEAL, type StepId } from "../flow";
-import { OnbStage } from "../motion/stage";
+import { SceneView } from "../art/SceneView";
 import {
   revealCards,
   revealHas,
@@ -127,6 +127,7 @@ const PART_ART: Partial<Record<RevealStepId, SceneName>> = {
   39: "spend",
 };
 const FEW_ROWS = 2;
+const NO_LAYERS = {};
 
 function Reveal({ n }: StepPageProps) {
   const { largerText } = useA11yPrefs();
@@ -159,9 +160,11 @@ function Reveal({ n }: StepPageProps) {
       />
       {PART_ART[id] && cards[id].length <= FEW_ROWS && !largerText ? (
         <View className="pt-6" importantForAccessibility="no-hide-descendants">
-          <OnbStage
+          {/* SceneView, not OnbStage: a reveal page takes no part in the
+              step walk, which hid an OnbStage here (emulator check 0743). */}
+          <SceneView
             name={PART_ART[id]!}
-            on={{}}
+            on={NO_LAYERS}
             style={{ width: "100%", maxWidth: 360, alignSelf: "center" }}
           />
         </View>

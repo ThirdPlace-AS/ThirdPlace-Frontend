@@ -20,6 +20,7 @@ export {
 } from "./IconButton";
 export {
   LINK_SLOP,
+  LINK_TARGET,
   Pressable,
   type PressableProps,
   type PressFeedback,
