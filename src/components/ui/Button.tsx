@@ -99,8 +99,14 @@ export function Button({
           pointerEvents="none"
         />
       ) : null}
+      {/* Off, the muted label is dimmed too: on the light grey fill a full
+          muted label read close to enabled (walk 2026-12-12 S11). */}
       <View
-        className="flex-row items-center gap-2"
+        className={
+          off
+            ? "flex-row items-center gap-2 opacity-60"
+            : "flex-row items-center gap-2"
+        }
         style={loading ? { opacity: 0 } : undefined}
       >
         {icon ? <Icon name={icon} size="md" tone={fg} /> : null}
