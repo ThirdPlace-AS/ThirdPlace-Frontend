@@ -30,6 +30,7 @@ import {
   panKind,
   PB,
   prevOf,
+  skipRestOf,
   STACK,
 } from "@/features/onboarding/flow";
 
@@ -58,6 +59,20 @@ describe("onboarding route (v69)", () => {
     expect(prevOf(6, all)).toBe(36);
     expect(nextOf(22, all)).toBeUndefined();
     expect(prevOf(INTRO, all)).toBeUndefined();
+  });
+
+  it("«Hopp over resten av delen» only on a part's first question (M4)", () => {
+    // Om deg → its reveal if it has one, else Din rytme.
+    expect(skipRestOf(1, all)).toEqual({ to: 36 });
+    expect(skipRestOf(1, none)).toEqual({ to: 6 });
+    expect(skipRestOf(6, none)).toEqual({ to: 11 });
+    expect(skipRestOf(11, all)).toEqual({ to: 38 });
+    expect(skipRestOf(13, none)).toEqual({ to: 22 });
+    // Til slutt has one question; later questions and other pages have none.
+    expect(skipRestOf(22, all)).toBeNull();
+    expect(skipRestOf(20, all)).toBeNull();
+    expect(skipRestOf(PB, all)).toBeNull();
+    expect(skipRestOf(36, all)).toBeNull();
   });
 
   it("districts and step changes", () => {

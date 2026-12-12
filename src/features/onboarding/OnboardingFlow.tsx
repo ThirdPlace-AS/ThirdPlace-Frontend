@@ -51,6 +51,7 @@ import {
   ORDER,
   PB,
   prevOf,
+  skipRestOf,
   type StepId,
 } from "./flow";
 import { StepTransition } from "./motion/StepTransition";
@@ -180,6 +181,17 @@ export default function OnboardingFlow() {
     else router.replace("/welcome" as Href);
   }, [go, reset, revealHas, step]);
   useStepBack(true, goBack);
+
+  // «Hopp over resten av delen» (M4): the part's other questions stay empty.
+  const skipRest = useMemo(
+    () => skipRestOf(step, revealHas),
+    [step, revealHas],
+  );
+  const onSkipRest = useCallback(() => {
+    if (!skipRest) return;
+    if (skipRest.to == null) finish();
+    else go(skipRest.to, false);
+  }, [finish, go, skipRest]);
 
   const isQuestion = def.question === true || isChap(step);
   const skip = isQuestion
@@ -313,6 +325,13 @@ export default function OnboardingFlow() {
                 softDisabled={!ready}
                 onPress={onFooter}
               />
+              {skipRest ? (
+                <Button
+                  label="Hopp over resten av delen" // [F]
+                  variant="ghost"
+                  onPress={onSkipRest}
+                />
+              ) : null}
               {def.alt ? (
                 <Button
                   label={def.alt.label}

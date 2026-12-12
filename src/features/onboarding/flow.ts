@@ -73,6 +73,21 @@ export function prevOf(n: StepId, revealHas: RevealHas): StepId | undefined {
   return i <= 0 ? undefined : f[i - 1];
 }
 
+/**
+ * «Hopp over resten av delen» (walk 2026-12-12 M4): on the first question of a
+ * part with more than one, the page that follows the part's last question
+ * (its reveal page when that has something to show, else the next part);
+ * null on every other page. `undefined` in `to` means the questions are done.
+ */
+export function skipRestOf(
+  n: StepId,
+  revealHas: RevealHas,
+): { to: StepId | undefined } | null {
+  const part = CHAPTERS.find(([, ids]) => ids[0] === n);
+  if (!part || part[1].length < 2) return null;
+  return { to: nextOf(part[1][part[1].length - 1]!, revealHas) };
+}
+
 export function districtOf(n: StepId): District {
   const c = CHAPTER[n] ?? REVEAL[n];
   if (c) return c;
