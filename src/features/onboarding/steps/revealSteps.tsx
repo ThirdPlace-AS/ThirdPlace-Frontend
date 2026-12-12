@@ -6,11 +6,14 @@ import { useMemo } from "react";
 import { ScrollView, View } from "react-native";
 
 import { Avatar, Text } from "@/components/ui";
+import { useA11yPrefs } from "@/lib/a11yPrefs";
 import { useOrigin } from "@/lib/origin";
 
 import { checkBirthday } from "../age";
 import { useOnbDraft, type OnbDraft } from "../draft";
+import type { SceneName } from "../art/scenes.generated";
 import { REVEAL, type StepId } from "../flow";
+import { OnbStage } from "../motion/stage";
 import {
   revealCards,
   revealHas,
@@ -115,7 +118,18 @@ function ProfileCard() {
   );
 }
 
+/** A part's own drawing, shown under a reveal page with one or two rows so
+ *  it does not read half empty (walk 2026-12-12 S9); the base drawing only,
+ *  no answer layers. Om deg's page has the profile card instead. */
+const PART_ART: Partial<Record<RevealStepId, SceneName>> = {
+  37: "dayCafe",
+  38: "picnic",
+  39: "spend",
+};
+const FEW_ROWS = 2;
+
 function Reveal({ n }: StepPageProps) {
+  const { largerText } = useA11yPrefs();
   const cards = useRevealCards();
   const origin = useOrigin();
   const saved = useOnbDraft((s) => s.saved);
@@ -143,6 +157,15 @@ function Reveal({ n }: StepPageProps) {
         onToggleSave={toggle}
         profile={id === 36 ? <ProfileCard /> : undefined}
       />
+      {PART_ART[id] && cards[id].length <= FEW_ROWS && !largerText ? (
+        <View className="pt-6" importantForAccessibility="no-hide-descendants">
+          <OnbStage
+            name={PART_ART[id]!}
+            on={{}}
+            style={{ width: "100%", maxWidth: 360, alignSelf: "center" }}
+          />
+        </View>
+      ) : null}
     </ScrollView>
   );
 }
