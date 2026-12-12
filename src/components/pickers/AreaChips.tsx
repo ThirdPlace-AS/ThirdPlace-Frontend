@@ -37,7 +37,7 @@ export function AreaChips({
     }))
     .filter((g) => g.areas.length > 0);
   const groups =
-    q && hitsLabel
+    q && hitsLabel && byRegion.length > 0
       ? [{ region: hitsLabel, areas: byRegion.flatMap((g) => g.areas) }]
       : byRegion;
   if (groups.length === 0)

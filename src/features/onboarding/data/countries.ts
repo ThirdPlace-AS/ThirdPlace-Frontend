@@ -212,15 +212,5 @@ export const NORDIC: readonly string[] = [
   "Island",
 ];
 
-/** Search key: lower case, no accents, ø → o, æ → ae, å → a (the prototype’s fold). */
-export function foldNb(s: string): string {
-  return s
-    .toLocaleLowerCase("nb")
-    .normalize("NFD")
-    .split("")
-    .filter((ch) => ch.charCodeAt(0) < 0x300 || ch.charCodeAt(0) > 0x36f)
-    .join("")
-    .replace(/ø/g, "o")
-    .replace(/æ/g, "ae")
-    .replace(/å/g, "a");
-}
+/** Search key: the shared Norwegian fold (ø → o, æ → ae, å → a). */
+export { foldNb } from "@/lib/foldNb";

@@ -10,13 +10,15 @@
 // ("Park", "Klatresenter"), the business record's category, the
 // organisation's form ("Forening", "Klubb"), the experience's category and
 // Opplevelsestype labels, and its interest (label and older synonyms, Phase
-// 19). Accents fold except æ, ø, å ("kafe" finds "Kafé"); plural and definite
+// 19). Accents fold and æ, ø, å spell out ("kafe" finds "Kafé", "lokka" finds
+// "Løkka"); plural and definite
 // endings fold ("parker", "parken" find "Park"); each word of a query must
 // match ("park bærum"), and an area or municipality word counts only next to
 // another word that matches. Words of up to three letters match only at the
 // start of a word ("tur" is not "kultur"). The overlay lists the best matches
 // first, nearest first among equals.
 
+import { foldNb } from "@/lib/foldNb";
 import {
   areaFor,
   businessForPlace,
@@ -68,20 +70,14 @@ const GROUP_LIMIT = 5;
 
 // ── Text ──────────────────────────────────────────────────────────────────
 
-/** Lower case with accents folded, except Norwegian æ, ø, å ("Kafé" →
- *  "kafe", "Grünerløkka" → "grunerløkka"). */
+/** Lower case with accents folded and æ, ø, å spelled out ("Kafé" →
+ *  "kafe", "Grünerløkka" → "grunerlokka"), so a query typed without them
+ *  still matches (walk 2026-12-12 M1). */
 export function foldText(s: string): string {
-  return (
-    s
-      .toLowerCase()
-      .normalize("NFD")
-      // Every combining mark but U+030A (the ring of å).
-      .replace(/[̀-̉̋-ͯ]/g, "")
-      .normalize("NFC")
-  );
+  return foldNb(s);
 }
 
-const WORD_SPLIT = /[^a-z0-9æøå]+/;
+const WORD_SPLIT = /[^a-z0-9]+/;
 
 function wordsOf(texts: readonly (string | null | undefined)[]): string[] {
   const out: string[] = [];

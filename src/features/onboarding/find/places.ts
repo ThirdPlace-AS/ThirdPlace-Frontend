@@ -17,6 +17,7 @@ import {
   type InterestCategory,
 } from "@/fixtures/catalog/interests";
 import type { LibraryKey } from "@/fixtures/images";
+import { foldNb } from "@/lib/foldNb";
 import { distanceFromOrigin, type Origin } from "@/lib/origin";
 
 import { onbArea } from "../steps/area";
@@ -147,8 +148,7 @@ export function payoff(
 
 // ---------- Interesser ----------
 
-const fold = (s: string) =>
-  s.toLocaleLowerCase("nb").normalize("NFD").replace(/[̀-ͯ]/g, "");
+const fold = foldNb;
 
 /** The interests a search names (a name or an older one), or null when empty. */
 export function interestMatches(q: string): Interest[] | null {
