@@ -54,9 +54,9 @@ export function SteppedSlider({
    *  prototype's stop buttons); hidden from a screen reader, which moves the
    *  slider itself. */
   tapLabels?: boolean;
-  /** Not answered yet (onboarding): no fill, no picked stop or label, and the
-   *  thumb only a ring, hidden on a three-stop scale (the prototype's
-   *  .slider.unset; audit 0687). A tap or a drag answers. */
+  /** Not answered yet (onboarding): no fill, no picked stop or label, and no
+   *  thumb on any scale (the prototype's .slider.unset; audit 0687; Avstand's
+   *  six stops too since walk 2026-12-12 S6). A tap or a drag answers. */
   unset?: boolean;
 }) {
   const elev = useElevation();
@@ -219,7 +219,9 @@ export function SteppedSlider({
           pointerEvents="none"
           accessibilityRole="adjustable"
           accessibilityLabel="Verdi"
-          accessibilityValue={{ text: labels[index] }}
+          accessibilityValue={{
+            text: unset ? "Ikke valgt" /* [F] */ : labels[index],
+          }}
           accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
           onAccessibilityAction={(e) => {
             const d = e.nativeEvent.actionName === "increment" ? 1 : -1;
@@ -236,7 +238,7 @@ export function SteppedSlider({
               borderWidth: unset ? 2 : 1,
               borderColor: colors.line,
               ...(unset ? null : elev.card),
-              opacity: unset && labels.length <= 3 ? 0 : 1,
+              opacity: unset ? 0 : 1,
             },
             thumbStyle,
           ]}

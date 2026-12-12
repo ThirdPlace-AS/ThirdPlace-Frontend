@@ -102,9 +102,8 @@ function OptionRow({
 /**
  * A stepped slider (Filtre's SteppedSlider) whose stop labels can be tapped
  * too (the prototype's .stops buttons, hidden from a screen reader as there).
- * Unanswered, the slider shows no answer (SteppedSlider's unset: no fill, a
- * ring for a thumb on its middle stop, none on three stops); a tap or a drag
- * answers.
+ * Unanswered, the slider shows no answer (SteppedSlider's unset: no fill, no
+ * thumb); a tap or a drag answers.
  */
 function StopSlider({
   labels,
