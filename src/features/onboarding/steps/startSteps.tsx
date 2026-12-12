@@ -449,7 +449,11 @@ function NamePage(_: StepPageProps) {
         value={name}
         onChangeText={(v) => patch({ name: v })}
         maxLength={60}
-        autoCapitalize="words"
+        // Only the first letter by itself: «de la» stays as typed, and a long
+        // name shows from its start once the field is left (walk 2026-12-12
+        // S8).
+        autoCapitalize="sentences"
+        onBlur={() => field.current?.setSelection(0, 0)}
         autoComplete="name"
         // No autofocus: the keyboard would hide the drawing before it is
         // seen (audit 0681); a tap on Fortsett with no name focuses it.
