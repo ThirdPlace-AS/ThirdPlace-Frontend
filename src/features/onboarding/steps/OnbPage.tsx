@@ -1,10 +1,18 @@
 // One onboarding page's frame (prototype v69 qStep): the part's eyebrow, the
 // title (the page's h2), the line under it, the drawing, the answers, and the
 // Filtre pre-set line. The header and the footer belong to the shell.
-import { type ReactNode, type RefObject } from "react";
-import { ScrollView, View } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
+import { useState, type ReactNode, type RefObject } from "react";
+import {
+  ScrollView,
+  StyleSheet,
+  View,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+} from "react-native";
 
 import { Icon, Text } from "@/components/ui";
+import { useThemeColors } from "@/theme";
 
 type Props = {
   eyebrow?: string | null;
@@ -99,15 +107,56 @@ export function OnbPage({
     </View>
   );
   if (!scroll) return <View className="flex-1">{body}</View>;
+  return <ScrollingBody scrollRef={scrollRef}>{body}</ScrollingBody>;
+}
+
+/** How far from the end the fade still shows, and its height. */
+const END_SLACK = 8;
+const FADE_H = 32;
+
+/** The page's scroll view, with a fade at its foot while more lies below:
+ *  a grid or list cut by the footer read as the end of the page (walk
+ *  2026-12-12 N5 Steder, N6 Tilrettelegging). */
+function ScrollingBody({
+  scrollRef,
+  children,
+}: {
+  scrollRef?: RefObject<ScrollView | null>;
+  children: ReactNode;
+}) {
+  const c = useThemeColors();
+  const [box, setBox] = useState(0);
+  const [content, setContent] = useState(0);
+  const [y, setY] = useState(0);
+  const more = content - box - y > END_SLACK;
+  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const atEnd = content - box - e.nativeEvent.contentOffset.y <= END_SLACK;
+    // Re-render only when the fade's state flips, not on every frame.
+    if (atEnd === !more) return;
+    setY(e.nativeEvent.contentOffset.y);
+  };
   return (
-    <ScrollView
-      ref={scrollRef}
-      className="flex-1"
-      contentContainerStyle={{ flexGrow: 1 }}
-      keyboardShouldPersistTaps="handled"
-      showsVerticalScrollIndicator={false}
-    >
-      {body}
-    </ScrollView>
+    <View className="flex-1">
+      <ScrollView
+        ref={scrollRef}
+        className="flex-1"
+        contentContainerStyle={{ flexGrow: 1 }}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+        onLayout={(e) => setBox(e.nativeEvent.layout.height)}
+        onContentSizeChange={(_, h) => setContent(h)}
+        onScroll={onScroll}
+        scrollEventThrottle={64}
+      >
+        {children}
+      </ScrollView>
+      {more && box > 0 && c.background ? (
+        <LinearGradient
+          pointerEvents="none"
+          colors={[`${c.background}00`, c.background] as const}
+          style={[StyleSheet.absoluteFill, { top: undefined, height: FADE_H }]}
+        />
+      ) : null}
+    </View>
   );
 }
