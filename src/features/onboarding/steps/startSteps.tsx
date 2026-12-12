@@ -860,8 +860,7 @@ function UnderPage() {
           ThirdPlace er for 18+
         </Text>
         <Text variant="body" tone="muted" className="px-4 text-center">
-          Du må være minst 18 år for å lage en konto. Vi har ikke lagret noe av
-          det du skrev inn.
+          Du må være minst 18 år for å lage en konto.
         </Text>
         <View className="w-full gap-2 pt-2">
           <Text variant="label" tone="muted" className="mb-2">
