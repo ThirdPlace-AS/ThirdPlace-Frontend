@@ -9,6 +9,8 @@ import {
   emptyDraft,
   loadDraft,
   parseDraft,
+  reopenQuestions,
+  resumeDraft,
   saveDraft,
   setDraftStorage,
   useOnbDraft,
@@ -153,6 +155,23 @@ describe("onboarding draft (A1)", () => {
     expect(mem.has(DRAFT_KEY)).toBe(false);
     expect(await loadDraft()).toBeNull();
     expect(draftOf(useOnbDraft.getState())).toEqual(emptyDraft());
+  });
+
+  it("back from a reopened account page keeps the answers and reopens the questions (M2)", async () => {
+    const s = useOnbDraft.getState();
+    s.patch({ step: 22, route: "reg", name: "Kari" });
+    s.answer({ langs: ["Norsk"] });
+    await saveDraft();
+    useOnbDraft.getState().reset();
+    expect(await resumeDraft()).toBe("reg");
+
+    reopenQuestions();
+    await Promise.resolve();
+    const back = await loadDraft();
+    expect(back?.route).toBe("onb");
+    expect(back?.step).toBe(22);
+    expect(back?.answers.langs).toEqual(["Norsk"]);
+    expect(useOnbDraft.getState().name).toBe("Kari");
   });
 
   it("a malformed or older draft is no draft; missing answers are filled empty", () => {

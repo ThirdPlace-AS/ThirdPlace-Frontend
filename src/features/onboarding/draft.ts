@@ -250,6 +250,16 @@ export async function resumeDraft(): Promise<"onb" | "reg" | null> {
   return d.route;
 }
 
+/**
+ * Back from an account page the app reopened on (walk 2026-12-12 M2): nothing
+ * is behind it in the stack, so the questions open again on the page they were
+ * left on, answers kept, instead of Welcome dropping them.
+ */
+export function reopenQuestions(): void {
+  useOnbDraft.getState().patch({ route: "onb" });
+  void saveDraft();
+}
+
 /** Drop the stored draft and the answers in memory (Under 18, «Avslutt», Welcome, the code). */
 export async function dropDraft(): Promise<void> {
   useOnbDraft.getState().reset();

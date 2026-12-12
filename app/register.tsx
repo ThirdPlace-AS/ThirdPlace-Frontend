@@ -1,8 +1,9 @@
 import { Image } from "expo-image";
-import { Link, router, useFocusEffect } from "expo-router";
+import { Link, router, useFocusEffect, type Href } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import {
   AccessibilityInfo,
+  BackHandler,
   Pressable,
   ScrollView,
   View,
@@ -22,11 +23,11 @@ import {
 } from "@/components/ui";
 import { SocialAuthButtons } from "@/components/auth/SocialAuthButtons";
 import { LogoLockup } from "@/components/Logo";
-import { useOnbDraft } from "@/features/onboarding/draft";
+import { reopenQuestions, useOnbDraft } from "@/features/onboarding/draft";
 import { SignupBar } from "@/features/onboarding/SignupBar";
 import { imagePreview, libImage } from "@/fixtures/images";
 import { useKeyboardUp } from "@/hooks/useKeyboardUp";
-import { goBackOr, resetTo } from "@/lib/navigation";
+import { resetTo } from "@/lib/navigation";
 import { startSession } from "@/lib/startSession";
 import { useBackToSignInSpot } from "@/lib/useBackToSignInSpot";
 import {
@@ -78,6 +79,28 @@ export default function Register() {
     onboarded && !kb && viewH > 0 && room >= PHOTO_MIN
       ? Math.min(PHOTO_MAX, room)
       : 0;
+
+  // Back after the questions: with nothing behind this page (the app reopened
+  // on it from the draft), the questions open again on their last page, so
+  // the answers are kept (walk 2026-12-12 M2); otherwise an ordinary back.
+  const back = useCallback(() => {
+    if (router.canGoBack()) router.back();
+    else {
+      reopenQuestions();
+      router.replace("/onboarding" as Href);
+    }
+  }, []);
+  useFocusEffect(
+    useCallback(() => {
+      if (!onboarded) return undefined;
+      const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+        if (router.canGoBack()) return false;
+        back();
+        return true;
+      });
+      return () => sub.remove();
+    }, [back, onboarded]),
+  );
 
   useFocusEffect(
     useCallback(() => {
@@ -136,7 +159,7 @@ export default function Register() {
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="Tilbake"
-                onPress={() => goBackOr("/welcome")}
+                onPress={back}
                 hitSlop={8}
                 className="h-11 w-11 items-center justify-center"
               >
