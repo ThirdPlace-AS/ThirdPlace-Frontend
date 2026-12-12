@@ -646,7 +646,10 @@ function ScalePage({ n }: StepPageProps) {
           className="text-center"
           importantForAccessibility="no"
         >
-          {set ? c.say[i] : "Velg det som passer best." /* [F] */}
+          {/* Before an answer the line is kept empty, so the slider does not
+              move: the title's «Ingen riktige svar.» is the one hint (walk
+              2026-12-12 S10). */}
+          {set ? c.say[i] : "\u00a0"}
         </Text>
         <StopSlider
           labels={c.labels ?? c.opts}
