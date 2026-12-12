@@ -160,6 +160,10 @@ export function StepTransition({
   const run = useCallback(
     (m: Move) => {
       setMove({ ...m, run: true });
+      // Only the number goes into the worklet: a captured `m` would be copied
+      // whole, world and its drawings' overlay (a React element) included,
+      // which Worklets refuses («Cannot copy value of type FiberNode»).
+      const seq = m.seq;
       t.set(
         withSequence(
           withTiming(0, { duration: 0 }),
@@ -167,7 +171,7 @@ export function StepTransition({
             1,
             { duration: PAN_MS[m.kind], easing: Easing.linear },
             (f) => {
-              if (f) runOnJS(end)(m.seq);
+              if (f) runOnJS(end)(seq);
             },
           ),
         ),
