@@ -14,10 +14,11 @@ import {
 } from "@/lib/signupProgress";
 
 const mockPush = jest.fn();
+const mockReplace = jest.fn();
 jest.mock("expo-router", () => ({
   router: {
     push: (h: unknown) => mockPush(h),
-    replace: jest.fn(),
+    replace: (h: unknown) => mockReplace(h),
     back: jest.fn(),
     canGoBack: () => true,
     canDismiss: () => false,
@@ -42,6 +43,7 @@ const wrap = (ui: React.ReactElement) =>
 
 beforeEach(() => {
   mockPush.mockClear();
+  mockReplace.mockClear();
   act(() => {
     resetSignupProgress();
     markOnboarded();
@@ -98,5 +100,17 @@ describe("Sjekk innboksen", () => {
     expect(
       screen.getByText("Du kan sende en ny kode om 60 sekunder."),
     ).toBeTruthy();
+    // One resend line (S4): the wait, no «Send på nytt» while locked.
+    expect(screen.queryByText("Send på nytt")).toBeNull();
+  });
+
+  it("the sixth digit confirms without «Bekreft» (S2)", () => {
+    act(() => setSignupEmail("kari@example.com"));
+    wrap(<VerifyCode />);
+    const box = screen.getByLabelText("Kode, 6 siffer");
+    fireEvent.changeText(box, "12345");
+    expect(mockReplace).not.toHaveBeenCalled();
+    fireEvent.changeText(box, "123456");
+    expect(mockReplace).toHaveBeenCalledTimes(1);
   });
 });

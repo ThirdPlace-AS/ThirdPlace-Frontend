@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams, type Href } from "expo-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AccessibilityInfo, Pressable, ScrollView, View } from "react-native";
 
 import {
@@ -54,6 +54,9 @@ export default function VerifyCode() {
   const [missing, setMissing] = useState(false);
   const [left, setLeft] = useState(RESEND_SECONDS);
   const [mail, setMail] = useState(false);
+  // The sixth digit confirms once per set of boxes (walk 2026-12-12 S2);
+  // «Bekreft» stays for a paste, a retry or an edited code.
+  const autoSent = useRef(false);
 
   useEffect(() => {
     if (left <= 0) return;
@@ -70,8 +73,8 @@ export default function VerifyCode() {
     };
   }, [identity]);
 
-  const confirm = () => {
-    if (code.length < LEN) {
+  const confirm = (typed: string = code) => {
+    if (typed.length < LEN) {
       // The button takes the tap and says what is missing (the Navn rule).
       setMissing(true);
       AccessibilityInfo.announceForAccessibility(MISSING);
@@ -93,12 +96,9 @@ export default function VerifyCode() {
   };
 
   const resend = () => {
-    if (left > 0) {
-      AccessibilityInfo.announceForAccessibility(waitLine(left));
-      return;
-    }
     setCode("");
     setMissing(false);
+    autoSent.current = false;
     setRound((r) => r + 1);
     setLeft(RESEND_SECONDS);
     showToast({ title: "Ny kode er sendt", icon: "mail-outline" });
@@ -143,14 +143,22 @@ export default function VerifyCode() {
                 Skriv inn 6-sifret kode fra SMS eller appen din.
               </Text>
             ) : sentTo ? (
-              <Text variant="body" tone="muted">
-                Vi har sendt en 6-sifret kode til{" "}
-                <Text variant="body" weight="semibold">
+              // The address on a line of its own, never broken inside
+              // (walk 2026-12-12 S3); a very long one is cut in the middle.
+              <View>
+                <Text variant="body" tone="muted">
+                  Skriv inn den 6-sifrede koden vi sendte til
+                  {/* [F] */}
+                </Text>
+                <Text
+                  variant="body"
+                  weight="semibold"
+                  numberOfLines={1}
+                  ellipsizeMode="middle"
+                >
                   {sentTo}
                 </Text>
-                . Skriv den inn her.
-                {/* [F] */}
-              </Text>
+              </View>
             ) : (
               <Text variant="body" tone="muted">
                 Vi har sendt en 6-sifret kode til e-posten din. Skriv den inn
@@ -183,6 +191,10 @@ export default function VerifyCode() {
               onChange={(v) => {
                 setCode(v);
                 if (missing) setMissing(false);
+                if (v.length === LEN && !autoSent.current) {
+                  autoSent.current = true;
+                  confirm(v);
+                }
               }}
               marked={missing ? "empty" : null}
             />
@@ -212,34 +224,34 @@ export default function VerifyCode() {
               }}
             />
           ) : null}
-          <View className="items-center gap-1">
+          {/* One line that switches (walk 2026-12-12 S4): the wait while
+              locked, then the «Send på nytt» link. */}
+          {locked ? (
+            <View
+              className="min-h-11 items-center justify-center"
+              accessibilityLiveRegion="none"
+            >
+              <Text variant="caption" tone="muted">
+                {waitLine(left)}
+              </Text>
+            </View>
+          ) : (
             <View className="flex-row flex-wrap items-center justify-center">
               <Text variant="caption" tone="muted">
                 Fikk du ikke koden?{" "}
               </Text>
               <Pressable
                 accessibilityRole="button"
-                accessibilityState={{ disabled: locked }}
-                accessibilityHint={locked ? waitLine(left) : undefined}
                 onPress={resend}
                 hitSlop={LINK_SLOP}
                 className="min-h-11 justify-center"
               >
-                <Text
-                  variant="caption"
-                  weight="semibold"
-                  tone={locked ? "muted" : "ember"}
-                >
+                <Text variant="caption" weight="semibold" tone="ember">
                   Send på nytt
                 </Text>
               </Pressable>
             </View>
-            {locked ? (
-              <Text variant="caption" tone="muted">
-                {waitLine(left)}
-              </Text>
-            ) : null}
-          </View>
+          )}
           {identity ? (
             <View className="gap-1 rounded-md border border-line bg-surface p-3">
               <Text variant="label" weight="semibold">
@@ -256,7 +268,7 @@ export default function VerifyCode() {
           <Button
             label="Bekreft"
             variant={code.length < LEN ? "secondary" : "ink"}
-            onPress={confirm}
+            onPress={() => confirm()}
           />
         </StickyFooter>
       </KeyboardAvoider>
