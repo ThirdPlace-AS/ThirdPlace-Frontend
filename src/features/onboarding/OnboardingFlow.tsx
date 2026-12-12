@@ -199,8 +199,14 @@ export default function OnboardingFlow() {
     : step === AREA
       ? !area
       : false;
-  const ready = isQuestion ? !skip : (def.ready?.(draft) ?? true);
-  const cta = def.cta ? def.cta(draft) : "Fortsett";
+  // Bilde: while no photo is picked the footer itself says «Hopp over».
+  const footerSkip = skip && def.footerSkip === true;
+  const ready = footerSkip
+    ? true
+    : isQuestion
+      ? !skip
+      : (def.ready?.(draft) ?? true);
+  const cta = footerSkip ? "Hopp over" : def.cta ? def.cta(draft) : "Fortsett";
   const kbUp = useKeyboardUp();
   // The line says what is missing; once nothing is, it goes.
   const shownMsg = !ready && msg && msg.of === draft ? msg.text : "";
@@ -268,7 +274,7 @@ export default function OnboardingFlow() {
         >
           <Icon name={BACK_ICON} />
         </Pressable>
-        {skip ? (
+        {skip && !footerSkip ? (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Hopp over spørsmålet"

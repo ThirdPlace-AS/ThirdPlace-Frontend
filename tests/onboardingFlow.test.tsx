@@ -114,4 +114,17 @@ describe("onboarding v69", () => {
     act(() => settleOnboarding());
     expect(useOnbDraft.getState().name).toBe("");
   });
+
+  it("Bilde: the footer says «Hopp over» until a photo is picked (N3)", async () => {
+    render(<Onboarding />, { wrapper });
+    await act(async () => {});
+    act(() => useOnbDraft.getState().patch({ step: 15 }));
+    flush();
+    expect(screen.getByText("Legg til et bilde")).toBeTruthy();
+    expect(screen.queryByLabelText("Hopp over spørsmålet")).toBeNull();
+    expect(screen.queryByText("Fortsett")).toBeNull();
+    press("Hopp over");
+    flush();
+    expect(useOnbDraft.getState().step).not.toBe(15);
+  });
 });

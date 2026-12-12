@@ -46,6 +46,9 @@ export type StepDef = {
   /** A second, quieter footer action under the main one (prototype .falt):
    *  its label and the draft fields it sets before the step moves on. */
   alt?: { label: string; set: Partial<OnbDraft> };
+  /** An optional question whose footer says «Hopp over» (and skips) while it
+   *  is unanswered, in place of the header's link (walk 2026-12-12 N3). */
+  footerSkip?: boolean;
 };
 
 export type StepDefs = Partial<Record<StepId, StepDef>>;
