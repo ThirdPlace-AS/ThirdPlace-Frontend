@@ -83,9 +83,10 @@ describe("onboarding v69", () => {
     press("Fortsett"); // the stack: Fortsett moves on at any card
     flush();
     expect(screen.getByText("Velg 5 til")).toBeTruthy();
-    // The picked kind's group is open; «Vis alle kategorier» opens the rest.
-    press("Vis alle kategorier");
+    // Every category is open from the start (S1): no fold to open.
+    expect(screen.queryByText("Vis alle kategorier")).toBeNull();
     const chips = screen.getAllByRole("checkbox");
+    expect(chips.length).toBeGreaterThan(20);
     for (const c of chips.slice(0, 5)) fireEvent.press(c);
     expect(useOnbDraft.getState().picks).toHaveLength(5);
     press("Fortsett");

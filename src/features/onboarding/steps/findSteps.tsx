@@ -186,11 +186,13 @@ function InteresserPage() {
   const picks = useOnbDraft((s) => s.picks);
   const patch = useOnbDraft((s) => s.patch);
   const [q, setQ] = useState("");
-  const [allCats, setAllCats] = useState(false);
   const matches = useMemo(() => interestMatches(q), [q]);
+  // Every category open from the start: the page asks for five, and the
+  // kinds picked on Steder alone could hold fewer (walk 2026-12-12 S1).
+  // They still come first.
   const sections = useMemo(
-    () => pickerSections(kinds, picks, allCats),
-    [kinds, picks, allCats],
+    () => pickerSections(kinds, picks, true),
+    [kinds, picks],
   );
   const pickedLabels = useMemo(
     () =>
@@ -225,7 +227,6 @@ function InteresserPage() {
       />
     </View>
   );
-  const rest = sections.filter((s) => !s.open).length;
   return (
     <View className="flex-1">
       <MapHero picks={picks} />
@@ -270,30 +271,7 @@ function InteresserPage() {
                 </Text>
               )
             ) : (
-              <>
-                {sections
-                  .filter((s) => s.open)
-                  .map((s) => group(s.title, s.items))}
-                {rest ? (
-                  <Pressable
-                    accessibilityRole="button"
-                    onPress={() => setAllCats(true)}
-                    contentClassName="min-h-12 flex-row items-center gap-3 rounded-md border border-line px-4 py-3"
-                  >
-                    <View className="flex-1 gap-1">
-                      <Text variant="body" weight="semibold">
-                        {"Vis alle kategorier" /* [F] */}
-                      </Text>
-                      <Text variant="label" tone="muted">
-                        {
-                          `${rest} ${rest === 1 ? "kategori" : "kategorier"} til` /* [F] */
-                        }
-                      </Text>
-                    </View>
-                    <Icon name="chevron-down" size="md" tone="muted" />
-                  </Pressable>
-                ) : null}
-              </>
+              sections.map((s) => group(s.title, s.items))
             )}
           </View>
         </ScrollView>

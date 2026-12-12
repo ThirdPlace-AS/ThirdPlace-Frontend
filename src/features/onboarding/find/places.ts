@@ -173,7 +173,8 @@ const DESIGN_RANK = new Map<string, number>(
 /**
  * All 84 by kind: the kinds picked on Steder first, in the order picked, then
  * the rest; in each kind the design's interests first. Open: a kind picked
- * on Steder, every kind after «Vis alle kategorier», and any that holds a
+ * on Steder, every kind with `allCats` (Interesser passes true since walk
+ * 2026-12-12 S1), and any that holds a
  * pick (a pick is never hidden).
  */
 export function pickerSections(
