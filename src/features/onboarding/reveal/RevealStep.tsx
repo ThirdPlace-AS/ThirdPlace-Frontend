@@ -14,7 +14,7 @@ import {
   placeTypeLabel,
 } from "@/components/map/services/itemType";
 import { HeartToggle, Text } from "@/components/ui";
-import { coverForPlace, libThumb } from "@/fixtures/images";
+import { coverForPlace, imagePreview, libThumb } from "@/fixtures/images";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { distanceMeters, formatDistance } from "@/lib/distance";
 import { MENU_FOOTNOTE } from "@/features/place/MenuScreen";
@@ -101,6 +101,10 @@ function CardRow({
         <View className="overflow-hidden rounded-sm bg-surfaceMuted">
           <Image
             source={coverOf(it)}
+            // The blurred preview paints while the photo decodes, so a first
+            // visit shows no empty grey box (walk 2026-12-12 N8).
+            placeholder={imagePreview(coverOf(it))}
+            placeholderContentFit="cover"
             contentFit="cover"
             style={{ width: THUMB, height: THUMB }}
             accessibilityIgnoresInvertColors
