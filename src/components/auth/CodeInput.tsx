@@ -76,7 +76,8 @@ function Slot({ char, isActive, danger }: SlotProps & { danger: boolean }) {
       // hairline (prototype .codes span / .cur / .bad, audit F14).
       className={`flex-1 items-center justify-center rounded-sm bg-surface ${
         danger
-          ? "border-2 border-danger"
+          ? // dangerText: salmon in dark, as Input's error edge (0692).
+            "border-2 border-dangerText"
           : isActive
             ? "border-2 border-ink"
             : "border border-line"

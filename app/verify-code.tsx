@@ -27,6 +27,7 @@ import {
   requestEmailFocus,
   useSignupProgress,
 } from "@/lib/signupProgress";
+import { useThemeColors } from "@/theme";
 
 const RESEND_SECONDS = 60;
 const LEN = 6;
@@ -46,6 +47,7 @@ const waitLine = (n: number) =>
 export default function VerifyCode() {
   const { mode } = useLocalSearchParams<{ mode?: string }>();
   const identity = mode === "identity";
+  const c = useThemeColors();
   const { onboarded } = useSignupProgress();
   const sentTo = getSignupEmail();
   const [code, setCode] = useState("");
@@ -203,7 +205,13 @@ export default function VerifyCode() {
                 className="flex-row items-start gap-2"
                 accessibilityLiveRegion="polite"
               >
-                <Icon name="alert-circle-outline" size="sm" tone="danger" />
+                {/* The error text's red (salmon in dark), as the onboarding
+                    footer's line (parity audit 2026-12-13 M7). */}
+                <Icon
+                  name="alert-circle-outline"
+                  size="sm"
+                  color={c.dangerText}
+                />
                 <Text variant="caption" tone="danger" className="flex-1">
                   {MISSING}
                 </Text>
@@ -267,7 +275,10 @@ export default function VerifyCode() {
         <StickyFooter safeBottom>
           <Button
             label="Bekreft"
-            variant={code.length < LEN ? "secondary" : "ink"}
+            // The disabled look (muted label) while digits are missing; the
+            // press still says which (parity audit 2026-12-13 M8).
+            variant="ink"
+            softDisabled={code.length < LEN}
             onPress={() => confirm()}
           />
         </StickyFooter>
