@@ -1266,7 +1266,9 @@ function Globe({ nats }: { nats: readonly string[] }) {
     <OnbStage
       name="globe"
       on={{ over: true }}
-      style={{ width: "100%", maxWidth: 230, alignSelf: "center" }}
+      // The prototype's globe at rest (≈150 pt on a 390 pt phone): at 230
+      // the list went below the fold (parity audit 2026-12-13 M6).
+      style={{ width: "100%", maxWidth: 150, alignSelf: "center" }}
     >
       <GlobeLand v={v} nat={last ?? ""} />
       {tag && dot ? (
