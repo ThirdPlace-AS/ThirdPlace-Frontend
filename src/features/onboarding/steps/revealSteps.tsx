@@ -10,9 +10,14 @@ import { useA11yPrefs } from "@/lib/a11yPrefs";
 import { useOrigin } from "@/lib/origin";
 
 import { checkBirthday } from "../age";
-import { useOnbDraft, type OnbDraft } from "../draft";
+import {
+  emptyAnswers,
+  useOnbDraft,
+  type OnbAnswers,
+  type OnbDraft,
+} from "../draft";
 import type { SceneName } from "../art/scenes.generated";
-import { REVEAL, type StepId } from "../flow";
+import { ORDER, REVEAL, type StepId } from "../flow";
 import { SceneView } from "../art/SceneView";
 import {
   revealCards,
@@ -33,6 +38,41 @@ export const shownKeys = (d: Pick<OnbDraft, "saved" | "seen">) => [
 ];
 const savedKey = (k: string) => (k.includes(":") ? k : `place:${k}`);
 
+/** Each question's answer, by step (draft.ts `answered`). */
+const STEP_KEY: [StepId, keyof OnbAnswers][] = [
+  [1, "use"],
+  [6, "dist"],
+  [7, "time"],
+  [9, "persona"],
+  [10, "plan"],
+  [11, "social"],
+  [12, "energy"],
+  [13, "spend"],
+  [14, "alc"],
+  [15, "photo"],
+  [16, "bio"],
+  [17, "langs"],
+  [18, "diet"],
+  [19, "access"],
+  [20, "gender"],
+  [21, "nats"],
+  [22, "pers"],
+];
+
+/** The answers as they stood when the person reached reveal page n: the
+ *  questions that come after it count as unanswered. */
+export function answersBefore(n: RevealStepId, a: OnbAnswers): OnbAnswers {
+  const at = ORDER.indexOf(n);
+  if (at < 0) return a;
+  const empty = emptyAnswers();
+  const out: OnbAnswers = { ...a };
+  for (const [s, k] of STEP_KEY)
+    if (ORDER.indexOf(s) > at) Object.assign(out, { [k]: empty[k] });
+  return out;
+}
+
+const PAGES: RevealStepId[] = [36, 37, 38, 39];
+
 export function useRevealCards(): Record<RevealStepId, RevealCard[]> {
   const answers = useOnbDraft((s) => s.answers);
   const picks = useOnbDraft((s) => s.picks);
@@ -45,18 +85,31 @@ export function useRevealCards(): Record<RevealStepId, RevealCard[]> {
   // only what was seen before the reveals counts as shown.
   const shown = useMemo(() => shownKeys({ seen, saved: [] }), [seen]);
   void saved;
-  return useMemo(
-    () =>
-      revealCards({
-        answers,
+  // Each page is built only from what was answered before it, and leaves out
+  // what the pages before it show, so going back to a reveal page after later
+  // answers shows the same places (phone walk 2026-12-13, 0748: Naturvin-
+  // smaking turned into «Te for nysgjerrige» on a back and forth).
+  return useMemo(() => {
+    const out = { 36: [], 37: [], 38: [], 39: [] } as Record<
+      RevealStepId,
+      RevealCard[]
+    >;
+    let before: string[] = [...shown];
+    for (const n of PAGES) {
+      const cards = revealCards({
+        answers: answersBefore(n, answers),
         picks,
         kinds,
         area: onbArea(area),
         origin: origin.coord,
-        shown,
-      }),
-    [answers, picks, kinds, area, origin.coord, shown],
-  );
+        shown: before,
+        only: n,
+      })[n];
+      out[n] = cards;
+      before = [...before, ...cards.map((c) => c.item.key)];
+    }
+    return out;
+  }, [answers, picks, kinds, area, origin.coord, shown]);
 }
 
 /** For the shell: whether reveal page n has something true to show. */

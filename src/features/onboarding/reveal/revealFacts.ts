@@ -67,6 +67,9 @@ export type RevealInput = {
   shown: readonly string[];
   /** The week opening hours are read over starts here (tests pass a fixed day). */
   now?: Date;
+  /** Fill only this page (the others stay empty), for a page built from the
+   *  answers given before it. */
+  only?: RevealStepId;
 };
 
 // The Avstand stops (Filtre's, MapFilterSheet DISTANCE_STEPS); the last is no cap.
@@ -467,6 +470,7 @@ export function revealCards(
   >;
   const noAlc = input.answers.alc === "Nei";
   for (const n of STEPS) {
+    if (input.only != null && n !== input.only) continue;
     const g = gate(n, input);
     const list = ranked(
       pool().filter(
