@@ -22,6 +22,7 @@ import {
 } from "react";
 import {
   AccessibilityInfo,
+  ScrollView,
   StyleSheet,
   TextInput,
   View,
@@ -80,7 +81,7 @@ import { COUNTRIES, foldNb, NORDIC } from "../data/countries";
 import { useOnbDraft, type Pers } from "../draft";
 import { CHAPTER } from "../flow";
 import { OnbStage } from "../motion/stage";
-import { OnbPage } from "./OnbPage";
+import { OnbPage, useScrollToWhileTyping } from "./OnbPage";
 import type { StepDefs, StepPageProps } from "./types";
 
 const NBSP = String.fromCharCode(0xa0);
@@ -830,6 +831,9 @@ function LangPage({ n }: StepPageProps) {
   const art = useArtShown();
   const [q, setQ] = useState("");
   const f = foldNb(q.trim());
+  const scrollRef = useRef<ScrollView | null>(null);
+  const barRef = useRef<View | null>(null);
+  useScrollToWhileTyping(scrollRef, barRef, !!f);
   const list = LANGS.filter(
     (l) => !f || foldNb(l).includes(f) || langs.includes(l),
   );
@@ -849,16 +853,19 @@ function LangPage({ n }: StepPageProps) {
       preset={
         langs.includes("Norsk") ? undefined : presetLine("Språk som tilbys")
       }
+      scrollRef={scrollRef}
     >
-      <SearchBar
-        autoCapitalize="none"
-        focusRing
-        placeholder="Søk etter språk" // [F]
-        accessibilityLabel="Søk etter språk"
-        value={q}
-        onChangeText={setQ}
-        maxLength={SEARCH_MAX}
-      />
+      <View ref={barRef} collapsable={false}>
+        <SearchBar
+          autoCapitalize="none"
+          focusRing
+          placeholder="Søk etter språk" // [F]
+          accessibilityLabel="Søk etter språk"
+          value={q}
+          onChangeText={setQ}
+          maxLength={SEARCH_MAX}
+        />
+      </View>
       {list.length ? (
         <View className="flex-row flex-wrap gap-2" accessibilityLabel="Språk">
           {list.map((l) => (
@@ -1322,6 +1329,9 @@ function NatPage({ n }: StepPageProps) {
   const qt = q.trim();
   const f = foldNb(qt);
   const list = natList(f, nats);
+  const scrollRef = useRef<ScrollView | null>(null);
+  const barRef = useRef<View | null>(null);
+  useScrollToWhileTyping(scrollRef, barRef, !!f);
   useAnnounceHits(q, f ? list.length : 0);
   const full = nats.length >= NAT_MAX;
   const pick = (v: string) => {
@@ -1339,16 +1349,19 @@ function NatPage({ n }: StepPageProps) {
       title={`Hva er nasjonali${SHY}teten din?`} // [F]
       sub="Søk etter landet ditt. Du kan velge opptil fem." // [F]
       art={art ? <Globe nats={nats} /> : null}
+      scrollRef={scrollRef}
     >
-      <SearchBar
-        autoCapitalize="none"
-        focusRing
-        placeholder="Søk etter land" // [F]
-        accessibilityLabel="Søk etter land"
-        value={q}
-        onChangeText={setQ}
-        maxLength={SEARCH_MAX}
-      />
+      <View ref={barRef} collapsable={false}>
+        <SearchBar
+          autoCapitalize="none"
+          focusRing
+          placeholder="Søk etter land" // [F]
+          accessibilityLabel="Søk etter land"
+          value={q}
+          onChangeText={setQ}
+          maxLength={SEARCH_MAX}
+        />
+      </View>
       <View>
         {full ? (
           <Text

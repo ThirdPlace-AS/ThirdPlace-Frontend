@@ -84,6 +84,7 @@ export type InputProps = {
   helperTone?: "muted" | "success";
   /** The alert mark before the error line. */
   errorIcon?: boolean;
+  onFocus?: () => void;
   onBlur?: () => void;
   onSubmitEditing?: () => void;
   returnKeyType?: TextInputProps["returnKeyType"];
@@ -110,6 +111,7 @@ export function Input({
   helper,
   helperTone = "muted",
   errorIcon = false,
+  onFocus,
   onBlur,
   onSubmitEditing,
   returnKeyType,
@@ -158,7 +160,10 @@ export function Input({
           placeholderTextColor={c.muted}
           value={value}
           onChangeText={onChangeText}
-          onFocus={() => setFocused(true)}
+          onFocus={() => {
+            setFocused(true);
+            onFocus?.();
+          }}
           onBlur={() => {
             setFocused(false);
             onBlur?.();

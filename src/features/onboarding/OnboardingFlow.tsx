@@ -62,6 +62,7 @@ import { ShellHeaderContext } from "./shellHeader";
 import { ProgressBar } from "./SignupBar";
 import { STEP_DEFS } from "./steps";
 import { useRevealHas } from "./steps/revealSteps";
+import { FooterMsgContext } from "./steps/OnbPage";
 import type { StepDef } from "./steps/types";
 
 const FALLBACK: StepDef = {
@@ -325,15 +326,17 @@ export default function OnboardingFlow() {
         <KeyboardAvoider>
           {hero ? null : header}
           <View className="flex-1">
-            <ShellHeaderContext.Provider value={header}>
-              <StepTransition
-                step={step}
-                back={back}
-                cut={cut}
-                renderStep={renderStep}
-                background={c.background ?? "transparent"}
-              />
-            </ShellHeaderContext.Provider>
+            <FooterMsgContext.Provider value={!!shownMsg}>
+              <ShellHeaderContext.Provider value={header}>
+                <StepTransition
+                  step={step}
+                  back={back}
+                  cut={cut}
+                  renderStep={renderStep}
+                  background={c.background ?? "transparent"}
+                />
+              </ShellHeaderContext.Provider>
+            </FooterMsgContext.Provider>
           </View>
           {cta !== null && !(def.search && kbUp) ? (
             <StickyFooter safeBottom>

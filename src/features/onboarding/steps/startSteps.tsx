@@ -442,6 +442,7 @@ function NamePage(_: StepPageProps) {
       title="Hva heter du?" // [F]
       sub="Andre ser bare fornavnet ditt." // [F]
       art={art}
+      keyboardEnd
     >
       <Input
         inputRef={field}
@@ -562,6 +563,7 @@ const BIRTH = {
 } as const;
 
 function AgePage(_: StepPageProps) {
+  const c = useThemeColors();
   const name = useOnbDraft((s) => s.name);
   const bday = useOnbDraft((s) => s.bday);
   const patch = useOnbDraft((s) => s.patch);
@@ -721,6 +723,7 @@ function AgePage(_: StepPageProps) {
         title="Når er du født?" // [F]
         sub={`${fName ? `Hyggelig å møte deg, ${fName}. ` : ""}Skriv dag, måned og år.`} // [F]
         art={art}
+        keyboardEnd
       >
         <View className="gap-2">
           <View className="flex-row gap-2">
@@ -802,7 +805,11 @@ function AgePage(_: StepPageProps) {
               </View>
             ) : bad ? (
               <View className="flex-row items-start gap-2">
-                <Icon name="alert-circle-outline" size="md" tone="danger" />
+                <Icon
+                  name="alert-circle-outline"
+                  size="md"
+                  color={c.dangerText}
+                />
                 <Text variant="label" tone="danger" className="flex-1">
                   {BD_ERR}
                 </Text>

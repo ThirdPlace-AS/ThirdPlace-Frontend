@@ -2,8 +2,17 @@
 // title (the page's h2), the line under it, the drawing, the answers, and the
 // Filtre pre-set line. The header and the footer belong to the shell.
 import { LinearGradient } from "expo-linear-gradient";
-import { useState, type ReactNode, type RefObject } from "react";
 import {
+  createContext,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from "react";
+import {
+  Keyboard,
   ScrollView,
   StyleSheet,
   View,
@@ -12,6 +21,7 @@ import {
 } from "react-native";
 
 import { Icon, Text } from "@/components/ui";
+import { useKeyboardUp } from "@/hooks/useKeyboardUp";
 import { useThemeColors } from "@/theme";
 
 type Props = {
@@ -28,6 +38,11 @@ type Props = {
   scroll?: boolean;
   /** The page's ScrollView, for a page that scrolls something into view. */
   scrollRef?: RefObject<ScrollView | null>;
+  /** While the keyboard is up, keep the page scrolled to its end: for a
+   *  page that ends with its field and that field's error line (Navn,
+   *  Fødselsdag), so neither sits under the footer (parity audit
+   *  2026-12-13 M1). */
+  keyboardEnd?: boolean;
   children?: ReactNode;
 };
 
@@ -79,6 +94,7 @@ export function OnbPage({
   preset,
   scroll = true,
   scrollRef,
+  keyboardEnd = false,
   children,
 }: Props) {
   // Content starts at the top and runs down: title block, drawing, answers,
@@ -107,8 +123,40 @@ export function OnbPage({
     </View>
   );
   if (!scroll) return <View className="flex-1">{body}</View>;
-  return <ScrollingBody scrollRef={scrollRef}>{body}</ScrollingBody>;
+  return (
+    <ScrollingBody scrollRef={scrollRef} keyboardEnd={keyboardEnd}>
+      {body}
+    </ScrollingBody>
+  );
 }
+
+/** While the keyboard is up and `active` (a search typed), the page scrolls
+ *  `target` (the search field) to the top of the view, so the hits under it
+ *  sit above the keyboard (prototype v69: the field with its hits under it;
+ *  parity audit 2026-12-13 M5). The drawing stays in the page, above. */
+export function useScrollToWhileTyping(
+  scrollRef: RefObject<ScrollView | null>,
+  target: RefObject<View | null>,
+  active: boolean,
+) {
+  const kb = useKeyboardUp();
+  useEffect(() => {
+    if (!kb || !active) return;
+    const sv = scrollRef.current;
+    // The scroll content's host node (typed `any` by React Native).
+    const inner: number | null = sv?.getInnerViewNode() ?? null;
+    if (!sv || inner == null) return;
+    target.current?.measureLayout(inner, (_x, y) =>
+      sv.scrollTo({ y: Math.max(0, y - 8), animated: true }),
+    );
+  }, [kb, active, scrollRef, target]);
+}
+
+/** Whether the shell's footer shows its message line. The line makes the
+ *  footer taller; the page then scrolls by as much, so its last answer stays
+ *  where it was instead of half behind the footer (parity audit 2026-12-13
+ *  M3, Forbruk's «Raus»). */
+export const FooterMsgContext = createContext(false);
 
 /** How far from the end the fade still shows, and its height. */
 const END_SLACK = 8;
@@ -119,17 +167,40 @@ const FADE_H = 32;
  *  2026-12-12 N5 Steder, N6 Tilrettelegging). */
 function ScrollingBody({
   scrollRef,
+  keyboardEnd,
   children,
 }: {
   scrollRef?: RefObject<ScrollView | null>;
+  keyboardEnd: boolean;
   children: ReactNode;
 }) {
   const c = useThemeColors();
+  const own = useRef<ScrollView | null>(null);
+  const ref = scrollRef ?? own;
   const [box, setBox] = useState(0);
   const [content, setContent] = useState(0);
+  const yNow = useRef(0);
+  const footerMsg = useContext(FooterMsgContext);
+  const msgShown = useRef(footerMsg);
+  const boxBefore = useRef(0);
+  // The view shrinks with the keyboard frame by frame and grows when an
+  // error line appears; each time, the end (field + error) comes back into
+  // view. A focused field's own scroll-into-view stops at the field.
+  useEffect(() => {
+    if (!keyboardEnd || !Keyboard.isVisible()) return;
+    ref.current?.scrollToEnd({ animated: false });
+  }, [keyboardEnd, ref, box, content]);
+  useEffect(() => {
+    if (!keyboardEnd) return;
+    const sub = Keyboard.addListener("keyboardDidShow", () =>
+      ref.current?.scrollToEnd({ animated: false }),
+    );
+    return () => sub.remove();
+  }, [keyboardEnd, ref]);
   const [y, setY] = useState(0);
   const more = content - box - y > END_SLACK;
   const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    yNow.current = e.nativeEvent.contentOffset.y;
     const atEnd = content - box - e.nativeEvent.contentOffset.y <= END_SLACK;
     // Re-render only when the fade's state flips, not on every frame.
     if (atEnd === !more) return;
@@ -138,12 +209,25 @@ function ScrollingBody({
   return (
     <View className="flex-1">
       <ScrollView
-        ref={scrollRef}
+        ref={ref}
         className="flex-1"
         contentContainerStyle={{ flexGrow: 1 }}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
-        onLayout={(e) => setBox(e.nativeEvent.layout.height)}
+        onLayout={(e) => {
+          const h = e.nativeEvent.layout.height;
+          // The footer's message line just appeared: scroll by the room it
+          // took. Only then: keyboard frames shrink the view too.
+          if (footerMsg && !msgShown.current && boxBefore.current > h) {
+            ref.current?.scrollTo({
+              y: yNow.current + (boxBefore.current - h),
+              animated: false,
+            });
+          }
+          msgShown.current = footerMsg;
+          boxBefore.current = h;
+          setBox(h);
+        }}
         onContentSizeChange={(_, h) => setContent(h)}
         onScroll={onScroll}
         scrollEventThrottle={64}

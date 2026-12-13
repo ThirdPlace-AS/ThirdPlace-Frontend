@@ -1,6 +1,6 @@
 import { Image } from "expo-image";
 import { Link, router, useFocusEffect, type Href } from "expo-router";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   AccessibilityInfo,
   BackHandler,
@@ -81,6 +81,23 @@ export default function Register() {
     onboarded && !kb && viewH > 0 && room >= PHOTO_MIN
       ? Math.min(PHOTO_MAX, room)
       : 0;
+
+  // With the keyboard up, both fields and their error lines are kept in
+  // view where they fit: the page scrolls toward the form's end, never past
+  // the top of the field being typed in (parity audit 2026-12-13 M1).
+  const scrollRef = useRef<ScrollView>(null);
+  const [formY, setFormY] = useState(0);
+  const [pwY, setPwY] = useState(0);
+  const [focused, setFocused] = useState<"email" | "pw" | null>(null);
+  useEffect(() => {
+    if (!kb || !viewH || !formH) return;
+    const end = formY + formH + 8 - viewH;
+    const fieldTop = formY + (focused === "pw" ? pwY : 0) - 8;
+    scrollRef.current?.scrollTo({
+      y: Math.max(0, Math.min(end, fieldTop)),
+      animated: false,
+    });
+  }, [kb, viewH, formH, formY, pwY, focused, emailErr, pwErr]);
 
   // Back after the questions: with nothing behind this page (the app reopened
   // on it from the draft), the questions open again on their last page, so
@@ -180,6 +197,7 @@ export default function Register() {
           </View>
         ) : null}
         <ScrollView
+          ref={scrollRef}
           className="flex-1"
           contentContainerClassName="gap-4 px-6 pb-6 pt-4"
           keyboardShouldPersistTaps="handled"
@@ -199,7 +217,10 @@ export default function Register() {
           ) : null}
           <View
             className="gap-4"
-            onLayout={(e) => setFormH(e.nativeEvent.layout.height)}
+            onLayout={(e) => {
+              setFormH(e.nativeEvent.layout.height);
+              setFormY(e.nativeEvent.layout.y);
+            }}
           >
             <View className="gap-2">
               <Text
@@ -232,44 +253,54 @@ export default function Register() {
                 setEmail(v);
                 if (emailErr) setEmailErr("");
               }}
-              onBlur={() => setEmailErr(checkEmail(email, false))}
+              onFocus={() => setFocused("email")}
+              onBlur={() => {
+                setFocused(null);
+                setEmailErr(checkEmail(email, false));
+              }}
               returnKeyType="next"
               onSubmitEditing={() => pwRef.current?.focus()}
               error={emailErr || undefined}
               errorIcon
             />
-            <Input
-              inputRef={pwRef}
-              label="Passord"
-              type="newPassword"
-              maxLength={PASSWORD_MAX}
-              secureTextEntry={!show}
-              value={password}
-              onChangeText={(v) => {
-                setPassword(v);
-                if (pwErr) setPwErr("");
-              }}
-              onBlur={() => setPwErr(checkPw(password, false))}
-              returnKeyType="done"
-              onSubmitEditing={create}
-              error={pwErr || undefined}
-              errorIcon
-              helper="Minst 8 tegn"
-              helperTone={password.length >= PW_MIN ? "success" : "muted"}
-              trailing={
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={show ? "Skjul passord" : "Vis passord"} // [F]
-                  onPress={toggleShow}
-                  className="h-14 justify-center px-4"
-                >
-                  <Text variant="label" weight="semibold">
-                    {show ? "Skjul" : "Vis"}
-                    {/* [F] */}
-                  </Text>
-                </Pressable>
-              }
-            />
+            <View onLayout={(e) => setPwY(e.nativeEvent.layout.y)}>
+              <Input
+                inputRef={pwRef}
+                label="Passord"
+                type="newPassword"
+                maxLength={PASSWORD_MAX}
+                secureTextEntry={!show}
+                value={password}
+                onChangeText={(v) => {
+                  setPassword(v);
+                  if (pwErr) setPwErr("");
+                }}
+                onFocus={() => setFocused("pw")}
+                onBlur={() => {
+                  setFocused(null);
+                  setPwErr(checkPw(password, false));
+                }}
+                returnKeyType="done"
+                onSubmitEditing={create}
+                error={pwErr || undefined}
+                errorIcon
+                helper="Minst 8 tegn"
+                helperTone={password.length >= PW_MIN ? "success" : "muted"}
+                trailing={
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={show ? "Skjul passord" : "Vis passord"} // [F]
+                    onPress={toggleShow}
+                    className="h-14 justify-center px-4"
+                  >
+                    <Text variant="label" weight="semibold">
+                      {show ? "Skjul" : "Vis"}
+                      {/* [F] */}
+                    </Text>
+                  </Pressable>
+                }
+              />
+            </View>
           </View>
           <SocialAuthButtons verb="Fortsett med" onContinue={social} grid />
           <View className="flex-row flex-wrap items-center justify-center">
