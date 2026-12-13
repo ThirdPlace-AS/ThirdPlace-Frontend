@@ -34,6 +34,7 @@ import { markOnboarded } from "@/lib/signupProgress";
 import { useStepBack } from "@/lib/useStepBack";
 import { useThemeColors } from "@/theme";
 
+import { payoffRun, resetPayoffRun } from "./motion/payoff";
 import {
   answered,
   draftOf,
@@ -115,6 +116,8 @@ export default function OnboardingFlow() {
   useEffect(() => {
     if (loaded.current) return;
     loaded.current = true;
+    // A new run: the pause plays its tokens again (prototype TK.pauseDone).
+    resetPayoffRun();
     let live = true;
     void loadDraft().then((d) => {
       if (live && d && d.route === "onb") restore(d);
@@ -144,6 +147,7 @@ export default function OnboardingFlow() {
       Keyboard.dismiss();
       setCut(false);
       setBack(isBack);
+      payoffRun.back = isBack;
       patch({ step: to });
     },
     [patch],

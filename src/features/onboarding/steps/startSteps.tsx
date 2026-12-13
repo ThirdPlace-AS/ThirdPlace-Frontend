@@ -10,7 +10,7 @@
 // of what was typed is held only in this module's memory while that page is
 // open: «Rett opp datoen» (and system back) puts it back and returns to the
 // boxes; «Avslutt» forgets it and goes to Welcome.
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AccessibilityInfo,
   ScrollView,
@@ -48,8 +48,10 @@ import { SCENES } from "../art/scenes.generated";
 import { draftOf, dropDraft, useOnbDraft, type OnbDraft } from "../draft";
 import { AGE, AREA, INTRO, PB } from "../flow";
 import { OnbStage } from "../motion/stage";
+import { rectOf } from "../motion/TokenFlight";
 import { areaBySlug, areaSlug } from "./area";
 import { ONB_BODY, OnbPage, OnbTitle } from "./OnbPage";
+import { PauseSentence, type Bit } from "./PauseSentence";
 import type { StepDefs, StepPageProps } from "./types";
 
 // ---------- shared ----------
@@ -970,7 +972,6 @@ const lc = (t: string) => {
     : t;
 };
 
-type Bit = { t: string; b?: boolean };
 /** «a, b og c» as bits, the words bold. */
 function andList(words: Bit[]): Bit[] {
   const out: Bit[] = [];
@@ -989,11 +990,13 @@ export function sayBack(
   const kinds: Bit[] = d.kinds
     .map((k) => MARKER_LABEL[k as keyof typeof MARKER_LABEL])
     .filter(Boolean)
-    .map((t) => ({ t: lc(t), b: true }));
+    .map((t) => ({ t: lc(t), b: true, g: "kind" as const }));
   const ints = d.picks
     .map((id) => interestById(id)?.label)
     .filter((x): x is string => !!x);
-  const shown: Bit[] = ints.slice(0, 3).map((t) => ({ t: lc(t), b: true }));
+  const shown: Bit[] = ints
+    .slice(0, 3)
+    .map((t) => ({ t: lc(t), b: true, g: "int" as const }));
   if (ints.length > 3) shown.push({ t: `${ints.length - 3} til` }); // [F]
   const a = areaBySlug(d.area);
   const kept = d.saved.length;
@@ -1007,7 +1010,12 @@ export function sayBack(
   } else if (shown.length) {
     out.push({ t: "Du liker " }, ...andList(shown), { t: "." }); // [F]
   }
-  if (a) out.push({ t: " Du utforsker " }, { t: a.name, b: true }, { t: "." }); // [F]
+  if (a)
+    out.push(
+      { t: " Du utforsker " },
+      { t: a.name, b: true, g: "area" },
+      { t: "." },
+    ); // [F]
   if (kept)
     out.push({
       t: ` Du har lagret ${kept === 1 ? "ett sted" : `${kept} steder`}.`, // [F]
@@ -1022,14 +1030,20 @@ function PausePage(_: StepPageProps) {
   const area = useOnbDraft((s) => s.area);
   const saved = useOnbDraft((s) => s.saved);
   const big = useTextScale() > 1;
-  const bits = sayBack({ kinds, picks, area, saved });
-  // TODO(R4 tokens): the prototype's pauseTokens (v67d) fly a token onto each
-  // bold word; TokenFlight needs each word's rect, which nested RN Text does
-  // not give. Left out until the words are laid out as measurable views.
+  const bits = useMemo(
+    () => sayBack({ kinds, picks, area, saved }),
+    [kinds, picks, area, saved],
+  );
+  const scroll = useRef<ScrollView>(null);
+  const view = useCallback(
+    () => rectOf(scroll.current as unknown as View | null),
+    [],
+  );
   // Laid out by hand, not with OnbPage: the scene comes first and the title
   // and the sentence sit centred under it (round 52).
   return (
     <ScrollView
+      ref={scroll}
       className="flex-1"
       contentContainerClassName="flex-grow justify-center gap-6 px-4 pb-6 pt-4"
       showsVerticalScrollIndicator={false}
@@ -1046,19 +1060,7 @@ function PausePage(_: StepPageProps) {
           Det du liker så langt
           {/* [F] */}
         </Text>
-        {bits.length ? (
-          <Text variant="body" tone="muted" className="text-center">
-            {bits.map((b, i) =>
-              b.b ? (
-                <Text key={i} variant="body" weight="semibold" tone="ink">
-                  {b.t}
-                </Text>
-              ) : (
-                b.t
-              ),
-            )}
-          </Text>
-        ) : null}
+        {bits.length ? <PauseSentence bits={bits} view={view} /> : null}
       </View>
     </ScrollView>
   );

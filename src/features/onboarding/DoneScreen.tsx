@@ -3,9 +3,11 @@
 // receipt of what was set up (receipt.ts), and one button to the map on the
 // first place kept. No back arrow: the account is made, and system back goes
 // on to the map like the button. A success haptic marks the account made
-// (O1: a real local completion).
+// (O1: a real local completion). Up to six tokens settle onto the
+// receipt's tags, one row after another (prototype v67d/v67f); with reduced
+// motion the tags show at rest.
 import { type Href } from "expo-router";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ScrollView, View } from "react-native";
 
 import {
@@ -15,12 +17,20 @@ import {
   Text,
   TextScaleCap,
 } from "@/components/ui";
+import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { haptics } from "@/lib/haptics";
 import { resetToOverMap } from "@/lib/navigation";
 import { takeSignInReturn } from "@/lib/signInReturn";
 import { useStepBack } from "@/lib/useStepBack";
 
 import { SceneView } from "./art/SceneView";
+import { rectOf, TokenFlight } from "./motion/TokenFlight";
+import {
+  doneTokens,
+  SAFETY_MS,
+  type TokenGroup,
+  type TokenSpec,
+} from "./motion/tokenPlan";
 import {
   clearReceipt,
   getReceipt,
@@ -33,7 +43,29 @@ import {
 // (audit F16–F17).
 const LABEL_W = 92;
 
-function Row({ row, first }: { row: ReceiptRow; first: boolean }) {
+// The rows whose tags take a token, and the colour of where they go.
+const ROW_GROUP: Record<string, TokenGroup> = {
+  Lagret: "save",
+  Interesser: "int",
+  "Profilen din": "prof",
+  Filtre: "pref",
+};
+const tagKey = (row: string, tag: string) => `${row}:${tag}`;
+// Every rect is where it rests one frame after the page has laid out.
+const MEASURE_MS = 50;
+
+function Row({
+  row,
+  first,
+  hidden,
+  tagRef,
+}: {
+  row: ReceiptRow;
+  first: boolean;
+  /** Tags waiting for their token. */
+  hidden: ReadonlySet<string>;
+  tagRef: (key: string, v: View | null) => void;
+}) {
   const max = row.max ?? row.tags.length;
   const shown = row.tags.slice(0, max);
   const more = row.tags.length - shown.length;
@@ -51,17 +83,24 @@ function Row({ row, first }: { row: ReceiptRow; first: boolean }) {
           </Text>
         ) : (
           <View className="flex-row flex-wrap gap-2">
-            {[...shown, ...(more > 0 ? [`+${more}`] : [])].map((t) => (
-              <View
-                key={t}
-                className="rounded-full bg-surfaceMuted px-3"
-                style={{ paddingVertical: 2 }}
-              >
-                <Text variant="label" weight="semibold">
-                  {t}
-                </Text>
-              </View>
-            ))}
+            {[...shown, ...(more > 0 ? [`+${more}`] : [])].map((t) => {
+              const waits = hidden.has(tagKey(row.label, t));
+              return (
+                <View
+                  // A new view when its token lands: restyled in place, a
+                  // tag lost its rounded corners on Android (emulator,
+                  // 2026-12-13).
+                  key={waits ? `${t}:w` : t}
+                  ref={(v) => tagRef(tagKey(row.label, t), v)}
+                  className="rounded-full bg-surfaceMuted px-3"
+                  style={{ paddingVertical: 2, opacity: waits ? 0 : 1 }}
+                >
+                  <Text variant="label" weight="semibold">
+                    {t}
+                  </Text>
+                </View>
+              );
+            })}
           </View>
         )}
         {row.note ? (
@@ -106,6 +145,93 @@ export default function DoneScreen() {
     resetToOverMap(href);
   };
   useStepBack(true, toMap);
+
+  // The tags' tokens: placed while every tag is where it rests; the tags of
+  // the token rows wait hidden from the first frame, those without a token
+  // show once measured, the rest as their token lands.
+  const reduced = useReducedMotion();
+  const candidates = useMemo(
+    () =>
+      (receipt?.rows ?? [])
+        .filter((r) => ROW_GROUP[r.label] && !r.text)
+        .map((r) => ({
+          group: ROW_GROUP[r.label] as TokenGroup,
+          label: r.label,
+          tags: r.tags.slice(0, r.max ?? r.tags.length),
+        })),
+    [receipt],
+  );
+  // Read once, at mount: with reduced motion every tag shows at rest.
+  const [plays] = useState(() => !reduced);
+  // The tags of the token rows that show: none while their tokens wait.
+  const [shown, setShown] = useState<ReadonlySet<string> | "all">(() =>
+    plays ? new Set() : "all",
+  );
+  const waits = useMemo(
+    () =>
+      new Set(candidates.flatMap((r) => r.tags.map((t) => tagKey(r.label, t)))),
+    [candidates],
+  );
+  const hidden = useMemo<ReadonlySet<string>>(
+    () =>
+      shown === "all"
+        ? new Set()
+        : new Set([...waits].filter((k) => !shown.has(k))),
+    [shown, waits],
+  );
+  const [tokens, setTokens] = useState<readonly TokenSpec[]>([]);
+  const tags = useRef(new Map<string, View | null>());
+  const scroll = useRef<ScrollView>(null);
+  const tagRef = useCallback((key: string, v: View | null) => {
+    tags.current.set(key, v);
+  }, []);
+  const land = useCallback((key: string) => {
+    setShown((s) => {
+      if (s === "all" || s.has(key)) return s;
+      return new Set(s).add(key);
+    });
+  }, []);
+  useEffect(() => {
+    if (!plays || !candidates.length) return;
+    let live = true;
+    const safe = setTimeout(() => setShown("all"), SAFETY_MS);
+    const id = setTimeout(() => {
+      const all = candidates.flatMap((r) =>
+        r.tags.map((t) => tagKey(r.label, t)),
+      );
+      void Promise.all([
+        rectOf(scroll.current as unknown as View | null),
+        ...all.map((k) => rectOf(tags.current.get(k) ?? null)),
+      ]).then(([box, ...rects]) => {
+        if (!live) return;
+        clearTimeout(safe);
+        const at = new Map(all.map((k, i) => [k, rects[i] ?? null]));
+        const specs = box
+          ? doneTokens(
+              candidates.map((r) => ({
+                group: r.group,
+                tags: r.tags.map((t) => {
+                  const key = tagKey(r.label, t);
+                  return { key, label: t, rect: at.get(key) ?? null };
+                }),
+              })),
+              box,
+            )
+          : [];
+        const flying = new Set(specs.map((s) => s.key));
+        // Tags without a token (the «+N», below the fold) show now.
+        setShown(
+          flying.size ? new Set(all.filter((k) => !flying.has(k))) : "all",
+        );
+        setTokens(specs);
+      });
+    }, MEASURE_MS);
+    return () => {
+      live = false;
+      clearTimeout(id);
+      clearTimeout(safe);
+    };
+  }, [plays, candidates]);
   const name = receipt?.firstName ?? "";
   const [viewH, setViewH] = useState(0);
   const [restH, setRestH] = useState(0);
@@ -117,6 +243,7 @@ export default function DoneScreen() {
     <TextScaleCap.Provider value={TEXT_CAP}>
       <Screen edges={["top", "bottom"]}>
         <ScrollView
+          ref={scroll}
           className="flex-1"
           contentContainerClassName="px-4 pb-6 pt-1"
           onLayout={(e) => setViewH(e.nativeEvent.layout.height)}
@@ -147,12 +274,19 @@ export default function DoneScreen() {
             {receipt?.rows.length ? (
               <View className="mt-6 overflow-hidden rounded-md border border-line bg-surface">
                 {receipt.rows.map((r, i) => (
-                  <Row key={r.label} row={r} first={i === 0} />
+                  <Row
+                    key={r.label}
+                    row={r}
+                    first={i === 0}
+                    hidden={hidden}
+                    tagRef={tagRef}
+                  />
                 ))}
               </View>
             ) : null}
           </View>
         </ScrollView>
+        {tokens.length ? <TokenFlight tokens={tokens} onLand={land} /> : null}
         <StickyFooter safeBottom>
           <Button
             label={receipt?.hasArea ? "Utforsk byen din" : "Utforsk kartet"}
