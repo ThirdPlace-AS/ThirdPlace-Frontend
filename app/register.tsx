@@ -38,6 +38,7 @@ import {
   takeEmailFocus,
   useSignupProgress,
 } from "@/lib/signupProgress";
+import { EMAIL_MAX, PASSWORD_MAX } from "@/features/onboarding/data/limits";
 
 // Sign-up. From the welcome screen it is the last step after onboarding
 // («Nesten inne», spec §2.23 round 26); from "Registrer deg" it comes first and
@@ -225,6 +226,7 @@ export default function Register() {
               label="E-postadresse"
               placeholder="navn@epost.no"
               type="email"
+              maxLength={EMAIL_MAX}
               value={email}
               onChangeText={(v) => {
                 setEmail(v);
@@ -240,6 +242,7 @@ export default function Register() {
               inputRef={pwRef}
               label="Passord"
               type="newPassword"
+              maxLength={PASSWORD_MAX}
               secureTextEntry={!show}
               value={password}
               onChangeText={(v) => {

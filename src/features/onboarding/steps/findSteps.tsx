@@ -28,6 +28,7 @@ import { coverForPlace, imagePreview, libThumb } from "@/fixtures/images";
 import { distanceLabelFor } from "@/lib/origin";
 import { useThemeColors } from "@/theme";
 
+import { SEARCH_MAX } from "../data/limits";
 import { useOnbDraft, type OnbDraft } from "../draft";
 import { STACK } from "../flow";
 import { HERO_OVERLAP, MapHero } from "../find/MapHero";
@@ -259,6 +260,7 @@ function InteresserPage() {
               onChange={setQ}
               placeholder="Søk etter en interesse"
               autoFocus={false}
+              maxLength={SEARCH_MAX}
             />
           </View>
           <View className="gap-4 px-4 pb-6">

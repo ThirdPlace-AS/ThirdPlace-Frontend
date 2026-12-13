@@ -53,6 +53,7 @@ import {
   Text,
 } from "@/components/ui";
 
+import { SEARCH_MAX } from "../data/limits";
 import { OnbMark, PickedRing } from "./marks";
 import { confirmToast } from "@/copy";
 import { LANGUAGES } from "@/fixtures";
@@ -856,6 +857,7 @@ function LangPage({ n }: StepPageProps) {
         accessibilityLabel="Søk etter språk"
         value={q}
         onChangeText={setQ}
+        maxLength={SEARCH_MAX}
       />
       {list.length ? (
         <View className="flex-row flex-wrap gap-2" accessibilityLabel="Språk">
@@ -1344,7 +1346,8 @@ function NatPage({ n }: StepPageProps) {
         placeholder="Søk etter land" // [F]
         accessibilityLabel="Søk etter land"
         value={q}
-        onChangeText={(t) => setQ(t.slice(0, 40))}
+        onChangeText={setQ}
+        maxLength={SEARCH_MAX}
       />
       <View>
         {full ? (

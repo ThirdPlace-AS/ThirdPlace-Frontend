@@ -26,6 +26,7 @@ export function SearchBar({
   accessibilityLabel,
   autoCapitalize,
   focusRing = false,
+  maxLength,
 }: {
   placeholder?: string;
   value?: string;
@@ -47,6 +48,8 @@ export function SearchBar({
   /** A 2 pt ink ring while the field has focus (onboarding, the prototype's
    *  .search:focus-within). */
   focusRing?: boolean;
+  /** Most characters the field takes (a plain UI limit; none by default). */
+  maxLength?: number;
 }) {
   const c = useThemeColors();
   const [focused, setFocused] = useState(false);
@@ -93,6 +96,7 @@ export function SearchBar({
         autoFocus={autoFocus}
         editable={editable}
         returnKeyType="search"
+        maxLength={maxLength}
         accessibilityLabel={accessibilityLabel ?? placeholder}
       />
       {hasText ? (

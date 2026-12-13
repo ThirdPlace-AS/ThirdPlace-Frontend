@@ -41,6 +41,7 @@ import { resetOrigin, setOriginArea } from "@/lib/origin";
 import { colors, mapPalette, useScheme, useThemeColors } from "@/theme";
 import { fontFamilyFor } from "@/theme/fonts";
 
+import { NAME_MAX, SEARCH_MAX } from "../data/limits";
 import { checkBirthday } from "../age";
 import { SceneView, sceneBox } from "../art/SceneView";
 import { SCENES } from "../art/scenes.generated";
@@ -448,7 +449,7 @@ function NamePage(_: StepPageProps) {
         placeholder="Fornavn Etternavn" // [F]
         value={name}
         onChangeText={(v) => patch({ name: v })}
-        maxLength={60}
+        maxLength={NAME_MAX}
         // Only the first letter by itself: «de la» stays as typed, and a long
         // name shows from its start once the field is left (walk 2026-12-12
         // S8).
@@ -945,6 +946,7 @@ function AreaPage(_: StepPageProps) {
         placeholder="Søk etter område"
         value={q}
         onChangeText={setQ}
+        maxLength={SEARCH_MAX}
         accessibilityLabel="Søk etter område"
       />
       <AreaChips
