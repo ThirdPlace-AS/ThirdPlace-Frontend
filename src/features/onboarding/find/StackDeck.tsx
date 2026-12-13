@@ -88,7 +88,10 @@ const WORDS_FADE = [
 // Each action takes the same column, so the three sit evenly and centred
 // whatever their labels' widths; the discs share one centre line.
 const ACTION_COL = 88;
-const DISC_XL = 56;
+// The prototype's discs: ~60 pt, the middle one ~48, glyphs ~28 and ~24 on
+// an opaque disc in both themes (parity audit 2026-12-13 M11).
+const DISC_XL = 60;
+const DISC_LG = 48;
 const FLY_EASE = Easing.bezier(0.3333, 0.2222, 0.6667, 0.5556);
 const RETURN = { duration: G.swipeReturnMs, easing: Easing.in(Easing.quad) };
 const THRESHOLDS = {
@@ -349,7 +352,7 @@ function Disc({
   selected?: boolean;
   onPress: () => void;
 }) {
-  const d = size === "xl" ? DISC_XL : 44;
+  const d = size === "xl" ? DISC_XL : DISC_LG;
   return (
     <Pressable
       accessibilityRole="button"
@@ -362,9 +365,15 @@ function Disc({
       <View className="items-center justify-center" style={{ height: DISC_XL }}>
         <View
           className="items-center justify-center rounded-full"
-          style={{ width: d, height: d, backgroundColor: media.scrimStrong }}
+          style={{ width: d, height: d, backgroundColor: media.disc }}
         >
-          <Icon name={icon} size="md" tone={tone ?? "onMedia"} />
+          <View
+            style={
+              size === "xl" ? { transform: [{ scale: 28 / 24 }] } : undefined
+            }
+          >
+            <Icon name={icon} size="lg" tone={tone ?? "onMedia"} />
+          </View>
         </View>
       </View>
       <View accessible={false} importantForAccessibility="no-hide-descendants">
