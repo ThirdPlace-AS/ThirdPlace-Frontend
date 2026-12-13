@@ -70,12 +70,21 @@ const ASK_MSG = "Svar på spørsmålet, eller trykk «Hopp over»."; // [F] (pro
 // Text grows to at most twice its size here (Større tekst × the phone).
 const TEXT_CAP = 2;
 
+/** When the keyboard last went down (system back takes it down before the
+ *  app hears the back press). */
+let keyboardHidAt = 0;
+/** How soon after the keyboard went down a system back still only closes it. */
+const BACK_AFTER_HIDE_MS = 500;
+
 /** Whether the keyboard is up. */
 function useKeyboardUp(): boolean {
   const [up, setUp] = useState(false);
   useEffect(() => {
     const a = Keyboard.addListener("keyboardDidShow", () => setUp(true));
-    const b = Keyboard.addListener("keyboardDidHide", () => setUp(false));
+    const b = Keyboard.addListener("keyboardDidHide", () => {
+      keyboardHidAt = Date.now();
+      setUp(false);
+    });
     return () => {
       a.remove();
       b.remove();
@@ -180,7 +189,22 @@ export default function OnboardingFlow() {
     if (router.canGoBack()) router.back();
     else router.replace("/welcome" as Href);
   }, [go, reset, revealHas, step]);
-  useStepBack(true, goBack);
+  // System back with the keyboard up closes the keyboard and stays on the
+  // page, as the prototype's back() blurs a search (walk 2026-12-13: back on
+  // Område also left the page). Android takes the keyboard down before the
+  // press reaches the app, so a press just after it went down counts too.
+  // The header ← still goes back.
+  const systemBack = useCallback(() => {
+    if (
+      Keyboard.isVisible() ||
+      Date.now() - keyboardHidAt < BACK_AFTER_HIDE_MS
+    ) {
+      Keyboard.dismiss();
+      return;
+    }
+    goBack();
+  }, [goBack]);
+  useStepBack(true, systemBack);
 
   // «Hopp over resten av delen» (M4): the part's other questions stay empty.
   const skipRest = useMemo(
