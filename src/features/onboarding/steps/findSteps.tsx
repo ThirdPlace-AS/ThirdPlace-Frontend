@@ -403,6 +403,9 @@ export const FIND_STEPS: StepDefs = {
     Page: InteresserPage,
     bleed: true,
     hero: true,
+    // Its search hides the footer while the keyboard is up, as Område, Språk
+    // and Nasjonalitet do (parity audit 2026-12-13 H1).
+    search: true,
     cta: (d: OnbDraft) => {
       const n = d.picks.length;
       return n < MIN_PICKS ? `Velg ${MIN_PICKS - n} til` : "Fortsett"; // [F]
