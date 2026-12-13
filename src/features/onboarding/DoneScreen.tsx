@@ -182,6 +182,24 @@ export default function DoneScreen() {
   const [tokens, setTokens] = useState<readonly TokenSpec[]>([]);
   const tags = useRef(new Map<string, View | null>());
   const scroll = useRef<ScrollView>(null);
+  // WORKAROUND, cause unknown: in dark on Android (emulator) the page under
+  // the scroll area stayed about 12 % lighter after the token run until the
+  // next redraw (a scroll cleared it). Not the token layer, the tags' opacity
+  // or colour, the drawing, the content style or the card's clipping (each
+  // ruled out on a walk, 2026-12-13). Once the run is over the scroll content
+  // mounts once more, the same as before, which paints it fresh.
+  const [paint, setPaint] = useState(0);
+  useEffect(() => {
+    if (!plays || paint || !candidates.length) return;
+    const end = tokens.length
+      ? Math.max(...tokens.map((t) => t.delay + t.duration))
+      : shown === "all"
+        ? 0
+        : null;
+    if (end === null) return;
+    const id = setTimeout(() => setPaint(1), end + 50);
+    return () => clearTimeout(id);
+  }, [plays, paint, candidates.length, tokens, shown]);
   const tagRef = useCallback((key: string, v: View | null) => {
     tags.current.set(key, v);
   }, []);
@@ -243,6 +261,7 @@ export default function DoneScreen() {
     <TextScaleCap.Provider value={TEXT_CAP}>
       <Screen edges={["top", "bottom"]}>
         <ScrollView
+          key={paint}
           ref={scroll}
           className="flex-1"
           contentContainerClassName="px-4 pb-6 pt-1"
