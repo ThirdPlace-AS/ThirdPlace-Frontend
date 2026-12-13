@@ -257,4 +257,39 @@ describe("Rediger profil", () => {
     expect(dispatch).toHaveBeenCalledWith(BACK);
     expect(getMyProfile().name).toBe("Ola N.");
   });
+  it("edits Kjønn, Nasjonalitet and whether the age shows", () => {
+    render(<EditProfileScreen />, { wrapper });
+    expect(guard().blocked).toBe(false);
+    fireEvent.press(screen.getByText("Ikke-binær"));
+    expect(guard().blocked).toBe(true);
+    fireEvent.changeText(screen.getByLabelText("Nasjonalitet"), "Norge, Chile");
+    fireEvent(screen.getByLabelText("Vis alderen din"), "valueChange", false);
+    fireEvent.press(screen.getByText("Lagre"));
+    expect(getMyProfile()).toMatchObject({
+      gender: "Ikke-binær",
+      nationalities: ["Norge", "Chile"],
+      showAge: false,
+    });
+  });
+});
+
+describe("Profil head", () => {
+  it("shows the age only when it shows, then gender and nationality", () => {
+    render(<ProfileScreen />, { wrapper });
+    const me = getMyProfile();
+    expect(screen.getByText(`${me.name}, ${me.age}`)).toBeTruthy();
+    act(() =>
+      updateMyProfile({
+        showAge: false,
+        gender: "Kvinne",
+        nationalities: ["Norge", "Sverige"],
+      }),
+    );
+    expect(screen.getByText(me.name)).toBeTruthy();
+    expect(screen.queryByText(`${me.name}, ${me.age}`)).toBeNull();
+    expect(screen.getByText("Kvinne · Norge, Sverige")).toBeTruthy();
+    // «Vil ikke si» shows no gender.
+    act(() => updateMyProfile({ gender: "Vil ikke si", nationalities: [] }));
+    expect(screen.queryByText("Vil ikke si")).toBeNull();
+  });
 });
