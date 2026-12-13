@@ -68,7 +68,10 @@ export default function Welcome() {
             (prototype .card; audit 0680). */}
         <View
           className="items-stretch gap-2 rounded-t-xl bg-background px-6 pt-6"
-          style={{ paddingBottom: insets.bottom + 24 }}
+          // A floor under the inset: a Huawei phone (VOG-L29, Android 10)
+          // reports 0 while its 25 dp nav bar covers the window's bottom, and
+          // «Logg inn» lost 1 dp of its 44 under it (walk 2026-12-12).
+          style={{ paddingBottom: Math.max(insets.bottom, NAV_FLOOR) + 24 }}
         >
           <Headline />
           <Text variant="body" tone="muted" className="mb-3 text-center">
@@ -122,6 +125,9 @@ export default function Welcome() {
     </View>
   );
 }
+
+// Room for a nav bar the inset misses (that phone: 25 dp), on the 8 pt grid.
+const NAV_FLOOR = 32;
 
 // The line under «Møt folk» (prototype WORDS): three swaps at 1.5, 2.7 and
 // 3.9 s, ending where it began, on the word the photo shows (under 5 s, WCAG
