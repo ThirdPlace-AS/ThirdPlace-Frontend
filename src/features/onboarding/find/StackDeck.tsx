@@ -12,6 +12,7 @@
 // Cards live on the UI thread by their place in the deck (index − top), so a
 // card that flies off hands the top to the next one in the same frame.
 import { Image } from "expo-image";
+import { LinearGradient } from "expo-linear-gradient";
 import {
   type ComponentProps,
   useCallback,
@@ -72,7 +73,22 @@ const POSV = [
 const PEEK = 28;
 // The card follows the finger from 6 pt (Sveip).
 const ACTIVATE_PX = 6;
-const DIM = 0.28;
+// The cards behind wear a veil in the page's own muted surface, not black, so
+// their peeking tops read as clean card edges in both themes; the next card's
+// veil lifts as the top one moves (phone check 2026-12-13, 0746: black-dimmed
+// photo slivers read as dark bars).
+const VEIL_NEXT = 0.55;
+const VEIL_BACK = 0.75;
+// The name's backing fades in from the photo instead of a hard-edged band.
+const WORDS_FADE = [
+  "rgba(0,0,0,0)",
+  "rgba(0,0,0,0.35)",
+  "rgba(0,0,0,0.7)",
+] as const;
+// Each action takes the same column, so the three sit evenly and centred
+// whatever their labels' widths; the discs share one centre line.
+const ACTION_COL = 88;
+const DISC_XL = 56;
 const FLY_EASE = Easing.bezier(0.3333, 0.2222, 0.6667, 0.5556);
 const RETURN = { duration: G.swipeReturnMs, easing: Easing.in(Easing.quad) };
 const THRESHOLDS = {
@@ -225,7 +241,9 @@ function Card({
   };
   const dim = useAnimatedStyle(() => {
     const r = i - idx.get();
-    return { opacity: r === 1 ? DIM * (1 - grow()) : r === 2 ? DIM : 0 };
+    return {
+      opacity: r === 1 ? VEIL_NEXT * (1 - grow()) : r === 2 ? VEIL_BACK : 0,
+    };
   });
   const words = useAnimatedStyle(() => {
     const r = i - idx.get();
@@ -270,7 +288,9 @@ function Card({
       accessibilityLabel={top ? `${place.name}, ${meta}` : undefined}
       importantForAccessibility={top ? "yes" : "no-hide-descendants"}
     >
-      <View className="flex-1 overflow-hidden rounded-lg bg-surfaceMuted">
+      {/* A hairline edge: without shadows (0745) a photo's light or dark
+          rim otherwise melts into the page. */}
+      <View className="flex-1 overflow-hidden rounded-lg border border-line bg-surfaceMuted">
         <Image
           source={libImage(coverForPlace(place))}
           contentFit="cover"
@@ -280,14 +300,19 @@ function Card({
         <Animated.View
           pointerEvents="none"
           style={[StyleSheet.absoluteFill, dim]}
-          className="bg-scrim"
+          className="bg-surfaceMuted"
         />
         <Animated.View
           pointerEvents="none"
-          className="absolute bottom-0 left-0 right-0 gap-1 bg-scrim/40 px-4 pt-3"
+          className="absolute bottom-0 left-0 right-0 gap-1 px-4 pt-16"
           // Room under the name for the action row that sits on the card.
           style={[words, { paddingBottom: ACTIONS_H + 8 }]}
         >
+          <LinearGradient
+            colors={WORDS_FADE}
+            locations={[0, 0.4, 1]}
+            style={StyleSheet.absoluteFill}
+          />
           <Text variant="caption" tone="onMedia" numberOfLines={1}>
             {meta}
           </Text>
@@ -324,7 +349,7 @@ function Disc({
   selected?: boolean;
   onPress: () => void;
 }) {
-  const d = size === "xl" ? 56 : 44;
+  const d = size === "xl" ? DISC_XL : 44;
   return (
     <Pressable
       accessibilityRole="button"
@@ -332,12 +357,15 @@ function Disc({
       accessibilityState={selected ? { selected: true } : undefined}
       onPress={onPress}
       className="items-center gap-1"
+      style={{ width: ACTION_COL }}
     >
-      <View
-        className="items-center justify-center rounded-full"
-        style={{ width: d, height: d, backgroundColor: media.scrimStrong }}
-      >
-        <Icon name={icon} size="md" tone={tone ?? "onMedia"} />
+      <View className="items-center justify-center" style={{ height: DISC_XL }}>
+        <View
+          className="items-center justify-center rounded-full"
+          style={{ width: d, height: d, backgroundColor: media.scrimStrong }}
+        >
+          <Icon name={icon} size="md" tone={tone ?? "onMedia"} />
+        </View>
       </View>
       <View accessible={false} importantForAccessibility="no-hide-descendants">
         <Text variant="caption" weight="semibold" tone="onMedia">
@@ -718,7 +746,7 @@ export function StackDeck({
         {ended || area.w === 0 ? null : (
           <View
             pointerEvents="box-none"
-            className="absolute bottom-0 left-0 right-0 flex-row items-end justify-center gap-6 pb-4"
+            className="absolute bottom-0 left-0 right-0 flex-row items-start justify-center gap-2 pb-4"
             accessibilityLabel="Kortet" // [F]
           >
             <Disc
