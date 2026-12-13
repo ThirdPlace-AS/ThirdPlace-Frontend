@@ -65,8 +65,9 @@ describe("preferences store", () => {
     expect(getPreferences()).toEqual({});
   });
 
-  it("Preferanser rows: PDF p13's five and the onboarding's four (v69)", () => {
+  it("Preferanser rows: PDF p13's five and the onboarding's five (v69)", () => {
     expect(PREFERENCE_ROWS.map((r) => r.label)).toEqual([
+      "Bruk",
       "Avstand",
       "Tid på dagen",
       "Sosial komfort",

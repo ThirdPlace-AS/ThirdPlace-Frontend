@@ -88,6 +88,30 @@ const PLANNING: PreferenceRow = {
   options: ["Spontan", "Fleksibel", "Planlegger"],
 };
 
+/** Bruk, onboarding's first question (v69): what the person wants to use
+ *  ThirdPlace for, several answers. The options are the page's titles
+ *  (src/features/onboarding/data/uses.ts; tests keep the two lists equal). */
+const USE_ROW: PreferenceRow = {
+  label: "Bruk", // [F]
+  options: [
+    "Oppdage nye steder",
+    "Finne noe å gjøre",
+    "Møte nye folk",
+    "Bli med i grupper",
+    "Planlegge noe",
+    "Lagre favoritter",
+    "Tipse om steder",
+    "Skrive anmeldelser",
+    "Starte en gruppe",
+    "Arrangere opplevelser",
+    "Vise fram stedet mitt",
+    "Tilby et lokale",
+    "Markedsføre noe",
+    "Samarbeide med andre",
+  ],
+  multi: true,
+};
+
 /** Onboarding "Slik er du sosialt" (founder regroup 2026-11-17, 0455). */
 export const ONBOARDING_SOCIAL: readonly PreferenceRow[] = [SOCIAL, ENERGY];
 
@@ -98,8 +122,10 @@ export const ONBOARDING_PREFERENCES: readonly PreferenceRow[] = [
 ];
 
 /** Preferanser: the PDF's five (p13, in its order) with the onboarding's
- *  four new rows (v69) where their questions sit: nine rows. */
+ *  five new rows (v69) where their questions sit: ten rows, Bruk first as
+ *  its question is. */
 export const PREFERENCE_ROWS: readonly PreferenceRow[] = [
+  USE_ROW,
   DISTANCE,
   TIME_OF_DAY_ROW,
   SOCIAL,

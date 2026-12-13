@@ -2,7 +2,7 @@
 // point). Split in two: `onboardingWrites` (pure, tested) turns the draft into
 // the writes, `applyOnboardingWrites` hands them to the stores. The area is
 // already the origin (set when it was picked). The ways to use ThirdPlace
-// (Bruk) have no field yet (F27): nothing is written for them. Skaper,
+// (Bruk) are a Preferanser row like the other answers (0750). Skaper,
 // Bedrift and Enterprise are set up after sign-in, so the person leaves
 // onboarding as an Utforsker. All in memory, like the other demo stores.
 import { saveAll } from "@/components/map/hooks/useMapSaved";
@@ -12,6 +12,7 @@ import { MULTI_SEP, setPreferences } from "@/lib/preferences";
 import { setPrivacyPref } from "@/lib/privacyPrefs";
 
 import { checkBirthday } from "./age";
+import { USES } from "./data/uses";
 import type { OnbDraft } from "./draft";
 import { presetFilters } from "./reveal/revealFacts";
 
@@ -53,6 +54,10 @@ export function onboardingWrites(
   return {
     profile,
     preferences: {
+      // In the page's order, as Preferanser keeps a row with several answers.
+      Bruk: USES.filter((u) => a.use.includes(u.key))
+        .map((u) => u.title)
+        .join(MULTI_SEP),
       Avstand: a.dist != null ? (DIST_LABEL[a.dist] ?? "") : "",
       "Tid på dagen": a.time.join(MULTI_SEP),
       "Sosial komfort": a.social ?? "",
