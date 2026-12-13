@@ -97,28 +97,22 @@ const JPILLS: readonly [string, string, number, number][] = [
   ["cafe", "Ditt tredje sted", 160, 31], // [F]
 ];
 type PartColour = "water" | "eat" | "nature" | "ink";
+/** The stop discs' radius in the drawing's units (art3.js). */
+const STOP_R = 9.4;
+// Filled glyphs, on the legend and on the drawing's four stop discs, as the
+// prototype's (parity audit 2026-12-13 M10).
 const INTRO_PARTS: readonly [PartColour, IconName, string, string][] = [
-  [
-    "water",
-    "person-outline",
-    "Hvem du er",
-    "Navn, alder og hvor du vil utforske.",
-  ], // [F]
+  ["water", "person", "Hvem du er", "Navn, alder og hvor du vil utforske."], // [F]
   [
     "eat",
-    "cafe-outline",
+    "cafe",
     "Steder du liker",
     "Velg typer steder, og sveip gjennom noen av dem.",
   ], // [F]
-  [
-    "nature",
-    "compass-outline",
-    "Byen din",
-    "Lys opp kartet med interessene dine.",
-  ], // [F]
+  ["nature", "compass", "Byen din", "Lys opp kartet med interessene dine."], // [F]
   [
     "ink",
-    "chatbubble-outline",
+    "chatbubble",
     "Litt mer om deg",
     "Svar på det som passer. Resten kan du hoppe over.",
   ], // [F]
@@ -307,6 +301,35 @@ function IntroPage(_: StepPageProps) {
                         >
                           {label}
                         </Text>
+                      </View>
+                    </View>
+                  );
+                })}
+                {INTRO_PARTS.map(([g, icon], i) => {
+                  const pt = JR_PTS[i + 1];
+                  if (!pt || !on[`s${i}`]) return null;
+                  const d = (STOP_R * 2 * w) / JR.w;
+                  return (
+                    <View
+                      key={icon}
+                      pointerEvents="none"
+                      className="absolute items-center justify-center"
+                      style={{
+                        left: `${(pt[0] / JR.w) * 100}%`,
+                        top: `${(pt[1] / JR.h) * 100}%`,
+                        width: d,
+                        height: d,
+                        marginLeft: -d / 2,
+                        marginTop: -d / 2,
+                      }}
+                    >
+                      {/* sm (16) scaled to 60 % of the disc. */}
+                      <View style={{ transform: [{ scale: (d * 0.6) / 16 }] }}>
+                        <Icon
+                          name={icon}
+                          size="sm"
+                          tone={g === "ink" ? "onInk" : "onMedia"}
+                        />
                       </View>
                     </View>
                   );
