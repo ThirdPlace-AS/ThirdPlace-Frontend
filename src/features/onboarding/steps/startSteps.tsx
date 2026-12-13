@@ -13,6 +13,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AccessibilityInfo,
+  Keyboard,
   ScrollView,
   TextInput,
   View,
@@ -848,6 +849,12 @@ function UnderPage() {
     resetTo("/welcome");
   }, []);
   const size = big ? 96 : 140;
+  // It opens from the year's «Ferdig» with the keyboard still up; the first
+  // tap on «Rett opp datoen» only closed the keyboard (parity audit
+  // 2026-12-13 M2, two walks of two).
+  useEffect(() => {
+    if (bday != null) Keyboard.dismiss();
+  }, [bday]);
   return (
     <Overlay
       visible={bday != null}
@@ -857,6 +864,7 @@ function UnderPage() {
       accessibilityLabel="18 år" // [F]
     >
       <ScrollView
+        keyboardShouldPersistTaps="handled"
         contentContainerClassName="flex-grow items-center justify-center gap-4 px-4"
         contentContainerStyle={{
           paddingTop: insets.top + 24,
