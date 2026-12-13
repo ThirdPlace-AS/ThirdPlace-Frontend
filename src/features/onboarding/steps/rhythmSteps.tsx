@@ -14,6 +14,7 @@ import {
   Icon,
   PinGlyph,
   Pressable,
+  Segmented,
   Text,
   type PinGlyphName,
 } from "@/components/ui";
@@ -651,9 +652,11 @@ function ScalePage({ n }: StepPageProps) {
               2026-12-12 S10). */}
           {set ? c.say[i] : "\u00a0"}
         </Text>
-        <StopSlider
-          labels={c.labels ?? c.opts}
+        {/* Three stops in one track, not a slider (user 2026-12-13, 0747). */}
+        <Segmented
+          options={c.labels ?? c.opts}
           index={set ? i : null}
+          label={c.title}
           onChange={(k) =>
             answer({ [c.key]: c.opts[k] } as Partial<OnbAnswers>)
           }
