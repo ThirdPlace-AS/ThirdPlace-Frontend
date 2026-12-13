@@ -190,7 +190,9 @@ function UseCard({
       contentStyle={big ? undefined : { minHeight: 120 }}
     >
       <UseArt art={use.art} />
-      <View className={big ? "flex-1 gap-1" : "gap-1 pr-6"}>
+      {/* The text takes the card's width: the check sits beside the
+          drawing, above it (prototype .ucard; parity audit 2026-12-13 M9). */}
+      <View className={big ? "flex-1 gap-1" : "gap-1"}>
         <Text variant="title">{use.title}</Text>
         <Text variant="caption" tone="muted">
           {use.hint}
