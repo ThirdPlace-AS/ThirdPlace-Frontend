@@ -1,4 +1,9 @@
-import { router, useLocalSearchParams, type Href } from "expo-router";
+import {
+  router,
+  useLocalSearchParams,
+  useNavigation,
+  type Href,
+} from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { AccessibilityInfo, Pressable, ScrollView, View } from "react-native";
 
@@ -47,6 +52,7 @@ const waitLine = (n: number) =>
 export default function VerifyCode() {
   const { mode } = useLocalSearchParams<{ mode?: string }>();
   const identity = mode === "identity";
+  const navigation = useNavigation();
   const c = useThemeColors();
   const { onboarded } = useSignupProgress();
   const sentTo = getSignupEmail();
@@ -92,7 +98,18 @@ export default function VerifyCode() {
     // them before the map (v69). Its button lands like startSession.
     if (nextHref === "/map" && completeOnboarding()) {
       setGuestMode(false);
-      resetTo("/onboarding-done" as Href);
+      // One reset of the root stack, not dismissAll then replace: between
+      // the two, one frame showed this page unpadded over «Du er inne»
+      // (parity audit 2026-12-13 M4). The same session boundary: nothing
+      // to go back to.
+      try {
+        navigation.reset({
+          index: 0,
+          routes: [{ name: "onboarding-done" as never }],
+        });
+      } catch {
+        resetTo("/onboarding-done" as Href);
+      }
     } else if (nextHref === "/map") startSession();
     else router.replace(nextHref);
   };

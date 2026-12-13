@@ -142,6 +142,11 @@ function RootStack() {
         name="search"
         options={{ presentation: "transparentModal", animation: "none" }}
       />
+      {/* «Du er inne» replaces the code page in one frame: its own token
+          run is the motion. The stack's transition showed one frame of both
+          pages unpadded and, in dark, a grey film for about four frames
+          (parity audit 2026-12-13 M4). */}
+      <Stack.Screen name="onboarding-done" options={{ animation: "none" }} />
       {/* Varsler slides in from the right and back out to it, the way back
           goes (0590). */}
       <Stack.Screen

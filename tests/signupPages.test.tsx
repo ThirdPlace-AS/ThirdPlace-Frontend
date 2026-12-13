@@ -27,6 +27,7 @@ jest.mock("expo-router", () => ({
   Link: ({ children }: { children: React.ReactNode }) => children,
   useFocusEffect: () => {},
   useLocalSearchParams: () => ({ mode: "email" }),
+  useNavigation: () => ({ reset: jest.fn() }),
 }));
 
 const wrap = (ui: React.ReactElement) =>
