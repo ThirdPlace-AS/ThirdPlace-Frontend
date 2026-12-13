@@ -6,6 +6,7 @@
 // Bedrift and Enterprise are set up after sign-in, so the person leaves
 // onboarding as an Utforsker. All in memory, like the other demo stores.
 import { saveAll } from "@/components/map/hooks/useMapSaved";
+import { interestById } from "@/fixtures/catalog/interests";
 import { updateMyProfile, type MyProfile } from "@/lib/myProfile";
 import { setPendingPreset, type FilterPreset } from "@/lib/pendingPreset";
 import { MULTI_SEP, setPreferences } from "@/lib/preferences";
@@ -42,7 +43,12 @@ export function onboardingWrites(
   const age = checkBirthday(d.bday, opts.today);
   const profile: Partial<MyProfile> = {
     name: d.name.trim(),
-    interests: d.picks,
+    // The stores keep labels (Rediger profil's picker, For deg's
+    // interestForLabel); the draft keeps catalogue ids («ol» for Øl).
+    interests: d.picks.flatMap((id) => {
+      const i = interestById(id);
+      return i ? [i.label] : [];
+    }),
     bio: a.bio.trim(),
     languages: a.langs.join(MULTI_SEP),
     gender: a.gender,

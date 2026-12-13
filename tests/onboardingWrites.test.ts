@@ -78,7 +78,7 @@ describe("onboarding writes", () => {
       age: 36,
       bio: "Ny i byen",
       languages: "Norsk, Engelsk",
-      interests: ["kaffe", "jazz"],
+      interests: ["Kaffe", "Jazz"],
       gender: "Kvinne",
       nationalities: ["Norge"],
       showAge: true,
@@ -209,5 +209,15 @@ describe("the map's one-time pre-set", () => {
     first.unmount();
     const second = renderHook(() => useMapFilters());
     expect(second.result.current.filters.timeOfDay).toEqual([]);
+  });
+});
+
+describe("onboarding interests", () => {
+  it("writes catalogue labels, not ids, and drops unknown ids", () => {
+    const d = { ...draft(), picks: ["ol", "kaffe", "finnes-ikke"] };
+    expect(onboardingWrites(d, { today: TODAY }).profile.interests).toEqual([
+      "Øl",
+      "Kaffe",
+    ]);
   });
 });
