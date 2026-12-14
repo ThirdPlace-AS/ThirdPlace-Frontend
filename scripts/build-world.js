@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+/* global __dirname */
 /* Builds src/features/onboarding/data/world.generated.ts, the world for
    Nasjonalitet's globe: Natural Earth 1:110m via world-atlas 2.0.2 (ISC; the
    data is public domain), the countries too small for 1:110m from 1:50m, and
