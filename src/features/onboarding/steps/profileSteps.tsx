@@ -512,13 +512,18 @@ function PhotoPage({ n }: StepPageProps) {
             </View>
           </OnbStage>
         </Pressable>
-        <Button
-          label={label}
-          icon="camera-outline"
-          variant="outline"
-          rounded="full"
-          onPress={choose}
-        />
+        {/* A compact pill, as wide as its words (the prototype's .pbtn;
+            parity audit 2026-12-13, Low). */}
+        <View className="flex-row justify-center">
+          <Button
+            label={label}
+            icon="camera-outline"
+            variant="outline"
+            rounded="full"
+            fullWidth={false}
+            onPress={choose}
+          />
+        </View>
       </View>
     </OnbPage>
   );
@@ -589,6 +594,11 @@ function BioPage({ n }: StepPageProps) {
   const input = useRef<TextInput>(null);
   const sel = useRef({ start: bio.length, end: bio.length });
   const [focused, setFocused] = useState(false);
+  // While typing, the card goes to the top of the view so its end (the
+  // counter) shows above the keyboard (parity audit 2026-12-13, Low).
+  const scrollRef = useRef<ScrollView>(null);
+  const cardRef = useRef<View>(null);
+  useScrollToWhileTyping(scrollRef, cardRef, focused);
   const onSel = (
     e: NativeSyntheticEvent<TextInputSelectionChangeEventData>,
   ) => {
@@ -614,8 +624,11 @@ function BioPage({ n }: StepPageProps) {
       eyebrow={CHAPTER[n]}
       title="Fortell litt om deg"
       sub="Skriv noen ord, eller start med et forslag." // [F]
+      scrollRef={scrollRef}
     >
       <View
+        ref={cardRef}
+        collapsable={false}
         className={`rounded-md bg-surface ${
           focused ? "border-2 border-ink" : "border border-line"
         }`}

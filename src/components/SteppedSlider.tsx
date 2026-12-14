@@ -174,20 +174,42 @@ export function SteppedSlider({
         onLayout={onLayout}
         className="h-7 justify-center"
       >
-        <View pointerEvents="none" className="h-0.5 flex-row justify-between">
-          {labels.map((l, i) => (
-            <View
-              key={l}
-              style={{
-                width: 2,
-                height: !unset && i === index ? 10 : 6,
-                marginTop: !unset && i === index ? -4 : -2,
-                borderRadius: 1,
-                backgroundColor:
-                  !unset && i <= index ? colors.ink : colors.line,
-              }}
-            />
-          ))}
+        {/* Each stop's mark centred on its point of the track, so the end
+            ones sit under the thumb, not past the track's ends (parity
+            audit 2026-12-13, Avstand). Onboarding's marks are the
+            prototype's 6 pt dots. */}
+        <View
+          pointerEvents="none"
+          className="h-0.5 flex-row justify-between"
+          style={{ paddingHorizontal: THUMB / 2 - (tapLabels ? 3 : 1) }}
+        >
+          {labels.map((l, i) => {
+            const on = !unset && i <= index;
+            const at = !unset && i === index;
+            return tapLabels ? (
+              <View
+                key={l}
+                style={{
+                  width: 6,
+                  height: 6,
+                  marginTop: -2,
+                  borderRadius: 3,
+                  backgroundColor: on ? colors.ink : colors.line,
+                }}
+              />
+            ) : (
+              <View
+                key={l}
+                style={{
+                  width: 2,
+                  height: at ? 10 : 6,
+                  marginTop: at ? -4 : -2,
+                  borderRadius: 1,
+                  backgroundColor: on ? colors.ink : colors.line,
+                }}
+              />
+            );
+          })}
         </View>
         <View
           pointerEvents="none"

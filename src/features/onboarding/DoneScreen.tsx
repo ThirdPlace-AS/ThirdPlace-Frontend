@@ -113,9 +113,12 @@ function Row({
   );
 }
 
-// The door scene takes the room the rows leave, 148–320 pt (prototype
-// .doneart), so the footer never cuts a row at rest (audit F18).
-const ART_MIN = 148;
+// The door scene takes the room the rows leave, up to 320 pt (prototype
+// .doneart), so the footer never cuts a row at rest (audit F18). It gives
+// way down to the prototype's short-phone floor, 96 pt, not 148: with every
+// interest picked on a 360 pt phone the footer cut a row (parity audit
+// 2026-12-13 item 44).
+const ART_FLOOR = 96;
 const ART_MAX = 320;
 // The scroll area's padding (pt-1, pb-6) around the art and the rest.
 const PAD_Y = 4 + 24;
@@ -255,7 +258,7 @@ export default function DoneScreen() {
   const [restH, setRestH] = useState(0);
   const artH =
     viewH && restH
-      ? Math.max(ART_MIN, Math.min(ART_MAX, viewH - restH - PAD_Y))
+      ? Math.max(ART_FLOOR, Math.min(ART_MAX, viewH - restH - PAD_Y))
       : ART_MAX;
   return (
     <TextScaleCap.Provider value={TEXT_CAP}>
