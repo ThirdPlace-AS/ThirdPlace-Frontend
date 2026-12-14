@@ -324,7 +324,7 @@ export default function Register() {
             </Link>
           </View>
         </ScrollView>
-        <StickyFooter safeBottom>
+        <StickyFooter safeBottom surface>
           {/* BLOCKED: the terms and privacy texts do not exist yet (F36), so
               the line names them without links to empty pages. It stays with
               the keyboard up, over the button it belongs to (audit 0683). */}

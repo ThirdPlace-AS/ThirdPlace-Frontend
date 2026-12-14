@@ -289,7 +289,7 @@ export default function VerifyCode() {
             </View>
           ) : null}
         </ScrollView>
-        <StickyFooter safeBottom>
+        <StickyFooter safeBottom surface>
           <Button
             label="Bekreft"
             // The disabled look (muted label) while digits are missing; the

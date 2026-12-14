@@ -309,7 +309,7 @@ export default function DoneScreen() {
           </View>
         </ScrollView>
         {tokens.length ? <TokenFlight tokens={tokens} onLand={land} /> : null}
-        <StickyFooter safeBottom>
+        <StickyFooter safeBottom surface>
           <Button
             label={receipt?.hasArea ? "Utforsk byen din" : "Utforsk kartet"}
             onPress={toMap}
