@@ -7,9 +7,10 @@
 // once the account is made (finish.ts); nothing opens a page before then
 // (founder answer #1).
 import { Image } from "expo-image";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AccessibilityInfo,
+  Keyboard,
   ScrollView,
   StyleSheet,
   View,
@@ -17,8 +18,14 @@ import {
 } from "react-native";
 
 import { placeTypeLabel } from "@/components/map/services/itemType";
-import { SearchField } from "@/components/pickers/Pickers";
-import { ChipGroup, HeartToggle, Icon, Pressable, Text } from "@/components/ui";
+import {
+  ChipGroup,
+  HeartToggle,
+  Icon,
+  Pressable,
+  SearchBar,
+  Text,
+} from "@/components/ui";
 import {
   interestById,
   interestForLabel,
@@ -187,6 +194,19 @@ function InteresserPage() {
   const picks = useOnbDraft((s) => s.picks);
   const patch = useOnbDraft((s) => s.patch);
   const [q, setQ] = useState("");
+  // With the keyboard up the search field docks under the header, the title
+  // scrolled away whole: a partial scroll left half the title as a sliver
+  // under the progress bar (parity audit 2026-12-13, Low).
+  const listRef = useRef<ScrollView | null>(null);
+  const [titleH, setTitleH] = useState(0);
+  const [searching, setSearching] = useState(false);
+  useEffect(() => {
+    if (!searching || !titleH) return;
+    const dock = () => listRef.current?.scrollTo({ y: titleH, animated: true });
+    const sub = Keyboard.addListener("keyboardDidShow", dock);
+    if (Keyboard.isVisible()) dock();
+    return () => sub.remove();
+  }, [searching, titleH]);
   const matches = useMemo(() => interestMatches(q), [q]);
   // Every category open from the start: the page asks for five, and the
   // kinds picked on Steder alone could hold fewer (walk 2026-12-12 S1).
@@ -241,12 +261,16 @@ function InteresserPage() {
           <ShellHeader />
         </View>
         <ScrollView
+          ref={listRef}
           className="flex-1"
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
           stickyHeaderIndices={[1]}
         >
-          <View className="gap-2 px-4 pt-4">
+          <View
+            className="gap-2 px-4 pt-4"
+            onLayout={(e) => setTitleH(e.nativeEvent.layout.height)}
+          >
             <Text variant="display" accessibilityRole="header">
               Lys opp byen din
             </Text>
@@ -255,11 +279,15 @@ function InteresserPage() {
             </Text>
           </View>
           <View className="bg-background px-4 py-3">
-            <SearchField
-              value={q}
-              onChange={setQ}
+            <SearchBar
+              autoCapitalize="none"
+              focusRing
               placeholder="Søk etter en interesse"
-              autoFocus={false}
+              accessibilityLabel="Søk etter en interesse"
+              value={q}
+              onChangeText={setQ}
+              onFocus={() => setSearching(true)}
+              onBlur={() => setSearching(false)}
               maxLength={SEARCH_MAX}
             />
           </View>

@@ -18,6 +18,7 @@ export function SearchBar({
   left,
   right,
   onFocus,
+  onBlur,
   onSubmit,
   autoFocus = false,
   editable = true,
@@ -36,6 +37,7 @@ export function SearchBar({
   /** Trailing control inside the field (e.g. a filter button). */
   right?: ReactNode;
   onFocus?: () => void;
+  onBlur?: () => void;
   onSubmit?: (t: string) => void;
   autoFocus?: boolean;
   editable?: boolean;
@@ -90,7 +92,10 @@ export function SearchBar({
           setFocused(true);
           onFocus?.();
         }}
-        onBlur={() => setFocused(false)}
+        onBlur={() => {
+          setFocused(false);
+          onBlur?.();
+        }}
         autoCapitalize={autoCapitalize}
         onSubmitEditing={(e) => onSubmit?.(e.nativeEvent.text)}
         autoFocus={autoFocus}

@@ -51,7 +51,7 @@ import { AGE, AREA, INTRO, PB } from "../flow";
 import { OnbStage } from "../motion/stage";
 import { rectOf } from "../motion/TokenFlight";
 import { areaBySlug, areaSlug } from "./area";
-import { ONB_BODY, OnbPage, OnbTitle } from "./OnbPage";
+import { ONB_BODY, OnbPage, OnbTitle, useScrollToWhileTyping } from "./OnbPage";
 import { PauseSentence, type Bit } from "./PauseSentence";
 import type { StepDefs, StepPageProps } from "./types";
 
@@ -926,6 +926,11 @@ function AreaPage(_: StepPageProps) {
   const slug = useOnbDraft((s) => s.area);
   const patch = useOnbDraft((s) => s.patch);
   const [q, setQ] = useState("");
+  // While typing, the field moves up so its hits clear the keyboard (as
+  // Nasjonalitet, parity audit 2026-12-13 Low: the hit sat on its edge).
+  const scrollRef = useRef<ScrollView | null>(null);
+  const barRef = useRef<View | null>(null);
+  useScrollToWhileTyping(scrollRef, barRef, !!q.trim());
   const [w, onLayout] = useWidth();
   const a = areaBySlug(slug);
   const nl = Math.max(7, a ? [...a.name].length : 7);
@@ -979,16 +984,19 @@ function AreaPage(_: StepPageProps) {
       title="Hvor vil du utforske?" // [F]
       sub="Avstander regnes fra området du velger. Du kan endre det på kartet." // [F]
       art={art}
+      scrollRef={scrollRef}
     >
-      <SearchBar
-        autoCapitalize="none"
-        focusRing
-        placeholder="Søk etter område"
-        value={q}
-        onChangeText={setQ}
-        maxLength={SEARCH_MAX}
-        accessibilityLabel="Søk etter område"
-      />
+      <View ref={barRef} collapsable={false}>
+        <SearchBar
+          autoCapitalize="none"
+          focusRing
+          placeholder="Søk etter område"
+          value={q}
+          onChangeText={setQ}
+          maxLength={SEARCH_MAX}
+          accessibilityLabel="Søk etter område"
+        />
+      </View>
       <AreaChips
         value={a?.name ?? null}
         onChange={pick}
