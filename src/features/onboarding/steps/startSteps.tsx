@@ -823,7 +823,8 @@ function AgePage(_: StepPageProps) {
             {st === "ok" ? (
               <View className="flex-row items-center gap-2">
                 <Icon name="checkmark" size="md" tone="success" />
-                <Text variant="label" tone="success">
+                {/* The prototype's .agel: 16 pt semibold (parity audit Low). */}
+                <Text variant="body" weight="semibold" tone="success">
                   Du er {ageOf(bday)} år
                 </Text>
               </View>
@@ -904,7 +905,7 @@ function UnderPage() {
           Du må være minst 18 år for å lage en konto.
         </Text>
         <View className="w-full gap-2 pt-2">
-          <Text variant="label" tone="muted" className="mb-2">
+          <Text variant="label" tone="muted" className="mb-2 text-center">
             {bday ? `Du skrev ${bday}. Skrev du feil?` : ""}
             {/* [F] */}
           </Text>
