@@ -188,7 +188,12 @@ function ScrollingBody({
   // view. A focused field's own scroll-into-view stops at the field.
   useEffect(() => {
     if (!keyboardEnd || !Keyboard.isVisible()) return;
-    ref.current?.scrollToEnd({ animated: false });
+    // A frame later: right away the native view could still hold the old
+    // size, stopping short of the end (phone check 2026-12-14).
+    const id = requestAnimationFrame(() =>
+      ref.current?.scrollToEnd({ animated: false }),
+    );
+    return () => cancelAnimationFrame(id);
   }, [keyboardEnd, ref, box, content]);
   useEffect(() => {
     if (!keyboardEnd) return;
@@ -197,8 +202,13 @@ function ScrollingBody({
     );
     return () => sub.remove();
   }, [keyboardEnd, ref]);
+  // While such a page holds the keyboard up it sits at its end, so no fade:
+  // the scroll event alone left the fade stale on the phone, fading the
+  // error line out (phone check 2026-12-14).
+  const kbUp = useKeyboardUp();
+  const pinned = keyboardEnd && kbUp;
   const [y, setY] = useState(0);
-  const more = content - box - y > END_SLACK;
+  const more = !pinned && content - box - y > END_SLACK;
   const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
     yNow.current = e.nativeEvent.contentOffset.y;
     const atEnd = content - box - e.nativeEvent.contentOffset.y <= END_SLACK;
