@@ -7,6 +7,7 @@
 // once the account is made (finish.ts); nothing opens a page before then
 // (founder answer #1).
 import { Image } from "expo-image";
+import { LinearGradient } from "expo-linear-gradient";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AccessibilityInfo,
@@ -21,7 +22,6 @@ import { placeTypeLabel } from "@/components/map/services/itemType";
 import {
   ChipGroup,
   HeartToggle,
-  Icon,
   Pressable,
   SearchBar,
   Text,
@@ -51,7 +51,7 @@ import {
 import { StackDeck } from "../find/StackDeck";
 import { OnbPage, OnbTitle } from "./OnbPage";
 import type { StepDefs } from "./types";
-import { WhyChip } from "./marks";
+import { BoldTick, WhyChip } from "./marks";
 
 const MIN_PICKS = 5;
 
@@ -64,6 +64,9 @@ const toggle = (list: readonly string[], v: string) =>
  *  above the footer as in the prototype (audit 2026-12-09 a18). */
 const tileHeight = (screenH: number) =>
   Math.round(Math.min(128, Math.max(96, screenH * 0.14)));
+
+/** The prototype's .ktile::after, in its photo ink (26, 15, 8). */
+const TILE_SHADE = ["rgba(26,15,8,0)", "rgba(26,15,8,0.76)"] as const;
 
 function KindTile({
   label,
@@ -97,7 +100,15 @@ function KindTile({
         style={StyleSheet.absoluteFill}
         accessibilityIgnoresInvertColors
       />
-      <View className="absolute bottom-0 left-0 right-0 bg-scrim/40 px-3 py-2">
+      {/* The prototype's shade: clear down to 30 %, then the photo ink at
+          76 % at the foot; no band behind the label (parity audit Low). */}
+      <LinearGradient
+        pointerEvents="none"
+        colors={TILE_SHADE}
+        locations={[0.3, 1]}
+        style={StyleSheet.absoluteFill}
+      />
+      <View className="absolute bottom-0 left-0 right-0 px-3 pb-2">
         <Text
           variant="label"
           weight="semibold"
@@ -115,14 +126,14 @@ function KindTile({
           className="items-center justify-center rounded-full"
           style={{
             position: "absolute",
-            top: 8,
-            right: 8,
-            width: 24,
-            height: 24,
+            top: 9,
+            right: 9,
+            width: 28,
+            height: 28,
             backgroundColor: c.ember,
           }}
         >
-          <Icon name="checkmark" size="sm" tone="onMedia" />
+          <BoldTick color={c.onMedia} />
         </View>
       ) : null}
     </Pressable>
@@ -182,7 +193,10 @@ function StackPage() {
           }
         </Text>
       </View>
-      <StackDeck items={items} origin={origin} showDist={!!area} />
+      {/* Inset 8 pt inside the gutters, as the prototype's .stackwrap. */}
+      <View className="flex-1 px-2">
+        <StackDeck items={items} origin={origin} showDist={!!area} />
+      </View>
     </View>
   );
 }

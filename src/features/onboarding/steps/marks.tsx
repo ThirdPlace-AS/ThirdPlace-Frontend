@@ -5,8 +5,27 @@
 // 1 → 2 pt border shifted the row's content; the ring was the line grey,
 // too faint in dark).
 import { View } from "react-native";
+import Svg, { Path } from "react-native-svg";
 
-import { Icon, Text } from "@/components/ui";
+import { Text } from "@/components/ui";
+import { useThemeColors } from "@/theme";
+
+/** The prototype's tick (CK / TICK): a 16 pt round-capped stroke, bolder
+ *  than the icon font's checkmark (parity audit 2026-12-13, Low). */
+export function BoldTick({ color }: { color: string | undefined }) {
+  return (
+    <Svg width={16} height={16} viewBox="0 0 24 24">
+      <Path
+        d="m6 12.5 4 4L18 8"
+        fill="none"
+        stroke={color}
+        strokeWidth={2.6}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}
 
 export function OnbMark({
   checked,
@@ -15,13 +34,14 @@ export function OnbMark({
   checked: boolean;
   square?: boolean;
 }) {
+  const c = useThemeColors();
   return (
     <View
       className={`h-6 w-6 items-center justify-center border-2 ${
         square ? "rounded-xs" : "rounded-full"
       } ${checked ? "border-ink bg-ink" : "border-muted bg-surface"}`}
     >
-      {checked ? <Icon name="checkmark" size="sm" tone="onInk" /> : null}
+      {checked ? <BoldTick color={c.onInk} /> : null}
     </View>
   );
 }

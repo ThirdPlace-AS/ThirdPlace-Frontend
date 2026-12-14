@@ -316,7 +316,15 @@ function Card({
             locations={[0, 0.4, 1]}
             style={StyleSheet.absoluteFill}
           />
-          <Text variant="caption" tone="onMedia" numberOfLines={1}>
+          {/* The prototype's .scard .t small: uppercase, semibold. */}
+          <Text
+            variant="caption"
+            weight="semibold"
+            tone="onMedia"
+            numberOfLines={1}
+            className="uppercase"
+            style={{ letterSpacing: 0.3 }}
+          >
             {meta}
           </Text>
           <Text variant="display" tone="onMedia" numberOfLines={2}>
@@ -396,6 +404,16 @@ const WORD: Record<How, string> = {
   nope: "Hoppet over", // [F]
 };
 
+/** The fan's name size: 11 pt, smaller when the longest word would not fit
+ *  the card's width, so a name breaks between words, never inside one
+ *  («Samtalekl ubben», parity audit 2026-12-13). Bold Inter averages about
+ *  0.6 em a letter. */
+function nameFit(name: string, room: number) {
+  const longest = Math.max(...name.split(/\s+/).map((w) => w.length), 1);
+  const fs = Math.max(8, Math.min(11, Math.floor(room / (longest * 0.6))));
+  return { fontSize: fs, lineHeight: Math.round(fs * 1.27) };
+}
+
 /** The end of the stack: every card fanned out on a grey panel with its kind,
  *  name and mark (skipped ones dimmed, no mark), and an underlined way back
  *  to the top (prototype v69; audit 2026-12-09 a20). */
@@ -444,7 +462,6 @@ function StackEnd({
                 height: ch,
                 zIndex: 10 - dr * 2,
                 transform: [{ rotate: `${r}deg` }],
-                opacity: x.how === "nope" ? 0.6 : 1,
               }}
               className="overflow-hidden rounded-sm bg-surfaceMuted"
             >
@@ -454,6 +471,15 @@ function StackEnd({
                 style={StyleSheet.absoluteFill}
                 accessibilityIgnoresInvertColors
               />
+              {/* A skipped card is darkened, not see-through: at 60 % opacity
+                  the panel washed it out (parity audit 2026-12-13, Low). */}
+              {x.how === "nope" ? (
+                <View
+                  pointerEvents="none"
+                  style={StyleSheet.absoluteFill}
+                  className="bg-scrim/40"
+                />
+              ) : null}
               <View className="absolute bottom-0 left-0 right-0 bg-scrim/50 px-2 pb-2 pt-1">
                 <Text
                   variant="caption"
@@ -470,7 +496,7 @@ function StackEnd({
                   weight="bold"
                   tone="onMedia"
                   numberOfLines={2}
-                  style={{ fontSize: 11, lineHeight: 14 }}
+                  style={nameFit(x.p.name, cw - 16)}
                 >
                   {x.p.name}
                 </Text>
