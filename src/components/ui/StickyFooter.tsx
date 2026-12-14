@@ -14,6 +14,7 @@ export function StickyFooter({
   children,
   safeBottom = false,
   surface = false,
+  border = true,
 }: {
   children: ReactNode;
   safeBottom?: boolean;
@@ -21,13 +22,16 @@ export function StickyFooter({
    *  prototype's .foot), a band of its own in dark (parity audit
    *  2026-12-13). Same as the page in light. */
   surface?: boolean;
+  /** The hairline on top. Off where nothing scrolls under the footer
+   *  (the prototype's code and done screens, #s-code/#s-done .foot). */
+  border?: boolean;
 }) {
   const insets = useSafeAreaInsets();
   return (
     <View
-      className={`gap-3 border-t border-line px-gutter pt-3 ${
-        surface ? "bg-surface" : "bg-background"
-      }`}
+      className={`gap-3 px-gutter pt-3 ${
+        border ? "border-t border-line" : ""
+      } ${surface ? "bg-surface" : "bg-background"}`}
       style={{ paddingBottom: safeBottom ? Math.max(insets.bottom, 12) : 12 }}
     >
       {children}
