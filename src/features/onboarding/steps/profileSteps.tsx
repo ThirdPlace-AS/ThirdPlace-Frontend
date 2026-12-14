@@ -19,6 +19,7 @@ import {
   useState,
   useSyncExternalStore,
   type ReactNode,
+  type RefObject,
 } from "react";
 import {
   AccessibilityInfo,
@@ -288,17 +289,38 @@ function FoldGroups({
   groups,
   picked,
   onToggle,
+  scrollRef,
 }: {
   q: "diet" | "access";
   groups: readonly Group[];
   picked: readonly string[];
   onToggle: (v: string) => void;
+  /** The page's scroll view: an opened group is brought to the top of it,
+   *  so its rows show (prototype toggleFold; parity audit 2026-12-13). */
+  scrollRef?: RefObject<ScrollView | null>;
 }) {
   const [open, setOpen] = useState<ReadonlySet<number>>(() => new Set(OPEN[q]));
+  const boxes = useRef<(View | null)[]>([]);
+  const [opened, setOpened] = useState(-1);
+  useEffect(() => {
+    if (opened < 0) return;
+    // After the opened rows are laid out.
+    const id = requestAnimationFrame(() => {
+      const sv = scrollRef?.current;
+      const inner: number | null = sv?.getInnerViewNode() ?? null;
+      const box = boxes.current[opened];
+      if (!sv || inner == null || !box) return;
+      box.measureLayout(inner, (_x, y) =>
+        sv.scrollTo({ y: Math.max(0, y - 8), animated: true }),
+      );
+    });
+    return () => cancelAnimationFrame(id);
+  }, [opened, scrollRef]);
   const toggle = (gi: number) => {
     if (OPEN[q].has(gi)) OPEN[q].delete(gi);
     else OPEN[q].add(gi);
     setOpen(new Set(OPEN[q]));
+    setOpened(OPEN[q].has(gi) ? gi : -1);
   };
   return (
     <View className="gap-3">
@@ -310,29 +332,36 @@ function FoldGroups({
           ? `${on.length} valgt · ${on.join(", ")}` // [F]
           : g.items.map((i) => i.label).join(", ");
         return (
-          <Accordion
+          <View
             key={g.title}
-            title={g.title}
-            subtitle={sub}
-            // One line with an ellipsis, as the prototype (audit F10).
-            subtitleLines={1}
-            variant="card"
-            open={open.has(gi)}
-            onToggle={() => toggle(gi)}
+            ref={(v) => {
+              boxes.current[gi] = v;
+            }}
+            collapsable={false}
           >
-            <View>
-              {g.items.map((it, i) => (
-                <CheckRow
-                  key={it.label}
-                  label={it.label}
-                  icon={it.icon}
-                  checked={picked.includes(it.label)}
-                  divider={i < g.items.length - 1}
-                  onToggle={onToggle}
-                />
-              ))}
-            </View>
-          </Accordion>
+            <Accordion
+              title={g.title}
+              subtitle={sub}
+              // One line with an ellipsis, as the prototype (audit F10).
+              subtitleLines={1}
+              variant="card"
+              open={open.has(gi)}
+              onToggle={() => toggle(gi)}
+            >
+              <View>
+                {g.items.map((it, i) => (
+                  <CheckRow
+                    key={it.label}
+                    label={it.label}
+                    icon={it.icon}
+                    checked={picked.includes(it.label)}
+                    divider={i < g.items.length - 1}
+                    onToggle={onToggle}
+                  />
+                ))}
+              </View>
+            </Accordion>
+          </View>
         );
       })}
     </View>
@@ -946,6 +975,7 @@ function DietPage({ n }: StepPageProps) {
   const answer = useAnswer();
   const art = useArtShown();
   const on = useMemo(() => dietOn(diet), [diet]);
+  const scrollRef = useRef<ScrollView>(null);
   const toggle = useCallback(
     (v: string) =>
       answer({
@@ -957,6 +987,7 @@ function DietPage({ n }: StepPageProps) {
     <OnbPage
       eyebrow={CHAPTER[n]}
       title="Er det noe du ikke spiser?" // [F]
+      scrollRef={scrollRef}
       sub={`Velg alt som passer. Dette er ønsker, ikke${NBSP}en${NBSP}garanti.`} // [F]
       art={
         art ? (
@@ -976,7 +1007,13 @@ function DietPage({ n }: StepPageProps) {
         multi
         onPress={() => toggle(DIET_NONE)}
       />
-      <FoldGroups q="diet" groups={DIET_ROWS} picked={diet} onToggle={toggle} />
+      <FoldGroups
+        q="diet"
+        groups={DIET_ROWS}
+        picked={diet}
+        onToggle={toggle}
+        scrollRef={scrollRef}
+      />
     </OnbPage>
   );
 }
@@ -1122,6 +1159,7 @@ function AccessPage({ n }: StepPageProps) {
   const answer = useAnswer();
   const art = useArtShown();
   const on = useMemo(() => entOn(access), [access]);
+  const scrollRef = useRef<ScrollView>(null);
   const toggle = useCallback(
     (v: string) =>
       answer({
@@ -1137,6 +1175,7 @@ function AccessPage({ n }: StepPageProps) {
     <OnbPage
       eyebrow={CHAPTER[n]}
       title={`Trenger du tilrette${SHY}legging?`} // [F]
+      scrollRef={scrollRef}
       sub="Velg alt som passer."
       art={
         art ? (
@@ -1162,6 +1201,7 @@ function AccessPage({ n }: StepPageProps) {
         groups={ACCESS}
         picked={access}
         onToggle={toggle}
+        scrollRef={scrollRef}
       />
     </OnbPage>
   );

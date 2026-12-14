@@ -339,7 +339,7 @@ export default function OnboardingFlow() {
             </FooterMsgContext.Provider>
           </View>
           {cta !== null && !(def.search && kbUp) ? (
-            <StickyFooter safeBottom>
+            <StickyFooter safeBottom surface>
               {shownMsg ? (
                 <View
                   accessibilityLiveRegion="polite"
