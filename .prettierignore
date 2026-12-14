@@ -5,3 +5,4 @@ web-build/
 coverage/
 android/
 ios/
+src/features/onboarding/art/scenes.generated.ts

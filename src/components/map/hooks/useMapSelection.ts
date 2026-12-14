@@ -59,9 +59,9 @@ export function useMapSelection() {
   }, []);
 
   // Open a detail target directly (e.g. from a list row or search) at the mid
-  // snap, skipping the peek.
-  const openTarget = useCallback((t: SheetTarget) => {
-    setOpenIndex(SNAP_MID);
+  // snap, skipping the peek; a link may ask for the peek instead.
+  const openTarget = useCallback((t: SheetTarget, index = SNAP_MID) => {
+    setOpenIndex(index);
     setOpenNonce((n) => n + 1);
     setSheetStack([t]);
   }, []);

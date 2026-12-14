@@ -290,7 +290,7 @@ describe("design-system guard", () => {
     );
   });
 
-  it("shadows only through useElevation(), which follows the theme (user 2026-11-27: dark mode has shadows too)", () => {
+  it("shadows only through useElevation(), which follows the theme (dark is flat since 0745)", () => {
     const hits = scan(
       (line) =>
         /\bboxShadow\b|\bshadow(Color|Opacity|Radius|Offset)\b/.test(line),
@@ -348,6 +348,8 @@ describe("design-system guard", () => {
       // Joined; published, created or sent in.
       "src/components/experience/JoinedSheet.tsx": ["success"],
       "src/features/add/AddWizard.tsx": ["success"],
+      // The account made at the end of onboarding («Du er inne»).
+      "src/features/onboarding/DoneScreen.tsx": ["success"],
     };
     const hits = scan(
       (line) =>

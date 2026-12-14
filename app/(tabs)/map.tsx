@@ -66,6 +66,8 @@ import { useMapFilters } from "@/components/map/hooks/useMapFilters";
 import { useMapSaved } from "@/components/map/hooks/useMapSaved";
 import {
   mapBackAction,
+  SNAP_MID,
+  SNAP_PEEK,
   useMapSelection,
 } from "@/components/map/hooks/useMapSelection";
 import { SignInPrompt } from "@/components/SignInPrompt";
@@ -85,6 +87,8 @@ import { setMapTarget } from "@/lib/signInReturn";
 // filters/search, discovery mode, selection (detail sheet), camera, location.
 // One empty list while loading, so the memoised map children keep their props.
 const NO_ITEMS: DiscoveryItem[] = [];
+/** A linked item opens even if the basemap has not loaded by then. */
+const MAP_READY_FALLBACK_MS = 3000;
 
 // Map-only — no list view. All data is MOCK fixtures (no backend).
 export default function MapScreen() {
@@ -146,9 +150,12 @@ export default function MapScreen() {
   // /map?focus=<kind>:<id>&at=<stamp> (e.g. "Vis på kartet" in the Steder
   // deck) opens that item's detail once per request; the stamp tells repeat
   // taps apart because the tab stays mounted.
-  const { focus, at, q, sq } = useLocalSearchParams<{
+  const { focus, at, q, sq, peek } = useLocalSearchParams<{
     focus?: string;
     at?: string;
+    /** Open the focused item at the peek snap, the tab bar in view (the
+     *  first map after onboarding, audit F19). */
+    peek?: string;
     q?: string;
     /** The /search query a focused item was picked with (0469). */
     sq?: string;
@@ -161,15 +168,41 @@ export default function MapScreen() {
   } | null>(null);
   const focusKey = focus ? `${focus}:${at ?? ""}` : undefined;
   const [focusedKey, setFocusedKey] = useState<string | undefined>(undefined);
+  // A linked item opens once the map is up (its first style loaded, or
+  // MAP_READY_FALLBACK_MS without one): opened with the map's first mount,
+  // its page rode the same passes as the native map and the first map after
+  // onboarding froze for seconds on a grey map (emulator 2026-12-11).
+  const [mapReady, setMapReady] = useState(false);
+  const handleMapReady = useCallback(() => setMapReady(true), []);
+  // The browse list and the (closed) page sheet mount one frame after the
+  // screen's first commit (0721): mounted with it, they held that commit, and
+  // with it the tap's move off «Du er inne», for about 0.8 s. Nothing on the
+  // first frame needs them. A linked item opens one commit after they are in
+  // (sheetsReady): opened in the render that mounted the page sheet, the
+  // sheet started with the item already chosen and never slid up (phone
+  // 2026-12-11).
+  const [sheetsMounted, setSheetsMounted] = useState(false);
+  const [sheetsReady, setSheetsReady] = useState(false);
+  useEffect(() => {
+    let id = requestAnimationFrame(() => {
+      setSheetsMounted(true);
+      id = requestAnimationFrame(() => setSheetsReady(true));
+    });
+    return () => cancelAnimationFrame(id);
+  }, []);
+  useEffect(() => {
+    const t = setTimeout(handleMapReady, MAP_READY_FALLBACK_MS);
+    return () => clearTimeout(t);
+  }, [handleMapReady]);
   // A pick from the list or a link zooms the map in until its pin leaves the
   // cluster; a pin tap keeps the zoom (Phase 19 S4b).
   const [zoomToPick, setZoomToPick] = useState(false);
-  if (focusKey && focusKey !== focusedKey) {
+  if (focusKey && focusKey !== focusedKey && mapReady && sheetsReady) {
     setFocusedKey(focusKey);
     setZoomToPick(true);
     const [kind, id] = (focus ?? "").split(":");
     if ((kind === "place" || kind === "experience") && id) {
-      selection.openTarget({ kind, id });
+      selection.openTarget({ kind, id }, peek ? SNAP_PEEK : SNAP_MID);
       setFromSearch(
         sq !== undefined ? { query: sq, target: `${kind}:${id}` } : null,
       );
@@ -318,6 +351,12 @@ export default function MapScreen() {
     const map = new Map(items.map((i) => [i.markerId, i]));
     return map;
   }, [items]);
+  // A map opened by a link (/map?focus=, the first map after onboarding)
+  // starts its camera at that item, so the basemap loads once there and not
+  // first at the fitted view (0720). Read once, like initialCenter.
+  const [initialFocus] = useState(() =>
+    focus ? (itemByMarker.get(focus)?.coord ?? null) : null,
+  );
 
   // Room around a centred pin (services/pinCamera.ts): the map's own height
   // (it ends at the tab bar, which the page sheet covers) and the bottom of
@@ -519,6 +558,8 @@ export default function MapScreen() {
         darkBasemap={darkBasemap}
         cameraTarget={camera.target}
         center={initialCenter}
+        onReady={handleMapReady}
+        initialFocus={initialFocus}
       />
       {/* A soft fade behind the status bar, as Google Maps has, so the clock
           and icons read over streets, labels and pins (0598). */}
@@ -732,7 +773,7 @@ export default function MapScreen() {
           the Airbnb list of the active mode. Rendered BEFORE the detail sheet so
           it sits behind it — while a marker detail is open the sheet collapses
           to its peek (never below) and the detail, on top, covers it. */}
-      {!errored ? (
+      {sheetsMounted && !errored ? (
         <MapBrowseSheet
           detailPosition={detailPosition}
           items={loading ? NO_ITEMS : items}
@@ -756,17 +797,19 @@ export default function MapScreen() {
       {/* Always mounted (0384): closed, the page sheet waits at the app root,
           so a marker tap only slides it up. Its closed body sits below the
           screen in box-none containers: taps reach the map's buttons. */}
-      <MapDetailSheet
-        ref={detailRef}
-        position={detailPosition}
-        onPageChange={handlePageChange}
-        stack={selection.sheetStack}
-        openIndex={selection.openIndex}
-        openNonce={selection.openNonce}
-        push={selection.push}
-        onBack={selection.back}
-        onClose={selection.close}
-      />
+      {sheetsMounted ? (
+        <MapDetailSheet
+          ref={detailRef}
+          position={detailPosition}
+          onPageChange={handlePageChange}
+          stack={selection.sheetStack}
+          openIndex={selection.openIndex}
+          openNonce={selection.openNonce}
+          push={selection.push}
+          onBack={selection.back}
+          onClose={selection.close}
+        />
+      ) : null}
     </View>
   );
 }

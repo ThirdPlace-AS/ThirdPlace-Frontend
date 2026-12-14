@@ -8,6 +8,13 @@ import { createStore, useStore } from "zustand";
 const store = createStore(() => ({ ids: [] as string[] }));
 const selectIds = (s: { ids: string[] }) => s.ids;
 
+/** Onboarding's finish: the places kept before the account existed. */
+export function saveAll(keys: readonly string[]) {
+  const { ids } = store.getState();
+  const add = keys.filter((k, i) => !ids.includes(k) && keys.indexOf(k) === i);
+  if (add.length) store.setState({ ids: [...ids, ...add] });
+}
+
 export function useMapSaved() {
   const savedIds = useStore(store, selectIds);
 

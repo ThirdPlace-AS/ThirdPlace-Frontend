@@ -26,11 +26,13 @@ export function SearchField({
   onChange,
   placeholder,
   autoFocus = true,
+  maxLength,
 }: {
   value: string;
   onChange: (v: string) => void;
   placeholder: string;
   autoFocus?: boolean;
+  maxLength?: number;
 }) {
   return (
     <SearchBar
@@ -39,6 +41,7 @@ export function SearchField({
       onChangeText={onChange}
       placeholder={placeholder}
       autoFocus={autoFocus}
+      maxLength={maxLength}
     />
   );
 }

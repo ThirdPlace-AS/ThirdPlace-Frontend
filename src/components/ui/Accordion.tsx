@@ -26,6 +26,7 @@ const STANDARD = Easing.bezier(...easing.standard);
 export function Accordion({
   title,
   subtitle,
+  subtitleLines,
   icon,
   meta,
   open: openProp,
@@ -37,6 +38,9 @@ export function Accordion({
 }: {
   title: string;
   subtitle?: string;
+  /** Cut the subtitle to this many lines with an ellipsis (the whole text
+   *  stays the row's accessibility hint). */
+  subtitleLines?: number;
   icon?: IconName;
   /** Short trailing text, e.g. a count. */
   meta?: string;
@@ -106,7 +110,7 @@ export function Accordion({
             {title}
           </Text>
           {subtitle ? (
-            <Text variant="caption" tone="muted">
+            <Text variant="caption" tone="muted" numberOfLines={subtitleLines}>
               {subtitle}
             </Text>
           ) : null}

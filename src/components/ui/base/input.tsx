@@ -17,7 +17,7 @@ export const inputVariants = cva("w-full rounded-sm bg-surface text-ink", {
     state: {
       idle: "border-line",
       focused: "border-ink",
-      error: "border-danger",
+      error: "border-dangerText",
     },
   },
   defaultVariants: { state: "idle" },

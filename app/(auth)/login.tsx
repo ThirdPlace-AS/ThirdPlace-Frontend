@@ -11,7 +11,7 @@ import {
   Text,
 } from "@/components/ui";
 import { SocialAuthButtons } from "@/components/auth/SocialAuthButtons";
-import { Logo } from "@/components/Logo";
+import { LogoLockup } from "@/components/Logo";
 import { ScreenHeader } from "@/components/ScreenHeader";
 import { startSession } from "@/lib/startSession";
 import { useBackToSignInSpot } from "@/lib/useBackToSignInSpot";
@@ -55,7 +55,7 @@ export default function Login() {
           keyboardShouldPersistTaps="handled"
         >
           <View className="items-center">
-            <Logo size={short ? 36 : 48} />
+            <LogoLockup height={short ? 24 : 28} />
           </View>
           <ScreenHeader
             title="Velkommen tilbake"

@@ -2,7 +2,7 @@
 // Use `variant` for size/line-height and `tone` for colour instead of raw
 // `text-sm`/`text-[11px]`/`font-bold` classes. Weight picks the font family
 // (custom fonts need one family per weight on Android).
-import { useContext } from "react";
+import { createContext, useContext } from "react";
 import { Text as RNText, type TextProps as RNTextProps } from "react-native";
 
 import { useTextScale } from "@/lib/a11yPrefs";
@@ -32,6 +32,13 @@ const DEFAULT_WEIGHT: Record<TextVariant, FontWeight> = {
 // Size and line height per variant (tokens.js fontSize), for "Større tekst"
 // (Tilgjengelighet, Phase 15): the class sets the normal size, a style scales
 // it. The phone's own font size still applies on top (allowFontScaling).
+/**
+ * The most the text may grow, «Større tekst» and the phone's font size
+ * together (onboarding sets 2.0: its layouts hold up to there; spec R-29).
+ * None by default.
+ */
+export const TextScaleCap = createContext<number | null>(null);
+
 const px = (v: string | undefined) => parseFloat(v ?? "0");
 function scaled(variant: TextVariant, scale: number) {
   const [size, meta] = fontSizes[variant] ?? ["16px", {}];
@@ -61,7 +68,9 @@ export function Text({
   ...rest
 }: TextProps) {
   const fontFamily = fontFamilyFor(weight ?? DEFAULT_WEIGHT[variant]);
-  const scale = useTextScale();
+  const cap = useContext(TextScaleCap);
+  const own = useTextScale();
+  const scale = cap ? Math.min(own, cap) : own;
   // An explicit tone wins; else the colour a parent component set (base
   // TextClassContext); else ink.
   const contextTone = useContext(TextClassContext);
@@ -79,6 +88,8 @@ export function Text({
           : { fontFamily, ...scaled(variant, scale) },
         style,
       ]}
+      // The phone's size multiplies ours: cap the product, not each.
+      maxFontSizeMultiplier={cap ? cap / scale : undefined}
       {...rest}
     />
   );

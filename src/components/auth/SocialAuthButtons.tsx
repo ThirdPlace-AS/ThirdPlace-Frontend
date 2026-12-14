@@ -2,19 +2,29 @@ import { Ionicons } from "@expo/vector-icons";
 import { View } from "react-native";
 
 import { Icon, Text, Pressable as UIPressable } from "@/components/ui";
+import { useTextScale } from "@/lib/a11yPrefs";
 
 // "ELLER" divider + Google / Apple buttons (PDF p1), plus Facebook and
-// TikTok (user 2026-11-30). The verb follows the
+// TikTok (user 2026-11-30). `grid`: a 2×2 of short names, the verb only in
+// the screen reader's label (onboarding v69 register, .socials; audit 0682);
+// one column again with Større tekst. The verb follows the
 // screen: "Fortsett med" on register, "Logg inn med" on login. Tapping
 // continues the same way as the main button on that screen
 // (BLOCKED_CONTRACT_GAP: no identity provider is wired).
+// Two to a row: half the row less half the 12 pt gap.
+const HALF = { width: "47%", flexGrow: 1 } as const;
+
 export function SocialAuthButtons({
   verb,
   onContinue,
+  grid = false,
 }: {
   verb: string;
   onContinue: () => void;
+  grid?: boolean;
 }) {
+  const big = useTextScale() > 1;
+  const two = grid && !big;
   const providers: {
     name: string;
     icon: keyof typeof Ionicons.glyphMap;
@@ -38,20 +48,24 @@ export function SocialAuthButtons({
         </Text>
         <View className="h-px flex-1 bg-line" />
       </View>
-      {providers.map((p) => (
-        <UIPressable
-          key={p.name}
-          accessibilityRole="button"
-          onPress={onContinue}
-          contentClassName="flex-row items-center justify-center gap-2 rounded-full border border-line bg-surface py-4"
-          pressedScale={0.99}
-        >
-          <Icon name={p.icon} size="md" tone="ink" />
-          <Text variant="body" weight="medium">
-            {verb} {p.name}
-          </Text>
-        </UIPressable>
-      ))}
+      <View className={two ? "flex-row flex-wrap gap-3" : "gap-3"}>
+        {providers.map((p) => (
+          <UIPressable
+            key={p.name}
+            accessibilityRole="button"
+            accessibilityLabel={grid ? `${verb} ${p.name}` : undefined}
+            onPress={onContinue}
+            style={two ? HALF : undefined}
+            contentClassName={`flex-row items-center justify-center gap-2 rounded-full border border-line bg-surface ${grid ? "min-h-12 px-2 py-3" : "py-4"}`}
+            pressedScale={0.99}
+          >
+            <Icon name={p.icon} size="md" tone="ink" />
+            <Text variant="body" weight="medium" numberOfLines={1}>
+              {grid ? p.name : `${verb} ${p.name}`}
+            </Text>
+          </UIPressable>
+        ))}
+      </View>
     </View>
   );
 }

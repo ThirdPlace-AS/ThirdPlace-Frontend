@@ -31,6 +31,14 @@ export type MyProfile = {
   languages: string;
   interests: readonly string[];
   avatar: ProfilePhoto;
+  /** Kjønn from onboarding (v69): «Kvinne», «Mann», «Ikke-binær», «Vil ikke
+   *  si»; null when skipped. Profil shows it under the name (not «Vil ikke
+   *  si»), as the onboarding's «Slik ser andre deg» does. */
+  gender: string | null;
+  /** Nasjonalitet from onboarding (v69), as picked; empty when skipped. */
+  nationalities: readonly string[];
+  /** Whether the age shows with the name (founder 2026-12-07: it can be hidden). */
+  showAge: boolean;
 };
 
 const SEED: MyProfile = {
@@ -40,6 +48,9 @@ const SEED: MyProfile = {
   languages: "Norsk, Engelsk",
   interests: profile.interests,
   avatar: profile.avatar,
+  gender: null,
+  nationalities: [],
+  showAge: true,
 };
 
 const store = createStore(() => ({ current: SEED }));
@@ -54,6 +65,8 @@ export function resetMyProfile() {
   store.setState({ current: SEED });
 }
 
+// Rediger profil edits everything but the age, which comes from the
+// birthday (onboarding); whether it shows is the draft's showAge.
 export type MyProfileDraft = Omit<MyProfile, "age">;
 
 /** Rediger profil: does the draft differ from what is saved? Interests
@@ -70,8 +83,33 @@ export function profileDraftChanged(
     saved.bio !== draft.bio ||
     saved.languages !== draft.languages ||
     saved.avatar !== draft.avatar ||
+    saved.gender !== draft.gender ||
+    saved.showAge !== draft.showAge ||
+    !same(saved.nationalities, draft.nationalities) ||
     !same(saved.interests, draft.interests)
   );
+}
+
+/** Kjønn's answers, as onboarding asks them (v69 question 20). */
+export const GENDER_OPTIONS: readonly string[] = [
+  "Kvinne",
+  "Mann",
+  "Ikke-binær",
+  "Vil ikke si",
+];
+const GENDER_UNSAID = "Vil ikke si";
+
+/** The line under the name (Profil, «Slik ser andre deg»): gender, not «Vil
+ *  ikke si», then nationalities; "" when neither was answered. */
+export function profileSubline(
+  p: Pick<MyProfile, "gender" | "nationalities">,
+): string {
+  return [
+    p.gender && p.gender !== GENDER_UNSAID ? p.gender : "",
+    p.nationalities.join(", "),
+  ]
+    .filter(Boolean)
+    .join(" · ");
 }
 
 export function getMyProfile(): MyProfile {

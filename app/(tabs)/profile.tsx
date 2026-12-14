@@ -25,7 +25,12 @@ import { resetTo } from "@/lib/navigation";
 import { useViewer } from "@/lib/newAccount";
 import { rememberSignInReturn } from "@/lib/signInReturn";
 import { useProfileCounts } from "@/lib/following";
-import { photoSource, useMyProfile, type MyProfile } from "@/lib/myProfile";
+import {
+  photoSource,
+  profileSubline,
+  useMyProfile,
+  type MyProfile,
+} from "@/lib/myProfile";
 import { openProfileSteps, PROFILE_STEP_COUNT } from "@/lib/profileSteps";
 import { useStarterSteps, type StarterStep } from "@/lib/starterSteps";
 import { whenLabel } from "@/lib/whenLabel";
@@ -47,6 +52,10 @@ const TABS: { key: Tab; label: string }[] = [
 export default function ProfileScreen() {
   const { isGuest } = useGuestMode();
   const me = useMyProfile();
+  // The age only when it shows (founder 2026-12-07); then gender and
+  // nationality, as the onboarding's «Slik ser andre deg» head.
+  const headName = me.showAge ? `${me.name}, ${me.age}` : me.name;
+  const sub = profileSubline(me);
   const counts = useProfileCounts();
   const [tab, setTab] = useState<Tab>("experiences");
 
@@ -89,7 +98,7 @@ export default function ProfileScreen() {
             <UIPressable
               accessibilityRole="button"
               accessibilityLabel="Rediger profil"
-              accessibilityHint={`${me.name}, ${me.age}`}
+              accessibilityHint={[headName, sub].filter(Boolean).join(". ")}
               onPress={() => router.push("/profile/edit" as Href)}
               pressedScale={0.99}
               contentClassName="flex-row items-center gap-4"
@@ -102,8 +111,13 @@ export default function ProfileScreen() {
               />
               <View className="flex-1 gap-1">
                 <Text variant="h1" accessibilityRole="text">
-                  {me.name}, {me.age}
+                  {headName}
                 </Text>
+                {sub ? (
+                  <Text variant="label" tone="muted">
+                    {sub}
+                  </Text>
+                ) : null}
                 {me.bio ? (
                   <Text variant="caption" tone="muted">
                     {me.bio}

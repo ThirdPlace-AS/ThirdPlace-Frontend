@@ -31,6 +31,18 @@ export function getSignupEmail(): string {
   return store.getState().email;
 }
 
+// «Endre e-postadresse» on the code page: the account page puts the caret
+// back in the address once, when it is in front again.
+let emailFocus = false;
+export function requestEmailFocus() {
+  emailFocus = true;
+}
+export function takeEmailFocus(): boolean {
+  const f = emailFocus;
+  emailFocus = false;
+  return f;
+}
+
 export function getSignupProgress(): SignupProgress {
   return store.getState().progress;
 }

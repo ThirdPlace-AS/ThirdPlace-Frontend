@@ -32,7 +32,7 @@ import { MAP_CENTER } from "@/fixtures";
 import { PinGlyph } from "@/components/ui";
 import { motion, palette } from "@/theme";
 
-import type { MapStylePeriod } from "./mapStyles";
+import { basemapPlaceholder, type MapStylePeriod } from "./mapStyles";
 import {
   CLUSTER_RADIUS,
   CLUSTER_SHADOW,
@@ -221,6 +221,8 @@ export const MapboxMap = memo(function MapboxMap({
   ornamentBottom = 8,
   darkBasemap = false,
   focusPadding,
+  onReady,
+  initialFocus = null,
 }: {
   markers: DiscoveryItem[];
   selectedMarkerId?: string | null;
@@ -248,6 +250,12 @@ export const MapboxMap = memo(function MapboxMap({
   /** Room around a centred pin: below the top controls, above the detail
    *  sheet's peek (services/pinCamera.ts, measured by the map screen). */
   focusPadding?: FocusPadding;
+  /** Called when a style has loaded (the screen waits for the first). */
+  onReady?: () => void;
+  /** A linked item the map opens on (read once): the first view starts at
+   *  it, zoomed in as a pick from a link would be, instead of the fitted
+   *  view, so the tiles load once (0720). */
+  initialFocus?: [number, number] | null;
 }) {
   const paint = useMemo(() => pinPaint(pin, darkBasemap), [darkBasemap]);
   const relief = useMemo(() => terrainPaint(darkBasemap), [darkBasemap]);
@@ -257,7 +265,11 @@ export const MapboxMap = memo(function MapboxMap({
   const indexRef = useRef<ClusterIndex | null>(null);
   // The camera's cluster level and view: written on every camera change, the
   // pins render only when the level changes.
-  const [levels] = useState(() => createLevelStore(13));
+  // Zoom of the first view: a linked item's pick zoom, else the fit's start.
+  const [startZoom] = useState(() =>
+    initialFocus ? (selectionZoom(null) ?? 13) : 13,
+  );
+  const [levels] = useState(() => createLevelStore(startZoom));
   // The four layers that draw the selected pin, for a filter set from the
   // press itself (setSelectedFilter).
   const [selectedLayers] = useState<SelectedLayers>(() => ({
@@ -283,7 +295,7 @@ export const MapboxMap = memo(function MapboxMap({
   });
   // The camera's zoom when it last came to rest (onMapIdle): a pin tap reads
   // it without asking the native side (no await, no render).
-  const zoomRef = useRef(13);
+  const zoomRef = useRef(startZoom);
   // The pin a tap has just flown to: the selection's focus effect then has
   // nothing left to do for it.
   const flownRef = useRef<[number, number] | null>(null);
@@ -294,12 +306,17 @@ export const MapboxMap = memo(function MapboxMap({
   const [loadedStyle, setLoadedStyle] = useState<string | null>(null);
   const currentStyle = styleURL ?? Mapbox.StyleURL.Street;
   // Where the map opens (then the camera is the user's): north up, flat.
-  const [firstView] = useState(() => ({
-    centerCoordinate: center,
-    zoomLevel: 13,
-    heading: 0,
-    pitch: 0,
-  }));
+  // A map opened on a linked item starts at it and skips the fitted first
+  // view (the camera then belongs to the user, as after the fit).
+  const [firstView] = useState(() => {
+    if (initialFocus) fittedThisSession = true;
+    return {
+      centerCoordinate: initialFocus ?? center,
+      zoomLevel: startZoom,
+      heading: 0,
+      pitch: 0,
+    };
+  });
 
   // Fly only when asked (Posisjon, an area), once per request, to the point
   // the request names. A camera that followed a centre prop kept flying back
@@ -552,7 +569,8 @@ export const MapboxMap = memo(function MapboxMap({
       pitch: 0,
       animationDuration: 0,
     });
-  }, [currentStyle]);
+    onReady?.();
+  }, [currentStyle, onReady]);
 
   const logoPosition = useMemo(
     () => ({ bottom: ornamentBottom, left: 8 }),
@@ -621,28 +639,42 @@ export const MapboxMap = memo(function MapboxMap({
           per fix, so after Posisjon the map kept jumping back to the user
           (found in Phase 16). Moves go through cameraRef. */}
         <Camera ref={cameraRef} defaultSettings={firstView} />
-        <PinImages />
-        <PinsSource
-          indexRef={indexRef}
-          levels={levels}
-          shape={shape}
-          paint={paint}
-          selectedMarkerId={selectedMarkerId ?? null}
-          selectedLayers={selectedLayers}
-          onPress={handlePinPress}
-          reduced={reduced}
-          ready={loadedStyle !== null}
-        />
+        {/* The pin images and layers mount once the first style has loaded:
+          mounted with the map, their ~90 image snapshots and layer styles
+          rode the same commit as the native map view, so the basemap could
+          only start loading after them (first map after onboarding froze
+          for seconds, emulator 2026-12-11). Nothing can draw them before
+          the style anyway. */}
+        {loadedStyle !== null ? (
+          <>
+            <PinImages />
+            <PinsSource
+              indexRef={indexRef}
+              levels={levels}
+              shape={shape}
+              paint={paint}
+              selectedMarkerId={selectedMarkerId ?? null}
+              selectedLayers={selectedLayers}
+              onPress={handlePinPress}
+              reduced={reduced}
+              ready
+            />
+          </>
+        ) : null}
         <UserPuck />
       </MapView>
       {/* Until the first style has loaded, the native surface shows a black
           frame and then Mapbox's white background (0462: a flash on the
           first map in dark mode). Cover it in the placeholder's colour
-          (MapCanvas's bg-surfaceMuted) so the map appears in one step. */}
+          (MapCanvas's) so the map appears in one step. The placeholder
+          follows the basemap, not the app theme: a near-white cover before
+          a dusk or night map read as a white flash at onboarding's hand-over
+          (walk 2026-12-12 S12). */}
       {loadedStyle === null ? (
         <View
           pointerEvents="none"
-          className="absolute inset-0 bg-surfaceMuted"
+          className="absolute inset-0"
+          style={{ backgroundColor: basemapPlaceholder(darkBasemap) }}
         />
       ) : null}
     </View>

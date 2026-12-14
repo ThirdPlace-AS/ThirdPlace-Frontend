@@ -31,10 +31,20 @@ const placeOf = (id: string) => placeById(id)!;
 const expOf = (id: string) => experienceById(id)!;
 
 describe("text folding", () => {
-  it("folds accents but keeps æ, ø, å", () => {
+  it("folds accents and spells out æ, ø, å (walk 2026-12-12 M1)", () => {
     expect(foldText("Kafé")).toBe("kafe");
-    expect(foldText("Grünerløkka")).toBe("grunerløkka");
-    expect(foldText("Åpent på Ærø")).toBe("åpent på ærø");
+    expect(foldText("Grünerløkka")).toBe("grunerlokka");
+    expect(foldText("Åpent på Ærø")).toBe("apent pa aero");
+  });
+
+  it("a query typed without æ, ø, å finds the same as with them", () => {
+    const ids = (q: string) => {
+      const r = searchFixtures(q);
+      return [...r.places, ...r.experiences].map((x) => x.id).sort();
+    };
+    expect(ids("Lillestrom")).toEqual(ids("Lillestrøm"));
+    expect(ids("Lillestrom").length).toBeGreaterThan(0);
+    expect(ids("lop")).toEqual(ids("løp"));
   });
 
   it("drops plural and definite endings, keeping the word as typed", () => {
