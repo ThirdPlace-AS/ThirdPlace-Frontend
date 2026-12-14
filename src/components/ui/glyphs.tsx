@@ -84,7 +84,19 @@ function Business({ size, color }: GlyphProps) {
   );
 }
 
+/** Tilbake — a light arrow (user 2026-11-30: «the back arrow should not be
+ *  bold»). Ionicons' arrow-back draws at about 2.25 px on the 24 grid; this
+ *  one uses 1.5 px, lighter than the shared stroke on purpose. */
+function Back({ size, color }: GlyphProps) {
+  return (
+    <Frame size={size}>
+      <Path d="M19 12H5M11 18l-6-6 6-6" {...line(color)} strokeWidth={1.5} />
+    </Frame>
+  );
+}
+
 export const glyphs = {
+  "tp-back": Back,
   "tp-experience": Experience,
   "tp-arrival": Arrival,
   "tp-business": Business,

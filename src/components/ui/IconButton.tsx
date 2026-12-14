@@ -41,8 +41,9 @@ const MIN_TARGET = 48;
  *  uses"): the ← of the page top bar, with no circle around it (user
  *  2026-11-15: "remove the circle around every back arrows"), so a back
  *  button is always the plain ghost variant. tests/designGuard.test.ts checks
- *  every "Tilbake" button uses it and sets no variant. */
-export const BACK_ICON: IconName = "arrow-back";
+ *  every "Tilbake" button uses it and sets no variant. A light ThirdPlace
+ *  glyph since 2026-11-30 ("the back arrow should not be bold"). */
+export const BACK_ICON: IconName = "tp-back";
 
 export type IconButtonProps = {
   icon: IconName;

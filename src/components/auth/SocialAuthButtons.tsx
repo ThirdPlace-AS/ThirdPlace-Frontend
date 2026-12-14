@@ -3,7 +3,8 @@ import { View } from "react-native";
 
 import { Icon, Text, Pressable as UIPressable } from "@/components/ui";
 
-// "ELLER" divider + Google / Apple buttons (PDF p1). The verb follows the
+// "ELLER" divider + Google / Apple buttons (PDF p1), plus Facebook and
+// TikTok (user 2026-11-30). The verb follows the
 // screen: "Fortsett med" on register, "Logg inn med" on login. Tapping
 // continues the same way as the main button on that screen
 // (BLOCKED_CONTRACT_GAP: no identity provider is wired).
@@ -20,6 +21,8 @@ export function SocialAuthButtons({
   }[] = [
     { name: "Google", icon: "logo-google" },
     { name: "Apple", icon: "logo-apple" },
+    { name: "Facebook", icon: "logo-facebook" },
+    { name: "TikTok", icon: "logo-tiktok" },
   ];
   return (
     <View className="gap-3">

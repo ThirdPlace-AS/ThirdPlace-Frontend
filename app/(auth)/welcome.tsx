@@ -1,14 +1,21 @@
 import { Image } from "expo-image";
 import { Link, router } from "expo-router";
+import { useEffect } from "react";
 import { Pressable, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { StatusBarStyle } from "@/components/ui/StatusBarStyle";
 import { LogoMark } from "@/components/Logo";
 import { useGuestMode } from "@/components/map/hooks/useGuestMode";
-import { imagePreview, swipeImage } from "@/fixtures/images";
+import { imagePreview } from "@/fixtures/images";
 import { resetTo } from "@/lib/navigation";
 import { forgetSignInReturn } from "@/lib/signInReturn";
+import { endSplashHandoff } from "@/lib/splashHandoff";
+import {
+  forgetWelcomePhoto,
+  WELCOME_PHOTO_SOURCE,
+  welcomePhoto,
+} from "@/lib/welcomePhoto";
 import { Button, LINK_SLOP, Text } from "@/components/ui";
 import { media } from "@/theme";
 
@@ -18,14 +25,21 @@ import { media } from "@/theme";
 // sample art (no media contract).
 export default function Welcome() {
   const { setGuest } = useGuestMode();
+  // Up: the splash's fade is done with (src/lib/splashHandoff.ts). Gone: the
+  // decoded photo is not needed any more (src/lib/welcomePhoto.ts).
+  useEffect(() => {
+    endSplashHandoff();
+    return forgetWelcomePhoto;
+  }, []);
   return (
     <View className="flex-1" style={{ backgroundColor: media.base }}>
       <StatusBarStyle style="light" />
       <Image
         // A portrait photo: the landscape venue shot was stretched ~3× to
-        // fill the screen and looked soft.
-        source={swipeImage("e1-1")}
-        placeholder={imagePreview(swipeImage("e1-1"))}
+        // fill the screen and looked soft. Decoded ahead while the app
+        // starts (src/lib/welcomePhoto.ts, 0648, 0649).
+        source={welcomePhoto()}
+        placeholder={imagePreview(WELCOME_PHOTO_SOURCE)}
         placeholderContentFit="cover"
         contentFit="cover"
         style={{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0 }}
