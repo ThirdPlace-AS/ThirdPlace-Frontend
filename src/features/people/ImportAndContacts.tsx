@@ -8,8 +8,10 @@ import { showToast } from "@/components/Toast";
 import { confirmToast } from "@/copy";
 
 // Importer innhold (PDF p26): paste a link (event page, Instagram post) to
-// prefill an experience or place. Importer opens Legg til to finish the
-// draft. BLOCKED_CONTRACT_GAP: no content-import contract; nothing is parsed.
+// start an experience. Importer opens Legg til's experience draft with the
+// link in Beskrivelse; the rest is filled in there (Add review 2026-12-15:
+// it toasted «Importert» with nothing filled in). BLOCKED_CONTRACT_GAP: no
+// content-import contract; the link is not opened or parsed.
 export function ImportContentScreen() {
   const [url, setUrl] = useState("");
   const valid = /^https?:\/\/\S+\.\S+/.test(url.trim());
@@ -21,8 +23,8 @@ export function ImportContentScreen() {
         keyboardShouldPersistTaps="handled"
       >
         <Text variant="caption" tone="muted">
-          Lim inn en lenke til et arrangement eller et innlegg, så fyller vi ut
-          det vi kan.
+          Lim inn en lenke til et arrangement eller et innlegg. Lenken blir med
+          i beskrivelsen, og du fyller ut resten i neste steg.
         </Text>
         <Input
           label="Lenke"
@@ -59,8 +61,10 @@ export function ImportContentScreen() {
             // Back to the Legg til it was opened from (0582): the form leaves
             // the stack, so back from there does not reopen it (0454), and no
             // second Legg til lands on top of the first.
-            router.dismissTo("/add" as Href);
-            showToast(confirmToast.imported);
+            router.dismissTo({
+              pathname: "/add",
+              params: { link: url.trim(), at: String(Date.now()) },
+            } as Href);
           }}
         />
       </ScrollView>

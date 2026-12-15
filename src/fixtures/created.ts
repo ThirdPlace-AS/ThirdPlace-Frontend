@@ -507,6 +507,47 @@ export function buildExperience(
   return exp;
 }
 
+/** Saves Legg til's «Lagre endringer» on an experience (Add review
+ *  2026-12-15: the success screen said «Endringene er lagret», but nothing
+ *  changed). Only what the form owns is replaced; who is going, its host,
+ *  status and the rest stay. In place, so every lookup sees the change. */
+export function updateExperience(id: string, input: NewExperienceInput) {
+  const existing = experiences.find((e) => e.id === id);
+  if (!existing) return;
+  const next = buildExperience(input, id);
+  Object.assign(existing, {
+    title: next.title,
+    when: next.when,
+    firstDate: next.firstDate,
+    placeId: next.placeId,
+    capacity: next.capacity,
+    priceNok: next.priceNok,
+    day: next.day,
+    tags: next.tags,
+    about: next.about,
+    photos: next.photos,
+    scrims: next.scrims,
+    category: next.category,
+    duration: next.duration,
+    durationMin: next.durationMin,
+    languages: next.languages,
+    included: next.included,
+    vibes: next.vibes,
+    energy: next.energy,
+    access: next.access,
+    cancellation: next.cancellation,
+    repeat: next.repeat,
+    meetingPoint: next.meetingPoint,
+    itinerary: next.itinerary,
+  } satisfies Partial<MockExperience>);
+  for (const c of chats)
+    if (c.pinnedExperienceId === id && createdIds.chats.has(c.id)) {
+      c.name = next.title;
+      c.initials = initialsOf(next.title);
+    }
+  bump();
+}
+
 /** Publishes an experience from the Add flow; returns its id. */
 export function createExperience(input: NewExperienceInput): string {
   seq += 1;

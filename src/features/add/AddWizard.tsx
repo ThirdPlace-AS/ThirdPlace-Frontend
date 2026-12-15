@@ -83,6 +83,7 @@ import {
   createGroup,
   hostedExperiences,
   submitPlace,
+  updateExperience,
   type NewExperienceInput,
 } from "@/fixtures/created";
 import { libThumb, smallImage, type LibraryKey } from "@/fixtures/images";
@@ -264,8 +265,19 @@ export function AddWizard() {
   }>({});
   // Kalender "Rediger" → /add?edit=<id>&at=<stamp>: seed the draft once per
   // request (the tab stays mounted, so a stamp tells repeat taps apart).
-  const { edit, at } = useLocalSearchParams<{ edit?: string; at?: string }>();
-  const editKey = edit ? `${edit}:${at ?? ""}` : undefined;
+  // Importer innhold → /add?link=<url>&at=<stamp>: a new experience draft
+  // with the link in Beskrivelse (Add review 2026-12-15: it toasted
+  // «Importert» and opened the menu with nothing filled in).
+  const { edit, link, at } = useLocalSearchParams<{
+    edit?: string;
+    link?: string;
+    at?: string;
+  }>();
+  const editKey = edit
+    ? `${edit}:${at ?? ""}`
+    : link
+      ? `link:${link}:${at ?? ""}`
+      : undefined;
   const [seeded, setSeeded] = useState<string | undefined>(undefined);
   const [editing, setEditing] = useState(false);
   // What the draft started as (a kind just picked, or the experience being
@@ -278,8 +290,16 @@ export function AddWizard() {
   const [fromReview, setFromReview] = useState(false);
   if (editKey && editKey !== seeded) {
     setSeeded(editKey);
-    const source = experienceById(edit ?? "");
-    if (source) {
+    const source = edit ? experienceById(edit) : undefined;
+    if (!edit && link) {
+      const start: AddDraft = { ...EMPTY_DRAFT, kind: "experience" };
+      setDraft({ ...start, summary: link });
+      setBaseline(start);
+      setStepIndex(0);
+      setSubmitted(false);
+      setEditing(false);
+      setFromReview(false);
+    } else if (source) {
       const start = editOf(source);
       setDraft(start);
       setBaseline(start);
@@ -380,6 +400,13 @@ export function AddWizard() {
   }
 
   const isLast = step === "review";
+  // Underveis is optional: while nothing is in it, its button says so
+  // (Add review 2026-12-15, the onboarding's «Hopp over» pattern).
+  const skippable =
+    step === "plan" &&
+    !fromReview &&
+    draft.included.length === 0 &&
+    draft.steps.every((x) => !x.trim());
   const next = () => {
     if (!isLast && fromReview) return toReview();
     if (!isLast) return setStepIndex((i) => i + 1);
@@ -398,7 +425,10 @@ export function AddWizard() {
       );
     } else if (draft.kind === "place") {
       submitPlace(draft.title, draft.area);
-    } else if (draft.kind === "experience" && !editing) {
+    } else if (draft.kind === "experience" && editing && edit) {
+      updateExperience(edit, experienceInput(draft));
+      setCreated({ experienceId: edit });
+    } else if (draft.kind === "experience") {
       setCreated({ experienceId: createExperience(experienceInput(draft)) });
     }
     // Published, created or sent in: a real local completion, so the
@@ -440,7 +470,9 @@ export function AddWizard() {
               !isLast
                 ? fromReview
                   ? "Tilbake til forhåndsvisningen"
-                  : "Neste"
+                  : skippable
+                    ? "Hopp over"
+                    : "Neste"
                 : editing
                   ? "Lagre endringer"
                   : draft.kind === "place"
@@ -508,18 +540,6 @@ function KindMenu({ onPick }: { onPick: (k: AddKind) => void }) {
         <Text variant="h1" className="pb-1">
           Hva vil du legge til?
         </Text>
-        <UIPressable
-          hitSlop={{ top: 10, bottom: 10, left: 8, right: 8 }}
-          accessibilityRole="button"
-          onPress={() => router.push("/import")}
-          className="self-start"
-          contentClassName="flex-row items-center gap-2 py-1"
-        >
-          <Icon name="link-outline" size="sm" tone="ember" />
-          <Text variant="label" weight="semibold" tone="ember">
-            Importer fra lenke
-          </Text>
-        </UIPressable>
         {rows.map((r) => (
           <UIPressable
             key={r.kind}
@@ -548,6 +568,25 @@ function KindMenu({ onPick }: { onPick: (k: AddKind) => void }) {
             <Icon name="chevron-forward" size="md" tone="muted" />
           </UIPressable>
         ))}
+        {/* Under the three kinds, with what it does (Add review
+            2026-12-15: a lone link above them read as unrelated). */}
+        <View className="gap-1 pt-4">
+          <Text variant="caption" tone="muted">
+            Har du det allerede på en annen side?
+          </Text>
+          <UIPressable
+            hitSlop={{ top: 10, bottom: 10, left: 8, right: 8 }}
+            accessibilityRole="button"
+            onPress={() => router.push("/import")}
+            className="self-start"
+            contentClassName="flex-row items-center gap-2 py-1"
+          >
+            <Icon name="link-outline" size="sm" tone="ember" />
+            <Text variant="label" weight="semibold" tone="ember">
+              Importer fra lenke
+            </Text>
+          </UIPressable>
+        </View>
       </View>
     </View>
   );
@@ -594,6 +633,7 @@ function StepBody({
               placeholder="Hva gjør dere sammen?"
               value={draft.summary}
               onChangeText={(t) => patch({ summary: t })}
+              helper={`${draft.summary.length}/280`}
               multiline
               maxLength={280}
             />
@@ -675,6 +715,7 @@ function StepBody({
             }
             value={draft.summary}
             onChangeText={(t) => patch({ summary: t })}
+            helper={`${draft.summary.length}/280`}
             multiline
             maxLength={280}
           />
@@ -957,21 +998,23 @@ function StepBody({
       return (
         <Shell title="Rammene" subtitle="Kapasitet, pris og avbestilling.">
           <Input
-            label="Kapasitet (plasser)"
+            label="Kapasitet"
             placeholder="F.eks. 12"
             keyboardType="numeric"
             value={draft.capacity}
             onChangeText={(t) => patch({ capacity: t.replace(/\D/g, "") })}
             maxLength={4}
+            trailing={<Unit>plasser</Unit>}
           />
           <Input
-            label="Pris per person (kr)"
+            label="Pris per person"
             helper="La feltet stå tomt hvis det er gratis."
             placeholder="F.eks. 350"
             keyboardType="numeric"
             value={draft.price}
             onChangeText={(t) => patch({ price: t.replace(/\D/g, "") })}
             maxLength={5}
+            trailing={<Unit>kr</Unit>}
           />
           <Field label="Hvem kan bli med?">
             <ChipRow
@@ -1135,6 +1178,7 @@ function StepBody({
             placeholder="Valgfritt: det som gjelder hos dere"
             value={draft.groupRules}
             onChangeText={(t) => patch({ groupRules: t })}
+            helper={`${draft.groupRules.length}/500`}
             multiline
             maxLength={500}
           />
@@ -1398,22 +1442,24 @@ function SubmittedState({
           {shareSlug && !editing ? (
             <Button
               label="Del"
-              variant="secondary"
+              variant={isGroup ? "ghost" : "secondary"}
               onPress={() => setSharing(true)}
             />
           ) : null}
           {isPlace ? (
             <Button
               label="Se innleveringer"
-              variant="secondary"
+              variant="ink"
               onPress={() => router.push("/submissions")}
             />
           ) : null}
+          {/* One main button; the rest step back (Add review 2026-12-15:
+              three equal bars). */}
           <Button
             label="Legg til noe nytt"
             variant={
-              (isGroup && created.groupId) || created.experienceId
-                ? "secondary"
+              isPlace || (isGroup && created.groupId) || created.experienceId
+                ? "ghost"
                 : "ink"
             }
             onPress={onReset}
@@ -1545,6 +1591,16 @@ function CategoryField({
   );
 }
 
+// A unit inside a number field's right edge («plasser», «kr»), so it stays
+// in view once a number is typed (Add review 2026-12-15).
+function Unit({ children }: { children: string }) {
+  return (
+    <Text variant="body" tone="muted" className="pr-4" accessible={false}>
+      {children}
+    </Text>
+  );
+}
+
 function Label({ children }: { children: string }) {
   return (
     <Text variant="label" weight="semibold">
@@ -1622,6 +1678,8 @@ function MonthPicker({
     y: now.getFullYear(),
     m: now.getMonth(),
   });
+  // A tap on a past day says why nothing happened (Add review 2026-12-15).
+  const [pastTapped, setPastTapped] = useState(false);
   const first = new Date(cursor.y, cursor.m, 1);
   const lead = (first.getDay() + 6) % 7; // Monday-first
   const days = new Date(cursor.y, cursor.m + 1, 0).getDate();
@@ -1682,8 +1740,10 @@ function MonthPicker({
               accessibilityRole="button"
               accessibilityLabel={`${d}. ${label}`}
               accessibilityState={{ selected, disabled: past }}
-              disabled={past}
-              onPress={() => onChange(iso)}
+              onPress={() => {
+                setPastTapped(past);
+                if (!past) onChange(iso);
+              }}
               className="w-[14.28%]"
               contentClassName="items-center justify-center"
               contentStyle={DAY_CELL}
@@ -1706,6 +1766,16 @@ function MonthPicker({
           );
         })}
       </View>
+      {pastTapped ? (
+        <Text
+          variant="caption"
+          tone="muted"
+          className="text-center"
+          accessibilityLiveRegion="polite"
+        >
+          Velg en dato fra i dag og fremover.
+        </Text>
+      ) : null}
     </View>
   );
 }
