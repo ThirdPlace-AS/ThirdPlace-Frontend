@@ -456,6 +456,9 @@ export type NewExperienceInput = {
   languages: string[];
   included: string[];
   steps: string[];
+  /** The interest it is for, a catalogue label (optional; else the
+   *  category's interest when it has one). Its pin and For deg use it. */
+  interest?: string;
   /** The signed-in viewer's name, shown as the host (0464: it was always
    *  the fixture profile's). */
   hostName?: string;
@@ -515,6 +518,9 @@ export function buildExperience(
     // No sampled tint for picked photos: the media base keeps text legible.
     scrims: input.photos.map(() => media.base),
     category: input.category as ExperienceCategory,
+    interestId:
+      (interestForLabel(input.interest ?? "")?.id as InterestId | undefined) ??
+      (interestForLabel(input.category)?.id as InterestId | undefined),
     duration: input.duration as DurationOption,
     durationMin: durationMinutes(input.duration),
     languages: input.languages,
@@ -565,6 +571,7 @@ export function updateExperience(id: string, input: NewExperienceInput) {
     photos: next.photos,
     scrims: next.scrims,
     category: next.category,
+    interestId: next.interestId,
     duration: next.duration,
     durationMin: next.durationMin,
     languages: next.languages,

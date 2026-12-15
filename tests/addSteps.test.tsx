@@ -7,7 +7,12 @@ import { fireEvent, render, screen } from "@testing-library/react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { AddWizard } from "@/features/add/AddWizard";
-import { resetCreated, submittedPlaceList } from "@/fixtures/created";
+import { interestById, interestForLabel } from "@/fixtures/catalog/interests";
+import {
+  buildExperience,
+  resetCreated,
+  submittedPlaceList,
+} from "@/fixtures/created";
 
 jest.mock("expo-router", () => ({
   router: {
@@ -84,5 +89,59 @@ describe("Legg til, a place", () => {
       about: "En stille hage bak kafeen.",
     });
     expect(sent!.photos).toHaveLength(1);
+  });
+});
+
+describe("Legg til, an experience's choices (0791)", () => {
+  const BASE = {
+    title: "Sjakkveld",
+    about: "",
+    category: "Sosialt",
+    area: "Grünerløkka",
+    meetingPoint: "",
+    photos: [],
+    date: "2026-12-20",
+    startTime: "18:00",
+    duration: "2 timer",
+    repeat: "Gjentas ikke",
+    capacity: 8,
+    priceNok: 0,
+    access: "Alle",
+    cancellation: "Ingen refusjon",
+    vibes: [],
+    energy: null,
+    languages: ["Norsk"],
+    included: [],
+    steps: [],
+  };
+
+  it("takes the picked interest, else the category's own one", () => {
+    const chess = interestById("sjakk")!;
+    expect(buildExperience({ ...BASE, interest: chess.label }).interestId).toBe(
+      "sjakk",
+    );
+    expect(buildExperience({ ...BASE, category: "Musikk" }).interestId).toBe(
+      interestForLabel("Musikk")!.id,
+    );
+    expect(buildExperience(BASE).interestId).toBeUndefined();
+  });
+
+  it("single choices read as radios, several as checkboxes", () => {
+    render(<AddWizard />, { wrapper });
+    fireEvent.press(screen.getByText("Opplevelse"));
+    expect(screen.getByLabelText("Interesse, ikke valgt")).toBeTruthy();
+    fireEvent.changeText(
+      screen.getByPlaceholderText(
+        "F.eks. «Kaffekurs: Latte art for nybegynnere»",
+      ),
+      "Sjakkveld",
+    );
+    fireEvent.press(screen.getByLabelText("Kategori, ikke valgt"));
+    fireEvent.press(screen.getByText("Sosialt"));
+    fireEvent.press(screen.getByText("Neste"));
+    // Når: Starter, Varighet and Gjentas each pick one.
+    expect(screen.getByText("Når skjer det?")).toBeTruthy();
+    expect(screen.getByRole("radio", { name: /2 timer/ })).toBeTruthy();
+    expect(screen.queryAllByRole("checkbox")).toHaveLength(0);
   });
 });

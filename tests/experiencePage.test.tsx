@@ -44,6 +44,7 @@ import { useGuestMode } from "@/components/map/hooks/useGuestMode";
 import {
   chatForExperience,
   experienceById,
+  experiences,
   experiencesHostedBy,
   placeById,
   ratingOf,
@@ -328,10 +329,12 @@ describe("ExperiencePage sections (H4b)", () => {
       "Ting å vite",
       "Krav til deltakere",
       "Aktivitetsnivå",
-      "Avbestilling",
     ]) {
       expect(screen.getAllByText(text)).toHaveLength(1);
     }
+    // e1 is free: no refund terms (Add review 2026-12-15, 0791).
+    expect(e1.priceNok).toBeUndefined();
+    expect(screen.queryByText("Avbestilling")).toBeNull();
   });
 
   it("help, report and block sit behind one quiet link", () => {
@@ -414,8 +417,11 @@ describe("ExperiencePage sections (H4b)", () => {
     const items = thingsToKnow(e1);
     const krav = items.find((k) => k.key === "krav")!;
     expect(krav.summary).toContain("Fra 18 år");
-    const cancel = items.find((k) => k.key === "avbestilling")!;
-    expect(cancel.summary).toBe(e1.cancellation);
+    // Refund terms only for an experience that costs money (0791).
+    expect(items.some((k) => k.key === "avbestilling")).toBe(false);
+    const paid = experiences.find((e) => e.priceNok)!;
+    const cancel = thingsToKnow(paid).find((k) => k.key === "avbestilling")!;
+    expect(cancel.summary).toBe(paid.cancellation);
     expect(cancel.detail[0]?.text).toContain("Verten har valgt");
     const e4 = experienceById("e4")!;
     const a11y = thingsToKnow(e4).find((k) => k.key === "tilgjengelighet")!;

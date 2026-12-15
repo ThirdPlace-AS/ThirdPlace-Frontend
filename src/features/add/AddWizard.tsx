@@ -184,6 +184,7 @@ const CANCELLATION = CANCELLATION_OPTIONS;
 const VIBES = EXPERIENCE_VIBES;
 const ENERGY = ENERGY_LEVELS;
 const LANGUAGES = EXPERIENCE_LANGUAGES;
+const PRICE_KINDS = ["Gratis", "Betalt"] as const;
 // Places a host could pick for an experience (MOCK — no ownership model).
 const HOST_PLACES = places.slice(0, 2);
 
@@ -243,6 +244,7 @@ function experienceInput(draft: AddDraft): NewExperienceInput {
     languages: draft.languages,
     included: draft.included,
     steps: draft.steps,
+    interest: draft.interests[0],
     hostName: getMyProfile().name,
   };
 }
@@ -655,6 +657,9 @@ function StepBody({
   );
   const [newItem, setNewItem] = useState("");
   const fresh = useIsNewAccount();
+  // «Betalt» picked before an amount is typed; a typed amount is paid too.
+  const [paidChosen, setPaidChosen] = useState(false);
+  const paid = paidChosen || draft.price !== "";
   const pickedPlace = draft.area
     ? places.find((p) => p.name === draft.area)
     : undefined;
@@ -757,6 +762,12 @@ function StepBody({
             value={draft.category || null}
             onChange={(c) => patch({ category: c })}
           />
+          {!isPlace ? (
+            <InterestField
+              value={draft.interests[0] ?? null}
+              onChange={(i) => patch({ interests: i ? [i] : [] })}
+            />
+          ) : null}
           <Input
             label="Beskrivelse"
             placeholder={
@@ -1001,6 +1012,7 @@ function StepBody({
           </View>
           <Field label="Sesong">
             <ChipRow
+              single
               options={["Hele året", "Sommer", "Vinter"]}
               selected={[draft.season]}
               onPress={(s) => patch({ season: s })}
@@ -1018,6 +1030,7 @@ function StepBody({
                 15-minute steps (A2, phone review 2026-12-15). An edited
                 experience's own time opens it. */}
             <ChipRow
+              single
               options={[...START_TIMES, OTHER_TIME]}
               selected={
                 customTime
@@ -1051,6 +1064,7 @@ function StepBody({
           ) : null}
           <Field label="Varighet">
             <ChipRow
+              single
               options={DURATIONS}
               selected={[draft.duration]}
               onPress={(d) => patch({ duration: d })}
@@ -1058,6 +1072,7 @@ function StepBody({
           </Field>
           <Field label="Gjentas">
             <ChipRow
+              single
               options={REPEATS}
               selected={[draft.repeat]}
               onPress={(r) => patch({ repeat: r })}
@@ -1083,18 +1098,34 @@ function StepBody({
             }
             trailing={<Unit>plasser</Unit>}
           />
-          <Input
-            label="Pris per person"
-            helper="La feltet stå tomt hvis det er gratis."
-            placeholder="F.eks. 350"
-            keyboardType="numeric"
-            value={draft.price}
-            onChangeText={(t) => patch({ price: t.replace(/\D/g, "") })}
-            maxLength={5}
-            trailing={<Unit>kr</Unit>}
-          />
+          {/* Gratis or Betalt first, the amount only for Betalt (Add review
+              2026-12-15: «leave it empty if free» was the only way to say
+              free). */}
+          <Field label="Pris">
+            <ChipRow
+              single
+              options={PRICE_KINDS}
+              selected={[paid ? "Betalt" : "Gratis"]}
+              onPress={(v) => {
+                setPaidChosen(v === "Betalt");
+                if (v === "Gratis") patch({ price: "" });
+              }}
+            />
+          </Field>
+          {paid ? (
+            <Input
+              label="Pris per person"
+              placeholder="F.eks. 350"
+              keyboardType="numeric"
+              value={draft.price}
+              onChangeText={(t) => patch({ price: t.replace(/\D/g, "") })}
+              maxLength={5}
+              trailing={<Unit>kr</Unit>}
+            />
+          ) : null}
           <Field label="Hvem kan bli med?">
             <ChipRow
+              single
               options={ACCESS}
               selected={[draft.access]}
               onPress={(a) => patch({ access: a })}
@@ -1104,13 +1135,17 @@ function StepBody({
             Alle = hvem som helst kan bli med · Godkjenning = du bestemmer ·
             Invitasjon = kun inviterte
           </Text>
-          <Field label="Avbestilling">
-            <ChipRow
-              options={CANCELLATION}
-              selected={[draft.cancellation]}
-              onPress={(c) => patch({ cancellation: c })}
-            />
-          </Field>
+          {/* Refund terms only mean something when it costs money. */}
+          {paid ? (
+            <Field label="Avbestilling">
+              <ChipRow
+                single
+                options={CANCELLATION}
+                selected={[draft.cancellation]}
+                onPress={(c) => patch({ cancellation: c })}
+              />
+            </Field>
+          ) : null}
         </Shell>
       );
 
@@ -1129,6 +1164,7 @@ function StepBody({
           </Field>
           <Field label="Energinivå">
             <ChipRow
+              single
               options={ENERGY}
               selected={draft.energy ? [draft.energy] : []}
               onPress={(e) => patch({ energy: e })}
@@ -1648,6 +1684,56 @@ const Shell = StepContent;
 
 // Kategori as a select field (PDF p10–p11): category art + value + chevron,
 // opening "Velg kategori".
+// The one interest an experience is for (Add review 2026-12-15: a new
+// experience had none, so its pin took the fallback icon and For deg never
+// put it first for someone who picked that interest). Optional; the
+// category's own interest is used when it has one. The shared picker in a
+// sheet; one pick closes it, the same one again clears it.
+function InterestField({
+  value,
+  onChange,
+}: {
+  value: string | null;
+  onChange: (label: string | null) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <View className="gap-2">
+      <Text variant="label">Interesse (valgfritt)</Text>
+      <UIPressable
+        accessibilityRole="button"
+        accessibilityLabel={`Interesse, ${value ?? "ikke valgt"}`}
+        accessibilityHint="Åpner Velg interesse"
+        onPress={() => setOpen(true)}
+        pressedScale={0.99}
+        contentClassName="flex-row items-center gap-3 rounded-md border border-line bg-surface px-4 py-3"
+      >
+        <Icon name="heart-outline" size="md" tone="muted" />
+        <Text variant="body" tone={value ? "ink" : "muted"} className="flex-1">
+          {value ?? "Velg en interesse"}
+        </Text>
+        <Icon name="chevron-down" size="md" tone="muted" />
+      </UIPressable>
+      <Text variant="caption" tone="muted">
+        Hjelper folk med samme interesse å finne den.
+      </Text>
+      <Sheet
+        visible={open}
+        onClose={() => setOpen(false)}
+        title="Velg interesse"
+      >
+        <InterestPicker
+          value={value ? [value] : []}
+          onToggle={(l) => {
+            onChange(l === value ? null : l);
+            setOpen(false);
+          }}
+        />
+      </Sheet>
+    </View>
+  );
+}
+
 function CategoryField({
   options,
   value,
@@ -1709,16 +1795,26 @@ function Label({ children }: { children: string }) {
   );
 }
 
+// Chips for a choice: several (checkboxes) or, with `single`, one (radios;
+// Add review 2026-12-15: every row read as checkboxes, also Varighet).
 function ChipRow({
   options,
   selected,
   onPress,
+  single = false,
 }: {
   options: readonly string[];
   selected: string[];
   onPress: (v: string) => void;
+  single?: boolean;
 }) {
-  return (
+  return single ? (
+    <ChipGroup
+      options={options}
+      value={selected[0] ?? null}
+      onChange={onPress}
+    />
+  ) : (
     <ChipGroup multiple options={options} value={selected} onChange={onPress} />
   );
 }

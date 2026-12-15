@@ -876,7 +876,7 @@ const ACCESS_TEXT: Record<MockExperience["access"], string> = {
 export function thingsToKnow(exp: MockExperience): Know[] {
   const place = placeById(exp.placeId);
   const a11y = place?.accessibility ?? [];
-  return [
+  const items: Know[] = [
     {
       key: "krav",
       icon: "people-outline",
@@ -934,6 +934,9 @@ export function thingsToKnow(exp: MockExperience): Know[] {
             ],
     },
   ];
+  // Refund terms say nothing for a free experience (Add review 2026-12-15:
+  // Legg til asks for them only when it costs money).
+  return exp.priceNok ? items : items.filter((k) => k.key !== "avbestilling");
 }
 
 export function ThingsToKnowSection({ exp }: { exp: MockExperience }) {

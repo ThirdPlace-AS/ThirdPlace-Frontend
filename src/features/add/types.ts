@@ -4,6 +4,7 @@
 // discarded on reload — there is no backend to submit or publish to.
 
 import type { MockChatAccess, MockExperience } from "@/fixtures";
+import { interestById, interestForLabel } from "@/fixtures/catalog/interests";
 import { clock, isoDay } from "@/lib/dates";
 
 // The Add menu (PDF p10 "Hva vil du legge til?") offers Sted and Opplevelse;
@@ -162,6 +163,7 @@ export function draftCopyOf(
     | "languages"
     | "included"
     | "itinerary"
+    | "interestId"
   >,
   extra: { area: string | null; photos: number[]; ownPhotos?: string[] },
 ): AddDraft {
@@ -186,6 +188,11 @@ export function draftCopyOf(
     languages: [...e.languages],
     included: [...e.included],
     steps: e.itinerary.map((s) => s.title),
+    // Only an interest picked on purpose, not the category's own one.
+    interests:
+      e.interestId && interestForLabel(e.category)?.id !== e.interestId
+        ? [interestById(e.interestId)?.label ?? ""].filter(Boolean)
+        : [],
   };
 }
 
