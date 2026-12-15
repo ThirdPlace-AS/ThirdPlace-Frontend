@@ -4,7 +4,8 @@ import { View } from "react-native";
 
 import { SignInPrompt } from "@/components/SignInPrompt";
 import { Text, Button } from "@/components/ui";
-import { CHAT_ACCESS_LABEL, chatForPlace, messagesForChat } from "@/fixtures";
+import { CHAT_ACCESS_LABEL, chatForPlace } from "@/fixtures";
+import { chatMessagesFor } from "@/lib/chatThreads";
 import { isMember, joinChat, useJoinedChats } from "@/lib/joinedChats";
 
 import { useGuestMode } from "../hooks/useGuestMode";
@@ -24,7 +25,7 @@ export function PlaceChatBar({ placeId }: { placeId: string }) {
   const [prompt, setPrompt] = useState(false);
   if (!chat) return null;
   const member = isMember(chat, joined);
-  const last = messagesForChat(chat.id).at(-1);
+  const last = chatMessagesFor(chat.id).at(-1);
   const open = () => {
     if (!member) {
       if (isGuest) {
