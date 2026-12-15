@@ -13,6 +13,7 @@ import { Text, Button } from "@/components/ui";
 import { chatForExperience, experienceById } from "@/fixtures";
 import { isHostedByMe } from "@/fixtures/created";
 import { goingLabel } from "@/lib/going";
+import { joinChat } from "@/lib/joinedChats";
 
 import { useJoinSession } from "../../experience/joinedActions";
 
@@ -75,7 +76,11 @@ export function ExperienceJoinBar({
       return chat
         ? {
             label: "Til samtalen",
-            action: () => router.push(`/chat/${chat.id}` as Href),
+            // The chosen chat joins it (J2; spec §12: its own step).
+            action: () => {
+              joinChat(chat.id);
+              router.push(`/chat/${chat.id}` as Href);
+            },
           }
         : { label: "Forlat", action: () => setConfirm("leave") };
     if (user === "waitlisted")

@@ -12,6 +12,7 @@ import {
 import { addToCalendar, calendarEventFor } from "@/lib/addToCalendar";
 import { shortSessionLabel } from "@/lib/dates";
 import { openDirections } from "@/lib/directions";
+import { joinChat } from "@/lib/joinedChats";
 import { reminderTimes, setReminders } from "@/lib/reminders";
 
 import { useExperienceSession } from "./useExperienceSession";
@@ -112,7 +113,13 @@ export function joinedActions(
           {
             label: "Til samtalen",
             icon: "chatbubbles-outline" as const,
-            onPress: wrap(() => router.push(`/chat/${chat.id}` as Href)),
+            // Choosing the chat makes the viewer a member, so it shows in
+            // Chat (J2, phone review 2026-12-15). Joining the experience alone
+            // does not: chat membership is its own step (spec §12).
+            onPress: wrap(() => {
+              joinChat(chat.id);
+              router.push(`/chat/${chat.id}` as Href);
+            }),
           },
         ]
       : []),
