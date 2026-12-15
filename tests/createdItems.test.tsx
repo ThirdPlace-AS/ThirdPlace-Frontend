@@ -31,6 +31,7 @@ import {
   isHostedByMe,
   resetCreated,
   submitPlace,
+  submittedPlaceList,
   submittedPlaces,
   windowFor,
 } from "@/fixtures/created";
@@ -93,6 +94,13 @@ describe("places sent in", () => {
     submitPlace("Bakgården", "Kampen");
     submitPlace("Takterrassen", null);
     expect(submittedPlaces()).toEqual(["Takterrassen", "Bakgården, Kampen"]);
+    // What was entered stays with each one (0789).
+    expect(submittedPlaceList()[1]).toMatchObject({
+      name: "Bakgården",
+      area: "Kampen",
+      category: null,
+      about: "",
+    });
     resetCreated();
     expect(submittedPlaces()).toEqual([]);
   });

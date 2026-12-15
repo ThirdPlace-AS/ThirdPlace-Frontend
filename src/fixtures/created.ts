@@ -57,6 +57,22 @@ let seq = 0;
 // Places sent in from Legg til, newest first: Innleveringer lists them as
 // Ventende (0464: the success screen pointed there, but the list was fixed).
 const submittedPlaceNames: string[] = [];
+// What each one said, in the same order (Add review 2026-12-15: only the
+// name and area were kept, so the category, text, photos and details the
+// person entered were dropped).
+const submittedPlaceDetails: SubmittedPlace[] = [];
+
+export type PlaceDetails = {
+  category: string | null;
+  about: string;
+  photos: ImageSourcePropType[];
+  features: string[];
+  season: string;
+};
+export type SubmittedPlace = PlaceDetails & {
+  name: string;
+  area: string | null;
+};
 
 function bump() {
   invalidateFixtureIndexes();
@@ -124,6 +140,7 @@ export function resetCreated() {
   drop(businesses, createdIds.businesses);
   organization = null;
   submittedPlaceNames.length = 0;
+  submittedPlaceDetails.length = 0;
   seq = 0;
   bump();
 }
@@ -147,6 +164,7 @@ keepWithAccount(
       ),
       organization,
       submitted: [...submittedPlaceNames],
+      submittedDetails: [...submittedPlaceDetails],
       seq,
     };
   },
@@ -170,6 +188,7 @@ keepWithAccount(
     Object.assign(myListingStates, s.listingStates);
     organization = s.organization;
     submittedPlaceNames.push(...s.submitted);
+    submittedPlaceDetails.push(...s.submittedDetails);
     seq = s.seq;
     bump();
   },
@@ -191,9 +210,22 @@ const hostLabel = (name: string) => {
 
 /** Sends a place in for review from Legg til: "Navn, Område". It is not on
  *  the map; Innleveringer shows it as Ventende. */
-export function submitPlace(name: string, area: string | null) {
+export function submitPlace(
+  name: string,
+  area: string | null,
+  details?: PlaceDetails,
+) {
   const title = name.trim();
   submittedPlaceNames.unshift(area ? `${title}, ${area}` : title);
+  submittedPlaceDetails.unshift({
+    name: title,
+    area,
+    category: details?.category ?? null,
+    about: details?.about.trim() ?? "",
+    photos: details?.photos ?? [],
+    features: details?.features ?? [],
+    season: details?.season ?? "",
+  });
   bump();
 }
 
@@ -252,6 +284,11 @@ export function organizationName(): string | null {
 /** The places sent in this session, newest first. */
 export function submittedPlaces(): readonly string[] {
   return submittedPlaceNames;
+}
+
+/** Everything each sent-in place said, newest first (same order). */
+export function submittedPlaceList(): readonly SubmittedPlace[] {
+  return submittedPlaceDetails;
 }
 
 export type ListingDraft = {

@@ -1,6 +1,12 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import { Pressable, ScrollView, View } from "react-native";
+import {
+  Image,
+  Pressable,
+  ScrollView,
+  View,
+  type ImageSourcePropType,
+} from "react-native";
 
 import {
   Badge,
@@ -14,7 +20,7 @@ import {
 } from "@/components/ui";
 import { RouteHeader } from "@/components/RouteHeader";
 import { EmptyState } from "@/components/states/StateView";
-import { submittedPlaces, useCreatedVersion } from "@/fixtures/created";
+import { submittedPlaceList, useCreatedVersion } from "@/fixtures/created";
 
 // Utbetalinger (PDF p21) — STRUCTURE ONLY. Shows the payout method slot, the
 // payout schedule and an empty history. It never asks for or shows bank or
@@ -69,6 +75,11 @@ type Sub = {
   name: string;
   status: "Ventende" | "Godkjent" | "Avvist";
   meta: string;
+  /** What the person sent in (their own submissions only). */
+  category?: string | null;
+  about?: string;
+  photos?: ImageSourcePropType[];
+  details?: string[];
 };
 const SUBS: Sub[] = [
   { name: "Skjult hage, Kampen", status: "Godkjent", meta: "Sendt 12. juli" },
@@ -90,10 +101,14 @@ export function SubmissionsScreen() {
   // Places sent in from Legg til come first, waiting for review (0464).
   useCreatedVersion();
   const all: Sub[] = [
-    ...submittedPlaces().map((name) => ({
-      name,
+    ...submittedPlaceList().map((p) => ({
+      name: p.area ? `${p.name}, ${p.area}` : p.name,
       status: "Ventende" as const,
       meta: "Under gjennomgang",
+      category: p.category,
+      about: p.about,
+      photos: p.photos,
+      details: [p.season, ...p.features].filter(Boolean),
     })),
     ...SUBS,
   ];
@@ -124,6 +139,33 @@ export function SubmissionsScreen() {
             <Text variant="body" weight="semibold">
               {s.name}
             </Text>
+            {s.category ? (
+              <Text variant="caption" tone="muted">
+                {s.category}
+              </Text>
+            ) : null}
+            {s.photos?.length ? (
+              <View className="flex-row gap-2 py-1">
+                {s.photos.slice(0, 4).map((src, i) => (
+                  <Image
+                    key={i}
+                    source={src}
+                    accessibilityIgnoresInvertColors
+                    className="h-14 w-14 rounded-sm bg-surfaceMuted"
+                  />
+                ))}
+              </View>
+            ) : null}
+            {s.about ? (
+              <Text variant="caption" numberOfLines={3}>
+                {s.about}
+              </Text>
+            ) : null}
+            {s.details?.length ? (
+              <Text variant="caption" tone="muted">
+                {s.details.join(" · ")}
+              </Text>
+            ) : null}
             <Badge
               kind="status"
               label={s.status}

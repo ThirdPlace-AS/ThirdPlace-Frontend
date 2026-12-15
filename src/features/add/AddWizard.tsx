@@ -5,7 +5,7 @@ import {
   useLocalSearchParams,
   type Href,
 } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Keyboard,
   Pressable,
@@ -49,6 +49,8 @@ import { haptics } from "@/lib/haptics";
 import { pickGalleryPhoto } from "@/lib/photoPicker";
 import { getMyProfile } from "@/lib/myProfile";
 import { goBackOr } from "@/lib/navigation";
+import { useIsNewAccount } from "@/lib/newAccount";
+import { PinPreview } from "@/components/map/PinPreview";
 import { useStepBack } from "@/lib/useStepBack";
 import {
   CategoryArt,
@@ -81,6 +83,7 @@ import {
   buildExperience,
   createExperience,
   createGroup,
+  durationMinutes,
   hostedExperiences,
   submitPlace,
   updateExperience,
@@ -253,6 +256,13 @@ export function AddWizard() {
   const [stepIndex, setStepIndex] = useState(0);
   // A step's keyboard closes with it (review 2026-11-18 O1: the numeric
   // keyboard from Fødselsdag stayed open on the next steps).
+  // «Neste» on an unfinished step (Add review 2026-12-15): it stays
+  // pressable, says what is missing in red above it, marks the field and
+  // scrolls the step to its top, where the missing part starts.
+  // Kept per step, so the next step starts calm.
+  const [nudgedAt, setNudgedAt] = useState<number | null>(null);
+  const nudged = nudgedAt === stepIndex;
+  const scrollRef = useRef<ScrollView>(null);
   useEffect(() => {
     Keyboard.dismiss();
   }, [stepIndex]);
@@ -407,7 +417,13 @@ export function AddWizard() {
     !fromReview &&
     draft.included.length === 0 &&
     draft.steps.every((x) => !x.trim());
+  const hint = advanceHint(step, draft);
   const next = () => {
+    if (hint) {
+      setNudgedAt(stepIndex);
+      scrollRef.current?.scrollTo({ y: 0, animated: true });
+      return;
+    }
     if (!isLast && fromReview) return toReview();
     if (!isLast) return setStepIndex((i) => i + 1);
     if (draft.kind === "group") {
@@ -424,7 +440,13 @@ export function AddWizard() {
         }),
       );
     } else if (draft.kind === "place") {
-      submitPlace(draft.title, draft.area);
+      submitPlace(draft.title, draft.area, {
+        category: draft.category,
+        about: draft.summary,
+        photos: draft.photos.map((i) => draftPhoto(draft, i)),
+        features: draft.features,
+        season: draft.season,
+      });
     } else if (draft.kind === "experience" && editing && edit) {
       updateExperience(edit, experienceInput(draft));
       setCreated({ experienceId: edit });
@@ -452,6 +474,7 @@ export function AddWizard() {
         {/* New step: fresh scroll at its top, faded in. */}
         <FadeSwap swapKey={step} style={{ flex: 1 }}>
           <ScrollView
+            ref={scrollRef}
             contentContainerClassName={pageBody.sections}
             keyboardShouldPersistTaps="handled"
           >
@@ -460,11 +483,23 @@ export function AddWizard() {
               draft={draft}
               patch={patch}
               onEdit={editPart}
+              nudged={nudged}
             />
           </ScrollView>
         </FadeSwap>
 
         <StickyFooter>
+          {nudged && hint ? (
+            <View
+              accessibilityLiveRegion="polite"
+              className="flex-row items-center gap-2"
+            >
+              <Icon name="alert-circle-outline" size="sm" tone="danger" />
+              <Text variant="label" tone="danger" className="flex-1">
+                {hint}
+              </Text>
+            </View>
+          ) : null}
           <Button
             label={
               !isLast
@@ -482,12 +517,13 @@ export function AddWizard() {
                       : "Publiser opplevelsen"
             }
             variant={isLast && draft.kind === "experience" ? "ember" : "ink"}
-            disabled={!canAdvance(step, draft)}
+            softDisabled={!!hint}
+            accessibilityHint={hint ?? undefined}
             onPress={next}
           />
-          {advanceHint(step, draft) ? (
+          {hint && !nudged ? (
             <Text variant="caption" tone="muted" className="text-center">
-              {advanceHint(step, draft)}
+              {hint}
             </Text>
           ) : null}
         </StickyFooter>
@@ -597,13 +633,18 @@ function StepBody({
   draft,
   patch,
   onEdit,
+  nudged,
 }: {
   step: StepKey;
   draft: AddDraft;
   patch: (p: Partial<AddDraft>) => void;
   onEdit: (step: StepKey) => void;
+  nudged: boolean;
 }) {
   const isPlace = draft.kind === "place";
+  // The field «Neste» points at, once pressed on an unfinished step.
+  const nameError =
+    nudged && draft.title.trim().length < 3 ? "Minst 3 tegn." : undefined;
   const isGroup = draft.kind === "group";
   const [picker, setPicker] = useState(false);
   const [startFrom, setStartFrom] = useState(false);
@@ -613,6 +654,14 @@ function StepBody({
     () => !!draft.startTime && !START_TIMES.includes(draft.startTime),
   );
   const [newItem, setNewItem] = useState("");
+  const fresh = useIsNewAccount();
+  const pickedPlace = draft.area
+    ? places.find((p) => p.name === draft.area)
+    : undefined;
+  const pickedArea =
+    draft.area && !pickedPlace
+      ? AREAS.find((a) => a.name === draft.area)
+      : undefined;
   switch (step) {
     case "about":
       if (isGroup)
@@ -627,6 +676,7 @@ function StepBody({
               value={draft.title}
               onChangeText={(t) => patch({ title: t })}
               maxLength={50}
+              error={nameError}
             />
             <Input
               label="Beskrivelse"
@@ -700,6 +750,7 @@ function StepBody({
             value={draft.title}
             onChangeText={(t) => patch({ title: t })}
             maxLength={60}
+            error={nameError}
           />
           <CategoryField
             options={isPlace ? PLACE_CATEGORIES : EXPERIENCE_CATEGORIES}
@@ -732,11 +783,22 @@ function StepBody({
               : "Velg området stedet ligger i."
           }
         >
+          {/* Where it will sit, once an area is picked (Add review
+              2026-12-15: the design draws a map with a pin here). A drawn
+              tile, like business onboarding's: no address search or exact
+              spot exists (BLOCKED_CONTRACT_GAP: no geocoding). */}
+          {isPlace && draft.area ? (
+            <WherePreview
+              name={draft.title.trim() || "Stedet ditt"}
+              category={draft.category}
+              line={areaNameLabel(draft.area)}
+            />
+          ) : null}
           <AreaChips
             value={draft.area || null}
             onChange={(a) => patch({ area: a.name })}
           />
-          {draft.area ? (
+          {isGroup && draft.area ? (
             <View className="flex-row items-center gap-2">
               <Icon name="location" size="sm" tone="ink" />
               <Text variant="label">{areaNameLabel(draft.area)}</Text>
@@ -748,7 +810,20 @@ function StepBody({
           title="Hvor skjer det?"
           subtitle="Velg et sted, eller et område."
         >
-          {HOST_PLACES.map((p) => (
+          {pickedPlace || pickedArea ? (
+            <WherePreview
+              name={pickedPlace?.name ?? areaNameLabel(pickedArea!.name)}
+              category={pickedPlace?.category ?? null}
+              line={
+                pickedPlace
+                  ? pickedPlace.address
+                  : `Området ${areaNameLabel(pickedArea!.name)}`
+              }
+            />
+          ) : null}
+          {/* Sample venues only for the demo person: a new account has
+              no places of its own (Add review 2026-12-15). */}
+          {(fresh ? [] : HOST_PLACES).map((p) => (
             <SelectRow
               key={p.id}
               icon="cafe-outline"
@@ -770,7 +845,7 @@ function StepBody({
               !HOST_PLACES.some((p) => p.name === draft.area) &&
               !AREAS.some((a) => a.name === draft.area)
                 ? `Valgt: ${draft.area}`
-                : "Søk etter et annet sted …"}
+                : "Søk etter et sted …"}
             </Text>
           </UIPressable>
           {picker ? (
@@ -779,7 +854,7 @@ function StepBody({
               onClose={() => setPicker(false)}
             />
           ) : null}
-          <Field label="Annet sted">
+          <Field label="Eller velg et område">
             <AreaChips
               value={draft.area || null}
               onChange={(a) => patch({ area: a.name })}
@@ -937,10 +1012,7 @@ function StepBody({
     case "when":
       return (
         <Shell title="Når skjer det?">
-          <MonthPicker
-            value={draft.date}
-            onChange={(d) => patch({ date: d })}
-          />
+          <WhenDate value={draft.date} onChange={(d) => patch({ date: d })} />
           <Field label="Starter">
             {/* The four quick times, then «Annet tidspunkt» for any time in
                 15-minute steps (A2, phone review 2026-12-15). An edited
@@ -974,7 +1046,7 @@ function StepBody({
           </Field>
           {draft.date && draft.startTime ? (
             <Text variant="label">
-              {formatDate(draft.date)} · {draft.startTime}
+              {whenSummary(draft.date, draft.startTime, draft.duration)}
             </Text>
           ) : null}
           <Field label="Varighet">
@@ -1004,6 +1076,11 @@ function StepBody({
             value={draft.capacity}
             onChangeText={(t) => patch({ capacity: t.replace(/\D/g, "") })}
             maxLength={4}
+            error={
+              nudged && !canAdvance("frame", draft)
+                ? "Skriv et tall."
+                : undefined
+            }
             trailing={<Unit>plasser</Unit>}
           />
           <Input
@@ -1543,6 +1620,29 @@ function StartFromSheet({
   );
 }
 
+// The picked spot as a pin on a drawn map tile, with its address or area.
+function WherePreview({
+  name,
+  category,
+  line,
+}: {
+  name: string;
+  category: string | null;
+  line: string;
+}) {
+  return (
+    <View className="gap-2">
+      <PinPreview name={name} category={category} />
+      <View className="flex-row items-center gap-2">
+        <Icon name="location" size="sm" tone="ink" />
+        <Text variant="label" className="flex-1">
+          {line}
+        </Text>
+      </View>
+    </View>
+  );
+}
+
 // Wizard step body (design-system StepContent).
 const Shell = StepContent;
 
@@ -1663,6 +1763,59 @@ function SelectRow({
   );
 }
 
+// The day, then a row once one is picked (Add review 2026-12-15: the open
+// month took about 60 % of the screen and pushed Starter, Varighet and
+// Gjentas under the footer). «Endre» opens the month again.
+function WhenDate({
+  value,
+  onChange,
+}: {
+  value: string | null;
+  onChange: (iso: string) => void;
+}) {
+  const [open, setOpen] = useState(!value);
+  if (open || !value)
+    return (
+      <MonthPicker
+        value={value}
+        onChange={(d) => {
+          onChange(d);
+          setOpen(false);
+        }}
+      />
+    );
+  return (
+    <UIPressable
+      accessibilityRole="button"
+      accessibilityLabel={`Dato, ${formatDate(value)}`}
+      accessibilityHint="Åpner kalenderen"
+      onPress={() => setOpen(true)}
+      pressedScale={0.99}
+      contentClassName="flex-row items-center gap-3 rounded-md border border-line bg-surface p-4"
+    >
+      <Icon name="calendar-outline" size="md" tone="ink" />
+      <Text variant="body" weight="semibold" className="flex-1">
+        {formatDate(value)}
+      </Text>
+      <Text variant="label" weight="semibold" className="underline">
+        Endre
+      </Text>
+    </UIPressable>
+  );
+}
+
+// «Tirsdag 16. desember · 18:00–20:00» (the end from Varighet; a whole day
+// has no end time).
+function whenSummary(date: string, start: string, duration: string) {
+  const [h, m] = start.split(":").map(Number);
+  const mins = durationMinutes(duration);
+  if (duration === "Hele dagen" || h === undefined || m === undefined)
+    return `${formatDate(date)} · ${start}`;
+  const end = (((h * 60 + m + mins) % 1440) + 1440) % 1440;
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${formatDate(date)} · ${start}–${pad(Math.floor(end / 60))}:${pad(end % 60)}`;
+}
+
 // Single-month date picker (PDF p11: "‹ Juli 2026 ›" grid, selected day = ink
 // circle). Past days are disabled. Local demo state only.
 function MonthPicker({
@@ -1674,9 +1827,11 @@ function MonthPicker({
 }) {
   const now = new Date();
   const todayIso = isoOf(now.getFullYear(), now.getMonth(), now.getDate());
-  const [cursor, setCursor] = useState({
-    y: now.getFullYear(),
-    m: now.getMonth(),
+  const [cursor, setCursor] = useState(() => {
+    const [y, m] = (value ?? "").split("-").map(Number);
+    return y && m
+      ? { y, m: m - 1 }
+      : { y: now.getFullYear(), m: now.getMonth() };
   });
   // A tap on a past day says why nothing happened (Add review 2026-12-15).
   const [pastTapped, setPastTapped] = useState(false);
