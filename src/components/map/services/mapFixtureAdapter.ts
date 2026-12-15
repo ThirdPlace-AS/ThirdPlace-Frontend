@@ -45,6 +45,8 @@ import { isPlaceOpen } from "@/lib/openingHours";
 import { getOrigin, type Origin } from "@/lib/origin";
 import { whenLabel } from "@/lib/whenLabel";
 
+import { liveLabel, liveMoment } from "./liveNow";
+
 import {
   experienceType,
   experienceKindLabel,
@@ -87,10 +89,20 @@ function placeToItem(
   };
 }
 
-function experienceToItem(e: MockExperience, origin: Origin): DiscoveryItem {
+function experienceToItem(
+  e: MockExperience,
+  origin: Origin,
+  now: Date = new Date(),
+  // Live's own wording («Pågår til 11:30», «Om 40 min»), M5.
+  live?: string,
+): DiscoveryItem {
   const reviews = reviewsForExperience(e.id);
   const kindLabel = experienceKindLabel(e);
   const area = areaFor(e.meetingPoint.coord).name;
+  // One date wording on the card and in its label (M2, phone review
+  // 2026-12-15: the card said the fixture's «Ons 09:00», its label
+  // «I morgen 09:00»).
+  const when = live ?? whenLabel(e, now);
   return {
     markerId: markerId("experience", e.id),
     kind: "experience",
@@ -104,8 +116,8 @@ function experienceToItem(e: MockExperience, origin: Origin): DiscoveryItem {
     category: "Opplevelse",
     title: e.title,
     // "Klatring · Lillestrøm · Lør 12:00": its activity (2026-11-09).
-    subtitle: `${kindLabel} · ${area} · ${whenLabel(e)}`,
-    when: e.when,
+    subtitle: `${kindLabel} · ${area} · ${when}`,
+    when,
     price: e.priceNok ? `${e.priceNok} kr` : "Gratis",
     type: experienceType(e),
     typeLabel: kindLabel,
@@ -118,8 +130,13 @@ function experienceToItem(e: MockExperience, origin: Origin): DiscoveryItem {
   };
 }
 
-const isLive = (e: MockExperience) =>
+// Open to join (Venner lists these).
+const isOpen = (e: MockExperience) =>
   e.status === "open" || e.status === "waitlist";
+// Live (M5): open, and running now or starting within the next hours
+// (liveNow.ts), not every open experience whatever its day.
+const isLive = (e: MockExperience, now: Date) =>
+  isOpen(e) && liveMoment(e, now) !== null;
 const isBookable = (e: MockExperience) => e.status !== "cancelled";
 
 // Matches an experience against free text using the SAME matcher as the overlay
@@ -152,6 +169,8 @@ export type AdapterInput = {
   // The interests the person picked (catalogue ids): For deg lists what
   // matches one first (founder 2026-11-29, D3). Empty for a guest.
   liked?: ReadonlySet<string>;
+  // The moment Live and the opening hours are worked out for; tests pin it.
+  now?: Date;
 };
 
 /** The list's order (Phase 19, founder 2026-11-08), set once after places
@@ -230,8 +249,8 @@ function resolveMode({
   hasSpots = false,
   filters,
   origin = getOrigin(),
+  now = new Date(),
 }: AdapterInput): ModeResult {
-  const now = new Date();
   // Saved shows everything saved, whatever the filters (below).
   if (mode === "saved") return savedResult(savedIds, origin, now);
   const placeItems = places.map((p) => placeToItem(p, origin, now));
@@ -246,10 +265,20 @@ function resolveMode({
     origin,
   );
   // Every bookable experience (not cancelled) for the modes that show all,
-  // the live ones for Live and Venner; each item built once.
+  // the open ones for Venner, the ones on now or soon for Live; each item
+  // built once.
   const bookable = filteredExperiences.filter(isBookable);
-  const allExperienceItems = bookable.map((e) => experienceToItem(e, origin));
-  const liveItems = allExperienceItems.filter((_, i) => isLive(bookable[i]!));
+  const allExperienceItems = bookable.map((e) =>
+    experienceToItem(e, origin, now),
+  );
+  const openItems = allExperienceItems.filter((_, i) => isOpen(bookable[i]!));
+  const liveItems =
+    mode === "live"
+      ? bookable.flatMap((e) => {
+          const m = isOpen(e) ? liveMoment(e, now) : null;
+          return m ? [experienceToItem(e, origin, now, liveLabel(m, now))] : [];
+        })
+      : [];
 
   switch (mode) {
     case "explore":
@@ -273,7 +302,7 @@ function resolveMode({
       return {
         items: liveItems,
         demo: false,
-        emptyMessage: "Ingen opplevelser akkurat nå eller snart.",
+        emptyMessage: "Ingenting på gang akkurat nå eller de neste timene.",
       };
 
     case "forYou":
@@ -285,7 +314,7 @@ function resolveMode({
 
     case "friends":
       return {
-        items: liveItems,
+        items: openItems,
         demo: true,
         emptyMessage: "Ingen venneaktivitet å vise.",
       };
@@ -353,6 +382,7 @@ export function countResults({
   filters,
   savedIds,
   origin = getOrigin(),
+  now,
 }: {
   mode: DiscoveryMode;
   allPlaces: MockPlace[];
@@ -360,6 +390,7 @@ export function countResults({
   filters: MapFilters;
   savedIds: readonly string[];
   origin?: Origin;
+  now?: Date;
 }): number {
   // Counted without building or sorting the items (speed pass 0347: the
   // footer recounts on every change in Filtre), by the same rules as
@@ -375,7 +406,11 @@ export function countResults({
     filters,
     origin,
   );
-  if (mode === "live" || mode === "friends") return exps.filter(isLive).length;
+  if (mode === "live") {
+    const at = now ?? new Date();
+    return exps.filter((e) => isLive(e, at)).length;
+  }
+  if (mode === "friends") return exps.filter(isOpen).length;
   return (
     applyFilters(allPlaces, query, filters, origin).length +
     exps.filter(isBookable).length

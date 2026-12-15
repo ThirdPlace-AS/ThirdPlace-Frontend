@@ -1,5 +1,7 @@
 import { createStore, useStore } from "zustand";
 
+import { keepWithAccount } from "@/lib/newAccount";
+
 import { profile } from "@/fixtures";
 import type { ImageSourcePropType } from "react-native";
 
@@ -119,3 +121,10 @@ export function getMyProfile(): MyProfile {
 export function useMyProfile(): MyProfile {
   return useStore(store, selectCurrent);
 }
+
+// Kept with a new account across Logg ut (R1, src/lib/newAccount.ts).
+keepWithAccount(
+  "myProfile",
+  () => store.getState(),
+  (s) => store.setState(s, true),
+);

@@ -1,5 +1,7 @@
 import { createStore, useStore } from "zustand";
 
+import { keepWithAccount } from "@/lib/newAccount";
+
 // What the viewer answered in "Hvordan var det?" (PDF p25) this session
 // (Phase 18, screen benchmark: the answer stays with the plan, as on Airbnb's
 // past trips). In memory like the other demo stores and cleared on logout; it
@@ -28,3 +30,10 @@ export function useMyRatings(): Readonly<Record<string, MyRating>> {
 export function myRatingLabel(r: MyRating): string {
   return [`★ ${r.stars}`, r.liked.join(", ")].filter(Boolean).join(" · ");
 }
+
+// Kept with a new account across Logg ut (R1, src/lib/newAccount.ts).
+keepWithAccount(
+  "myRatings",
+  () => store.getState(),
+  (s) => store.setState(s, true),
+);

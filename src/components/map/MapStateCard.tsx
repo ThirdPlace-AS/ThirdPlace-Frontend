@@ -30,10 +30,13 @@ export function MapEmptyCard({
   mode,
   message,
   onReset,
+  onTrending,
 }: {
   mode: DiscoveryMode;
   message: string;
   onReset: () => void;
+  /** Live with nothing on now (M5): over to Trending. */
+  onTrending?: () => void;
 }) {
   return (
     <MapStateCard>
@@ -43,6 +46,16 @@ export function MapEmptyCard({
           icon="bookmark-outline"
           title="Ingenting lagret – ennå"
           message="Lagre stedene og opplevelsene du ikke vil gå glipp av."
+        />
+      ) : mode === "live" && onTrending ? (
+        // Nothing on now or in the next hours (M5, phone review 2026-12-15).
+        <EmptyState
+          fill={false}
+          icon="time-outline"
+          title="Ikke noe akkurat nå"
+          message={message}
+          actionLabel="Se Trending"
+          onAction={onTrending}
         />
       ) : (
         <EmptyState

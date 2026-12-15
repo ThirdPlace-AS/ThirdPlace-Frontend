@@ -1,5 +1,7 @@
 import { createStore, useStore } from "zustand";
 
+import { keepWithAccount } from "@/lib/newAccount";
+
 // Interests and preferences the user picks in onboarding (PDF p2–p3) and can
 // change later under Innstillinger → Preferanser (PDF p13). One list of
 // choices for both, and one in-memory store, so what onboarding picked is
@@ -163,3 +165,10 @@ export function getPreferences(): Preferences {
 export function usePreferences(): Preferences {
   return useStore(store, selectCurrent);
 }
+
+// Kept with a new account across Logg ut (R1, src/lib/newAccount.ts).
+keepWithAccount(
+  "preferences",
+  () => store.getState(),
+  (s) => store.setState(s, true),
+);

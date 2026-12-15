@@ -1,7 +1,7 @@
 import { createStore, useStore } from "zustand";
 
 import { people, type MockPerson } from "@/fixtures";
-import { onNewAccount, viewer } from "@/lib/newAccount";
+import { onNewAccount, viewer, keepWithAccount } from "@/lib/newAccount";
 
 // Who the viewer follows (Oppdag folk, the person page, Følgere / Følger and
 // Venner share it). It starts from the fixture list `profile.followingIds`
@@ -90,3 +90,10 @@ export function useProfileCounts(): {
     friends: friendPeople(set).length,
   };
 }
+
+// Kept with a new account across Logg ut (R1, src/lib/newAccount.ts).
+keepWithAccount(
+  "following",
+  () => store.getState(),
+  (s) => store.setState(s, true),
+);

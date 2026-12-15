@@ -30,7 +30,6 @@ import {
   CHAT_TYPE_LABEL,
   chatById,
   experienceById,
-  messagesForChat,
 } from "@/fixtures";
 import {
   firstUnreadId,
@@ -39,10 +38,12 @@ import {
   unreadOf,
 } from "@/lib/chatReads";
 import { haptics } from "@/lib/haptics";
+import { joinChat, useJoinedChats } from "@/lib/joinedChats";
 import { useStepBack } from "@/lib/useStepBack";
 import { claimHint, markHintSeen, useHintSeen } from "@/lib/hints";
 import { HintBanner } from "@/components/HintBanner";
 import {
+  chatMessagesFor,
   REACTIONS,
   sendMessage,
   toggleReaction,
@@ -63,7 +64,7 @@ export default function ChatThreadScreen() {
   const chat = chatById(id ?? "");
   const thread = useThread(id ?? "");
   const messages = useMemo<ThreadMessage[]>(
-    () => [...messagesForChat(id ?? ""), ...thread.sent],
+    () => [...chatMessagesFor(id ?? ""), ...thread.sent],
     [id, thread.sent],
   );
   const [replyTo, setReplyTo] = useState<Reply | null>(null);
@@ -76,7 +77,7 @@ export default function ChatThreadScreen() {
     chat ? unreadOf(chat, getChatReads()) : 0,
   );
   const newFrom = useMemo(
-    () => firstUnreadId(messagesForChat(id ?? ""), unreadAtOpen),
+    () => firstUnreadId(chatMessagesFor(id ?? ""), unreadAtOpen),
     [id, unreadAtOpen],
   );
   // Opening the thread reads it: its unread count and the Chat tab badge drop.
@@ -128,6 +129,9 @@ export default function ChatThreadScreen() {
   const send = useCallback(
     (text: string) => {
       if (!chatId) return;
+      // Writing in a chat is taking part: it joins the Chat list (J2, phone
+      // review 2026-12-15), as an explicit step of its own (spec §12).
+      joinChat(chatId);
       sendMessage(chatId, text, replyTo ?? undefined);
       setReplyTo(null);
       setMenuFor(null);
@@ -135,9 +139,15 @@ export default function ChatThreadScreen() {
     },
     [chatId, replyTo],
   );
+  // Joined in this session (C2): a quiet «Du ble med i samtalen» where the
+  // viewer came in, after what was written before them, above what they
+  // write. Fixture members get no line.
+  const joinedHere = useJoinedChats().has(id ?? "");
+  const firstSentId = thread.sent[0]?.id;
   const renderItem = useCallback(
     ({ item }: { item: ThreadMessage }) => (
       <View className="gap-3">
+        {joinedHere && item.id === firstSentId ? <JoinedLine /> : null}
         {item.id === newFrom ? <NewMessagesLine /> : null}
         <Bubble
           message={item}
@@ -151,6 +161,8 @@ export default function ChatThreadScreen() {
       </View>
     ),
     [
+      joinedHere,
+      firstSentId,
       newFrom,
       thread.reactions,
       menuFor,
@@ -274,6 +286,11 @@ export default function ChatThreadScreen() {
             </View>
           }
           renderItem={renderItem}
+          ListFooterComponent={
+            joinedHere && !firstSentId && messages.length > 0 ? (
+              <JoinedLine />
+            ) : null
+          }
         />
 
         {chat.status === "archived" ? (
@@ -386,6 +403,15 @@ function Composer({
         </View>
       </View>
     </View>
+  );
+}
+
+// Where the viewer joined, in this session (C2).
+function JoinedLine() {
+  return (
+    <Text variant="caption" tone="muted" className="py-1 text-center">
+      Du ble med i samtalen
+    </Text>
   );
 }
 

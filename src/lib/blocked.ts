@@ -1,5 +1,7 @@
 import { createStore, useStore } from "zustand";
 
+import { keepWithAccount } from "@/lib/newAccount";
+
 // Who the viewer has blocked (Phase 15). Blokker on a person page or an
 // experience's host adds them here, so Blokkerte brukere (PDF p21) and the
 // count on Personvern show them. Seeded with the two fixture rows; in memory
@@ -60,3 +62,10 @@ export function useBlocked(): readonly BlockedEntry[] {
 export function blockedCount(list: readonly BlockedEntry[]): number {
   return list.filter((e) => e.blocked).length;
 }
+
+// Kept with a new account across Logg ut (R1, src/lib/newAccount.ts).
+keepWithAccount(
+  "blocked",
+  () => store.getState(),
+  (s) => store.setState(s, true),
+);

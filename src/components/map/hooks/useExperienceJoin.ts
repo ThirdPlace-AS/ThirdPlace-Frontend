@@ -1,7 +1,7 @@
 import { useCallback } from "react";
 import { createStore, useStore } from "zustand";
 
-import { useIsNewAccount } from "@/lib/newAccount";
+import { useIsNewAccount, keepWithAccount } from "@/lib/newAccount";
 import { cancelReminders } from "@/lib/reminders";
 
 // In-memory join state per experience. BLOCKED_CONTRACT_GAP: there is no
@@ -15,6 +15,14 @@ const store = createStore((): State => ({ states: {} }));
 /** Test helper: forget every local join. */
 export function resetExperienceJoins() {
   store.setState({ states: {} });
+}
+
+const selectStates = (s: State) => s.states;
+
+/** Every join, waitlist and leave made this session (experience id → state),
+ *  for Mine planer and the profile (J1, phone review 2026-12-15). */
+export function useJoinStates(): Readonly<Record<string, JoinState>> {
+  return useStore(store, selectStates);
 }
 
 export function useExperienceJoin(id: string, initial: JoinState) {
@@ -33,3 +41,10 @@ export function useExperienceJoin(id: string, initial: JoinState) {
   );
   return [state, set] as const;
 }
+
+// Kept with a new account across Logg ut (R1, src/lib/newAccount.ts).
+keepWithAccount(
+  "experienceJoins",
+  () => store.getState(),
+  (s) => store.setState(s, true),
+);

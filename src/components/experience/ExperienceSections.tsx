@@ -45,7 +45,6 @@ import { confirmToast } from "@/copy";
 import {
   ACCESSIBILITY_ICONS,
   CHAT_ACCESS_LABEL,
-  messagesForChat,
   placeById,
   sessionsFor,
   type MockChat,
@@ -53,6 +52,7 @@ import {
   type MockItineraryStep,
   type MockSession,
 } from "@/fixtures";
+import { chatMessagesFor } from "@/lib/chatThreads";
 import { dayLabel, isoDay, shortSessionLabel, timeRange } from "@/lib/dates";
 import { goingLabel } from "@/lib/going";
 import { FaceStack } from "@/components/FaceStack";
@@ -796,7 +796,7 @@ export function ChatSection({
   const [prompt, setPrompt] = useState(false);
   if (!chat) return null;
   const member = isMember(chat, joined);
-  const last = messagesForChat(chat.id).at(-1);
+  const last = chatMessagesFor(chat.id).at(-1);
   const open = () => {
     if (!member) {
       if (isGuest) {

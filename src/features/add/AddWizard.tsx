@@ -6,7 +6,13 @@ import {
   type Href,
 } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
-import { Keyboard, Pressable, ScrollView, View } from "react-native";
+import {
+  Keyboard,
+  Pressable,
+  ScrollView,
+  View,
+  type ImageSourcePropType,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Switch } from "@/components/ui/Switch";
@@ -37,7 +43,10 @@ import {
   ExperiencePage,
   type ExperiencePart,
 } from "@/components/experience/ExperiencePage";
+import { showToast } from "@/components/Toast";
+import { nextQuarter, TimeSteppers } from "@/components/pickers/TimeSteppers";
 import { haptics } from "@/lib/haptics";
+import { pickGalleryPhoto } from "@/lib/photoPicker";
 import { getMyProfile } from "@/lib/myProfile";
 import { goBackOr } from "@/lib/navigation";
 import { useStepBack } from "@/lib/useStepBack";
@@ -137,6 +146,31 @@ const PLACE_FEATURES = [
   "Parkering tilgjengelig",
 ];
 const START_TIMES = ["10:00", "14:00", "18:00", "20:00"];
+// A2 (phone review 2026-12-15): any other time, in 15-minute steps.
+const OTHER_TIME = "Annet tidspunkt";
+
+// A draft photo by index: the pool first, then the phone's picks (A3).
+function draftPhoto(draft: AddDraft, i: number): ImageSourcePropType {
+  return i < PHOTO_POOL.length
+    ? PHOTO_POOL[i]!
+    : { uri: draft.ownPhotos[i - PHOTO_POOL.length]! };
+}
+
+// An experience's photos back into draft indexes: pool photos by their
+// place in the pool, picked ones (a file uri) after it.
+function draftPhotosOf(photos: readonly ImageSourcePropType[]) {
+  const own: string[] = [];
+  const idx: number[] = [];
+  for (const p of photos) {
+    const i = PHOTO_POOL.indexOf(p);
+    if (i >= 0) idx.push(i);
+    else if (p && typeof p === "object" && "uri" in p && p.uri) {
+      idx.push(PHOTO_POOL.length + own.length);
+      own.push(p.uri);
+    }
+  }
+  return { photos: idx, ownPhotos: own };
+}
 // What a creator can enter for an experience: the same option lists the
 // fixtures use, so every experience page section has a source.
 const DURATIONS = DURATION_OPTIONS;
@@ -191,7 +225,7 @@ function experienceInput(draft: AddDraft): NewExperienceInput {
     category: draft.category ?? "Sosialt",
     area: draft.area ?? "Grünerløkka",
     meetingPoint: draft.meetingPoint,
-    photos: draft.photos.map((i) => PHOTO_POOL[i]!),
+    photos: draft.photos.map((i) => draftPhoto(draft, i)),
     date: draft.date ?? "",
     startTime: draft.startTime ?? "18:00",
     duration: draft.duration,
@@ -534,6 +568,11 @@ function StepBody({
   const isGroup = draft.kind === "group";
   const [picker, setPicker] = useState(false);
   const [startFrom, setStartFrom] = useState(false);
+  // «Annet tidspunkt» is open (A2): also for an edited experience whose
+  // time is not one of the quick ones.
+  const [customTime, setCustomTime] = useState(
+    () => !!draft.startTime && !START_TIMES.includes(draft.startTime),
+  );
   const [newItem, setNewItem] = useState("");
   switch (step) {
     case "about":
@@ -726,55 +765,92 @@ function StepBody({
           }
         >
           <View className="flex-row flex-wrap gap-2">
-            {(isGroup ? GROUP_POOL.map((k) => libThumb(k)) : PHOTO_POOL).map(
-              (src, i) => {
-                const pos = draft.photos.indexOf(i);
-                return (
-                  <Pressable
-                    key={i}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Bilde ${i + 1}`}
-                    accessibilityState={{ selected: pos >= 0 }}
-                    onPress={() =>
+            {/* A3 (phone review 2026-12-15; Luma and Meetup start from your
+                own photo): the phone's photo picker first. A group keeps
+                the library (its gallery stores library photos). */}
+            {isGroup ? null : (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Legg til bilde fra telefonen"
+                onPress={() => {
+                  void pickGalleryPhoto().then((r) => {
+                    if (r.status === "picked") {
+                      const i = PHOTO_POOL.length + draft.ownPhotos.length;
                       patch({
-                        photos:
-                          pos >= 0
-                            ? draft.photos.filter((x) => x !== i)
-                            : [...draft.photos, i],
-                      })
+                        ownPhotos: [...draft.ownPhotos, r.uri],
+                        photos: [...draft.photos, i],
+                      });
+                    } else if (r.status === "unavailable") {
+                      showToast({
+                        title: "Fikk ikke åpnet bildene på telefonen",
+                        icon: "alert-circle-outline",
+                      });
                     }
-                    className="w-[31.5%]"
-                  >
-                    {/* Its blurred preview paints at once, so the grid
-                        holds its shape while the photos decode (0471). */}
-                    <LoadingImage
-                      source={src}
-                      thumb
-                      contentFit="cover"
-                      style={{
-                        aspectRatio: 1,
-                        width: "100%",
-                        borderRadius: 8,
-                      }}
-                    />
-                    {pos >= 0 ? (
-                      <View className="absolute right-1.5 top-1.5 h-6 min-w-6 items-center justify-center rounded-full bg-ink px-2">
-                        <Text variant="caption" weight="bold" tone="onInk">
-                          {pos + 1}
-                        </Text>
-                      </View>
-                    ) : null}
-                    {pos === 0 ? (
-                      <View className="absolute bottom-1.5 left-1.5 rounded-full bg-ink px-2 py-1">
-                        <Text variant="caption" weight="semibold" tone="onInk">
-                          Hovedbilde
-                        </Text>
-                      </View>
-                    ) : null}
-                  </Pressable>
-                );
-              },
+                  });
+                }}
+                className="w-[31.5%]"
+              >
+                <View
+                  className="items-center justify-center gap-1 rounded-sm border border-dashed border-line"
+                  style={{ aspectRatio: 1, width: "100%" }}
+                >
+                  <Icon name="camera-outline" size="lg" />
+                  <Text variant="caption" weight="semibold">
+                    Fra telefonen
+                  </Text>
+                </View>
+              </Pressable>
             )}
+            {(isGroup
+              ? GROUP_POOL.map((k) => libThumb(k))
+              : [...PHOTO_POOL, ...draft.ownPhotos.map((uri) => ({ uri }))]
+            ).map((src, i) => {
+              const pos = draft.photos.indexOf(i);
+              return (
+                <Pressable
+                  key={i}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Bilde ${i + 1}`}
+                  accessibilityState={{ selected: pos >= 0 }}
+                  onPress={() =>
+                    patch({
+                      photos:
+                        pos >= 0
+                          ? draft.photos.filter((x) => x !== i)
+                          : [...draft.photos, i],
+                    })
+                  }
+                  className="w-[31.5%]"
+                >
+                  {/* Its blurred preview paints at once, so the grid
+                        holds its shape while the photos decode (0471). */}
+                  <LoadingImage
+                    source={src}
+                    thumb
+                    contentFit="cover"
+                    style={{
+                      aspectRatio: 1,
+                      width: "100%",
+                      borderRadius: 8,
+                    }}
+                  />
+                  {pos >= 0 ? (
+                    <View className="absolute right-1.5 top-1.5 h-6 min-w-6 items-center justify-center rounded-full bg-ink px-2">
+                      <Text variant="caption" weight="bold" tone="onInk">
+                        {pos + 1}
+                      </Text>
+                    </View>
+                  ) : null}
+                  {pos === 0 ? (
+                    <View className="absolute bottom-1.5 left-1.5 rounded-full bg-ink px-2 py-1">
+                      <Text variant="caption" weight="semibold" tone="onInk">
+                        Hovedbilde
+                      </Text>
+                    </View>
+                  ) : null}
+                </Pressable>
+              );
+            })}
           </View>
           <Text variant="caption" tone="muted">
             {minPhotos(draft.kind) > 1
@@ -825,16 +901,35 @@ function StepBody({
             onChange={(d) => patch({ date: d })}
           />
           <Field label="Starter">
+            {/* The four quick times, then «Annet tidspunkt» for any time in
+                15-minute steps (A2, phone review 2026-12-15). An edited
+                experience's own time opens it. */}
             <ChipRow
-              options={
-                // An edited experience keeps its own time among the choices.
-                draft.startTime && !START_TIMES.includes(draft.startTime)
-                  ? [...START_TIMES, draft.startTime].sort()
-                  : START_TIMES
+              options={[...START_TIMES, OTHER_TIME]}
+              selected={
+                customTime
+                  ? [OTHER_TIME]
+                  : draft.startTime
+                    ? [draft.startTime]
+                    : []
               }
-              selected={draft.startTime ? [draft.startTime] : []}
-              onPress={(t) => patch({ startTime: t })}
+              onPress={(t) => {
+                if (t === OTHER_TIME) {
+                  setCustomTime(true);
+                  if (!draft.startTime || START_TIMES.includes(draft.startTime))
+                    patch({ startTime: nextQuarter(draft.startTime) });
+                  return;
+                }
+                setCustomTime(false);
+                patch({ startTime: t });
+              }}
             />
+            {customTime && draft.startTime ? (
+              <TimeSteppers
+                value={draft.startTime}
+                onChange={(t) => patch({ startTime: t })}
+              />
+            ) : null}
           </Field>
           {draft.date && draft.startTime ? (
             <Text variant="label">
@@ -1111,7 +1206,7 @@ function SummaryReview({
       ? null
       : isGroup
         ? libThumb(GROUP_POOL[first]!)
-        : PHOTO_POOL[first];
+        : draftPhoto(draft, first);
   return (
     <Shell title={isGroup ? "Se over gruppen" : "Se over og send inn"}>
       {cover ? (
@@ -1342,7 +1437,7 @@ function copyOf(e: MockExperience): AddDraft {
   const place = e.placeId ? places.find((p) => p.id === e.placeId) : undefined;
   return draftCopyOf(e, {
     area: place?.name ?? areaFor(e.meetingPoint.coord),
-    photos: e.photos.map((p) => PHOTO_POOL.indexOf(p)).filter((i) => i >= 0),
+    ...draftPhotosOf(e.photos),
   });
 }
 
@@ -1351,7 +1446,7 @@ function editOf(e: MockExperience): AddDraft {
   const place = e.placeId ? places.find((p) => p.id === e.placeId) : undefined;
   return draftFromExperience(e, {
     area: place?.name ?? areaFor(e.meetingPoint.coord),
-    photos: e.photos.map((p) => PHOTO_POOL.indexOf(p)).filter((i) => i >= 0),
+    ...draftPhotosOf(e.photos),
     next: sessionsFor(e)[0]?.start ?? null,
   });
 }

@@ -22,6 +22,7 @@ import { useGuestMode } from "@/components/map/hooks/useGuestMode";
 import { tagIcon } from "@/components/swipe/SwipeCard";
 import { experienceById, placeById } from "@/fixtures";
 import { resetTo } from "@/lib/navigation";
+import { HOSTING_NOTE, useMyPlans } from "@/lib/myPlans";
 import { useViewer } from "@/lib/newAccount";
 import { rememberSignInReturn } from "@/lib/signInReturn";
 import { useProfileCounts } from "@/lib/following";
@@ -344,7 +345,8 @@ function StepsCard({
 // with its "when" label as written. Phase 16 (founder, after the section
 // benchmark) adds the countdown chip from Mine planer; still no reminder copy.
 function NextPlanCard() {
-  const next = useViewer().plans.find((p) => p.state === "upcoming");
+  // Mine planer's list, this session's joins included (J1).
+  const next = useMyPlans().find((p) => p.state === "upcoming");
   const exp = next ? experienceById(next.experienceId) : undefined;
   if (!exp) return null;
   const countdown = planCountdown(exp);
@@ -462,12 +464,31 @@ function EmptyLine({ text }: { text: string }) {
 
 function ActivityList() {
   const { activity } = useViewer();
-  if (activity.length === 0)
+  // What is ahead comes first: published and joined this session or in the
+  // account's plans (J1 + A4), then the history the account already has.
+  const ahead = useMyPlans().filter(
+    (p) =>
+      p.state === "upcoming" &&
+      !activity.some((a) => a.experienceId === p.experienceId),
+  );
+  if (activity.length === 0 && ahead.length === 0)
     return (
       <EmptyLine text="Opplevelser du blir med på eller arrangerer, vises her." />
     );
   return (
     <View className="gap-2">
+      {ahead.map((p) => {
+        const exp = experienceById(p.experienceId);
+        if (!exp) return null;
+        return (
+          <Row
+            key={`plan-${p.experienceId}`}
+            icon={experienceIcon(exp.tags)}
+            title={exp.title}
+            meta={`${p.note === HOSTING_NOTE ? "Arrangerer" : "Påmeldt"} · ${exp.when}`}
+          />
+        );
+      })}
       {activity.map((a) => {
         const exp = experienceById(a.experienceId);
         if (!exp) return null;

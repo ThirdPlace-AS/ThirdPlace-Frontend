@@ -7,10 +7,14 @@ import { type DiscoveryItem, markerId } from "../types/mapPresentation";
 // MapDetailSheet) with snap points [peek, mid, full]. Tapping a map marker opens
 // the sheet at the PEEK snap (index 0, ~35%) so a slice of the detail shows right
 // away; the user drags up for more. Opening from a list row / search result goes
-// straight to the MID snap (index 1). `openIndex` tells the sheet which snap to
+// straight to the top snap (SNAP_FULL, 0787). `openIndex` tells the sheet which snap to
 // animate to when a new target opens.
 export const SNAP_PEEK = 0;
 export const SNAP_MID = 1;
+// A list or search pick opens the page at its top snap (M5, phone review
+// 2026-12-15; Airbnb: a list card opens the listing). A group's sheet tops
+// out at 92 %.
+export const SNAP_FULL = 2;
 
 // What the Android back key does on the map, from the detail-stack depth and
 // whether the experience page is full screen: step back inside the sheet,

@@ -33,12 +33,11 @@ import Animated, {
 } from "react-native-reanimated";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 
-import { Icon, Text, type IconName, Button, Sheet } from "@/components/ui";
+import { Icon, Text, type IconName, Button } from "@/components/ui";
 import { useGuestMode } from "@/components/map/hooks/useGuestMode";
 import { SignInPrompt } from "@/components/SignInPrompt";
 import { EmptyState } from "@/components/states/StateView";
-import { showToastAfterSheet } from "@/components/Toast";
-import { confirmToast } from "@/copy";
+import { showToast } from "@/components/Toast";
 import { useNotificationReads } from "@/hooks/useNotificationReads";
 import { markViewed } from "@/components/map/hooks/useRecentlyViewed";
 import { haptics } from "@/lib/haptics";
@@ -183,7 +182,6 @@ export function SwipeDeck() {
   // When a guest tries an account-only action (join/save), we show the sign-in
   // prompt instead of committing. `nope` (pass), share and undo stay open.
   const [signInFor, setSignInFor] = useState<string | null>(null);
-  const [joinChatFor, setJoinChatFor] = useState<DeckItem | null>(null);
   // The top card's details, open in place (SwipeDetails), with the card's
   // photo index so both show the same photo.
   const [details, setDetails] = useState<Details | null>(null);
@@ -357,9 +355,12 @@ export function SwipeDeck() {
     if (vx === 0 && vy === 0) grab.value = 1;
     const gone = cardKeyOf(card);
     goneRef.current = gone;
-    // PDF p8: a like (♥ / right swipe) offers "Bli med i samtalen", joining
-    // the item's chat as a separate, explicit step (a place is also saved).
-    if (action === "like") setJoinChatFor(card);
+    // A like is a like (S1, phone review 2026-12-15, as on Tinder): the card
+    // goes and the next one is there, with no sheet in between. Where the
+    // item has a chat, one toast offers it as a separate, optional step
+    // (PDF p8's "Bli med i samtalen"; joining a chat is its own choice,
+    // spec §12). A place is also saved, as before.
+    if (action === "like") offerChat(card);
 
     // Once the card has left: hide it by key and reset the drag values in the
     // same UI frame (the next card, grown to full size, sits underneath), then
@@ -462,18 +463,6 @@ export function SwipeDeck() {
     // below), so the whole slide is seen, as the X's fly-off is, not the end
     // of it.
     undoGlide.current = back;
-  };
-  // «Avbryt» on Bli med i samtalen (or closing it without joining) takes the
-  // like back: the card returns, as the rewind does (phone sweep 2026-11-26:
-  // the card was used up though nothing was joined). The flight may still be
-  // running when the sheet closes, so wait for it.
-  const cancelLike = (tries = 0) => {
-    if (deck.getLastAction() !== "like") return;
-    if (busy.value || inFlight.current) {
-      if (tries < 20) setTimeout(() => cancelLike(tries + 1), 80);
-      return;
-    }
-    undo();
   };
   // Starts the rewind's slide-in on the commit that has put the card back.
   const startUndoGlide = () => {
@@ -658,7 +647,7 @@ export function SwipeDeck() {
 
   // Web keyboard alternative: ← nope, → like, ↑ save, Backspace undo.
   useEffect(() => {
-    if (Platform.OS !== "web" || deck.done || joinChatFor !== null) return;
+    if (Platform.OS !== "web" || deck.done) return;
     const onKey = (ev: KeyboardEvent) => {
       if (busy.value) return;
       if (ev.key === "ArrowLeft") commit("nope");
@@ -669,7 +658,7 @@ export function SwipeDeck() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [deck.done, deck.index, reduced, busy, mode, joinChatFor]);
+  }, [deck.done, deck.index, reduced, busy, mode]);
 
   // The arrow opens the card's details in place (user 2026-11-18; the
   // /experience and /place routes stay for links). Stable, so the memoised
@@ -902,15 +891,6 @@ export function SwipeDeck() {
         />
 
         {/* Notifications — the same demo sheet the map uses (bell in the top bar). */}
-
-        <JoinChatSheet
-          item={joinChatFor}
-          onJoined={() => setJoinChatFor(null)}
-          onCancel={() => {
-            setJoinChatFor(null);
-            cancelLike();
-          }}
-        />
 
         {/* Account gate for guest join/save (also used by the detail's CTAs). */}
         <SignInPrompt
@@ -1353,51 +1333,23 @@ function Stamps({
   );
 }
 
-// "Bli med i samtalen" (PDF p8): after a like, offer the experience's chat;
-// «Avbryt» takes the like back and the card returns.
-// "Bli med i chatten" opens the experience chat when the fixtures have one,
-// else confirms. The PDF's "N personer snakker …" count is left out (no real
-// social proof). BLOCKED_CONTRACT_GAP: no chat membership contract.
-function JoinChatSheet({
-  item,
-  onJoined,
-  onCancel,
-}: {
-  item: DeckItem | null;
-  onJoined: () => void;
-  onCancel: () => void;
-}) {
-  const close = onCancel;
-  const join = () => {
-    if (!item) return;
-    onJoined();
-    if (item.chatId) {
-      joinChat(item.chatId);
-      const id = item.chatId;
-      setTimeout(() => router.push(`/chat/${id}` as Href), 260);
-    } else {
-      showToastAfterSheet(confirmToast.joinedChat);
-    }
-  };
-  return (
-    <Sheet visible={item !== null} onClose={close} title="Bli med i samtalen">
-      {item ? (
-        <View className="gap-3">
-          <Text variant="body" weight="semibold">
-            {item.title}
-          </Text>
-          <Text variant="caption" tone="muted">
-            {item.subtitle}
-          </Text>
-          {/* PDF p8 line "Chat er gratis — billett kjøper du når du vil." is
-              left out: it states a payment rule (CLAUDE.md governance). */}
-
-          <Button label="Bli med i chatten" variant="ink" onPress={join} />
-          <Button label="Avbryt" variant="secondary" onPress={close} />
-        </View>
-      ) : null}
-    </Sheet>
-  );
+// After a like (S1): «Du likte …» with «Bli med i praten» when the item has
+// a chat. The PDF's "N personer snakker …" count stays out (no real social
+// proof). BLOCKED_CONTRACT_GAP: no chat membership contract.
+function offerChat(item: DeckItem) {
+  const chatId = item.chatId;
+  if (!chatId) return;
+  showToast({
+    title: `Du likte ${item.title}`,
+    icon: "heart",
+    action: {
+      label: "Bli med i praten",
+      onPress: () => {
+        joinChat(chatId);
+        router.push(`/chat/${chatId}` as Href);
+      },
+    },
+  });
 }
 
 // The one-time gesture hint: what a swipe does, then "Skjønner".
