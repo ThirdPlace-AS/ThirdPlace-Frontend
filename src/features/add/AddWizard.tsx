@@ -268,9 +268,11 @@ export function AddWizard() {
   // «Neste» on an unfinished step (Add review 2026-12-15): it stays
   // pressable, says what is missing in red above it, marks the field and
   // scrolls the step to its top, where the missing part starts.
-  // Kept per step, so the next step starts calm.
-  const [nudgedAt, setNudgedAt] = useState<number | null>(null);
-  const nudged = nudgedAt === stepIndex;
+  // Kept per step and way (quick or steps), so the next step, and the steps
+  // opened from the quick page, start calm.
+  const [nudgedAt, setNudgedAt] = useState<string | null>(null);
+  const nudgeKey = `${draft.quick ? "q" : "s"}${stepIndex}`;
+  const nudged = nudgedAt === nudgeKey;
   const scrollRef = useRef<ScrollView>(null);
   useEffect(() => {
     Keyboard.dismiss();
@@ -443,7 +445,7 @@ export function AddWizard() {
   const hint = advanceHint(step, draft);
   const next = () => {
     if (hint) {
-      setNudgedAt(stepIndex);
+      setNudgedAt(nudgeKey);
       scrollRef.current?.scrollTo({ y: 0, animated: true });
       return;
     }

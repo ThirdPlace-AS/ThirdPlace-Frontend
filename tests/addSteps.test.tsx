@@ -197,8 +197,23 @@ describe("Legg til, an experience the quick way (0792)", () => {
       ),
       "Sjakkveld",
     );
+    fireEvent.changeText(
+      screen.getByPlaceholderText(
+        "F.eks. «Kaffekurs: Latte art for nybegynnere»",
+      ),
+      "Sj",
+    );
+    expect(screen.getByText("Minst 3 tegn.")).toBeTruthy();
     fireEvent.press(screen.getByText("Gå steg for steg"));
     expect(screen.getByText("Steg 1 av 8")).toBeTruthy();
+    // The steps start calm: the quick page's red mark is not carried over.
+    expect(screen.queryByText("Minst 3 tegn.")).toBeNull();
+    fireEvent.changeText(
+      screen.getByPlaceholderText(
+        "F.eks. «Kaffekurs: Latte art for nybegynnere»",
+      ),
+      "Sjakkveld",
+    );
     expect(screen.getByDisplayValue("Sjakkveld")).toBeTruthy();
     expect(screen.getByLabelText("Interesse, ikke valgt")).toBeTruthy();
   });
