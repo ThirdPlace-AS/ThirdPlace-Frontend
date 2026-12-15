@@ -66,7 +66,7 @@ import { useMapFilters } from "@/components/map/hooks/useMapFilters";
 import { useMapSaved } from "@/components/map/hooks/useMapSaved";
 import {
   mapBackAction,
-  SNAP_MID,
+  SNAP_FULL,
   SNAP_PEEK,
   useMapSelection,
 } from "@/components/map/hooks/useMapSelection";
@@ -202,7 +202,9 @@ export default function MapScreen() {
     setZoomToPick(true);
     const [kind, id] = (focus ?? "").split(":");
     if ((kind === "place" || kind === "experience") && id) {
-      selection.openTarget({ kind, id }, peek ? SNAP_PEEK : SNAP_MID);
+      // A search pick opens the page at full height too (M5); the first
+      // map after onboarding keeps its peek.
+      selection.openTarget({ kind, id }, peek ? SNAP_PEEK : SNAP_FULL);
       setFromSearch(
         sq !== undefined ? { query: sq, target: `${kind}:${id}` } : null,
       );
@@ -415,13 +417,16 @@ export default function MapScreen() {
     [itemByMarker, selectMarker],
   );
 
-  // Browse-list rows: opens the detail sheet and zooms to the pin.
+  // Browse-list rows: open the page at full height and zoom to the pin (M5,
+  // phone review 2026-12-15: the list opened the small peek just seen, so
+  // you pulled up again). A pin tap keeps the peek.
+  const { openTarget } = selection;
   const handleSelectItem = useCallback(
     (item: DiscoveryItem) => {
       setZoomToPick(true);
-      selectMarker(item);
+      openTarget({ kind: item.kind, id: item.id }, SNAP_FULL);
     },
-    [selectMarker],
+    [openTarget],
   );
 
   // Saving is an account action everywhere (detail Lagre, Sveip, Steder):
@@ -457,6 +462,12 @@ export default function MapScreen() {
       startTransition(() => setDiscoveryMode(m));
     },
     [setDiscoveryMode],
+  );
+
+  // Live with nothing on: over to Trending (M5).
+  const showTrending = useCallback(
+    () => handleModeChange("trending"),
+    [handleModeChange],
   );
 
   // Posisjon and areas centre between the top controls and the browse
@@ -731,6 +742,7 @@ export default function MapScreen() {
           mode={discovery.mode}
           message={discovery.emptyMessage}
           onReset={filters.reset}
+          onTrending={showTrending}
         />
       ) : null}
 

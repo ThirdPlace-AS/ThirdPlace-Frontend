@@ -10,15 +10,23 @@ import {
   resultForMode,
 } from "@/components/map/services/mapFixtureAdapter";
 import { boundsOf } from "@/components/map/services/bounds";
+import { liveMoment } from "@/components/map/services/liveNow";
 import { markerId } from "@/components/map/types/mapPresentation";
 import {
+  experienceById,
   experiences,
   places,
   ratingOf,
   reviewsForExperience,
+  sessionsFor,
 } from "@/fixtures";
 
 const base = { places, query: "", savedIds: [] as string[] };
+
+// Live is what is on now or soon (M5), so its tests pin the moment: ten
+// minutes into e1's next session («Morgenkaffe & prat», open).
+const e1 = experienceById("e1")!;
+const AT_E1 = new Date(sessionsFor(e1)[0]!.start.getTime() + 10 * 60_000);
 
 describe("resultForMode", () => {
   it("explore returns every place and every bookable experience", () => {
@@ -90,36 +98,82 @@ describe("resultForMode", () => {
   });
 
   it("live respects the search query", () => {
-    const r = resultForMode({ ...base, mode: "live", query: "lese" });
-    expect(r.items.every((i) => i.title.toLowerCase().includes("lese"))).toBe(
-      true,
-    );
+    const all = resultForMode({ ...base, mode: "live", now: AT_E1 });
+    const r = resultForMode({
+      ...base,
+      mode: "live",
+      query: "morgenkaffe",
+      now: AT_E1,
+    });
+    expect(
+      r.items.every((i) => i.title.toLowerCase().includes("morgenkaffe")),
+    ).toBe(true);
     expect(r.items.length).toBeGreaterThan(0);
+    expect(r.items.length).toBeLessThan(all.items.length);
   });
 
   it("live matches experiences by host and tag, not just title", () => {
     // e1 "Morgenkaffe & prat" — host "Maria M.", tag "Sosialt". Title contains
     // neither term; the shared matcher must still find it.
-    const byHost = resultForMode({ ...base, mode: "live", query: "maria" });
+    const byHost = resultForMode({
+      ...base,
+      mode: "live",
+      query: "maria",
+      now: AT_E1,
+    });
     expect(byHost.items.some((i) => i.id === "e1")).toBe(true);
-    const byTag = resultForMode({ ...base, mode: "live", query: "sosialt" });
+    const byTag = resultForMode({
+      ...base,
+      mode: "live",
+      query: "sosialt",
+      now: AT_E1,
+    });
     expect(byTag.items.some((i) => i.id === "e1")).toBe(true);
   });
 
-  it("live respects the time filter", () => {
+  it("live lists only what is on now or within the next hours (M5)", () => {
+    const now = AT_E1;
+    const r = resultForMode({ ...base, mode: "live", now });
+    const e1Item = r.items.find((i) => i.id === "e1");
+    // Running: the card and its label say the same thing.
+    expect(e1Item?.when).toMatch(/^Pågår til \d\d:\d\d$/);
+    expect(e1Item?.subtitle.endsWith(e1Item.when!)).toBe(true);
+    for (const i of r.items) {
+      const e = experienceById(i.id)!;
+      expect(liveMoment(e, now)).not.toBeNull();
+      expect(e.status === "open" || e.status === "waitlist").toBe(true);
+    }
+    // Every open experience that is not on soon stays out.
+    const open = experiences.filter(
+      (e) => e.status === "open" || e.status === "waitlist",
+    );
+    expect(r.items.length).toBeLessThan(open.length);
+  });
+
+  it("other lists say the same day word on the card and in its label (M2)", () => {
+    const r = resultForMode({ ...base, mode: "explore", now: AT_E1 });
+    for (const i of r.items.filter((x) => x.kind === "experience"))
+      expect(i.subtitle.endsWith(i.when!)).toBe(true);
+  });
+
+  it("Venner keeps every open experience and respects the time filter", () => {
     // Every TimeWindow is populated (fixtures spread across day values): "Helg"
     // holds the waitlist e2; "Denne uka" holds the open e1/e4 (the full e3 is
-    // excluded by live). The filter must keep each window's own items and no
-    // other window's.
-    const helg = resultForMode({ ...base, mode: "live", time: "Helg" });
+    // left out). The filter must keep each window's own items and no other
+    // window's.
+    const helg = resultForMode({ ...base, mode: "friends", time: "Helg" });
     expect(helg.items.some((i) => i.id === "e2")).toBe(true);
     expect(helg.items.some((i) => i.id === "e1")).toBe(false);
 
-    const weekday = resultForMode({ ...base, mode: "live", time: "Denne uka" });
+    const weekday = resultForMode({
+      ...base,
+      mode: "friends",
+      time: "Denne uka",
+    });
     expect(weekday.items.some((i) => i.id === "e1")).toBe(true);
     expect(weekday.items.some((i) => i.id === "e4")).toBe(true);
     expect(weekday.items.some((i) => i.id === "e2")).toBe(false);
-    expect(weekday.items.some((i) => i.id === "e3")).toBe(false); // full → not live
+    expect(weekday.items.some((i) => i.id === "e3")).toBe(false); // full
   });
 
   it("saved shows every saved item, ignoring filters, search and status", () => {
@@ -142,21 +196,30 @@ describe("countResults (Filtre footer = list, benchmark F11)", () => {
   const base = { allPlaces: places, query: "", savedIds: [] as string[] };
 
   it("Live follows Ledige plasser, which the old places-only count ignored", () => {
+    const now = AT_E1;
     const all = countResults({
       ...base,
       mode: "live",
       filters: DEFAULT_FILTERS,
+      now,
     });
     const withSpots = countResults({
       ...base,
       mode: "live",
       filters: { ...DEFAULT_FILTERS, hasSpots: true },
+      now,
     });
     const expected = experiences.filter(
       (e) =>
         (e.status === "open" || e.status === "waitlist") &&
-        e.capacity - e.going > 0,
+        e.capacity - e.going > 0 &&
+        liveMoment(e, now) !== null,
     ).length;
+    expect(expected).toBeGreaterThan(0);
+    // The footer counts what the list shows.
+    expect(all).toBe(
+      resultForMode({ ...base, places, mode: "live", now }).items.length,
+    );
     expect(withSpots).toBe(expected);
     expect(withSpots).toBeLessThanOrEqual(all);
   });

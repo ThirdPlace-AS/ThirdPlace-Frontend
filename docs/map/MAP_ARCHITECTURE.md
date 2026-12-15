@@ -20,6 +20,11 @@ composing hooks and components under `src/components/map/`.
   («Du valgte Klatring») on those items for the browse card and Sveip. A
   plain sort, not a score: nothing is hidden, a rating sort wins, a guest
   has no picks (`src/lib/likedInterests.ts`).
+- Live (0787) lists open experiences running now or starting within
+  `LIVE_SOON_MIN` (3 h, a display window, not a rule) in `services/liveNow.ts`;
+  its cards say «Pågår til 11:30» / «Om 40 min» / «I dag 14:00». Empty, the
+  map card offers «Se Trending». Every experience card shows `whenLabel` (the
+  same words as its label). Venner keeps every open experience.
 - Pure services: `services/mapFixtureAdapter.ts` (mode → items),
   `services/mapSearch.ts` (grouped search), `services/softClustering.ts`.
 
@@ -27,7 +32,9 @@ composing hooks and components under `src/components/map/`.
 
 - Hooks: `hooks/useMap{Filters,Discovery,Selection,Presentation,Camera,Location,Saved}.ts`.
 - Selection opens the detail sheet (`MapDetailSheet`, snaps peek · mid · full).
-  A marker tap opens it at the peek, which is the preview. It keeps a
+  A marker tap opens it at the peek, which is the preview; a browse-list or
+  /search pick opens it at the top snap (`SNAP_FULL`, 0787), a link with
+  `peek` at the peek. It keeps a
   `sheetStack` (push/back via `DetailContentRouter` → `content/*`).
 - Experiences and places (every kind) open as the page sheet: `ExperiencePage`
   / `PlacePage` in the app-root portal, full screen at the top snap with the
