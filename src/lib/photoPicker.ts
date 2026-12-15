@@ -36,14 +36,24 @@ function loadPicker(): PickerModule | null {
 }
 
 /** Opens the phone's photo picker for one square photo. Never throws. */
-export async function pickProfilePhoto(): Promise<PhotoPick> {
+export function pickProfilePhoto(): Promise<PhotoPick> {
+  return pick(true);
+}
+
+/** One photo as it is, for an experience's gallery (A3, Legg til). */
+export function pickGalleryPhoto(): Promise<PhotoPick> {
+  return pick(false);
+}
+
+async function pick(square: boolean): Promise<PhotoPick> {
   const picker = loadPicker();
   if (!picker) return { status: "unavailable" };
   try {
     const result = await picker.launchImageLibraryAsync({
       mediaTypes: ["images"],
-      allowsEditing: true,
-      aspect: [1, 1],
+      ...(square
+        ? { allowsEditing: true, aspect: [1, 1] as [number, number] }
+        : {}),
       quality: 0.8,
     });
     const uri = result.canceled ? undefined : result.assets?.[0]?.uri;
