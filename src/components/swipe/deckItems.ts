@@ -65,8 +65,6 @@ export type DeckItem = {
   about: string;
   /** The chat a like offers to join. */
   chatId?: string;
-  /** Second line of the "Bli med i samtalen" sheet. */
-  subtitle: string;
 };
 
 /** Who is going and places left: "5 skal · 3 plasser igjen" (Phase 16:
@@ -107,7 +105,6 @@ export function experienceToDeckItem(e: MockExperience): DeckItem {
     chips: e.tags,
     about: e.about,
     chatId: chatForExperience(e.id)?.id,
-    subtitle: whenLabel(e),
   };
 }
 
@@ -161,7 +158,6 @@ export function placeToDeckItem(
     chips: p.vibes,
     about: p.about,
     chatId: chatForPlace(p.id)?.id,
-    subtitle: `${placeTypeText(p)} · ${areaFor(p.coord).name} · ${distanceLabelFor(p.coord)}`,
   };
 }
 
