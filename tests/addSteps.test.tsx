@@ -188,6 +188,13 @@ describe("Legg til, an experience the quick way (0792)", () => {
     expect(screen.queryByText("Gjentas")).toBeNull();
     expect(screen.queryByText("Valgfritt: eget oppmøtested")).toBeNull();
     expect(screen.queryByLabelText("Interesse, ikke valgt")).toBeNull();
+    // Hvor stays short: the areas open from one row (0794).
+    expect(screen.queryByLabelText("Grünerløkka")).toBeNull();
+    fireEvent.press(screen.getByLabelText("Område, ikke valgt"));
+    expect(screen.getByText("Velg område")).toBeTruthy();
+    fireEvent.press(screen.getByLabelText("Grünerløkka"));
+    expect(screen.getByLabelText(/^Område, Grünerløkka/)).toBeTruthy();
+    expect(screen.queryByLabelText("Grünerløkka")).toBeNull();
     fireEvent.press(screen.getByText("Neste"));
     expect(screen.getByText("Navnet trenger minst 3 tegn.")).toBeTruthy();
     // «Gå steg for steg» keeps the name and opens the first step.

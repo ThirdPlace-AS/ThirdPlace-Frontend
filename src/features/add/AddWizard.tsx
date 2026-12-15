@@ -992,12 +992,21 @@ function StepBody({
               onClose={() => setPicker(false)}
             />
           ) : null}
-          <Field label="Eller velg et område">
-            <AreaChips
-              value={draft.area || null}
-              onChange={(a) => patch({ area: a.name })}
+          {/* The quick page keeps Hvor short (phone check of 0792: the 48
+              area chips took several screens): one row opening them. */}
+          {compact ? (
+            <AreaField
+              value={draft.area}
+              onChange={(name) => patch({ area: name })}
             />
-          </Field>
+          ) : (
+            <Field label="Eller velg et område">
+              <AreaChips
+                value={draft.area || null}
+                onChange={(a) => patch({ area: a.name })}
+              />
+            </Field>
+          )}
           {compact ? null : (
             <Input
               label="Valgfritt: eget oppmøtested"
@@ -1832,6 +1841,48 @@ function WherePreview({
 
 // Wizard step body (design-system StepContent).
 const Shell = StepContent;
+
+// «Eller velg et område» as one row on the quick page: the area chips open
+// in a sheet, one pick closes it. A picked place (not an area) shows as
+// not chosen here; the place shows in the preview above.
+function AreaField({
+  value,
+  onChange,
+}: {
+  value: string | null;
+  onChange: (name: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const area = value && AREAS.some((a) => a.name === value) ? value : null;
+  return (
+    <View className="gap-2">
+      <Text variant="label">Eller velg et område</Text>
+      <UIPressable
+        accessibilityRole="button"
+        accessibilityLabel={`Område, ${area ? areaNameLabel(area) : "ikke valgt"}`}
+        accessibilityHint="Åpner Velg område"
+        onPress={() => setOpen(true)}
+        pressedScale={0.99}
+        contentClassName="flex-row items-center gap-3 rounded-md border border-line bg-surface px-4 py-3"
+      >
+        <Icon name="map-outline" size="md" tone="muted" />
+        <Text variant="body" tone={area ? "ink" : "muted"} className="flex-1">
+          {area ? areaNameLabel(area) : "Velg et område"}
+        </Text>
+        <Icon name="chevron-forward" size="md" tone="muted" />
+      </UIPressable>
+      <Sheet visible={open} onClose={() => setOpen(false)} title="Velg område">
+        <AreaChips
+          value={area}
+          onChange={(a) => {
+            onChange(a.name);
+            setOpen(false);
+          }}
+        />
+      </Sheet>
+    </View>
+  );
+}
 
 // One part of the quick page (A1): the step's title as a section heading.
 function QuickSection({
