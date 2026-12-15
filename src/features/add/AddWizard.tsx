@@ -5,7 +5,13 @@ import {
   useLocalSearchParams,
   type Href,
 } from "expo-router";
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import {
   Keyboard,
   Pressable,
@@ -100,6 +106,7 @@ import {
   draftFromExperience,
   EMPTY_DRAFT,
   minPhotos,
+  QUICK_PARTS,
   type StepKey,
   stepsFor,
 } from "./types";
@@ -321,7 +328,7 @@ export function AddWizard() {
     }
   }
 
-  const steps = stepsFor(draft.kind);
+  const steps = stepsFor(draft.kind, draft.quick);
   const step = steps[Math.min(stepIndex, steps.length - 1)] ?? "kind";
   const patch = (p: Partial<AddDraft>) => setDraft((d) => ({ ...d, ...p }));
 
@@ -351,6 +358,20 @@ export function AddWizard() {
     setStepIndex(steps.indexOf("review"));
   };
   const editPart = (part: StepKey) => {
+    // The quick way (A1): its parts are all on its one page; Stemning and
+    // Underveis are not, so «Endre» there turns it into the steps, at that
+    // step, with everything kept.
+    if (draft.quick && QUICK_PARTS.includes(part)) {
+      setFromReview(true);
+      setStepIndex(0);
+      return;
+    }
+    if (draft.quick) {
+      patch({ quick: false });
+      setFromReview(false);
+      setStepIndex(stepsFor("experience").indexOf(part));
+      return;
+    }
     const i = steps.indexOf(part);
     if (i < 0) return;
     setFromReview(true);
@@ -400,9 +421,9 @@ export function AddWizard() {
   if (step === "kind") {
     return (
       <KindMenu
-        onPick={(kind) => {
-          setDraft({ ...EMPTY_DRAFT, kind });
-          setBaseline({ ...EMPTY_DRAFT, kind });
+        onPick={(kind, quick = false) => {
+          setDraft({ ...EMPTY_DRAFT, kind, quick });
+          setBaseline({ ...EMPTY_DRAFT, kind, quick });
           setStepIndex(0);
           setEditing(false);
           setFromReview(false);
@@ -543,8 +564,35 @@ export function AddWizard() {
   );
 }
 
-function KindMenu({ onPick }: { onPick: (k: AddKind) => void }) {
+// The two ways to make an experience (user 2026-12-15, A1): one page with
+// what publishing needs, or the design's steps with everything.
+const EXPERIENCE_WAYS: {
+  quick: boolean;
+  label: string;
+  hint: string;
+  icon: IconName;
+}[] = [
+  {
+    quick: true,
+    label: "Raskt",
+    hint: "Navn, tid, sted, plasser og bilde på én side.",
+    icon: "flash-outline",
+  },
+  {
+    quick: false,
+    label: "Steg for steg",
+    hint: "Alt om opplevelsen, også stemning og program.",
+    icon: "list-outline",
+  },
+];
+
+function KindMenu({
+  onPick,
+}: {
+  onPick: (k: AddKind, quick?: boolean) => void;
+}) {
   const insets = useSafeAreaInsets();
+  const [ways, setWays] = useState(false);
   const rows: {
     kind: AddKind;
     label: string;
@@ -582,7 +630,9 @@ function KindMenu({ onPick }: { onPick: (k: AddKind) => void }) {
           <UIPressable
             key={r.kind}
             accessibilityRole="button"
-            onPress={() => onPick(r.kind)}
+            onPress={() =>
+              r.kind === "experience" ? setWays(true) : onPick(r.kind)
+            }
             contentClassName="flex-row items-center gap-3 rounded-md border border-line bg-surface p-4"
             pressedScale={0.99}
           >
@@ -606,6 +656,39 @@ function KindMenu({ onPick }: { onPick: (k: AddKind) => void }) {
             <Icon name="chevron-forward" size="md" tone="muted" />
           </UIPressable>
         ))}
+        <Sheet
+          visible={ways}
+          onClose={() => setWays(false)}
+          title="Hvordan vil du lage den?"
+        >
+          <View className="gap-3">
+            {EXPERIENCE_WAYS.map((w) => (
+              <UIPressable
+                key={w.label}
+                accessibilityRole="button"
+                onPress={() => {
+                  setWays(false);
+                  onPick("experience", w.quick);
+                }}
+                contentClassName="flex-row items-center gap-3 rounded-md border border-line bg-surface p-4"
+                pressedScale={0.99}
+              >
+                <View className="h-11 w-11 items-center justify-center rounded-full bg-surfaceMuted">
+                  <Icon name={w.icon} size="lg" tone="ink" />
+                </View>
+                <View className="flex-1">
+                  <Text variant="body" weight="semibold">
+                    {w.label}
+                  </Text>
+                  <Text variant="caption" tone="muted">
+                    {w.hint}
+                  </Text>
+                </View>
+                <Icon name="chevron-forward" size="md" tone="muted" />
+              </UIPressable>
+            ))}
+          </View>
+        </Sheet>
         {/* Under the three kinds, with what it does (Add review
             2026-12-15: a lone link above them read as unrelated). */}
         <View className="gap-1 pt-4">
@@ -636,13 +719,18 @@ function StepBody({
   patch,
   onEdit,
   nudged,
+  compact = false,
 }: {
   step: StepKey;
   draft: AddDraft;
   patch: (p: Partial<AddDraft>) => void;
   onEdit: (step: StepKey) => void;
   nudged: boolean;
+  // A part of the quick page (A1): a section under the page's one title,
+  // without the fields that have a default or are optional extras.
+  compact?: boolean;
 }) {
+  const Shell = compact ? QuickSection : StepContent;
   const isPlace = draft.kind === "place";
   // The field «Neste» points at, once pressed on an unfinished step.
   const nameError =
@@ -668,6 +756,43 @@ function StepBody({
       ? AREAS.find((a) => a.name === draft.area)
       : undefined;
   switch (step) {
+    case "quick":
+      return (
+        <StepContent
+          title="Ny opplevelse"
+          subtitle="Det som trengs for å publisere, på én side."
+        >
+          {QUICK_PARTS.map((part) => (
+            <StepBody
+              key={part}
+              step={part}
+              draft={draft}
+              patch={patch}
+              onEdit={onEdit}
+              nudged={nudged}
+              compact
+            />
+          ))}
+          {/* Everything typed is kept; the steps start at the first one. */}
+          <View className="gap-1 pt-2">
+            <Text variant="caption" tone="muted">
+              Vil du fylle inn mer, som stemning, program eller oppmøtested?
+            </Text>
+            <UIPressable
+              hitSlop={{ top: 10, bottom: 10, left: 8, right: 8 }}
+              accessibilityRole="button"
+              onPress={() => patch({ quick: false })}
+              className="self-start"
+              contentClassName="flex-row items-center gap-2 py-1"
+            >
+              <Icon name="list-outline" size="sm" tone="ink" />
+              <Text variant="label" weight="semibold">
+                Gå steg for steg
+              </Text>
+            </UIPressable>
+          </View>
+        </StepContent>
+      );
     case "about":
       if (isGroup)
         return (
@@ -762,7 +887,7 @@ function StepBody({
             value={draft.category || null}
             onChange={(c) => patch({ category: c })}
           />
-          {!isPlace ? (
+          {!isPlace && !compact ? (
             <InterestField
               value={draft.interests[0] ?? null}
               onChange={(i) => patch({ interests: i ? [i] : [] })}
@@ -871,13 +996,15 @@ function StepBody({
               onChange={(a) => patch({ area: a.name })}
             />
           </Field>
-          <Input
-            label="Valgfritt: eget oppmøtested"
-            placeholder="F.eks. «Møt ved inngangen»"
-            value={draft.meetingPoint}
-            onChangeText={(t) => patch({ meetingPoint: t })}
-            maxLength={80}
-          />
+          {compact ? null : (
+            <Input
+              label="Valgfritt: eget oppmøtested"
+              placeholder="F.eks. «Møt ved inngangen»"
+              value={draft.meetingPoint}
+              onChangeText={(t) => patch({ meetingPoint: t })}
+              maxLength={80}
+            />
+          )}
         </Shell>
       );
 
@@ -1070,14 +1197,16 @@ function StepBody({
               onPress={(d) => patch({ duration: d })}
             />
           </Field>
-          <Field label="Gjentas">
-            <ChipRow
-              single
-              options={REPEATS}
-              selected={[draft.repeat]}
-              onPress={(r) => patch({ repeat: r })}
-            />
-          </Field>
+          {compact ? null : (
+            <Field label="Gjentas">
+              <ChipRow
+                single
+                options={REPEATS}
+                selected={[draft.repeat]}
+                onPress={(r) => patch({ repeat: r })}
+              />
+            </Field>
+          )}
         </Shell>
       );
 
@@ -1339,6 +1468,26 @@ function ExperiencePreview({
       title="Klar til å publisere?"
       subtitle="Slik ser andre opplevelsen. Trykk Endre for å rette noe."
     >
+      {draft.quick ? (
+        <UIPressable
+          accessibilityRole="button"
+          accessibilityHint="Åpner Sett stemningen"
+          onPress={() => onEdit("mood")}
+          contentClassName="flex-row items-center gap-3 rounded-md border border-line bg-surface p-4"
+          pressedScale={0.99}
+        >
+          <Icon name="add-circle-outline" size="md" tone="ink" />
+          <View className="flex-1">
+            <Text variant="label" weight="semibold">
+              Legg til stemning og program
+            </Text>
+            <Text variant="caption" tone="muted">
+              Valgfritt. Hjelper folk å se om den passer dem.
+            </Text>
+          </View>
+          <Icon name="chevron-forward" size="md" tone="muted" />
+        </UIPressable>
+      ) : null}
       <ExperiencePage
         exp={exp}
         onOpen={() => {}}
@@ -1681,6 +1830,31 @@ function WherePreview({
 
 // Wizard step body (design-system StepContent).
 const Shell = StepContent;
+
+// One part of the quick page (A1): the step's title as a section heading.
+function QuickSection({
+  title,
+  subtitle,
+  children,
+}: {
+  title: string;
+  subtitle?: string;
+  children: ReactNode;
+}) {
+  return (
+    <View className="gap-4 border-t border-line pt-6">
+      <View className="gap-1">
+        <Text variant="h2">{title}</Text>
+        {subtitle ? (
+          <Text variant="caption" tone="muted">
+            {subtitle}
+          </Text>
+        ) : null}
+      </View>
+      {children}
+    </View>
+  );
+}
 
 // Kategori as a select field (PDF p10–p11): category art + value + chevron,
 // opening "Velg kategori".

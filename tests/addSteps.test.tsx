@@ -7,6 +7,7 @@ import { fireEvent, render, screen } from "@testing-library/react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { AddWizard } from "@/features/add/AddWizard";
+import { advanceHint, EMPTY_DRAFT, stepsFor } from "@/features/add/types";
 import { interestById, interestForLabel } from "@/fixtures/catalog/interests";
 import {
   buildExperience,
@@ -129,6 +130,7 @@ describe("Legg til, an experience's choices (0791)", () => {
   it("single choices read as radios, several as checkboxes", () => {
     render(<AddWizard />, { wrapper });
     fireEvent.press(screen.getByText("Opplevelse"));
+    fireEvent.press(screen.getByText("Steg for steg"));
     expect(screen.getByLabelText("Interesse, ikke valgt")).toBeTruthy();
     fireEvent.changeText(
       screen.getByPlaceholderText(
@@ -143,5 +145,61 @@ describe("Legg til, an experience's choices (0791)", () => {
     expect(screen.getByText("Når skjer det?")).toBeTruthy();
     expect(screen.getByRole("radio", { name: /2 timer/ })).toBeTruthy();
     expect(screen.queryAllByRole("checkbox")).toHaveLength(0);
+  });
+});
+
+// User 2026-12-15 (A1): an experience is made the quick way (one page with
+// what publishing needs, then Se over) or step by step (the design's steps).
+describe("Legg til, an experience the quick way (0792)", () => {
+  it("is one page and Se over; the hint names the first missing field", () => {
+    expect(stepsFor("experience", true)).toEqual(["quick", "review"]);
+    expect(stepsFor("experience")).toHaveLength(8);
+    const d = { ...EMPTY_DRAFT, kind: "experience" as const, quick: true };
+    expect(advanceHint("quick", d)).toBe("Navnet trenger minst 3 tegn.");
+    const named = { ...d, title: "Sjakkveld", category: "Sosialt" };
+    expect(advanceHint("quick", named)).toBe("Velg dato og starttid.");
+    const ready = {
+      ...named,
+      date: "2026-12-20",
+      startTime: "18:00",
+      area: "Grünerløkka",
+      capacity: "8",
+      photos: [0],
+    };
+    // No vibes needed on the quick way.
+    expect(advanceHint("quick", ready)).toBeNull();
+  });
+
+  it("asks how, then shows the parts on one page without the extras", () => {
+    render(<AddWizard />, { wrapper });
+    fireEvent.press(screen.getByText("Opplevelse"));
+    expect(screen.getByText("Hvordan vil du lage den?")).toBeTruthy();
+    fireEvent.press(screen.getByText("Raskt"));
+    expect(screen.getByText("Ny opplevelse")).toBeTruthy();
+    expect(screen.getByText("Steg 1 av 2")).toBeTruthy();
+    for (const part of [
+      "Hva skjer?",
+      "Når skjer det?",
+      "Hvor skjer det?",
+      "Rammene",
+      "Bilder",
+    ])
+      expect(screen.getByText(part)).toBeTruthy();
+    expect(screen.queryByText("Gjentas")).toBeNull();
+    expect(screen.queryByText("Valgfritt: eget oppmøtested")).toBeNull();
+    expect(screen.queryByLabelText("Interesse, ikke valgt")).toBeNull();
+    fireEvent.press(screen.getByText("Neste"));
+    expect(screen.getByText("Navnet trenger minst 3 tegn.")).toBeTruthy();
+    // «Gå steg for steg» keeps the name and opens the first step.
+    fireEvent.changeText(
+      screen.getByPlaceholderText(
+        "F.eks. «Kaffekurs: Latte art for nybegynnere»",
+      ),
+      "Sjakkveld",
+    );
+    fireEvent.press(screen.getByText("Gå steg for steg"));
+    expect(screen.getByText("Steg 1 av 8")).toBeTruthy();
+    expect(screen.getByDisplayValue("Sjakkveld")).toBeTruthy();
+    expect(screen.getByLabelText("Interesse, ikke valgt")).toBeTruthy();
   });
 });

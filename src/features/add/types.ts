@@ -52,6 +52,9 @@ export type AddDraft = {
   groupAccess: MockChatAccess;
   // Phase 18: the group's rules in its creator's words (optional).
   groupRules: string;
+  // Experience made the quick way (user 2026-12-15, A1): one page with what
+  // publishing needs, then Se over. False = the design's seven steps.
+  quick: boolean;
 };
 
 export const EMPTY_DRAFT: AddDraft = {
@@ -81,6 +84,7 @@ export const EMPTY_DRAFT: AddDraft = {
   interests: [],
   groupAccess: "open",
   groupRules: "",
+  quick: false,
 };
 
 export type StepKey =
@@ -94,11 +98,15 @@ export type StepKey =
   | "mood"
   | "plan"
   | "access"
+  // The quick experience page: about, when, where, places and photos at once.
+  | "quick"
   | "review";
 
 // Step order per the design: place 5 steps (p10–p11), experience 7 (p11–p12)
 // plus the optional "plan" step (what's included, what you'll do), group 5.
-export function stepsFor(kind: AddKind | null): StepKey[] {
+// An experience made the quick way is one page and Se over (A1).
+export function stepsFor(kind: AddKind | null, quick = false): StepKey[] {
+  if (kind === "experience" && quick) return ["quick", "review"];
   if (kind === "place")
     return ["about", "where", "photos", "details", "review"];
   if (kind === "experience")
@@ -197,6 +205,16 @@ export function draftCopyOf(
 }
 
 // Minimal per-step validation, so "Neste" only enables when the step is filled.
+// What the quick page holds, in its order: the steps whose fields publishing
+// needs. Stemning and Underveis stay out (optional on the quick way).
+export const QUICK_PARTS: StepKey[] = [
+  "about",
+  "when",
+  "where",
+  "frame",
+  "photos",
+];
+
 export function canAdvance(step: StepKey, d: AddDraft): boolean {
   switch (step) {
     case "kind":
@@ -216,6 +234,8 @@ export function canAdvance(step: StepKey, d: AddDraft): boolean {
       return /^\d+$/.test(d.capacity.trim()) && Number(d.capacity) > 0;
     case "mood":
       return d.vibes.length > 0;
+    case "quick":
+      return QUICK_PARTS.every((p) => canAdvance(p, d));
     default:
       return true;
   }
@@ -225,6 +245,10 @@ export function canAdvance(step: StepKey, d: AddDraft): boolean {
 // button never leaves the user guessing. Null when the step can advance.
 export function advanceHint(step: StepKey, d: AddDraft): string | null {
   if (canAdvance(step, d)) return null;
+  if (step === "quick") {
+    const missing = QUICK_PARTS.find((p) => !canAdvance(p, d));
+    return missing ? advanceHint(missing, d) : null;
+  }
   switch (step) {
     case "kind":
       return "Velg hva du vil legge til.";
