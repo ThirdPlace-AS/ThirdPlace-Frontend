@@ -13,6 +13,8 @@ import {
 import { SocialAuthButtons } from "@/components/auth/SocialAuthButtons";
 import { LogoLockup } from "@/components/Logo";
 import { ScreenHeader } from "@/components/ScreenHeader";
+import { restoreParkedAccount } from "@/lib/newAccount";
+import { setSignupEmail } from "@/lib/signupProgress";
 import { startSession } from "@/lib/startSession";
 import { useBackToSignInSpot } from "@/lib/useBackToSignInSpot";
 
@@ -40,6 +42,11 @@ export default function Login() {
       setTried(true);
       return;
     }
+    // The e-mail of an account made earlier this session brings that account
+    // back (R1, phone review 2026-12-15); any other e-mail opens the demo
+    // person, as before. Its address stays for Kontoinformasjon and the next
+    // Logg ut.
+    if (restoreParkedAccount(email)) setSignupEmail(email.trim());
     signIn();
   };
   return (

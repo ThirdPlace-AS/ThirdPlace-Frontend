@@ -2,7 +2,7 @@ import { createStore, useStore } from "zustand";
 
 import type { MockChat } from "@/fixtures";
 import { isCreatedChat } from "@/fixtures/created";
-import { isNewAccount } from "@/lib/newAccount";
+import { isNewAccount, keepWithAccount } from "@/lib/newAccount";
 
 // Chats the viewer joined this session (experience or place chats marked
 // `member: false` in the fixtures) and chats they left (Forlat, Phase 15:
@@ -58,3 +58,10 @@ export function isMember(
   if (isNewAccount()) return isCreatedChat(chat.id);
   return chat.member !== false;
 }
+
+// Kept with a new account across Logg ut (R1, src/lib/newAccount.ts).
+keepWithAccount(
+  "joinedChats",
+  () => store.getState(),
+  (s) => store.setState(s, true),
+);

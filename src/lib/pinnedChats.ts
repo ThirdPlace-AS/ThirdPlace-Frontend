@@ -1,5 +1,7 @@
 import { createStore, useStore } from "zustand";
 
+import { keepWithAccount } from "@/lib/newAccount";
+
 import { reorderSubset } from "@/lib/reorder";
 
 // Chats the viewer has pinned to the top of the Chat tab (Phase 18, screen
@@ -35,3 +37,10 @@ export function resetPinnedChats() {
 export function usePinnedChats(): readonly string[] {
   return useStore(store, selectPinned);
 }
+
+// Kept with a new account across Logg ut (R1, src/lib/newAccount.ts).
+keepWithAccount(
+  "pinnedChats",
+  () => store.getState(),
+  (s) => store.setState(s, true),
+);

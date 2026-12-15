@@ -1,5 +1,7 @@
 import { createStore, useStore } from "zustand";
 
+import { keepWithAccount } from "@/lib/newAccount";
+
 // Personvern's switches (PDF p19 Synlighet, p21 Datadeling), shared by the
 // Personvern page and the Personvernsjekk walk (Phase 18) so both show and
 // change the same values. "Vis meg som deltaker" lives in src/lib/going.ts
@@ -48,3 +50,10 @@ export function resetPrivacyPrefs() {
 export function usePrivacyPrefs(): PrivacyPrefs {
   return useStore(store, selectPrefs);
 }
+
+// Kept with a new account across Logg ut (R1, src/lib/newAccount.ts).
+keepWithAccount(
+  "privacyPrefs",
+  () => store.getState(),
+  (s) => store.setState(s, true),
+);

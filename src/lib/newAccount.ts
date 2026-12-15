@@ -66,6 +66,55 @@ export function useIsNewAccount(): boolean {
   return useStore(store, selectFresh);
 }
 
+// ── The new account across a sign-out (phone review 2026-12-15, R1) ─────
+// Signing back in with the e-mail a new account was made with brings that
+// account back for the rest of the session, instead of the demo person. Each
+// store holding the account's own things registers here; Logg ut parks a
+// snapshot of them under the e-mail before it resets them, and Logg inn with
+// that e-mail puts them back. Memory only, like the stores themselves
+// (BLOCKED_CONTRACT_GAP: no account backend; nothing is checked or sent).
+type Keeper = { save: () => unknown; restore: (snapshot: unknown) => void };
+const keepers = new Map<string, Keeper>();
+const parked = new Map<string, Map<string, unknown>>();
+const emailKey = (email: string) => email.trim().toLowerCase();
+
+/** Register a store whose state belongs to the signed-in account. */
+export function keepWithAccount<S>(
+  key: string,
+  save: () => S,
+  restore: (snapshot: S) => void,
+): void {
+  keepers.set(key, {
+    save,
+    restore: restore as (snapshot: unknown) => void,
+  });
+}
+
+/** Logg ut: a new account with an e-mail is kept for a later Logg inn. */
+export function parkNewAccount(email: string): void {
+  const key = emailKey(email);
+  if (!isNewAccount() || !key) return;
+  const snapshot = new Map<string, unknown>();
+  for (const [name, keeper] of keepers) snapshot.set(name, keeper.save());
+  parked.set(key, snapshot);
+}
+
+/** Logg inn: the parked account for this e-mail comes back. Returns false
+ *  (and changes nothing) for an e-mail no new account was made with. */
+export function restoreParkedAccount(email: string): boolean {
+  const snapshot = parked.get(emailKey(email));
+  if (!snapshot) return false;
+  store.setState({ fresh: true });
+  for (const [name, keeper] of keepers)
+    if (snapshot.has(name)) keeper.restore(snapshot.get(name));
+  return true;
+}
+
+/** Tests: forget every parked account. */
+export function resetParkedAccounts(): void {
+  parked.clear();
+}
+
 /** The viewer's own history: the fixture person's, or nothing for a new
  *  account. Read this instead of `profile.followerIds`, `profile.plans` … */
 export function viewer(): Viewer {

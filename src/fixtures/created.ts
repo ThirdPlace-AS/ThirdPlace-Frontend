@@ -40,7 +40,7 @@ import {
   type TimeWindow,
 } from "./index";
 import { getMyProfile } from "@/lib/myProfile";
-import { isNewAccount, viewer } from "@/lib/newAccount";
+import { isNewAccount, keepWithAccount, viewer } from "@/lib/newAccount";
 
 const viewerActivity = () => viewer().activity;
 
@@ -127,6 +127,53 @@ export function resetCreated() {
   seq = 0;
   bump();
 }
+
+// A new account's groups, experiences, chats and listings come back with it
+// on a later Logg inn (R1, src/lib/newAccount.ts): Logg ut parks them before
+// resetCreated takes them out of the fixture lists.
+keepWithAccount(
+  "created",
+  () => {
+    const pick = <T extends { id: string }>(list: T[], ids: Set<string>) =>
+      list.filter((x) => ids.has(x.id));
+    return {
+      businesses: pick(businesses, createdIds.businesses),
+      groups: pick(groups, createdIds.groups),
+      chats: pick(chats, createdIds.chats),
+      experiences: pick(experiences, createdIds.experiences),
+      listings: pick(listings, createdIds.listings),
+      listingStates: Object.fromEntries(
+        [...createdIds.listings].map((id) => [id, myListingStates[id]]),
+      ),
+      organization,
+      submitted: [...submittedPlaceNames],
+      seq,
+    };
+  },
+  (s) => {
+    resetCreated();
+    const put = <T extends { id: string }>(
+      list: T[],
+      items: T[],
+      ids: Set<string>,
+    ) => {
+      for (const item of items) {
+        list.push(item);
+        ids.add(item.id);
+      }
+    };
+    put(businesses, s.businesses, createdIds.businesses);
+    put(groups, s.groups, createdIds.groups);
+    put(chats, s.chats, createdIds.chats);
+    put(experiences, s.experiences, createdIds.experiences);
+    put(listings, s.listings, createdIds.listings);
+    Object.assign(myListingStates, s.listingStates);
+    organization = s.organization;
+    submittedPlaceNames.push(...s.submitted);
+    seq = s.seq;
+    bump();
+  },
+);
 
 const initialsOf = (name: string) =>
   name

@@ -1,7 +1,8 @@
 import { useCallback } from "react";
 import { createStore, useStore } from "zustand";
 
-import type { MockMessage } from "@/fixtures";
+import { generatedNames, messagesForChat, type MockMessage } from "@/fixtures";
+import { isNewAccount, keepWithAccount } from "@/lib/newAccount";
 
 // What the viewer adds to a chat this session (Phase 16): messages they send,
 // replies that quote a message, and reactions (one per message, tapping the
@@ -66,6 +67,26 @@ export function toggleReaction(
   });
 }
 
+// A chat's written history as the viewer sees it (C2, phone review
+// 2026-12-15). The fixtures' «mine» lines are the demo person's: a new
+// account never wrote them, so for it they come from one more member, a
+// made-up name (never a `people` name, never one already in the chat).
+const asOthers = new Map<string, MockMessage[]>();
+export function chatMessagesFor(chatId: string): MockMessage[] {
+  const base = messagesForChat(chatId);
+  if (!isNewAccount() || !base.some((m) => m.mine)) return base;
+  const hit = asOthers.get(chatId);
+  if (hit) return hit;
+  const taken = new Set(base.filter((m) => !m.mine).map((m) => m.author));
+  const name = (generatedNames(chatId, 1, taken)[0] ?? "Kim").split(" ")[0]!;
+  const initials = name.slice(0, 2).toUpperCase();
+  const out = base.map((m) =>
+    m.mine ? { ...m, mine: false, author: name, initials } : m,
+  );
+  asOthers.set(chatId, out);
+  return out;
+}
+
 /** Tests and logout. */
 export function resetThreads() {
   store.setState({ threads: {} });
@@ -111,3 +132,10 @@ export function useThread(chatId: string): Thread {
   );
   return useStore(store, select);
 }
+
+// Kept with a new account across Logg ut (R1, src/lib/newAccount.ts).
+keepWithAccount(
+  "chatThreads",
+  () => store.getState(),
+  (s) => store.setState(s, true),
+);
