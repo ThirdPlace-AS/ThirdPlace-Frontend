@@ -1104,21 +1104,13 @@ function StepBody({
               onClose={() => setPicker(false)}
             />
           ) : null}
-          {/* The quick page keeps Hvor short (phone check of 0792: the 48
-              area chips took several screens): one row opening them. */}
-          {compact ? (
-            <AreaField
-              value={draft.area}
-              onChange={(name) => patch({ area: name })}
-            />
-          ) : (
-            <Field label="Eller velg et område">
-              <AreaChips
-                value={draft.area || null}
-                onChange={(a) => patch({ area: a.name })}
-              />
-            </Field>
-          )}
+          {/* Hvor stays short (phone check of 0792: the 48 area chips took
+              several screens; of 0804: they pushed Flere valg far down):
+              one row opening them, on the steps too. */}
+          <AreaField
+            value={draft.area}
+            onChange={(name) => patch({ area: name })}
+          />
           {compact ? null : (
             <MoreOptions
               names={["Eget oppmøtested"]}
@@ -2174,7 +2166,7 @@ function FullStep({
         <SceneView
           name={KIND_ART[art].scene}
           on={KIND_ART[art].on}
-          style={{ width: 132 }}
+          style={{ width: 168, alignSelf: "center" }}
         />
       ) : null}
       <StepContent title={title} subtitle={subtitle}>

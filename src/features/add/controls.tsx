@@ -504,37 +504,43 @@ export function OwnTags({
         </View>
       ) : null}
       {open ? (
-        <View className="gap-2">
-          <Input
-            label={label}
-            placeholder={placeholder}
-            value={text}
-            onChangeText={setText}
-            maxLength={OWN_TAG_LENGTH}
-            autoFocus
-            returnKeyType="done"
-            onSubmitEditing={add}
-            error={taken && tidy ? "Den er allerede med." : undefined}
-          />
-          <View className="flex-row gap-2">
-            <View className="flex-1">
-              <Button
-                label="Avbryt"
-                variant="secondary"
-                onPress={() => {
-                  setText("");
-                  setOpen(false);
-                }}
-              />
-            </View>
-            <View className="flex-1">
-              <Button
-                label="Legg til"
-                variant="ink"
-                disabled={tidy.length < 2 || taken}
-                onPress={add}
-              />
-            </View>
+        // One row (phone check of 0802: buttons under the field sat behind
+        // the keyboard): the field, Legg til and a close button beside it.
+        <View className="flex-row items-end gap-2">
+          <View className="flex-1">
+            <Input
+              label={label}
+              placeholder={placeholder}
+              value={text}
+              onChangeText={setText}
+              maxLength={OWN_TAG_LENGTH}
+              autoFocus
+              returnKeyType="done"
+              onSubmitEditing={add}
+              error={taken && tidy ? "Den er allerede med." : undefined}
+            />
+          </View>
+          <View
+            className={
+              taken && tidy
+                ? "flex-row items-center gap-1 pb-6"
+                : "flex-row items-center gap-1 pb-1"
+            }
+          >
+            <Button
+              label="Legg til"
+              variant="ink"
+              disabled={tidy.length < 2 || taken}
+              onPress={add}
+            />
+            <IconButton
+              icon="close"
+              label="Avbryt"
+              onPress={() => {
+                setText("");
+                setOpen(false);
+              }}
+            />
           </View>
         </View>
       ) : own.length < OWN_TAG_MAX ? (

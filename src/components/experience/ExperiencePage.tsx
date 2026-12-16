@@ -448,7 +448,20 @@ export function ExperiencePage({
             label="programmet"
             onEdit={edit("plan")}
           >
-            <ItinerarySection exp={exp} />
+            {preview && exp.itinerary.length === 0 ? (
+              // Se over with no programme (phone check of 0807: an empty
+              // gap above «Endre programmet»): say it is not there yet.
+              <View className="gap-1">
+                <Text variant="h1" accessibilityRole="header">
+                  Hva dere skal gjøre
+                </Text>
+                <Text variant="body" tone="muted">
+                  Ikke lagt til ennå.
+                </Text>
+              </View>
+            ) : (
+              <ItinerarySection exp={exp} />
+            )}
           </PreviewPart>
 
           <View className="h-px bg-line" />

@@ -101,6 +101,19 @@ describe("the preview", () => {
     fireEvent.press(screen.getByLabelText(/^Endre: Gratis/));
     expect(onEdit).toHaveBeenLastCalledWith("price");
   });
+
+  it("says so when there is no programme yet", () => {
+    render(
+      <ExperiencePage
+        exp={buildExperience({ ...INPUT, steps: [] })}
+        onOpen={() => {}}
+        onNavigate={() => {}}
+        preview={{ onEdit: () => {} }}
+      />,
+      { wrapper },
+    );
+    expect(screen.getByText("Ikke lagt til ennå.")).toBeTruthy();
+  });
 });
 
 describe("the wizard", () => {

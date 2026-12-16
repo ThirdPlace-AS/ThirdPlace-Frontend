@@ -117,7 +117,7 @@ describe("OwnTags", () => {
       "lekent",
     );
     expect(screen.getByText("Den er allerede med.")).toBeTruthy();
-    fireEvent.press(screen.getByText("Avbryt"));
+    fireEvent.press(screen.getByRole("button", { name: "Avbryt" }));
     fireEvent.press(screen.getByRole("button", { name: "Fjern Lekent" }));
     expect(screen.queryByRole("button", { name: "Fjern Lekent" })).toBeNull();
     for (const t of ["A1", "B2", "C3", "D4", "E5"]) add(t);
