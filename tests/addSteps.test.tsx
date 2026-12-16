@@ -3,7 +3,12 @@
 // a drawn map once an area is picked; a sent-in place keeps everything the
 // person entered (category, text, photos, details).
 import { afterEach, describe, expect, it, jest } from "@jest/globals";
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import {
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { AddWizard } from "@/features/add/AddWizard";
@@ -223,5 +228,33 @@ describe("Legg til, an experience the quick way (0792)", () => {
     );
     expect(screen.getByDisplayValue("Sjakkveld")).toBeTruthy();
     expect(screen.getByLabelText("Interesse, ikke valgt")).toBeTruthy();
+  });
+});
+
+// Add review 2026-12-15: the photo order was the order of taps; the picked
+// photos now list in order with up and down, the first being the main one.
+describe("Legg til, photo order (0796)", () => {
+  it("moves a photo up to become the main photo", () => {
+    render(<AddWizard />, { wrapper });
+    fireEvent.press(screen.getByText("Gruppe"));
+    fireEvent.changeText(
+      screen.getByPlaceholderText("F.eks. «Løpegjengen på Løkka»"),
+      "Løpegjengen",
+    );
+    fireEvent.press(screen.getAllByRole("checkbox")[0]!);
+    fireEvent.press(screen.getByText("Neste"));
+    fireEvent.press(screen.getByLabelText("Grünerløkka"));
+    fireEvent.press(screen.getByText("Neste"));
+    expect(screen.queryByText("Rekkefølge")).toBeNull();
+    fireEvent.press(screen.getByLabelText("Bilde 1"));
+    fireEvent.press(screen.getByLabelText("Bilde 3"));
+    expect(screen.getByText("Rekkefølge")).toBeTruthy();
+    // The grid's badges follow: photo 3 is second until moved up.
+    fireEvent.press(screen.getByLabelText("Gjør til hovedbilde"));
+    const third = screen.getByLabelText("Bilde 3");
+    expect(within(third).getByText("Hovedbilde")).toBeTruthy();
+    expect(
+      within(screen.getByLabelText("Bilde 1")).getByText("2"),
+    ).toBeTruthy();
   });
 });

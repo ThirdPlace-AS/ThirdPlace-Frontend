@@ -1122,6 +1122,15 @@ function StepBody({
               ? "Minst 2 bilder påkrevd · JPG, PNG · maks 10 MB"
               : "Minst 1 bilde påkrevd · JPG, PNG · maks 10 MB"}
           </Text>
+          {draft.photos.length > 1 ? (
+            <PhotoOrder
+              photos={draft.photos}
+              sourceOf={(i) =>
+                isGroup ? libThumb(GROUP_POOL[i]!) : draftPhoto(draft, i)
+              }
+              onChange={(photos) => patch({ photos })}
+            />
+          ) : null}
         </Shell>
       );
 
@@ -1881,6 +1890,69 @@ function AreaField({
         />
       </Sheet>
     </View>
+  );
+}
+
+// The picked photos in their order, with up and down (Add review
+// 2026-12-15: the order was the order of taps, so changing the main photo
+// meant unpicking them all). The first is the main photo.
+function PhotoOrder({
+  photos,
+  sourceOf,
+  onChange,
+}: {
+  photos: number[];
+  sourceOf: (i: number) => ImageSourcePropType;
+  onChange: (photos: number[]) => void;
+}) {
+  const move = (from: number, to: number) => {
+    const next = [...photos];
+    [next[from], next[to]] = [next[to]!, next[from]!];
+    onChange(next);
+  };
+  return (
+    <Field label="Rekkefølge">
+      <View className="gap-2">
+        {photos.map((i, pos) => {
+          const name = pos === 0 ? "Hovedbilde" : `Bilde ${pos + 1}`;
+          return (
+            <View key={i} className="flex-row items-center gap-3">
+              <LoadingImage
+                source={sourceOf(i)}
+                thumb
+                contentFit="cover"
+                style={{ width: 56, height: 56, borderRadius: 8 }}
+              />
+              <Text
+                variant="label"
+                weight={pos === 0 ? "semibold" : undefined}
+                className="flex-1"
+              >
+                {name}
+              </Text>
+              <IconButton
+                icon="arrow-up"
+                label={
+                  pos === 1
+                    ? "Gjør til hovedbilde"
+                    : `Flytt ${name.toLowerCase()} opp`
+                }
+                size="sm"
+                disabled={pos === 0}
+                onPress={() => move(pos, pos - 1)}
+              />
+              <IconButton
+                icon="arrow-down"
+                label={`Flytt ${name.toLowerCase()} ned`}
+                size="sm"
+                disabled={pos === photos.length - 1}
+                onPress={() => move(pos, pos + 1)}
+              />
+            </View>
+          );
+        })}
+      </View>
+    </Field>
   );
 }
 
