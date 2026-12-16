@@ -86,14 +86,17 @@ import {
   areaNameLabel,
   places,
   REPEAT_OPTIONS,
+  chatById,
   sessionsFor,
   type MockChatAccess,
   type MockExperience,
+  type MockGroup,
 } from "@/fixtures";
 import {
   buildExperience,
   createExperience,
   createGroup,
+  createdGroups,
   durationMinutes,
   hostedExperiences,
   submitPlace,
@@ -605,6 +608,7 @@ export function AddWizard() {
         photos: draft.photos.map((i) => draftPhoto(draft, i)),
         features: draft.features,
         season: draft.season,
+        street: draft.street,
       });
     } else if (draft.kind === "experience" && editing && edit) {
       updateExperience(edit, experienceInput(draft));
@@ -1056,6 +1060,20 @@ function StepBody({
             {/* The ideas stay while the name is empty or still an idea's,
                 so another one can be picked; typing a name is starting
                 from scratch (critique 2026-12-16). */}
+            {/* A host starts a new group from one they made (critique
+                2026-12-16: duplicate existed only for experiences). */}
+            {!draft.title && !draft.summary && createdGroups().length > 0 ? (
+              <StartFromCard
+                title="Start fra en tidligere gruppe"
+                hint="Beskrivelsen, interessene og reglene blir fylt inn. Du gir den et nytt navn."
+                onPress={() => setStartFrom(true)}
+              />
+            ) : null}
+            <StartFromGroupSheet
+              visible={startFrom}
+              onClose={() => setStartFrom(false)}
+              onPick={(g) => patch(groupCopyOf(g))}
+            />
             {!draft.title || ideaNamed(draft.title) ? (
               <Field label="Start fra en idé">
                 <IdeaTiles
@@ -1093,6 +1111,21 @@ function StepBody({
               multiline
               maxLength={280}
             />
+            {/* Phase 18 (screen benchmark): the group's rules, in the
+                creator's words; shown on the group page. With the text it
+                belongs to (phone walk 2026-12-16: it sat under Flere valg
+                on Se over, the only field there). */}
+            <MoreOptions names={["Regler"]} filled={!!draft.groupRules}>
+              <Input
+                label="Regler for gruppen"
+                placeholder="Det som gjelder hos dere"
+                value={draft.groupRules}
+                onChangeText={(t) => patch({ groupRules: t })}
+                helper={`${draft.groupRules.length}/500`}
+                multiline
+                maxLength={500}
+              />
+            </MoreOptions>
           </Shell>
         );
       return (
@@ -1110,26 +1143,11 @@ function StepBody({
           !draft.title &&
           !draft.summary &&
           hostedExperiences().length > 0 ? (
-            <UIPressable
-              accessibilityRole="button"
-              accessibilityHint="Fyller inn fra en du har holdt før"
+            <StartFromCard
+              title="Start fra en tidligere opplevelse"
+              hint="Det du skrev sist blir fylt inn. Du velger ny tid."
               onPress={() => setStartFrom(true)}
-              contentClassName="flex-row items-center gap-3 rounded-md border border-line bg-surface p-4"
-              pressedScale={0.99}
-            >
-              <View className="h-10 w-10 items-center justify-center rounded-full bg-surfaceMuted">
-                <Icon name="copy-outline" size="md" tone="ink" />
-              </View>
-              <View className="flex-1">
-                <Text variant="label" weight="semibold">
-                  Start fra en tidligere opplevelse
-                </Text>
-                <Text variant="caption" tone="muted">
-                  Det du skrev sist blir fylt inn. Du velger ny tid.
-                </Text>
-              </View>
-              <Icon name="chevron-forward" size="md" tone="muted" />
-            </UIPressable>
+            />
           ) : null}
           <StartFromSheet
             visible={startFrom}
@@ -1220,7 +1238,7 @@ function StepBody({
             <WherePreview
               name={draft.title.trim() || "Stedet ditt"}
               category={draft.category}
-              line={areaNameLabel(draft.area)}
+              line={placeLine(draft)}
             />
           ) : null}
           {/* One area control in all three flows (critique 2026-12-16:
@@ -1231,6 +1249,17 @@ function StepBody({
             value={draft.area}
             onChange={(name) => patch({ area: name })}
           />
+          {isPlace ? (
+            <Input
+              label="Adresse"
+              placeholder="F.eks. «Thorvald Meyers gate 12»"
+              helper="Valgfritt"
+              value={draft.street}
+              onChangeText={(t) => patch({ street: t })}
+              maxLength={80}
+              autoComplete="street-address"
+            />
+          ) : null}
         </Shell>
       ) : (
         <Shell
@@ -1928,19 +1957,21 @@ function SummaryReview({
               onChange={(v) => patch({ groupAccess: v as MockChatAccess })}
             />
           </Field>
-          {/* Phase 18 (screen benchmark): the group's rules, in the
-              creator's words; shown on the group page. */}
-          <MoreOptions names={["Regler"]} filled={!!draft.groupRules}>
-            <Input
-              label="Regler for gruppen"
-              placeholder="Det som gjelder hos dere"
-              value={draft.groupRules}
-              onChangeText={(t) => patch({ groupRules: t })}
-              helper={`${draft.groupRules.length}/500`}
-              multiline
-              maxLength={500}
-            />
-          </MoreOptions>
+          {/* The rules as the group page shows them; written on Om
+              gruppen. */}
+          {draft.groupRules.trim() ? (
+            <View className="gap-1">
+              <Text variant="label" weight="semibold">
+                Regler
+              </Text>
+              <Text variant="label" weight="regular">
+                {draft.groupRules.trim()}
+              </Text>
+              <EditLinks
+                links={[{ label: "reglene", onPress: () => onEdit("about") }]}
+              />
+            </View>
+          ) : null}
         </>
       ) : (
         <>
@@ -1987,6 +2018,14 @@ function SummaryReview({
                 ))}
             </View>
           </View>
+          {draft.street.trim() ? (
+            <View className="flex-row items-center gap-2">
+              <Icon name="location" size="sm" tone="ink" />
+              <Text variant="label" className="flex-1">
+                {placeLine(draft)}
+              </Text>
+            </View>
+          ) : null}
           <EditLinks
             links={[
               { label: "teksten", onPress: () => onEdit("about") },
@@ -2122,6 +2161,107 @@ function SubmittedState({
         />
       ) : null}
     </Screen>
+  );
+}
+
+// A place's address line: «Gate 12, Område», or the area alone.
+function placeLine(d: AddDraft): string {
+  const area = d.area ? areaNameLabel(d.area) : "";
+  const street = d.street.trim();
+  return street && area ? `${street}, ${area}` : street || area;
+}
+
+// The «Start fra en tidligere …» row, for experiences and groups.
+function StartFromCard({
+  title,
+  hint,
+  onPress,
+}: {
+  title: string;
+  hint: string;
+  onPress: () => void;
+}) {
+  return (
+    <UIPressable
+      accessibilityRole="button"
+      accessibilityHint="Fyller inn fra en du har laget før"
+      onPress={onPress}
+      contentClassName="flex-row items-center gap-3 rounded-md border border-line bg-surface p-4"
+      pressedScale={0.99}
+    >
+      <View className="h-10 w-10 items-center justify-center rounded-full bg-surfaceMuted">
+        <Icon name="copy-outline" size="md" tone="ink" />
+      </View>
+      <View className="flex-1">
+        <Text variant="label" weight="semibold">
+          {title}
+        </Text>
+        <Text variant="caption" tone="muted">
+          {hint}
+        </Text>
+      </View>
+      <Icon name="chevron-forward" size="md" tone="muted" />
+    </UIPressable>
+  );
+}
+
+// «Start fra en tidligere gruppe»: what the group says, not its name (two
+// groups with one name read as the same group) or photos (picked again).
+function groupCopyOf(g: MockGroup): Partial<AddDraft> {
+  const access = g.chatId ? chatById(g.chatId)?.access : undefined;
+  return {
+    summary: g.about,
+    interests: g.interests.flatMap((id) => {
+      const i = interestById(id);
+      return i ? [i.label] : [];
+    }),
+    groupRules: g.rules ?? "",
+    ...(access ? { groupAccess: access } : {}),
+  };
+}
+
+function StartFromGroupSheet({
+  visible,
+  onClose,
+  onPick,
+}: {
+  visible: boolean;
+  onClose: () => void;
+  onPick: (g: MockGroup) => void;
+}) {
+  return (
+    <Sheet visible={visible} onClose={onClose} title="Start fra en tidligere">
+      <View className="gap-2">
+        {createdGroups().map((g) => (
+          <UIPressable
+            key={g.id}
+            accessibilityRole="button"
+            accessibilityLabel={g.name}
+            onPress={() => {
+              onClose();
+              onPick(g);
+            }}
+            contentClassName="flex-row items-center gap-3 rounded-md border border-line bg-surface p-3"
+            pressedScale={0.99}
+          >
+            <Image
+              source={smallImage(g.cover)}
+              contentFit="cover"
+              style={{ width: 48, height: 48, borderRadius: 8 }}
+              accessible={false}
+            />
+            <Text
+              variant="label"
+              weight="semibold"
+              numberOfLines={1}
+              className="flex-1"
+            >
+              {g.name}
+            </Text>
+          </UIPressable>
+        ))}
+      </View>
+    </Sheet>
   );
 }
 

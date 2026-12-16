@@ -108,7 +108,8 @@ export function SubmissionsScreen() {
       category: p.category,
       about: p.about,
       photos: p.photos,
-      details: [p.season, ...p.features].filter(Boolean),
+      // The address as typed in Legg til, first among the details.
+      details: [p.street ?? "", p.season, ...p.features].filter(Boolean),
     })),
     ...SUBS,
   ];

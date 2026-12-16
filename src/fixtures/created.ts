@@ -68,6 +68,8 @@ export type PlaceDetails = {
   photos: ImageSourcePropType[];
   features: string[];
   season: string;
+  /** The street address as typed, or "" (no geocoding). */
+  street?: string;
 };
 export type SubmittedPlace = PlaceDetails & {
   name: string;
@@ -225,6 +227,7 @@ export function submitPlace(
     photos: details?.photos ?? [],
     features: details?.features ?? [],
     season: details?.season ?? "",
+    street: details?.street?.trim() ?? "",
   });
   bump();
 }
@@ -348,6 +351,13 @@ export type NewGroupInput = {
   /** The signed-in viewer's name (Rediger profil can change it; 0464). */
   hostName?: string;
 };
+
+/** The groups made in Legg til this session, newest first («Start fra en
+ *  tidligere gruppe»). Fixture groups with `mine` are ones the viewer is
+ *  in, not ones they made, so they are left out. */
+export function createdGroups(): MockGroup[] {
+  return groups.filter((g) => createdIds.groups.has(g.id)).reverse();
+}
 
 /** Creates a group and its group chat; returns both ids. */
 export function createGroup(input: NewGroupInput): {

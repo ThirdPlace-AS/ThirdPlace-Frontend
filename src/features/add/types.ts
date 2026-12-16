@@ -18,6 +18,9 @@ export type AddDraft = {
   category: string | null;
   // Place: chosen Oslo area. Experience: a place name or "Annet sted: <area>".
   area: string | null;
+  // Place: the street address, optional and as typed (critique 2026-12-16:
+  // an area alone can't place a café). No geocoding: BLOCKED_CONTRACT_GAP.
+  street: string;
   meetingPoint: string;
   // Indexes into the demo photo pool (bundled sample art); first = hovedbilde.
   // Indexes from the pool's length on are `ownPhotos` (A3).
@@ -66,6 +69,7 @@ export const EMPTY_DRAFT: AddDraft = {
   summary: "",
   category: null,
   area: null,
+  street: "",
   meetingPoint: "",
   photos: [],
   ownPhotos: [],
