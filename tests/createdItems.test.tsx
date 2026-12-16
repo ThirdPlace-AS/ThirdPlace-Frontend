@@ -184,7 +184,7 @@ describe("published experiences", () => {
 });
 
 describe("Add flow rules", () => {
-  it("a group has six steps and needs an interest and two photos", () => {
+  it("a group has six steps and needs an interest and a photo", () => {
     expect(stepsFor("group")).toEqual([
       "about",
       "topic",
@@ -198,8 +198,8 @@ describe("Add flow rules", () => {
     expect(canAdvance("topic", d)).toBe(false);
     expect(advanceHint("topic", d)).toBe("Velg minst én interesse.");
     expect(canAdvance("topic", { ...d, interests: ["Løping"] })).toBe(true);
-    expect(canAdvance("photos", { ...d, photos: [0] })).toBe(false);
-    expect(canAdvance("photos", { ...d, photos: [0, 1] })).toBe(true);
+    expect(canAdvance("photos", d)).toBe(false);
+    expect(canAdvance("photos", { ...d, photos: [0] })).toBe(true);
     expect(canAdvance("access", d)).toBe(true);
   });
 
@@ -252,6 +252,7 @@ describe("Add flow rules", () => {
     fireEvent.press(screen.getByLabelText("Grünerløkka"));
     fireEvent.press(screen.getByText("Neste"));
     expect(screen.getByText("Bilder")).toBeTruthy();
+    fireEvent.press(screen.getByLabelText(/^Eksempelbilder/));
     const tiles = screen.getAllByLabelText(/^Bilde \d+$/);
     expect(tiles.length).toBeGreaterThan(2);
     const images = screen.UNSAFE_queryAllByType(Image);

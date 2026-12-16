@@ -743,10 +743,13 @@ export function MoreOptions({
   names,
   filled,
   children,
+  title = "Flere valg",
 }: {
   names: readonly string[];
   filled?: boolean;
   children: ReactNode;
+  /** The row's heading (the photo step's «Eksempelbilder»). */
+  title?: string;
 }) {
   const [open, setOpen] = useState(!!filled);
   return (
@@ -754,14 +757,14 @@ export function MoreOptions({
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
-        accessibilityLabel={`Flere valg: ${names.join(", ")}`}
+        accessibilityLabel={`${title}: ${names.join(", ")}`}
         onPress={() => setOpen((o) => !o)}
         pressedScale={0.99}
         contentClassName="flex-row items-center gap-3 border-t border-line pt-4"
       >
         <View className="flex-1 gap-1">
           <Text variant="label" weight="semibold">
-            Flere valg
+            {title}
           </Text>
           <Text variant="caption" tone="muted" numberOfLines={1}>
             {names.join(" · ")}

@@ -231,7 +231,7 @@ PDF p5–p8 draw a dark round "+". The founder chose a TikTok-style add button i
 
 ### Founder decision: Gruppe in Legg til (2026-11-06)
 
-PDF p10 "Hva vil du legge til?" offers Sted and Opplevelse. The founder added **Gruppe**: Om gruppen (navn, beskrivelse, interesser) → Område → Bilder (minst to) → Hvem kan bli med (Åpen / Lukket / Kun invitasjon, the chat's own words) → Se over → "Gruppen er opprettet" with "Se gruppen" (`/group/[id]`) and "Til gruppechatten" (the new chat is at the top of Chat). A published experience joins the map and gets its chat; "Se opplevelsen" opens its page. The experience flow has an optional step "Hva skjer underveis?" (Hva er inkludert, Hva dere skal gjøre) so every section of the experience page has a source. Everything lives in memory for the session (`src/fixtures/created.ts`). Ledger 0242.
+PDF p10 "Hva vil du legge til?" offers Sted and Opplevelse. The founder added **Gruppe**: Om gruppen (navn, beskrivelse, interesser) → Område → Bilder (minst ett since 0813: your own photo first, library under «Eksempelbilder», as Sted and Opplevelse) → Hvem kan bli med (Åpen / Lukket / Kun invitasjon, the chat's own words) → Se over → "Gruppen er opprettet" with "Se gruppen" (`/group/[id]`) and "Til gruppechatten" (the new chat is at the top of Chat). A published experience joins the map and gets its chat; "Se opplevelsen" opens its page. The experience flow has an optional step "Hva skjer underveis?" (Hva er inkludert, Hva dere skal gjøre) so every section of the experience page has a source. Everything lives in memory for the session (`src/fixtures/created.ts`). Ledger 0242.
 
 ### Sveip Filtre = the map's Filtre (user 2026-11-06)
 

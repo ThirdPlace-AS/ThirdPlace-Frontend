@@ -12,7 +12,7 @@ import type { ImageSourcePropType } from "react-native";
 import { media } from "@/theme/media";
 
 import { interestForLabel, type InterestId } from "./catalog/interests";
-import type { LibraryKey } from "./images";
+import type { PhotoRef } from "./images";
 import {
   businesses,
   chats,
@@ -341,7 +341,7 @@ export type NewGroupInput = {
   about: string;
   interests: string[];
   area: string;
-  photos: LibraryKey[];
+  photos: PhotoRef[];
   access: MockChatAccess;
   /** Optional, the creator's own words (Phase 18). */
   rules?: string;

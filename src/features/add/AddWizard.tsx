@@ -105,7 +105,6 @@ import {
   draftCopyOf,
   draftFromExperience,
   EMPTY_DRAFT,
-  minPhotos,
   QUICK_PARTS,
   type StepKey,
   stepsFor,
@@ -231,11 +230,18 @@ const CAPACITY_PRESETS = [4, 8, 12, 20];
 // A2 (phone review 2026-12-15): any other time, in 15-minute steps.
 const OTHER_TIME = "Annet tidspunkt";
 
-// A draft photo by index: the pool first, then the phone's picks (A3).
+// The library photos a kind offers: a group's gallery keeps library keys.
+const GROUP_THUMBS = GROUP_POOL.map((k) => libThumb(k));
+function photoPool(kind: AddDraft["kind"]): ImageSourcePropType[] {
+  return kind === "group" ? GROUP_THUMBS : PHOTO_POOL;
+}
+
+// A draft photo by index: the kind's pool first, then the phone's picks.
 function draftPhoto(draft: AddDraft, i: number): ImageSourcePropType {
-  return i < PHOTO_POOL.length
-    ? PHOTO_POOL[i]!
-    : { uri: draft.ownPhotos[i - PHOTO_POOL.length]! };
+  const pool = photoPool(draft.kind);
+  return i < pool.length
+    ? pool[i]!
+    : { uri: draft.ownPhotos[i - pool.length]! };
 }
 
 // An experience's photos back into draft indexes: pool photos by their
@@ -528,7 +534,11 @@ export function AddWizard() {
           about: draft.summary,
           interests: draft.interests,
           area: draft.area ?? "Oslo",
-          photos: draft.photos.map((i) => GROUP_POOL[i]!),
+          photos: draft.photos.map((i) =>
+            i < GROUP_POOL.length
+              ? GROUP_POOL[i]!
+              : { uri: draft.ownPhotos[i - GROUP_POOL.length]! },
+          ),
           access: draft.groupAccess,
           rules: draft.groupRules,
           hostName: getMyProfile().name,
@@ -1124,120 +1134,114 @@ function StepBody({
         </Shell>
       );
 
-    case "photos":
+    case "photos": {
+      // One photo step in every flow (critique 2026-12-16): your own
+      // photos first, the library folded under «Eksempelbilder» for when
+      // you have none yet; one photo is enough.
+      const pool = photoPool(draft.kind);
+      const tile = (src: ImageSourcePropType, i: number, label: string) => {
+        const pos = draft.photos.indexOf(i);
+        return (
+          <Pressable
+            key={i}
+            accessibilityRole="button"
+            accessibilityLabel={label}
+            accessibilityState={{ selected: pos >= 0 }}
+            onPress={() =>
+              patch({
+                photos:
+                  pos >= 0
+                    ? draft.photos.filter((x) => x !== i)
+                    : [...draft.photos, i],
+              })
+            }
+            className="w-[31.5%]"
+          >
+            {/* Its blurred preview paints at once, so the grid holds its
+                shape while the photos decode (0471). */}
+            <LoadingImage
+              source={src}
+              thumb
+              contentFit="cover"
+              style={{ aspectRatio: 1, width: "100%", borderRadius: 8 }}
+            />
+            {pos >= 0 ? (
+              <View className="absolute right-1.5 top-1.5 h-6 min-w-6 items-center justify-center rounded-full bg-ink px-2">
+                <Text variant="caption" weight="bold" tone="onInk">
+                  {pos + 1}
+                </Text>
+              </View>
+            ) : null}
+            {pos === 0 ? (
+              <View className="absolute bottom-1.5 left-1.5 rounded-full bg-ink px-2 py-1">
+                <Text variant="caption" weight="semibold" tone="onInk">
+                  Hovedbilde
+                </Text>
+              </View>
+            ) : null}
+          </Pressable>
+        );
+      };
       return (
         <Shell
           title={isPlace ? "Vis det frem" : "Bilder"}
-          subtitle={
-            minPhotos(draft.kind) > 1
-              ? "Legg til minst to bilder. Første bilde blir hovedbildet."
-              : "Legg til minst ett bilde. Første bilde blir hovedbildet."
-          }
+          subtitle="Legg til minst ett bilde. Første bilde blir hovedbildet."
         >
           <View className="flex-row flex-wrap gap-2">
-            {/* A3 (phone review 2026-12-15; Luma and Meetup start from your
-                own photo): the phone's photo picker first. A group keeps
-                the library (its gallery stores library photos). */}
-            {isGroup ? null : (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Legg til bilde fra telefonen"
-                onPress={() => {
-                  void pickGalleryPhoto().then((r) => {
-                    if (r.status === "picked") {
-                      const i = PHOTO_POOL.length + draft.ownPhotos.length;
-                      patch({
-                        ownPhotos: [...draft.ownPhotos, r.uri],
-                        photos: [...draft.photos, i],
-                      });
-                    } else if (r.status === "unavailable") {
-                      showToast({
-                        title: "Fikk ikke åpnet bildene på telefonen",
-                        icon: "alert-circle-outline",
-                      });
-                    }
-                  });
-                }}
-                className="w-[31.5%]"
-              >
-                <View
-                  className="items-center justify-center gap-1 rounded-sm border border-dashed border-line"
-                  style={{ aspectRatio: 1, width: "100%" }}
-                >
-                  <Icon name="camera-outline" size="lg" />
-                  <Text variant="caption" weight="semibold">
-                    Fra telefonen
-                  </Text>
-                </View>
-              </Pressable>
-            )}
-            {(isGroup
-              ? GROUP_POOL.map((k) => libThumb(k))
-              : [...PHOTO_POOL, ...draft.ownPhotos.map((uri) => ({ uri }))]
-            ).map((src, i) => {
-              const pos = draft.photos.indexOf(i);
-              return (
-                <Pressable
-                  key={i}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Bilde ${i + 1}`}
-                  accessibilityState={{ selected: pos >= 0 }}
-                  onPress={() =>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Legg til bilde fra telefonen"
+              onPress={() => {
+                void pickGalleryPhoto().then((r) => {
+                  if (r.status === "picked") {
+                    const i = pool.length + draft.ownPhotos.length;
                     patch({
-                      photos:
-                        pos >= 0
-                          ? draft.photos.filter((x) => x !== i)
-                          : [...draft.photos, i],
-                    })
+                      ownPhotos: [...draft.ownPhotos, r.uri],
+                      photos: [...draft.photos, i],
+                    });
+                  } else if (r.status === "unavailable") {
+                    showToast({
+                      title: "Fikk ikke åpnet bildene på telefonen",
+                      icon: "alert-circle-outline",
+                    });
                   }
-                  className="w-[31.5%]"
-                >
-                  {/* Its blurred preview paints at once, so the grid
-                        holds its shape while the photos decode (0471). */}
-                  <LoadingImage
-                    source={src}
-                    thumb
-                    contentFit="cover"
-                    style={{
-                      aspectRatio: 1,
-                      width: "100%",
-                      borderRadius: 8,
-                    }}
-                  />
-                  {pos >= 0 ? (
-                    <View className="absolute right-1.5 top-1.5 h-6 min-w-6 items-center justify-center rounded-full bg-ink px-2">
-                      <Text variant="caption" weight="bold" tone="onInk">
-                        {pos + 1}
-                      </Text>
-                    </View>
-                  ) : null}
-                  {pos === 0 ? (
-                    <View className="absolute bottom-1.5 left-1.5 rounded-full bg-ink px-2 py-1">
-                      <Text variant="caption" weight="semibold" tone="onInk">
-                        Hovedbilde
-                      </Text>
-                    </View>
-                  ) : null}
-                </Pressable>
-              );
-            })}
+                });
+              }}
+              className="w-[31.5%]"
+            >
+              <View
+                className="items-center justify-center gap-1 rounded-sm border border-dashed border-line"
+                style={{ aspectRatio: 1, width: "100%" }}
+              >
+                <Icon name="camera-outline" size="lg" />
+                <Text variant="caption" weight="semibold">
+                  Fra telefonen
+                </Text>
+              </View>
+            </Pressable>
+            {draft.ownPhotos.map((uri, j) =>
+              tile({ uri }, pool.length + j, `Ditt bilde ${j + 1}`),
+            )}
           </View>
-          <Text variant="caption" tone="muted">
-            {minPhotos(draft.kind) > 1
-              ? "Minst 2 bilder påkrevd · JPG, PNG · maks 10 MB"
-              : "Minst 1 bilde påkrevd · JPG, PNG · maks 10 MB"}
-          </Text>
+          <MoreOptions
+            title="Eksempelbilder"
+            names={["Til du har egne bilder"]}
+            filled={draft.photos.some((i) => i < pool.length)}
+          >
+            <View className="flex-row flex-wrap gap-2">
+              {pool.map((src, i) => tile(src, i, `Bilde ${i + 1}`))}
+            </View>
+          </MoreOptions>
           {draft.photos.length > 1 ? (
             <PhotoOrder
               photos={draft.photos}
-              sourceOf={(i) =>
-                isGroup ? libThumb(GROUP_POOL[i]!) : draftPhoto(draft, i)
-              }
+              sourceOf={(i) => draftPhoto(draft, i)}
               onChange={(photos) => patch({ photos })}
             />
           ) : null}
         </Shell>
       );
+    }
 
     case "details":
       return (
@@ -1712,12 +1716,7 @@ function SummaryReview({
 }) {
   const isGroup = draft.kind === "group";
   const first = draft.photos[0];
-  const cover =
-    first === undefined
-      ? null
-      : isGroup
-        ? libThumb(GROUP_POOL[first]!)
-        : draftPhoto(draft, first);
+  const cover = first === undefined ? null : draftPhoto(draft, first);
   return (
     <Shell title={isGroup ? "Se over gruppen" : "Se over og send inn"}>
       {cover ? (

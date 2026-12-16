@@ -145,6 +145,7 @@ describe("a place's Se over", () => {
     fireEvent.press(screen.getByLabelText("Område, ikke valgt"));
     fireEvent.press(screen.getByLabelText("Grünerløkka"));
     fireEvent.press(screen.getByText("Neste"));
+    fireEvent.press(screen.getByLabelText(/^Eksempelbilder/));
     fireEvent.press(screen.getByLabelText("Bilde 1"));
     fireEvent.press(screen.getByText("Neste"));
     fireEvent.press(screen.getByText("Legg til egen"));

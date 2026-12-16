@@ -242,7 +242,8 @@ describe("the catalogue's shape", () => {
   it("credits every new photo", () => {
     const keys = new Set<string>();
     for (const p of catPlaces) photosForPlace(p).forEach((k) => keys.add(k));
-    for (const g of catGroups) g.photos.forEach((k) => keys.add(k));
+    for (const g of catGroups)
+      g.photos.forEach((k) => keys.add(typeof k === "string" ? k : k.uri));
     for (const s of SEEDS) {
       for (const e of [s.opplevelse, s.arrangement])
         e?.photos.forEach((k) => keys.add(k));

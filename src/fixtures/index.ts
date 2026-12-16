@@ -13,7 +13,7 @@ import type { InterestId } from "./catalog/interests";
 import { CATALOG_PEOPLE } from "./catalog/people";
 import { RESTAURANTS } from "./catalog/restaurants";
 import { SEEDS } from "./catalog/seeds";
-import { libImage, swipeImage, type LibraryKey } from "./images";
+import { libImage, swipeImage, type LibraryKey, type PhotoRef } from "./images";
 
 export const PLACE_CATEGORIES = [
   "Alle",
@@ -2349,8 +2349,8 @@ export type MockGroup = {
   about: string;
   memberCount: number;
   members: string[]; // initials
-  cover: LibraryKey; // MOCK demo cover photo (bundled LIBRARY key)
-  photos: LibraryKey[]; // MOCK gallery, cover first (at least two)
+  cover: PhotoRef; // MOCK cover photo (bundled LIBRARY key, or a phone photo)
+  photos: PhotoRef[]; // MOCK gallery, cover first
   // Created by the viewer in Legg til (src/fixtures/created.ts): they are in it.
   mine?: boolean;
   // Phase 18: "Regler", in the group's own words (written by its creator in

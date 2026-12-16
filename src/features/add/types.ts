@@ -135,7 +135,9 @@ export function stepsFor(kind: AddKind | null, quick = false): StepKey[] {
 }
 
 /** Photos a kind needs: a group shows a gallery, so at least two. */
-export const minPhotos = (kind: AddKind | null) => (kind === "group" ? 2 : 1);
+// One photo in every flow (critique 2026-12-16: a group's two was our own
+// choice in 0242, not a spec rule).
+export const minPhotos = (_kind: AddKind | null) => 1;
 
 // Kalender "Rediger" opens the experience flow pre-filled with everything
 // the experience says: what a copy keeps (place, photos, vibes, frame, plan)
@@ -280,9 +282,7 @@ export function advanceHint(step: StepKey, d: AddDraft): string | null {
         ? "Velg et sted eller et område."
         : "Velg et område.";
     case "photos":
-      return d.kind === "group"
-        ? "Legg til minst to bilder."
-        : "Legg til minst ett bilde.";
+      return "Legg til minst ett bilde.";
     case "when":
       return "Velg dato og starttid.";
     case "frame":

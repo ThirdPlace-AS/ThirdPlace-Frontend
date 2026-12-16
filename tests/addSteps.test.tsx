@@ -79,6 +79,7 @@ describe("Legg til, a place", () => {
     fireEvent.press(screen.getByLabelText("Grünerløkka"));
     expect(screen.getByLabelText("Bakgården på kartet")).toBeTruthy();
     fireEvent.press(screen.getByText("Neste"));
+    fireEvent.press(screen.getByLabelText(/^Eksempelbilder/));
     fireEvent.press(screen.getByLabelText("Bilde 1"));
     // Through the remaining steps to «Send inn til vurdering».
     for (let i = 0; i < 4; i++) {
@@ -264,6 +265,7 @@ describe("Legg til, photo order (0796)", () => {
     fireEvent.press(screen.getByLabelText("Grünerløkka"));
     fireEvent.press(screen.getByText("Neste"));
     expect(screen.queryByText("Rekkefølge")).toBeNull();
+    fireEvent.press(screen.getByLabelText(/^Eksempelbilder/));
     fireEvent.press(screen.getByLabelText("Bilde 1"));
     fireEvent.press(screen.getByLabelText("Bilde 3"));
     expect(screen.getByText("Rekkefølge")).toBeTruthy();
