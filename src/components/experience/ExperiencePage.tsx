@@ -110,6 +110,7 @@ export type ExperiencePart =
   | "when"
   | "where"
   | "frame"
+  | "price"
   | "plan";
 
 /** "1 time" → "Ca. 1 time"; "Hele dagen" stays. */
@@ -411,6 +412,19 @@ export function ExperiencePage({
               }
               action={action}
             />
+            {/* Se over (A2): the price shows on the page's booking card,
+                which the preview leaves out, so it gets its own row. */}
+            {preview ? (
+              <InfoRow
+                icon="pricetag-outline"
+                title={
+                  exp.priceNok ? `${exp.priceNok} kr per person` : "Gratis"
+                }
+                subtitle={exp.priceNok ? exp.cancellation : undefined}
+                onPress={edit("price")}
+                action={action}
+              />
+            ) : null}
             {group ? (
               <InfoRow
                 icon="people-outline"

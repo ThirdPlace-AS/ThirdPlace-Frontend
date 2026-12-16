@@ -1014,7 +1014,7 @@ function StepBody({
       return (
         <Shell
           title="Hva samles dere om?"
-          subtitle="Velg én eller flere interesser. Folk finner gruppen gjennom dem."
+          subtitle="Velg én eller flere interesser."
         >
           <InterestPicker
             value={draft.interests}

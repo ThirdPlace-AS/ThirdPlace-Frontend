@@ -96,6 +96,10 @@ describe("the preview", () => {
     // The fact rows edit too, and say so.
     fireEvent.press(screen.getByLabelText(/^Endre: 6 plasser/));
     expect(onEdit).toHaveBeenLastCalledWith("frame");
+    // The price sits on the booking card the preview leaves out, so it has
+    // its own row there (A2).
+    fireEvent.press(screen.getByLabelText(/^Endre: Gratis/));
+    expect(onEdit).toHaveBeenLastCalledWith("price");
   });
 });
 
