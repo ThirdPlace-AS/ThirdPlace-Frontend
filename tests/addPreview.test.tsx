@@ -135,20 +135,20 @@ describe("the wizard", () => {
     fireEvent.press(screen.getByLabelText("Bilde 1"));
     fireEvent.press(screen.getByLabelText("Bilde 2"));
     fireEvent.press(screen.getByText("Neste"));
-    expect(screen.getByText("Se over gruppen")).toBeTruthy();
+    expect(screen.getByText("Se over")).toBeTruthy();
   }
 
   it("Endre opens the step and its button comes back", () => {
     groupToReview();
     fireEvent.press(screen.getByLabelText("Endre interessene"));
-    expect(screen.queryByText("Se over gruppen")).toBeNull();
+    expect(screen.queryByText("Se over")).toBeNull();
     fireEvent.press(screen.getByText("Tilbake til forhåndsvisningen"));
-    expect(screen.getByText("Se over gruppen")).toBeTruthy();
+    expect(screen.getByText("Se over")).toBeTruthy();
     // Back from an Endre step returns to the preview too, not a step back.
     fireEvent.press(screen.getByLabelText("Endre teksten"));
     expect(screen.getByText("Om gruppen")).toBeTruthy();
     fireEvent.press(screen.getByLabelText("Tilbake"));
-    expect(screen.getByText("Se over gruppen")).toBeTruthy();
+    expect(screen.getByText("Se over")).toBeTruthy();
     // Without Endre, the steps go forward as before.
     expect(screen.queryByText("Tilbake til forhåndsvisningen")).toBeNull();
   });
@@ -180,7 +180,7 @@ describe("the wizard", () => {
       screen.getByRole("checkbox", { name: "Nær kollektivtransport" }),
     );
     fireEvent.press(screen.getByText("Neste"));
-    expect(screen.getByText("Se over og send inn")).toBeTruthy();
+    expect(screen.getByText("Se over")).toBeTruthy();
     // In the step's order, whatever order they were switched on in.
     const shown = screen
       .getAllByText(/^(Rullestolvennlig|Nær kollektivtransport)$/)

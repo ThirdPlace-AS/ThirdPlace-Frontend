@@ -52,7 +52,10 @@ import {
   EditLinks,
   ExperiencePage,
   type ExperiencePart,
+  HeroGallery,
 } from "@/components/experience/ExperiencePage";
+import { Gallery } from "@/components/map/Gallery";
+import { membersLabel } from "@/lib/format";
 import { showToast } from "@/components/Toast";
 import { nextQuarter, TimeSteppers } from "@/components/pickers/TimeSteppers";
 import { SteppedSlider } from "@/components/SteppedSlider";
@@ -630,7 +633,9 @@ export function AddWizard() {
                       ? "Opprett gruppen"
                       : "Publiser opplevelsen"
             }
-            variant={isLast && draft.kind === "experience" ? "ember" : "ink"}
+            // The one big moment of every flow, the same in all three
+            // (critique 2026-12-16: only Publiser opplevelsen had it).
+            variant={isLast ? "ember" : "ink"}
             softDisabled={!!hint}
             accessibilityHint={hint ?? undefined}
             onPress={next}
@@ -1609,7 +1614,7 @@ function ExperiencePreview({
   const more = <MoreCard onEdit={onEdit} />;
   return (
     <Shell
-      title="Klar til å publisere?"
+      title="Se over"
       subtitle="Slik ser andre opplevelsen. Trykk Endre for å rette noe."
     >
       <ExperiencePage
@@ -1657,52 +1662,51 @@ function SummaryReview({
   onEdit: (step: StepKey) => void;
 }) {
   const isGroup = draft.kind === "group";
-  const first = draft.photos[0];
-  const cover = first === undefined ? null : draftPhoto(draft, first);
+  const photos = draft.photos.map((i) => draftPhoto(draft, i));
+  const area = areaNameLabel(draft.area ?? "");
+  // One title on every flow's last step (critique 2026-12-16), and each
+  // review shaped like the page others will open.
   return (
-    <Shell title={isGroup ? "Se over gruppen" : "Se over og send inn"}>
-      {cover ? (
-        <Image
-          source={cover}
-          contentFit="cover"
-          style={{ height: 176, width: "100%", borderRadius: 14 }}
-        />
-      ) : null}
-      <EditLinks
-        links={[{ label: "bildene", onPress: () => onEdit("photos") }]}
-      />
-      <View className="gap-1">
-        <Text variant="title">{draft.title}</Text>
-        <Text variant="caption" tone="muted">
-          {isGroup
-            ? `Gruppe · ${areaNameLabel(draft.area ?? "")}`
-            : `${draft.category} · ${areaNameLabel(draft.area ?? "")}`}
-        </Text>
-        {draft.summary ? (
-          <Text variant="label" weight="regular" className="pt-1">
-            {draft.summary}
-          </Text>
-        ) : null}
-      </View>
-      <EditLinks
-        links={[
-          { label: "teksten", onPress: () => onEdit("about") },
-          { label: "området", onPress: () => onEdit("where") },
-        ]}
-      />
+    <Shell
+      title="Se over"
+      subtitle={`Slik ser andre ${isGroup ? "gruppen" : "stedet"}. Trykk Endre for å rette noe.`}
+    >
       {isGroup ? (
         <>
-          <View className="flex-row flex-wrap gap-2">
-            {draft.interests.map((v) => (
-              <View key={v} className="rounded-full bg-surfaceMuted px-3 py-1">
-                <Text variant="caption" weight="medium">
-                  {v}
-                </Text>
+          {/* The group page: its name in the header, the gallery, the
+              description, the interests and who is in it. */}
+          <View className="gap-3">
+            <Text variant="h1" accessibilityRole="header">
+              {draft.title}
+            </Text>
+            {photos.length > 0 ? (
+              <Gallery photos={photos} height={200} label={draft.title} />
+            ) : null}
+            <EditLinks
+              links={[{ label: "bildene", onPress: () => onEdit("photos") }]}
+            />
+            {draft.summary ? (
+              <Text variant="caption" tone="muted">
+                {draft.summary}
+              </Text>
+            ) : null}
+            {draft.interests.length > 0 ? (
+              <View className="flex-row flex-wrap gap-2">
+                {draft.interests.map((t) => (
+                  <Chip key={t} label={t} size="sm" />
+                ))}
               </View>
-            ))}
+            ) : null}
+            <Text variant="caption" tone="muted">
+              {`${membersLabel(1)} · ${area}`}
+            </Text>
           </View>
           <EditLinks
-            links={[{ label: "interessene", onPress: () => onEdit("topic") }]}
+            links={[
+              { label: "teksten", onPress: () => onEdit("about") },
+              { label: "interessene", onPress: () => onEdit("topic") },
+              { label: "området", onPress: () => onEdit("where") },
+            ]}
           />
           {/* Hvem kan bli med is chosen here, on Se over (critique
               2026-12-16): it was a step of its own. */}
@@ -1740,22 +1744,55 @@ function SummaryReview({
         </>
       ) : (
         <>
-          {/* What was picked under Detaljer (phone sweep 2026-11-26: the
-              review left it out), in the step's own order. */}
-          {draft.features.length > 0 ? (
-            <View className="flex-row flex-wrap gap-2">
-              {draft.features.map((f) => (
-                <View
-                  key={f}
-                  className="rounded-full bg-surfaceMuted px-3 py-1"
-                >
-                  <Text variant="caption" weight="medium">
-                    {f}
-                  </Text>
-                </View>
-              ))}
-            </View>
+          {/* The place page: the gallery, then its centred title block
+              with small grey tags. What was picked under Detaljer is
+              among the tags (phone sweep 2026-11-26), in its own order. */}
+          {photos.length > 0 ? (
+            <HeroGallery title={draft.title} photos={photos} />
           ) : null}
+          <EditLinks
+            links={[{ label: "bildene", onPress: () => onEdit("photos") }]}
+          />
+          <View className="items-center gap-3 px-2">
+            <Text
+              variant="display"
+              weight="semibold"
+              className="text-center"
+              accessibilityRole="header"
+            >
+              {draft.title}
+            </Text>
+            {draft.summary ? (
+              <Text
+                variant="label"
+                weight="regular"
+                tone="muted"
+                className="text-center"
+              >
+                {draft.summary}
+              </Text>
+            ) : null}
+            <View className="mt-1 flex-row flex-wrap justify-center gap-2">
+              {[draft.category ?? "", area, ...draft.features]
+                .filter(Boolean)
+                .map((c) => (
+                  <View
+                    key={c}
+                    className="rounded-sm bg-surfaceMuted px-2 py-1"
+                  >
+                    <Text variant="caption" weight="medium" tone="muted">
+                      {c}
+                    </Text>
+                  </View>
+                ))}
+            </View>
+          </View>
+          <EditLinks
+            links={[
+              { label: "teksten", onPress: () => onEdit("about") },
+              { label: "området", onPress: () => onEdit("where") },
+            ]}
+          />
           {draft.season ? (
             <Text variant="caption" tone="muted">
               {`Sesong: ${draft.season}`}
