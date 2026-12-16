@@ -1380,7 +1380,10 @@ function StepBody({
 
     case "frame":
       return (
-        <Shell title="Rammene" subtitle="Kapasitet, pris og avbestilling.">
+        <Shell
+          title="Hvem og hvor mange?"
+          subtitle="Plasser, og hvem som kan bli med."
+        >
           <Field label="Kapasitet">
             <CountStepper
               label="Kapasitet"
@@ -1395,6 +1398,25 @@ function StepBody({
               }
             />
           </Field>
+          {/* What each choice means sits on its card (it was a legend under
+              the chips). */}
+          <Field label="Hvem kan bli med?">
+            <ChoiceCards
+              label="Hvem kan bli med?"
+              choices={ACCESS_CHOICES}
+              value={draft.access}
+              onChange={(a) => patch({ access: a })}
+            />
+          </Field>
+        </Shell>
+      );
+
+    case "price":
+      return (
+        <Shell
+          title="Hva koster det?"
+          subtitle="Gratis, eller en pris per person."
+        >
           {/* Gratis or Betalt first, the amount only for Betalt (Add review
               2026-12-15: «leave it empty if free» was the only way to say
               free). */}
@@ -1419,16 +1441,6 @@ function StepBody({
                 trailing={<Unit>kr</Unit>}
               />
             ) : null}
-          </Field>
-          {/* What each choice means sits on its card (it was a legend under
-              the chips). */}
-          <Field label="Hvem kan bli med?">
-            <ChoiceCards
-              label="Hvem kan bli med?"
-              choices={ACCESS_CHOICES}
-              value={draft.access}
-              onChange={(a) => patch({ access: a })}
-            />
           </Field>
           {/* Refund terms only mean something when it costs money. */}
           {paid ? (

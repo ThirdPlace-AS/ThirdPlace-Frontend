@@ -170,7 +170,7 @@ describe("Legg til, an experience's choices (0791)", () => {
 describe("Legg til, an experience the quick way (0792)", () => {
   it("is one page and Se over; the hint names the first missing field", () => {
     expect(stepsFor("experience", true)).toEqual(["quick", "review"]);
-    expect(stepsFor("experience")).toHaveLength(8);
+    expect(stepsFor("experience")).toHaveLength(9);
     const d = { ...EMPTY_DRAFT, kind: "experience" as const, quick: true };
     expect(advanceHint("quick", d)).toBe("Navnet trenger minst 3 tegn.");
     const named = { ...d, title: "Sjakkveld", category: "Sosialt" };
@@ -198,12 +198,13 @@ describe("Legg til, an experience the quick way (0792)", () => {
       "Hva skjer?",
       "Når skjer det?",
       "Hvor skjer det?",
-      "Rammene",
+      "Hvem og hvor mange?",
+      "Hva koster det?",
       "Bilder",
     ])
       expect(screen.getByText(part)).toBeTruthy();
     expect(screen.queryByText("Gjentas")).toBeNull();
-    expect(screen.queryByText("Valgfritt: eget oppmøtested")).toBeNull();
+    expect(screen.queryByText("Flere valg")).toBeNull();
     expect(screen.queryByLabelText("Interesse, ikke valgt")).toBeNull();
     // Hvor stays short: the areas open from one row (0794).
     expect(screen.queryByLabelText("Grünerløkka")).toBeNull();
@@ -229,7 +230,7 @@ describe("Legg til, an experience the quick way (0792)", () => {
     );
     expect(screen.getByText("Minst 3 tegn.")).toBeTruthy();
     fireEvent.press(screen.getByText("Gå steg for steg"));
-    expect(screen.getByText("Steg 1 av 8")).toBeTruthy();
+    expect(screen.getByText("Steg 1 av 9")).toBeTruthy();
     // The steps start calm: the quick page's red mark is not carried over.
     expect(screen.queryByText("Minst 3 tegn.")).toBeNull();
     fireEvent.changeText(

@@ -95,6 +95,8 @@ export type StepKey =
   | "details"
   | "when"
   | "frame"
+  // Gratis or Betalt, the price and refunds (A2: its own step).
+  | "price"
   | "mood"
   | "plan"
   | "access"
@@ -117,6 +119,7 @@ export function stepsFor(kind: AddKind | null, quick = false): StepKey[] {
       "frame",
       "mood",
       "plan",
+      "price",
       "photos",
       "review",
     ];
@@ -212,6 +215,7 @@ export const QUICK_PARTS: StepKey[] = [
   "when",
   "where",
   "frame",
+  "price",
   "photos",
 ];
 
