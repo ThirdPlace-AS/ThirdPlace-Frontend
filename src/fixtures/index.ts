@@ -1060,6 +1060,11 @@ export type MockExperience = {
   included: string[];
   vibes: ExperienceVibe[];
   energy: EnergyLevel;
+  // Legg til left Energinivå open: `energy` is the filter's default, and
+  // the page does not state it as the host's choice (critique 2026-12-16).
+  energyUnset?: boolean;
+  // Made in Legg til without a place: nothing is known about access.
+  accessUnknown?: boolean;
   access: ExperienceAccess;
   cancellation: CancellationOption;
   repeat: RepeatOption;

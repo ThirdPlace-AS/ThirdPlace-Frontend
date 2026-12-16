@@ -36,6 +36,9 @@ export type AddDraft = {
   repeat: string;
   // Experience "Rammene" (p12).
   capacity: string;
+  // Betalt chosen on Pris (critique 2026-12-16: Betalt with no amount
+  // published as Gratis); the amount is `price`.
+  paid: boolean;
   price: string;
   access: string;
   cancellation: string;
@@ -73,6 +76,7 @@ export const EMPTY_DRAFT: AddDraft = {
   duration: "2 timer",
   repeat: "Gjentas ikke",
   capacity: "",
+  paid: false,
   price: "",
   access: "Alle",
   cancellation: "Gratis frem til 24 t før",
@@ -174,6 +178,7 @@ export function draftCopyOf(
     | "cancellation"
     | "vibes"
     | "energy"
+    | "energyUnset"
     | "languages"
     | "included"
     | "itinerary"
@@ -194,11 +199,12 @@ export function draftCopyOf(
     duration: e.duration,
     repeat: e.repeat,
     capacity: String(e.capacity),
+    paid: (e.priceNok ?? 0) > 0,
     price: e.priceNok ? String(e.priceNok) : "",
     access: e.access,
     cancellation: e.cancellation,
     vibes: [...e.vibes],
-    energy: e.energy,
+    energy: e.energyUnset ? null : e.energy,
     languages: [...e.languages],
     included: [...e.included],
     steps: e.itinerary.map((s) => s.title),
@@ -243,6 +249,8 @@ export function canAdvance(step: StepKey, d: AddDraft): boolean {
       return /^\d+$/.test(d.capacity.trim()) && Number(d.capacity) > 0;
     case "mood":
       return d.vibes.length > 0;
+    case "price":
+      return !d.paid || Number(d.price) > 0;
     case "quick":
       return QUICK_PARTS.every((p) => canAdvance(p, d));
     default:
@@ -268,7 +276,9 @@ export function advanceHint(step: StepKey, d: AddDraft): string | null {
     case "topic":
       return "Velg minst én interesse.";
     case "where":
-      return "Velg et område.";
+      return d.kind === "experience"
+        ? "Velg et sted eller et område."
+        : "Velg et område.";
     case "photos":
       return d.kind === "group"
         ? "Legg til minst to bilder."
@@ -276,7 +286,9 @@ export function advanceHint(step: StepKey, d: AddDraft): string | null {
     case "when":
       return "Velg dato og starttid.";
     case "frame":
-      return "Skriv antall plasser som et tall.";
+      return "Velg hvor mange som kan bli med.";
+    case "price":
+      return "Skriv en pris, eller velg Gratis.";
     case "mood":
       return "Velg minst én stemning.";
     default:

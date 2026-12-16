@@ -833,8 +833,7 @@ function StepBody({
   const [newItem, setNewItem] = useState("");
   const fresh = useIsNewAccount();
   // «Betalt» picked before an amount is typed; a typed amount is paid too.
-  const [paidChosen, setPaidChosen] = useState(false);
-  const paid = paidChosen || draft.price !== "";
+  const paid = draft.paid;
   const pickedPlace = draft.area
     ? places.find((p) => p.name === draft.area)
     : undefined;
@@ -1420,17 +1419,21 @@ function StepBody({
               label="Pris"
               options={PRICE_KINDS}
               index={paid ? 1 : 0}
-              onChange={(i) => {
-                setPaidChosen(i === 1);
-                if (i === 0) patch({ price: "" });
-              }}
+              onChange={(i) =>
+                patch(i === 1 ? { paid: true } : { paid: false, price: "" })
+              }
             />
             {paid ? (
               <Input
                 label="Pris per person"
                 placeholder="F.eks. 350"
-                keyboardType="numeric"
+                keyboardType="number-pad"
                 value={draft.price}
+                error={
+                  nudged && !canAdvance("price", draft)
+                    ? "Skriv beløpet i kroner."
+                    : undefined
+                }
                 onChangeText={(t) => patch({ price: t.replace(/\D/g, "") })}
                 maxLength={5}
                 trailing={<Unit>kr</Unit>}
@@ -1788,18 +1791,16 @@ function SummaryReview({
               review left it out), in the step's own order. */}
           {draft.features.length > 0 ? (
             <View className="flex-row flex-wrap gap-2">
-              {PLACE_FEATURES.filter((f) => draft.features.includes(f)).map(
-                (f) => (
-                  <View
-                    key={f}
-                    className="rounded-full bg-surfaceMuted px-3 py-1"
-                  >
-                    <Text variant="caption" weight="medium">
-                      {f}
-                    </Text>
-                  </View>
-                ),
-              )}
+              {draft.features.map((f) => (
+                <View
+                  key={f}
+                  className="rounded-full bg-surfaceMuted px-3 py-1"
+                >
+                  <Text variant="caption" weight="medium">
+                    {f}
+                  </Text>
+                </View>
+              ))}
             </View>
           ) : null}
           {draft.season ? (

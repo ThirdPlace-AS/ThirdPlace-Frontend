@@ -527,6 +527,8 @@ export function buildExperience(
     included: input.included,
     vibes: input.vibes as ExperienceVibe[],
     energy: (input.energy ?? "Middels") as EnergyLevel,
+    ...(input.energy ? {} : { energyUnset: true }),
+    ...(place ? {} : { accessUnknown: true }),
     access: input.access as ExperienceAccess,
     cancellation: input.cancellation as CancellationOption,
     repeat: input.repeat as RepeatOption,

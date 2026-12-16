@@ -49,6 +49,7 @@ import {
   Button,
   useOriginRect,
   LINK_SLOP,
+  LINK_TARGET,
 } from "@/components/ui";
 import {
   PLACE_KIND_LABEL,
@@ -916,6 +917,7 @@ export function EditLinks({
           accessibilityRole="button"
           accessibilityLabel={`Endre ${l.label}`}
           hitSlop={LINK_SLOP}
+          style={LINK_TARGET}
           onPress={l.onPress}
         >
           <Text variant="label" weight="semibold" className="underline">
