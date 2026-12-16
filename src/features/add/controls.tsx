@@ -504,45 +504,49 @@ export function OwnTags({
         </View>
       ) : null}
       {open ? (
-        // One row (phone check of 0802: buttons under the field sat behind
-        // the keyboard): the field, Legg til and a close button beside it.
-        <View className="flex-row items-end gap-2">
-          <View className="flex-1">
-            <Input
-              label={label}
-              placeholder={placeholder}
-              value={text}
-              onChangeText={setText}
-              maxLength={OWN_TAG_LENGTH}
-              autoFocus
-              returnKeyType="done"
-              onSubmitEditing={add}
-              error={taken && tidy ? "Den er allerede med." : undefined}
-            />
-          </View>
-          <View
-            className={
-              taken && tidy
-                ? "flex-row items-center gap-1 pb-6"
-                : "flex-row items-center gap-1 pb-1"
-            }
-          >
-            <Button
-              label="Legg til"
-              variant="ink"
-              disabled={tidy.length < 2 || taken}
-              onPress={add}
-            />
-            <IconButton
-              icon="close"
-              label="Avbryt"
-              onPress={() => {
-                setText("");
-                setOpen(false);
-              }}
-            />
-          </View>
-        </View>
+        // «Legg til» and the close button sit inside the field (phone checks
+        // of 0802 and 0808: buttons beside or under it ended up squeezed or
+        // behind the keyboard), so they show wherever the field shows.
+        <Input
+          label={label}
+          placeholder={placeholder}
+          value={text}
+          onChangeText={setText}
+          maxLength={OWN_TAG_LENGTH}
+          autoFocus
+          returnKeyType="done"
+          onSubmitEditing={add}
+          error={taken && tidy ? "Den er allerede med." : undefined}
+          trailingWidth={136}
+          trailing={
+            <View className="flex-row items-center pr-1">
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ disabled: tidy.length < 2 || taken }}
+                disabled={tidy.length < 2 || taken}
+                onPress={add}
+                hitSlop={{ top: 10, bottom: 10, left: 6, right: 6 }}
+                contentClassName="px-2 py-2"
+              >
+                <Text
+                  variant="label"
+                  weight="semibold"
+                  tone={tidy.length < 2 || taken ? "muted" : undefined}
+                >
+                  Legg til
+                </Text>
+              </Pressable>
+              <IconButton
+                icon="close"
+                label="Avbryt"
+                onPress={() => {
+                  setText("");
+                  setOpen(false);
+                }}
+              />
+            </View>
+          }
+        />
       ) : own.length < OWN_TAG_MAX ? (
         <Pressable
           accessibilityRole="button"

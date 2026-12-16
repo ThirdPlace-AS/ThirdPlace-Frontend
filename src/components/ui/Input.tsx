@@ -92,6 +92,8 @@ export type InputProps = {
   inputRef?: Ref<TextInput>;
   /** Something inside the field at its right edge (e.g. «Vis»). */
   trailing?: ReactNode;
+  /** Room kept for `trailing` at the right of the text (default 72). */
+  trailingWidth?: number;
 };
 
 export function Input({
@@ -118,6 +120,7 @@ export function Input({
   editableOverride,
   inputRef,
   trailing,
+  trailingWidth = 72,
 }: InputProps) {
   const c = useThemeColors();
   // Android TalkBack reads an edit field's hint (the placeholder) before
@@ -150,7 +153,7 @@ export function Input({
               fontSize: 16,
               borderWidth: bw,
               paddingHorizontal: 16 - (bw - 1),
-              paddingRight: trailing ? 72 : 16 - (bw - 1),
+              paddingRight: trailing ? trailingWidth : 16 - (bw - 1),
               paddingVertical: (multiline ? 12 : 14) - (bw - 1),
             },
             // The design system's 56 px field; multiline grows from 96.
