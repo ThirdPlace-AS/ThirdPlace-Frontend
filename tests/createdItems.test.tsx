@@ -184,18 +184,20 @@ describe("published experiences", () => {
 });
 
 describe("Add flow rules", () => {
-  it("a group has five steps and needs an interest and two photos", () => {
+  it("a group has six steps and needs an interest and two photos", () => {
     expect(stepsFor("group")).toEqual([
       "about",
+      "topic",
       "where",
       "photos",
       "access",
       "review",
     ]);
     const d = { ...EMPTY_DRAFT, kind: "group" as const, title: "Løp" };
-    expect(canAdvance("about", d)).toBe(false);
-    expect(advanceHint("about", d)).toBe("Velg minst én interesse.");
-    expect(canAdvance("about", { ...d, interests: ["Løping"] })).toBe(true);
+    expect(canAdvance("about", d)).toBe(true);
+    expect(canAdvance("topic", d)).toBe(false);
+    expect(advanceHint("topic", d)).toBe("Velg minst én interesse.");
+    expect(canAdvance("topic", { ...d, interests: ["Løping"] })).toBe(true);
     expect(canAdvance("photos", { ...d, photos: [0] })).toBe(false);
     expect(canAdvance("photos", { ...d, photos: [0, 1] })).toBe(true);
     expect(canAdvance("access", d)).toBe(true);
@@ -243,6 +245,7 @@ describe("Add flow rules", () => {
       screen.getByPlaceholderText("F.eks. «Løpegjengen på Løkka»"),
       "Løp",
     );
+    fireEvent.press(screen.getByText("Neste"));
     fireEvent.press(screen.getByLabelText("Kaffe"));
     fireEvent.press(screen.getByText("Neste"));
     fireEvent.press(screen.getByLabelText("Grünerløkka"));

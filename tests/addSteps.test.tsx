@@ -256,6 +256,7 @@ describe("Legg til, photo order (0796)", () => {
       screen.getByPlaceholderText("F.eks. «Løpegjengen på Løkka»"),
       "Løpegjengen",
     );
+    fireEvent.press(screen.getByText("Neste"));
     fireEvent.press(screen.getAllByRole("checkbox")[0]!);
     fireEvent.press(screen.getByText("Neste"));
     fireEvent.press(screen.getByLabelText("Grünerløkka"));

@@ -100,6 +100,8 @@ export type StepKey =
   | "mood"
   | "plan"
   | "access"
+  // A group's interests (A2: off «Om gruppen», which kept the whole picker).
+  | "topic"
   // The quick experience page: about, when, where, places and photos at once.
   | "quick"
   | "review";
@@ -123,7 +125,8 @@ export function stepsFor(kind: AddKind | null, quick = false): StepKey[] {
       "photos",
       "review",
     ];
-  if (kind === "group") return ["about", "where", "photos", "access", "review"];
+  if (kind === "group")
+    return ["about", "topic", "where", "photos", "access", "review"];
   return ["kind"];
 }
 
@@ -226,8 +229,10 @@ export function canAdvance(step: StepKey, d: AddDraft): boolean {
     case "about":
       return (
         d.title.trim().length >= 3 &&
-        (d.kind === "group" ? d.interests.length > 0 : d.category !== null)
+        (d.kind === "group" || d.category !== null)
       );
+    case "topic":
+      return d.interests.length > 0;
     case "where":
       return d.area !== null;
     case "photos":
@@ -259,9 +264,9 @@ export function advanceHint(step: StepKey, d: AddDraft): string | null {
     case "about":
       return d.title.trim().length < 3
         ? "Navnet trenger minst 3 tegn."
-        : d.kind === "group"
-          ? "Velg minst én interesse."
-          : "Velg en kategori.";
+        : "Velg en kategori.";
+    case "topic":
+      return "Velg minst én interesse.";
     case "where":
       return "Velg et område.";
     case "photos":

@@ -886,7 +886,7 @@ function StepBody({
           <Shell
             art="group"
             title="Om gruppen"
-            subtitle="Hva heter gruppen, og hva samles dere om?"
+            subtitle="Hva heter gruppen, og hva gjør dere?"
           >
             {!draft.title && draft.interests.length === 0 && !skipIdeas ? (
               <Field label="Start fra en idé">
@@ -916,14 +916,6 @@ function StepBody({
               multiline
               maxLength={280}
             />
-            <Field label="Interesser">
-              <InterestPicker
-                value={draft.interests}
-                onToggle={(i) =>
-                  patch({ interests: toggle(draft.interests, i) })
-                }
-              />
-            </Field>
           </Shell>
         );
       return (
@@ -1015,6 +1007,19 @@ function StepBody({
               />
             </MoreOptions>
           ) : null}
+        </Shell>
+      );
+
+    case "topic":
+      return (
+        <Shell
+          title="Hva samles dere om?"
+          subtitle="Velg én eller flere interesser. Folk finner gruppen gjennom dem."
+        >
+          <InterestPicker
+            value={draft.interests}
+            onToggle={(i) => patch({ interests: toggle(draft.interests, i) })}
+          />
         </Shell>
       );
 
@@ -1783,6 +1788,9 @@ function SummaryReview({
               </View>
             ))}
           </View>
+          <EditLinks
+            links={[{ label: "interessene", onPress: () => onEdit("topic") }]}
+          />
         </>
       ) : (
         <>

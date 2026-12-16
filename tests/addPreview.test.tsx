@@ -100,7 +100,7 @@ describe("the preview", () => {
 });
 
 describe("the wizard", () => {
-  /** A group through to its last step (five steps, two photos). */
+  /** A group through to its last step (six steps, two photos). */
   function groupToReview() {
     render(<AddWizard />, { wrapper });
     fireEvent.press(screen.getByText("Gruppe"));
@@ -108,6 +108,7 @@ describe("the wizard", () => {
       screen.getByPlaceholderText("F.eks. «Løpegjengen på Løkka»"),
       "Løp",
     );
+    fireEvent.press(screen.getByText("Neste"));
     fireEvent.press(screen.getByLabelText("Kaffe"));
     fireEvent.press(screen.getByText("Neste"));
     fireEvent.press(screen.getByLabelText("Grünerløkka"));
