@@ -40,7 +40,9 @@ import {
   Input,
   LoadingImage,
   Segmented,
+  type PinGlyphName,
 } from "@/components/ui";
+import { interestById } from "@/fixtures/catalog/interests";
 import { DiscardChangesSheet } from "@/components/DiscardChangesSheet";
 import { ShareSheet } from "@/components/actions/ActionSheets";
 import {
@@ -112,10 +114,12 @@ import {
   ChoiceCards,
   ChoiceTiles,
   CountStepper,
+  IdeaTiles,
   LevelMeter,
   OwnTags,
   StepTimeline,
   type Choice,
+  type Idea,
 } from "./controls";
 
 // Bundled sample art reused as the demo photo pool (MOCK — no media contract).
@@ -148,6 +152,22 @@ const GROUP_ACCESS: { value: MockChatAccess; title: string; hint: string }[] = [
   },
 ];
 const MAX_STEPS = 5;
+
+// A group's ideas to start from (A2 plan 2026-12-16): a name to change and
+// the catalogue interest it is about, with that interest's own glyph.
+const GROUP_IDEAS: Idea[] = (
+  [
+    ["Løpegruppe", "loping"],
+    ["Bokklubb", "litteratur"],
+    ["Brettspillkveld", "brettspill"],
+    ["Fotoklubb", "fotografi"],
+    ["Turgjeng", "friluftsliv"],
+    ["Matklubb", "matlaging"],
+  ] as const
+).flatMap(([name, id]) => {
+  const i = interestById(id);
+  return i ? [{ name, interest: i.label, glyph: i.glyph as PinGlyphName }] : [];
+});
 
 const PLACE_CATEGORIES = [
   "Kafé",
@@ -802,6 +822,8 @@ function StepBody({
   const isGroup = draft.kind === "group";
   const [picker, setPicker] = useState(false);
   const [startFrom, setStartFrom] = useState(false);
+  // «Fra bunnen av» was pressed on a group's ideas (A2).
+  const [skipIdeas, setSkipIdeas] = useState(false);
   // «Annet tidspunkt» is open (A2): also for an edited experience whose
   // time is not one of the quick ones.
   const [customTime, setCustomTime] = useState(
@@ -865,6 +887,17 @@ function StepBody({
             title="Om gruppen"
             subtitle="Hva heter gruppen, og hva samles dere om?"
           >
+            {!draft.title && draft.interests.length === 0 && !skipIdeas ? (
+              <Field label="Start fra en idé">
+                <IdeaTiles
+                  ideas={GROUP_IDEAS}
+                  onPick={(idea) =>
+                    patch({ title: idea.name, interests: [idea.interest] })
+                  }
+                  onSkip={() => setSkipIdeas(true)}
+                />
+              </Field>
+            ) : null}
             <Input
               label="Navn"
               placeholder="F.eks. «Løpegjengen på Løkka»"

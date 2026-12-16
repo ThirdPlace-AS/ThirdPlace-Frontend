@@ -15,11 +15,13 @@ import {
   Icon,
   IconButton,
   Input,
+  PinGlyph,
   Pressable,
   RadioMark,
   Sheet,
   Text,
   type IconName,
+  type PinGlyphName,
 } from "@/components/ui";
 import {
   CategoryArt,
@@ -658,5 +660,67 @@ export function CategoryTiles({
         </View>
       </Sheet>
     </>
+  );
+}
+
+export type Idea = { name: string; interest: string; glyph: PinGlyphName };
+
+// Somewhere to start a group from (A2: Discord's templates, «Create my
+// own»): a few ideas, each a name to change and the interest it is about.
+// Nothing about rules or who can join is filled in.
+export function IdeaTiles({
+  ideas,
+  onPick,
+  onSkip,
+}: {
+  ideas: readonly Idea[];
+  onPick: (idea: Idea) => void;
+  onSkip: () => void;
+}) {
+  const c = useThemeColors();
+  const rows: Idea[][] = [];
+  for (let i = 0; i < ideas.length; i += 3) rows.push(ideas.slice(i, i + 3));
+  return (
+    <View className="gap-3">
+      <View className="gap-2">
+        {rows.map((row, r) => (
+          <View key={r} className="flex-row gap-2">
+            {row.map((idea) => (
+              <Pressable
+                key={idea.name}
+                className="flex-1"
+                fill
+                accessibilityRole="button"
+                accessibilityLabel={`Start fra ${idea.name}`}
+                onPress={() => onPick(idea)}
+                pressedScale={0.98}
+                contentClassName="items-center justify-center gap-2 rounded-md border border-line bg-surface px-2 py-3"
+                contentStyle={{ minHeight: 88 }}
+              >
+                <PinGlyph name={idea.glyph} size={28} color={String(c.ink)} />
+                <Text
+                  variant="caption"
+                  weight="semibold"
+                  className="text-center"
+                  numberOfLines={2}
+                >
+                  {idea.name}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+        ))}
+      </View>
+      <Pressable
+        accessibilityRole="button"
+        onPress={onSkip}
+        className="self-start"
+        contentClassName="py-2"
+      >
+        <Text variant="label" weight="semibold" className="underline">
+          Fra bunnen av
+        </Text>
+      </Pressable>
+    </View>
   );
 }

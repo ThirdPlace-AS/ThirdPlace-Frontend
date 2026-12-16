@@ -66,6 +66,23 @@ describe("Kategori, any kind", () => {
   });
 });
 
+describe("Gruppe, ideas to start from", () => {
+  it("fills a name and the interest, and goes away", () => {
+    render(<AddWizard />, { wrapper });
+    fireEvent.press(screen.getByText("Gruppe"));
+    fireEvent.press(screen.getByRole("button", { name: "Start fra Bokklubb" }));
+    expect(screen.getByDisplayValue("Bokklubb")).toBeTruthy();
+    expect(screen.queryByText("Start fra en idé")).toBeNull();
+  });
+
+  it("«Fra bunnen av» hides them", () => {
+    render(<AddWizard />, { wrapper });
+    fireEvent.press(screen.getByText("Gruppe"));
+    fireEvent.press(screen.getByText("Fra bunnen av"));
+    expect(screen.queryByText("Start fra en idé")).toBeNull();
+  });
+});
+
 function Harness({ base }: { base: string[] }) {
   const [v, setV] = useState<string[]>([]);
   return (
