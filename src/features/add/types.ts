@@ -117,16 +117,17 @@ export function stepsFor(kind: AddKind | null, quick = false): StepKey[] {
   if (kind === "experience" && quick) return ["quick", "review"];
   if (kind === "place")
     return ["about", "where", "photos", "details", "review"];
+  // Required first, then the optional-feeling ones (critique 2026-12-16):
+  // photos follow Hvor; places and price share one step.
   if (kind === "experience")
     return [
       "about",
       "when",
       "where",
+      "photos",
       "frame",
       "mood",
       "plan",
-      "price",
-      "photos",
       "review",
     ];
   if (kind === "group")
@@ -221,14 +222,18 @@ export function draftCopyOf(
 // Minimal per-step validation, so "Neste" only enables when the step is filled.
 // What the quick page holds, in its order: the steps whose fields publishing
 // needs. Stemning and Underveis stay out (optional on the quick way).
+// The quick page, in the steps' order; "frame" holds the price too.
 export const QUICK_PARTS: StepKey[] = [
   "about",
   "when",
   "where",
-  "frame",
-  "price",
   "photos",
+  "frame",
 ];
+
+/** Kapasitet is a whole number above 0. */
+export const capacityOk = (d: AddDraft) =>
+  /^\d+$/.test(d.capacity.trim()) && Number(d.capacity) > 0;
 
 export function canAdvance(step: StepKey, d: AddDraft): boolean {
   switch (step) {
@@ -248,7 +253,7 @@ export function canAdvance(step: StepKey, d: AddDraft): boolean {
     case "when":
       return d.date !== null && d.startTime !== null;
     case "frame":
-      return /^\d+$/.test(d.capacity.trim()) && Number(d.capacity) > 0;
+      return capacityOk(d) && canAdvance("price", d);
     case "mood":
       return d.vibes.length > 0;
     case "price":
@@ -286,7 +291,9 @@ export function advanceHint(step: StepKey, d: AddDraft): string | null {
     case "when":
       return "Velg dato og starttid.";
     case "frame":
-      return "Velg hvor mange som kan bli med.";
+      return capacityOk(d)
+        ? "Skriv en pris, eller velg Gratis."
+        : "Velg hvor mange som kan bli med.";
     case "price":
       return "Skriv en pris, eller velg Gratis.";
     case "mood":

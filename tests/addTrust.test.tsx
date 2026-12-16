@@ -214,3 +214,20 @@ describe("one area control", () => {
     expect(screen.queryByText("Velg område")).toBeNull();
   });
 });
+
+// Critique 2026-12-16, slice 4 (0814): places and price share one step.
+describe("places and price on one step", () => {
+  it("needs both Kapasitet and a price before Neste", () => {
+    const d = {
+      ...EMPTY_DRAFT,
+      kind: "experience" as const,
+      capacity: "",
+    };
+    expect(advanceHint("frame", d)).toBe("Velg hvor mange som kan bli med.");
+    const counted = { ...d, capacity: "8", paid: true, price: "" };
+    expect(advanceHint("frame", counted)).toBe(
+      "Skriv en pris, eller velg Gratis.",
+    );
+    expect(canAdvance("frame", { ...counted, price: "250" })).toBe(true);
+  });
+});

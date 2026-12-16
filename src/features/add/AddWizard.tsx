@@ -106,6 +106,7 @@ import {
   draftFromExperience,
   EMPTY_DRAFT,
   QUICK_PARTS,
+  capacityOk,
   type StepKey,
   stepsFor,
 } from "./types";
@@ -435,7 +436,9 @@ export function AddWizard() {
     setFromReview(false);
     setStepIndex(steps.indexOf("review"));
   };
-  const editPart = (part: StepKey) => {
+  const editPart = (asked: StepKey) => {
+    // Pris sits on the places step (critique 2026-12-16).
+    const part = asked === "price" ? "frame" : asked;
     // The quick way (A1): its parts are all on its one page; Stemning and
     // Underveis are not, so «Endre» there turns it into the steps, at that
     // step, with everything kept.
@@ -1378,8 +1381,8 @@ function StepBody({
     case "frame":
       return (
         <Shell
-          title="Hvem og hvor mange?"
-          subtitle="Plasser, og hvem som kan bli med."
+          title="Plasser og pris"
+          subtitle="Hvor mange, hvem som kan bli med, og hva det koster."
         >
           <Field label="Kapasitet">
             <CountStepper
@@ -1389,7 +1392,7 @@ function StepBody({
               value={draft.capacity}
               onChange={(t) => patch({ capacity: t })}
               error={
-                nudged && !canAdvance("frame", draft)
+                nudged && !capacityOk(draft)
                   ? "Velg hvor mange som kan bli med."
                   : undefined
               }
@@ -1405,15 +1408,6 @@ function StepBody({
               onChange={(a) => patch({ access: a })}
             />
           </Field>
-        </Shell>
-      );
-
-    case "price":
-      return (
-        <Shell
-          title="Hva koster det?"
-          subtitle="Gratis, eller en pris per person."
-        >
           {/* Gratis or Betalt first, the amount only for Betalt (Add review
               2026-12-15: «leave it empty if free» was the only way to say
               free). */}
