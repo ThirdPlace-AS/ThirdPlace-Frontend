@@ -21,9 +21,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { Switch } from "@/components/ui/Switch";
 import {
-  ChipGroup,
   FadeSwap,
   Field,
   Icon,
@@ -41,6 +39,7 @@ import {
   Button,
   Input,
   LoadingImage,
+  Segmented,
 } from "@/components/ui";
 import { DiscardChangesSheet } from "@/components/DiscardChangesSheet";
 import { ShareSheet } from "@/components/actions/ActionSheets";
@@ -51,6 +50,7 @@ import {
 } from "@/components/experience/ExperiencePage";
 import { showToast } from "@/components/Toast";
 import { nextQuarter, TimeSteppers } from "@/components/pickers/TimeSteppers";
+import { SteppedSlider } from "@/components/SteppedSlider";
 import { haptics } from "@/lib/haptics";
 import { pickGalleryPhoto } from "@/lib/photoPicker";
 import { getMyProfile } from "@/lib/myProfile";
@@ -65,13 +65,12 @@ import {
 import { areaFor } from "@/components/experience/experienceMeta";
 import { AreaChips } from "@/components/pickers/AreaChips";
 import { InterestPicker } from "@/components/pickers/InterestPicker";
-import { CategoryPicker, PlacePicker } from "@/components/pickers/Pickers";
+import { PlacePicker } from "@/components/pickers/Pickers";
 import {
   CANCELLATION_OPTIONS,
   CHAT_ACCESS_LABEL,
   DURATION_OPTIONS,
   ENERGY_LEVELS,
-  EXPERIENCE_ACCESS,
   EXPERIENCE_CATEGORIES,
   EXPERIENCE_LANGUAGES,
   EXPERIENCE_VIBES,
@@ -110,6 +109,14 @@ import {
   type StepKey,
   stepsFor,
 } from "./types";
+import {
+  ChoiceCards,
+  ChoiceTiles,
+  CountStepper,
+  LevelMeter,
+  StepTimeline,
+  type Choice,
+} from "./controls";
 
 // Bundled sample art reused as the demo photo pool (MOCK — no media contract).
 const PHOTO_POOL = experiences.flatMap((e) => e.photos).slice(0, 9);
@@ -157,6 +164,48 @@ const PLACE_FEATURES = [
   "Parkering tilgjengelig",
 ];
 const START_TIMES = ["10:00", "14:00", "18:00", "20:00"];
+
+// Each question's own control (user 2026-12-16): the choices with the icon
+// and line their card or tile shows.
+const START_CHOICES: Choice[] = [
+  { value: "10:00", hint: "Formiddag", icon: "partly-sunny-outline" },
+  { value: "14:00", hint: "Ettermiddag", icon: "sunny-outline" },
+  { value: "18:00", hint: "Tidlig kveld", icon: "cloudy-night-outline" },
+  { value: "20:00", hint: "Kveld", icon: "moon-outline" },
+];
+const ACCESS_CHOICES: Choice[] = [
+  { value: "Alle", hint: "Hvem som helst kan bli med.", icon: "earth-outline" },
+  {
+    value: "Godkjennes av deg",
+    hint: "Du bestemmer hvem som blir med.",
+    icon: "checkmark-circle-outline",
+  },
+  {
+    value: "Kun invitasjon",
+    hint: "Bare de du inviterer.",
+    icon: "mail-outline",
+  },
+];
+const VIBE_ICONS: Record<string, IconName> = {
+  Rolig: "leaf-outline",
+  Lærerikt: "school-outline",
+  Sosialt: "people-outline",
+  "Hands-on": "hand-left-outline",
+  Koselig: "cafe-outline",
+  Kreativt: "color-palette-outline",
+};
+const FEATURE_ICONS: Record<string, IconName> = {
+  "Har åpningstider": "time-outline",
+  Rullestolvennlig: "accessibility-outline",
+  "Nær kollektivtransport": "bus-outline",
+  "Parkering tilgjengelig": "car-outline",
+};
+const SEASON_CHOICES: Choice[] = [
+  { value: "Hele året", icon: "calendar-outline" },
+  { value: "Sommer", icon: "sunny-outline" },
+  { value: "Vinter", icon: "snow-outline" },
+];
+const CAPACITY_PRESETS = [4, 8, 12, 20];
 // A2 (phone review 2026-12-15): any other time, in 15-minute steps.
 const OTHER_TIME = "Annet tidspunkt";
 
@@ -186,7 +235,6 @@ function draftPhotosOf(photos: readonly ImageSourcePropType[]) {
 // fixtures use, so every experience page section has a source.
 const DURATIONS = DURATION_OPTIONS;
 const REPEATS = REPEAT_OPTIONS;
-const ACCESS = EXPERIENCE_ACCESS;
 const CANCELLATION = CANCELLATION_OPTIONS;
 const VIBES = EXPERIENCE_VIBES;
 const ENERGY = ENERGY_LEVELS;
@@ -732,7 +780,7 @@ function StepBody({
   // without the fields that have a default or are optional extras.
   compact?: boolean;
 }) {
-  const Shell = compact ? QuickSection : StepContent;
+  const Shell = compact ? QuickSection : FullStep;
   const isPlace = draft.kind === "place";
   // The field «Neste» points at, once pressed on an unfinished step.
   const nameError =
@@ -884,11 +932,19 @@ function StepBody({
             maxLength={60}
             error={nameError}
           />
-          <CategoryField
-            options={isPlace ? PLACE_CATEGORIES : EXPERIENCE_CATEGORIES}
-            value={draft.category || null}
-            onChange={(c) => patch({ category: c })}
-          />
+          {/* Kategori as tiles with the category's drawing (user
+              2026-12-16): one tap, no sheet. */}
+          <Field label="Kategori">
+            <ChoiceTiles
+              label="Kategori"
+              art
+              choices={(isPlace ? PLACE_CATEGORIES : EXPERIENCE_CATEGORIES).map(
+                (c) => ({ value: c, icon: "pricetags-outline" as IconName }),
+              )}
+              selected={draft.category ? [draft.category] : []}
+              onPress={(c) => patch({ category: c })}
+            />
+          </Field>
           {!isPlace && !compact ? (
             <InterestField
               value={draft.interests[0] ?? null}
@@ -1140,29 +1196,25 @@ function StepBody({
           title="Detaljer"
           subtitle="Hjelp folk å vite hva de kan forvente."
         >
-          <View className="gap-1">
-            {PLACE_FEATURES.map((f) => (
-              <View
-                key={f}
-                className="flex-row items-center justify-between py-2"
-              >
-                <Text variant="body">{f}</Text>
-                <Switch
-                  value={draft.features.includes(f)}
-                  onValueChange={() =>
-                    patch({ features: toggle(draft.features, f) })
-                  }
-                  label={f}
-                />
-              </View>
-            ))}
-          </View>
+          <Field label="Fasiliteter">
+            <ChoiceTiles
+              label="Fasiliteter"
+              multiple
+              columns={2}
+              choices={PLACE_FEATURES.map((f) => ({
+                value: f,
+                icon: FEATURE_ICONS[f],
+              }))}
+              selected={draft.features}
+              onPress={(f) => patch({ features: toggle(draft.features, f) })}
+            />
+          </Field>
           <Field label="Sesong">
-            <ChipRow
-              single
-              options={["Hele året", "Sommer", "Vinter"]}
+            <ChoiceTiles
+              label="Sesong"
+              choices={SEASON_CHOICES}
               selected={[draft.season]}
-              onPress={(s) => patch({ season: s })}
+              onPress={(v) => patch({ season: v })}
             />
           </Field>
         </Shell>
@@ -1173,30 +1225,45 @@ function StepBody({
         <Shell title="Når skjer det?">
           <WhenDate value={draft.date} onChange={(d) => patch({ date: d })} />
           <Field label="Starter">
-            {/* The four quick times, then «Annet tidspunkt» for any time in
-                15-minute steps (A2, phone review 2026-12-15). An edited
-                experience's own time opens it. */}
-            <ChipRow
-              single
-              options={[...START_TIMES, OTHER_TIME]}
-              selected={
-                customTime
-                  ? [OTHER_TIME]
-                  : draft.startTime
-                    ? [draft.startTime]
-                    : []
-              }
+            {/* The four usual times as times of day, then «Annet
+                tidspunkt» for any time in 15-minute steps (A2). */}
+            <ChoiceTiles
+              label="Starter"
+              columns={2}
+              choices={START_CHOICES}
+              selected={customTime || !draft.startTime ? [] : [draft.startTime]}
               onPress={(t) => {
-                if (t === OTHER_TIME) {
-                  setCustomTime(true);
-                  if (!draft.startTime || START_TIMES.includes(draft.startTime))
-                    patch({ startTime: nextQuarter(draft.startTime) });
-                  return;
-                }
                 setCustomTime(false);
                 patch({ startTime: t });
               }}
             />
+            <UIPressable
+              accessibilityRole="radio"
+              accessibilityState={{ checked: customTime }}
+              onPress={() => {
+                setCustomTime(true);
+                if (!draft.startTime || START_TIMES.includes(draft.startTime))
+                  patch({ startTime: nextQuarter(draft.startTime) });
+              }}
+              pressedScale={0.99}
+              contentClassName={`flex-row items-center gap-3 rounded-md border px-4 py-3 ${
+                customTime
+                  ? "border-ink bg-surfaceMuted"
+                  : "border-line bg-surface"
+              }`}
+            >
+              <Icon name="time-outline" size="md" tone="ink" />
+              <Text variant="body" weight="semibold" className="flex-1">
+                {OTHER_TIME}
+              </Text>
+              {customTime && draft.startTime ? (
+                <Text variant="body" weight="semibold">
+                  {draft.startTime}
+                </Text>
+              ) : (
+                <Icon name="chevron-forward" size="md" tone="muted" />
+              )}
+            </UIPressable>
             {customTime && draft.startTime ? (
               <TimeSteppers
                 value={draft.startTime}
@@ -1204,26 +1271,31 @@ function StepBody({
               />
             ) : null}
           </Field>
-          {draft.date && draft.startTime ? (
-            <Text variant="label">
-              {whenSummary(draft.date, draft.startTime, draft.duration)}
-            </Text>
-          ) : null}
           <Field label="Varighet">
-            <ChipRow
-              single
-              options={DURATIONS}
-              selected={[draft.duration]}
-              onPress={(d) => patch({ duration: d })}
+            <SteppedSlider
+              labels={[...DURATIONS]}
+              index={Math.max(0, DURATIONS.indexOf(draft.duration as never))}
+              onChange={(i) =>
+                patch({ duration: DURATIONS[i] ?? draft.duration })
+              }
+              tapLabels
             />
           </Field>
+          {draft.date && draft.startTime ? (
+            <View className="flex-row items-center gap-3 rounded-md bg-surfaceMuted px-4 py-3">
+              <Icon name="calendar-outline" size="md" tone="ink" />
+              <Text variant="label" weight="semibold" className="flex-1">
+                {whenSummary(draft.date, draft.startTime, draft.duration)}
+              </Text>
+            </View>
+          ) : null}
           {compact ? null : (
             <Field label="Gjentas">
-              <ChipRow
-                single
+              <Segmented
+                label="Gjentas"
                 options={REPEATS}
-                selected={[draft.repeat]}
-                onPress={(r) => patch({ repeat: r })}
+                index={Math.max(0, REPEATS.indexOf(draft.repeat as never))}
+                onChange={(i) => patch({ repeat: REPEATS[i] ?? draft.repeat })}
               />
             </Field>
           )}
@@ -1233,65 +1305,63 @@ function StepBody({
     case "frame":
       return (
         <Shell title="Rammene" subtitle="Kapasitet, pris og avbestilling.">
-          <Input
-            label="Kapasitet"
-            placeholder="F.eks. 12"
-            keyboardType="numeric"
-            value={draft.capacity}
-            onChangeText={(t) => patch({ capacity: t.replace(/\D/g, "") })}
-            maxLength={4}
-            error={
-              nudged && !canAdvance("frame", draft)
-                ? "Skriv et tall."
-                : undefined
-            }
-            trailing={<Unit>plasser</Unit>}
-          />
+          <Field label="Kapasitet">
+            <CountStepper
+              label="Kapasitet"
+              unit="plasser"
+              presets={CAPACITY_PRESETS}
+              value={draft.capacity}
+              onChange={(t) => patch({ capacity: t })}
+              error={
+                nudged && !canAdvance("frame", draft)
+                  ? "Velg hvor mange som kan bli med."
+                  : undefined
+              }
+            />
+          </Field>
           {/* Gratis or Betalt first, the amount only for Betalt (Add review
               2026-12-15: «leave it empty if free» was the only way to say
               free). */}
           <Field label="Pris">
-            <ChipRow
-              single
+            <Segmented
+              label="Pris"
               options={PRICE_KINDS}
-              selected={[paid ? "Betalt" : "Gratis"]}
-              onPress={(v) => {
-                setPaidChosen(v === "Betalt");
-                if (v === "Gratis") patch({ price: "" });
+              index={paid ? 1 : 0}
+              onChange={(i) => {
+                setPaidChosen(i === 1);
+                if (i === 0) patch({ price: "" });
               }}
             />
+            {paid ? (
+              <Input
+                label="Pris per person"
+                placeholder="F.eks. 350"
+                keyboardType="numeric"
+                value={draft.price}
+                onChangeText={(t) => patch({ price: t.replace(/\D/g, "") })}
+                maxLength={5}
+                trailing={<Unit>kr</Unit>}
+              />
+            ) : null}
           </Field>
-          {paid ? (
-            <Input
-              label="Pris per person"
-              placeholder="F.eks. 350"
-              keyboardType="numeric"
-              value={draft.price}
-              onChangeText={(t) => patch({ price: t.replace(/\D/g, "") })}
-              maxLength={5}
-              trailing={<Unit>kr</Unit>}
-            />
-          ) : null}
+          {/* What each choice means sits on its card (it was a legend under
+              the chips). */}
           <Field label="Hvem kan bli med?">
-            <ChipRow
-              single
-              options={ACCESS}
-              selected={[draft.access]}
-              onPress={(a) => patch({ access: a })}
+            <ChoiceCards
+              label="Hvem kan bli med?"
+              choices={ACCESS_CHOICES}
+              value={draft.access}
+              onChange={(a) => patch({ access: a })}
             />
           </Field>
-          <Text variant="caption" tone="muted">
-            Alle = hvem som helst kan bli med · Godkjenning = du bestemmer ·
-            Invitasjon = kun inviterte
-          </Text>
           {/* Refund terms only mean something when it costs money. */}
           {paid ? (
             <Field label="Avbestilling">
-              <ChipRow
-                single
-                options={CANCELLATION}
-                selected={[draft.cancellation]}
-                onPress={(c) => patch({ cancellation: c })}
+              <ChoiceCards
+                label="Avbestilling"
+                choices={CANCELLATION.map((c) => ({ value: c }))}
+                value={draft.cancellation}
+                onChange={(c) => patch({ cancellation: c })}
               />
             </Field>
           ) : null}
@@ -1305,23 +1375,31 @@ function StepBody({
           subtitle="Vibes hjelper folk å finne opplevelser som passer dem."
         >
           <Field label="Vibes">
-            <ChipRow
-              options={VIBES}
+            <ChoiceTiles
+              label="Vibes"
+              multiple
+              choices={VIBES.map((v) => ({ value: v, icon: VIBE_ICONS[v] }))}
               selected={draft.vibes}
               onPress={(v) => patch({ vibes: toggle(draft.vibes, v) })}
             />
           </Field>
           <Field label="Energinivå">
-            <ChipRow
-              single
+            <LevelMeter
+              label="Energinivå"
               options={ENERGY}
-              selected={draft.energy ? [draft.energy] : []}
-              onPress={(e) => patch({ energy: e })}
+              value={draft.energy}
+              onChange={(e) => patch({ energy: e })}
             />
           </Field>
           <Field label="Språk">
-            <ChipRow
-              options={LANGUAGES}
+            <ChoiceTiles
+              label="Språk"
+              multiple
+              columns={2}
+              choices={LANGUAGES.map((l) => ({
+                value: l,
+                icon: "chatbubbles-outline" as IconName,
+              }))}
               selected={draft.languages}
               onPress={(l) => patch({ languages: toggle(draft.languages, l) })}
             />
@@ -1381,33 +1459,26 @@ function StepBody({
               ))}
             </View>
           ) : null}
-          <Label>Hva dere skal gjøre</Label>
-          {draft.steps.map((st, i) => (
-            <Input
-              key={i}
-              label={`Steg ${i + 1}`}
-              placeholder="F.eks. «Vi møtes og hilser på hverandre»"
-              value={st}
-              onChangeText={(t) =>
-                patch({
-                  steps: draft.steps.map((x, j) => (j === i ? t : x)),
-                })
-              }
-              maxLength={60}
+          <Field label="Hva dere skal gjøre">
+            <StepTimeline
+              steps={draft.steps}
+              max={MAX_STEPS}
+              onChange={(steps) => patch({ steps })}
+              renderField={(i) => (
+                <Input
+                  label={`Steg ${i + 1}`}
+                  placeholder="F.eks. «Vi møtes og hilser på hverandre»"
+                  value={draft.steps[i] ?? ""}
+                  onChangeText={(t) =>
+                    patch({
+                      steps: draft.steps.map((x, j) => (j === i ? t : x)),
+                    })
+                  }
+                  maxLength={60}
+                />
+              )}
             />
-          ))}
-          {draft.steps.length < MAX_STEPS ? (
-            <UIPressable
-              accessibilityRole="button"
-              onPress={() => patch({ steps: [...draft.steps, ""] })}
-              className="self-start"
-              contentClassName="flex-row items-center gap-2 rounded-full border border-line bg-surface px-3 py-2"
-              pressedScale={0.99}
-            >
-              <Icon name="add" size="sm" tone="ink" />
-              <Text variant="label">Legg til et steg</Text>
-            </UIPressable>
-          ) : null}
+          </Field>
         </Shell>
       );
 
@@ -1417,22 +1488,22 @@ function StepBody({
           title="Hvem kan bli med?"
           subtitle="Velg hvem som kan bli med i gruppen."
         >
-          {GROUP_ACCESS.map((a) => (
-            <SelectRow
-              key={a.value}
-              icon={
+          <ChoiceCards
+            label="Hvem kan bli med?"
+            choices={GROUP_ACCESS.map((a) => ({
+              value: a.value,
+              title: a.title,
+              hint: a.hint,
+              icon:
                 a.value === "open"
                   ? "earth-outline"
                   : a.value === "closed"
                     ? "checkmark-circle-outline"
-                    : "mail-outline"
-              }
-              title={a.title}
-              hint={a.hint}
-              selected={draft.groupAccess === a.value}
-              onPress={() => patch({ groupAccess: a.value })}
-            />
-          ))}
+                    : "mail-outline",
+            }))}
+            value={draft.groupAccess}
+            onChange={(v) => patch({ groupAccess: v as MockChatAccess })}
+          />
           {/* Phase 18 (screen benchmark): the group's rules, in the
               creator's words; shown on the group page. */}
           <Input
@@ -1957,6 +2028,24 @@ function PhotoOrder({
 }
 
 // One part of the quick page (A1): the step's title as a section heading.
+// A step on its own page: the title, then its questions with room between
+// them (user 2026-12-16: the fields ran together at the title's gap).
+function FullStep({
+  title,
+  subtitle,
+  children,
+}: {
+  title: string;
+  subtitle?: string;
+  children: ReactNode;
+}) {
+  return (
+    <StepContent title={title} subtitle={subtitle}>
+      <View className="gap-6">{children}</View>
+    </StepContent>
+  );
+}
+
 function QuickSection({
   title,
   subtitle,
@@ -1967,7 +2056,7 @@ function QuickSection({
   children: ReactNode;
 }) {
   return (
-    <View className="gap-4 border-t border-line pt-6">
+    <View className="gap-6 border-t border-line pt-6">
       <View className="gap-1">
         <Text variant="h2">{title}</Text>
         {subtitle ? (
@@ -1981,8 +2070,6 @@ function QuickSection({
   );
 }
 
-// Kategori as a select field (PDF p10–p11): category art + value + chevron,
-// opening "Velg kategori".
 // The one interest an experience is for (Add review 2026-12-15: a new
 // experience had none, so its pin took the fallback icon and For deg never
 // put it first for someone who picked that interest). Optional; the
@@ -2033,49 +2120,6 @@ function InterestField({
   );
 }
 
-function CategoryField({
-  options,
-  value,
-  onChange,
-}: {
-  options: readonly string[];
-  value: string | null;
-  onChange: (c: string) => void;
-}) {
-  const [open, setOpen] = useState(false);
-  return (
-    <View className="gap-2">
-      <Text variant="label">Kategori</Text>
-      <UIPressable
-        accessibilityRole="button"
-        accessibilityLabel={`Kategori, ${value ?? "ikke valgt"}`}
-        accessibilityHint="Åpner Velg kategori"
-        onPress={() => setOpen(true)}
-        pressedScale={0.99}
-        contentClassName="flex-row items-center gap-3 rounded-md border border-line bg-surface px-4 py-3"
-      >
-        {value && hasCategoryArt(value) ? (
-          <CategoryArt name={value} size={28} />
-        ) : (
-          <Icon name="pricetags-outline" size="md" tone="muted" />
-        )}
-        <Text variant="body" tone={value ? "ink" : "muted"} className="flex-1">
-          {value ?? "Velg kategori"}
-        </Text>
-        <Icon name="chevron-down" size="md" tone="muted" />
-      </UIPressable>
-      {open ? (
-        <CategoryPicker
-          options={options}
-          value={value}
-          onPick={onChange}
-          onClose={() => setOpen(false)}
-        />
-      ) : null}
-    </View>
-  );
-}
-
 // A unit inside a number field's right edge («plasser», «kr»), so it stays
 // in view once a number is typed (Add review 2026-12-15).
 function Unit({ children }: { children: string }) {
@@ -2083,38 +2127,6 @@ function Unit({ children }: { children: string }) {
     <Text variant="body" tone="muted" className="pr-4" accessible={false}>
       {children}
     </Text>
-  );
-}
-
-function Label({ children }: { children: string }) {
-  return (
-    <Text variant="label" weight="semibold">
-      {children}
-    </Text>
-  );
-}
-
-// Chips for a choice: several (checkboxes) or, with `single`, one (radios;
-// Add review 2026-12-15: every row read as checkboxes, also Varighet).
-function ChipRow({
-  options,
-  selected,
-  onPress,
-  single = false,
-}: {
-  options: readonly string[];
-  selected: string[];
-  onPress: (v: string) => void;
-  single?: boolean;
-}) {
-  return single ? (
-    <ChipGroup
-      options={options}
-      value={selected[0] ?? null}
-      onChange={onPress}
-    />
-  ) : (
-    <ChipGroup multiple options={options} value={selected} onChange={onPress} />
   );
 }
 

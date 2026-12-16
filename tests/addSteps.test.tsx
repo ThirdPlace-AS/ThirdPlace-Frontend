@@ -68,8 +68,7 @@ describe("Legg til, a place", () => {
       screen.getByPlaceholderText("F.eks. «Hemmelig takterrasse»"),
       "Bakgården",
     );
-    fireEvent.press(screen.getByLabelText("Kategori, ikke valgt"));
-    fireEvent.press(screen.getByText("Kafé"));
+    fireEvent.press(screen.getByRole("radio", { name: "Kafé" }));
     fireEvent.changeText(
       screen.getByPlaceholderText("Hva gjør dette stedet spesielt?"),
       "En stille hage bak kafeen.",
@@ -143,12 +142,20 @@ describe("Legg til, an experience's choices (0791)", () => {
       ),
       "Sjakkveld",
     );
-    fireEvent.press(screen.getByLabelText("Kategori, ikke valgt"));
-    fireEvent.press(screen.getByText("Sosialt"));
+    // Kategori: tiles with the category's drawing, one pick (2026-12-16).
+    fireEvent.press(screen.getByRole("radio", { name: "Sosialt" }));
+    expect(
+      screen.getByRole("radio", { name: "Sosialt" }).props.accessibilityState,
+    ).toMatchObject({ checked: true });
     fireEvent.press(screen.getByText("Neste"));
-    // Når: Starter, Varighet and Gjentas each pick one.
+    // Når: Starter picks one time of day (or Annet tidspunkt), Varighet is
+    // a slider, Gjentas one segment; nothing reads as a checkbox.
     expect(screen.getByText("Når skjer det?")).toBeTruthy();
-    expect(screen.getByRole("radio", { name: /2 timer/ })).toBeTruthy();
+    expect(screen.getByRole("radio", { name: /^18:00/ })).toBeTruthy();
+    expect(screen.getByRole("radio", { name: "Annet tidspunkt" })).toBeTruthy();
+    // Varighet is a slider (its stops wait for a layout jest never runs).
+    expect(screen.getByText("Varighet")).toBeTruthy();
+    expect(screen.queryByRole("radio", { name: "2 timer" })).toBeNull();
     expect(screen.queryAllByRole("checkbox")).toHaveLength(0);
   });
 });

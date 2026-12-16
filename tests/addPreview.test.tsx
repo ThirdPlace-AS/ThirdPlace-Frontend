@@ -142,8 +142,7 @@ describe("the wizard", () => {
       screen.getByPlaceholderText("F.eks. «Hemmelig takterrasse»"),
       "Parken",
     );
-    fireEvent.press(screen.getByLabelText("Kategori, ikke valgt"));
-    fireEvent.press(screen.getByText("Utendørs"));
+    fireEvent.press(screen.getByRole("radio", { name: "Utendørs" }));
     fireEvent.changeText(
       screen.getByPlaceholderText("Hva gjør dette stedet spesielt?"),
       "Benker og trær.",
@@ -154,11 +153,10 @@ describe("the wizard", () => {
     fireEvent.press(screen.getByLabelText("Bilde 1"));
     fireEvent.press(screen.getByLabelText("Bilde 2"));
     fireEvent.press(screen.getByText("Neste"));
-    fireEvent(screen.getByLabelText("Rullestolvennlig"), "valueChange", true);
-    fireEvent(
-      screen.getByLabelText("Nær kollektivtransport"),
-      "valueChange",
-      true,
+    // Fasiliteter are tiles now (2026-12-16), several can be on.
+    fireEvent.press(screen.getByRole("checkbox", { name: "Rullestolvennlig" }));
+    fireEvent.press(
+      screen.getByRole("checkbox", { name: "Nær kollektivtransport" }),
     );
     fireEvent.press(screen.getByText("Neste"));
     expect(screen.getByText("Se over og send inn")).toBeTruthy();

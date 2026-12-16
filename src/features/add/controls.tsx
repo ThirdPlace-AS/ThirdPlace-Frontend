@@ -1,0 +1,442 @@
+// Controls made for the questions in Legg til (user 2026-12-16: «change the
+// ui controls for something that is customized to each question»). Every
+// choice used to be the same row of chips; each question now gets the
+// control that fits its answer: cards that explain a choice, tiles with a
+// picture for a pick among a few kinds, a counter for a number of places,
+// time-of-day cards for a start time, a meter for a level and a numbered
+// timeline for a programme.
+import { Fragment, type ReactNode } from "react";
+import { TextInput, View } from "react-native";
+
+import {
+  CheckboxMark,
+  Icon,
+  IconButton,
+  Pressable,
+  RadioMark,
+  Text,
+  type IconName,
+} from "@/components/ui";
+import {
+  CategoryArt,
+  hasCategoryArt,
+} from "@/components/illustrations/CategoryArt";
+import { useThemeColors } from "@/theme";
+import { fontFamilyFor } from "@/theme/fonts";
+
+export type Choice = {
+  value: string;
+  /** What the card or tile says; the value when left out. */
+  title?: string;
+  hint?: string;
+  icon?: IconName;
+};
+
+const titleOf = (c: Choice) => c.title ?? c.value;
+
+// The frame of a picked card or tile: an ink border, doubled inside so the
+// card keeps its size (the onboarding's picked look).
+function PickedFrame({ on }: { on: boolean }) {
+  if (!on) return null;
+  return (
+    <View
+      pointerEvents="none"
+      className="absolute inset-0 rounded-md border border-ink"
+    />
+  );
+}
+
+/**
+ * One card per choice, full width, with an icon, a title and a line that
+ * says what the choice means (Hvem kan bli med?, Avbestilling): the
+ * explanation sits on the choice instead of in a legend under the chips.
+ */
+export function ChoiceCards({
+  choices,
+  value,
+  onChange,
+  label,
+}: {
+  choices: readonly Choice[];
+  value: string | null;
+  onChange: (value: string) => void;
+  /** The question, for a screen reader. */
+  label: string;
+}) {
+  return (
+    <View
+      className="gap-2"
+      accessibilityRole="radiogroup"
+      accessibilityLabel={label}
+    >
+      {choices.map((c) => {
+        const on = value === c.value;
+        return (
+          <Pressable
+            key={c.value}
+            accessibilityRole="radio"
+            accessibilityLabel={
+              c.hint ? `${titleOf(c)}. ${c.hint}` : titleOf(c)
+            }
+            accessibilityState={{ checked: on }}
+            onPress={() => onChange(c.value)}
+            pressedScale={0.99}
+            contentClassName={`min-h-14 flex-row items-center gap-3 rounded-md border bg-surface px-4 py-3 ${
+              on ? "border-ink" : "border-line"
+            }`}
+          >
+            {c.icon ? (
+              <View
+                className={`h-10 w-10 items-center justify-center rounded-full ${
+                  on ? "bg-ink" : "bg-surfaceMuted"
+                }`}
+              >
+                <Icon name={c.icon} size="md" tone={on ? "onInk" : "ink"} />
+              </View>
+            ) : null}
+            <View className="flex-1 gap-1">
+              <Text variant="body" weight="semibold">
+                {titleOf(c)}
+              </Text>
+              {c.hint ? (
+                <Text variant="caption" tone="muted">
+                  {c.hint}
+                </Text>
+              ) : null}
+            </View>
+            <RadioMark checked={on} />
+            <PickedFrame on={on} />
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+/**
+ * A grid of tiles with a picture (the category's drawing, else an icon) for
+ * a pick among a few kinds: Kategori, Vibes, Språk, Sesong, the place's
+ * features. One pick (`multiple` off) or several.
+ */
+export function ChoiceTiles({
+  choices,
+  selected,
+  onPress,
+  multiple = false,
+  columns = 3,
+  art = false,
+  label,
+}: {
+  choices: readonly Choice[];
+  selected: readonly string[];
+  onPress: (value: string) => void;
+  multiple?: boolean;
+  columns?: 2 | 3;
+  /** Draw the category art for a choice that has one. */
+  art?: boolean;
+  label: string;
+}) {
+  const rows: Choice[][] = [];
+  for (let i = 0; i < choices.length; i += columns)
+    rows.push(choices.slice(i, i + columns));
+  return (
+    <View
+      className="gap-2"
+      accessibilityRole={multiple ? undefined : "radiogroup"}
+      accessibilityLabel={label}
+    >
+      {rows.map((row, r) => (
+        <View key={r} className="flex-row gap-2">
+          {row.map((c) => {
+            const on = selected.includes(c.value);
+            const drawn = art && hasCategoryArt(c.value);
+            return (
+              <Pressable
+                key={c.value}
+                className="flex-1"
+                fill
+                accessibilityRole={multiple ? "checkbox" : "radio"}
+                accessibilityLabel={
+                  c.hint ? `${titleOf(c)}. ${c.hint}` : titleOf(c)
+                }
+                accessibilityState={{ checked: on }}
+                onPress={() => onPress(c.value)}
+                pressedScale={0.98}
+                contentClassName={`items-center justify-center gap-2 rounded-md border px-2 py-3 ${
+                  on ? "border-ink bg-surfaceMuted" : "border-line bg-surface"
+                }`}
+                contentStyle={{ minHeight: columns === 3 ? 96 : 84 }}
+              >
+                {drawn ? (
+                  <CategoryArt name={c.value} size={40} />
+                ) : c.icon ? (
+                  <Icon name={c.icon} size="lg" tone="ink" />
+                ) : null}
+                <Text
+                  variant="caption"
+                  weight="semibold"
+                  className="text-center"
+                  numberOfLines={2}
+                >
+                  {titleOf(c)}
+                </Text>
+                {c.hint ? (
+                  <Text
+                    variant="caption"
+                    tone="muted"
+                    className="text-center"
+                    numberOfLines={2}
+                  >
+                    {c.hint}
+                  </Text>
+                ) : null}
+                {multiple ? (
+                  <View className="absolute right-2 top-2">
+                    <CheckboxMark checked={on} />
+                  </View>
+                ) : null}
+                <PickedFrame on={on} />
+              </Pressable>
+            );
+          })}
+          {/* Spacers keep a short last row's tiles the size of the others. */}
+          {Array.from({ length: columns - row.length }, (_, i) => (
+            <View key={`gap${i}`} className="flex-1" />
+          ))}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/**
+ * A number of places: − and + around the number, which can also be typed,
+ * and a few common sizes under it. Empty until a number is given.
+ */
+export function CountStepper({
+  value,
+  onChange,
+  unit,
+  presets,
+  label,
+  error,
+  max = 9999,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  /** «plasser». */
+  unit: string;
+  presets: readonly number[];
+  label: string;
+  error?: string;
+  max?: number;
+}) {
+  const c = useThemeColors();
+  const n = value ? Number(value) : 0;
+  const set = (v: number) =>
+    onChange(String(Math.max(1, Math.min(max, Math.round(v)))));
+  return (
+    <View className="gap-3">
+      <View
+        className={`flex-row items-center gap-3 rounded-md border bg-surface px-3 py-3 ${
+          error ? "border-danger" : "border-line"
+        }`}
+      >
+        <IconButton
+          icon="remove"
+          label={`Færre ${unit}`}
+          variant="outline"
+          size="lg"
+          disabled={n <= 1}
+          onPress={() => set(n - 1)}
+        />
+        <View className="flex-1 items-center">
+          <TextInput
+            accessibilityLabel={label}
+            value={value}
+            onChangeText={(t) => onChange(t.replace(/\D/g, "").slice(0, 4))}
+            keyboardType="number-pad"
+            placeholder="–"
+            placeholderTextColor={c.muted}
+            maxLength={4}
+            className="min-w-16 text-center text-display text-ink"
+            style={{ fontFamily: fontFamilyFor("bold") }}
+          />
+          <Text variant="caption" tone="muted">
+            {unit}
+          </Text>
+        </View>
+        <IconButton
+          icon="add"
+          label={`Flere ${unit}`}
+          variant="outline"
+          size="lg"
+          disabled={n >= max}
+          onPress={() => set(n + 1)}
+        />
+      </View>
+      {error ? (
+        <Text variant="caption" tone="danger">
+          {error}
+        </Text>
+      ) : null}
+      <View className="flex-row gap-2">
+        {presets.map((p) => {
+          const on = n === p;
+          return (
+            <Pressable
+              key={p}
+              className="flex-1"
+              accessibilityRole="button"
+              accessibilityLabel={`${p} ${unit}`}
+              accessibilityState={{ selected: on }}
+              onPress={() => set(p)}
+              pressedScale={0.96}
+              contentClassName={`items-center rounded-full border py-2 ${
+                on ? "border-ink bg-ink" : "border-line bg-surface"
+              }`}
+            >
+              <Text
+                variant="label"
+                weight="semibold"
+                tone={on ? "onInk" : "ink"}
+              >
+                {String(p)}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
+/**
+ * A level among three (Energinivå): bars that rise from low to high, the
+ * picked one and those under it filled, so the answer reads as an amount.
+ */
+export function LevelMeter({
+  options,
+  value,
+  onChange,
+  label,
+}: {
+  options: readonly string[];
+  value: string | null;
+  onChange: (value: string) => void;
+  label: string;
+}) {
+  const at = value ? options.indexOf(value) : -1;
+  return (
+    <View
+      className="flex-row gap-2"
+      accessibilityRole="radiogroup"
+      accessibilityLabel={label}
+    >
+      {options.map((o, i) => {
+        const on = i === at;
+        return (
+          <Pressable
+            key={o}
+            className="flex-1"
+            fill
+            accessibilityRole="radio"
+            accessibilityLabel={o}
+            accessibilityState={{ checked: on }}
+            onPress={() => onChange(o)}
+            pressedScale={0.98}
+            contentClassName={`items-center gap-2 rounded-md border px-2 pb-3 pt-4 ${
+              on ? "border-ink bg-surfaceMuted" : "border-line bg-surface"
+            }`}
+          >
+            <View className="h-8 flex-row items-end gap-1">
+              {options.map((_, b) => (
+                <View
+                  key={b}
+                  className={`w-2 rounded-xs ${
+                    b <= i && i <= at
+                      ? "bg-ink"
+                      : b <= i
+                        ? "bg-muted"
+                        : "bg-line"
+                  }`}
+                  style={{ height: 10 + b * 11 }}
+                />
+              ))}
+            </View>
+            <Text variant="caption" weight="semibold">
+              {o}
+            </Text>
+            <PickedFrame on={on} />
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+/**
+ * The programme as a numbered timeline: a dot per step on a line, the
+ * step's field beside it, a cross to take it out, and a last dot to add
+ * one more.
+ */
+export function StepTimeline({
+  steps,
+  onChange,
+  max,
+  renderField,
+}: {
+  steps: readonly string[];
+  onChange: (steps: string[]) => void;
+  max: number;
+  renderField: (i: number) => ReactNode;
+}) {
+  const canAdd = steps.length < max;
+  return (
+    <View>
+      {steps.map((_, i) => (
+        <Fragment key={i}>
+          <View className="flex-row gap-3">
+            <View className="items-center">
+              <View className="h-8 w-8 items-center justify-center rounded-full bg-ink">
+                <Text variant="caption" weight="bold" tone="onInk">
+                  {String(i + 1)}
+                </Text>
+              </View>
+              {i < steps.length - 1 || canAdd ? (
+                <View className="w-px flex-1 bg-line" />
+              ) : null}
+            </View>
+            <View className="flex-1 flex-row items-start gap-1 pb-4">
+              <View className="flex-1">{renderField(i)}</View>
+              {steps.length > 1 ? (
+                <IconButton
+                  icon="close"
+                  label={`Fjern steg ${i + 1}`}
+                  size="sm"
+                  onPress={() => onChange(steps.filter((__, j) => j !== i))}
+                />
+              ) : null}
+            </View>
+          </View>
+        </Fragment>
+      ))}
+      {canAdd ? (
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => onChange([...steps, ""])}
+          className="self-start"
+          contentClassName="flex-row items-center gap-3"
+          pressedScale={0.98}
+        >
+          <View className="h-8 w-8 items-center justify-center rounded-full border border-dashed border-line">
+            <Icon name="add" size="sm" tone="ink" />
+          </View>
+          <Text variant="label" weight="semibold">
+            Legg til et steg
+          </Text>
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
