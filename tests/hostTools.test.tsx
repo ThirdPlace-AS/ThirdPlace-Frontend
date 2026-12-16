@@ -109,8 +109,8 @@ describe("Start fra en tidligere opplevelse", () => {
   it("the first Opplevelse step fills in from the picked one", () => {
     render(<AddWizard />, { wrapper });
     fireEvent.press(screen.getByText("Opplevelse"));
-    // A1 (0792): Opplevelse asks how first; the offer is on both ways.
-    fireEvent.press(screen.getByText("Steg for steg"));
+    // The short page first (0816); the steps show the description too.
+    fireEvent.press(screen.getByText("Legg til mer"));
     fireEvent.press(screen.getByText("Start fra en tidligere opplevelse"));
     fireEvent.press(
       screen.getByLabelText(`${e1.title}, ${e1.category}, ${e1.when}`),

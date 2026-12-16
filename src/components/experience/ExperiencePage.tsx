@@ -100,7 +100,12 @@ export type ExperiencePageProps = {
    *  it, built from the draft. Nothing that acts is shown (join, chat,
    *  reviews, report, other experiences); each part has «Endre», which goes
    *  back to the wizard step that holds it. */
-  preview?: { onEdit: (part: ExperiencePart) => void };
+  preview?: {
+    onEdit: (part: ExperiencePart) => void;
+    /** Shown under the title's Endre links (the short page's «Legg til
+     *  stemning og program»). */
+    afterTitle?: ReactNode;
+  };
 };
 
 /** The parts of an experience the Add wizard edits, one step each. */
@@ -325,6 +330,7 @@ export function ExperiencePage({
               ]}
             />
           ) : null}
+          {preview?.afterTitle ?? null}
 
           {/* PR-03: once joined, the page says so and keeps the next steps.
               Not for a guest or the host. */}

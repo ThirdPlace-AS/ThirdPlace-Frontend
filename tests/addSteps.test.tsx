@@ -136,7 +136,7 @@ describe("Legg til, an experience's choices (0791)", () => {
   it("single choices read as radios, several as checkboxes", () => {
     render(<AddWizard />, { wrapper });
     fireEvent.press(screen.getByText("Opplevelse"));
-    fireEvent.press(screen.getByText("Steg for steg"));
+    fireEvent.press(screen.getByText("Legg til mer"));
     // Interesse is optional, folded under «Flere valg» (A2).
     expect(screen.queryByLabelText("Interesse, ikke valgt")).toBeNull();
     fireEvent.press(
@@ -189,13 +189,25 @@ describe("Legg til, an experience the quick way (0792)", () => {
     expect(advanceHint("quick", ready)).toBeNull();
   });
 
-  it("asks how, then shows the parts on one page without the extras", () => {
+  // Critique 2026-12-16 (0816): Opplevelse opens the short page at once,
+  // with no way sheet and no step counter.
+  it("opens the short page with the parts, without the extras", () => {
     render(<AddWizard />, { wrapper });
     fireEvent.press(screen.getByText("Opplevelse"));
-    expect(screen.getByText("Hvordan vil du lage den?")).toBeTruthy();
-    fireEvent.press(screen.getByText("Raskt"));
+    expect(screen.queryByText("Hvordan vil du lage den?")).toBeNull();
     expect(screen.getByText("Ny opplevelse")).toBeTruthy();
-    expect(screen.getByText("Steg 1 av 2")).toBeTruthy();
+    expect(screen.queryByText(/^Steg \d+ av/)).toBeNull();
+    // Beskrivelse and Hvem kan bli med wait behind «Legg til mer».
+    expect(screen.queryByText("Beskrivelse")).toBeNull();
+    expect(screen.queryByText("Hvem kan bli med?")).toBeNull();
+    // The date is the coming week as chips; the calendar only on demand.
+    expect(screen.queryByLabelText("Forrige måned")).toBeNull();
+    fireEvent.press(screen.getByRole("radio", { name: "I morgen" }));
+    expect(
+      screen.getByRole("radio", { name: "I morgen" }).props.accessibilityState,
+    ).toMatchObject({ checked: true });
+    fireEvent.press(screen.getByRole("radio", { name: "Annen dato" }));
+    expect(screen.getByLabelText("Forrige måned")).toBeTruthy();
     for (const part of [
       "Hva skjer?",
       "Når skjer det?",
@@ -216,7 +228,7 @@ describe("Legg til, an experience the quick way (0792)", () => {
     expect(screen.queryByLabelText("Grünerløkka")).toBeNull();
     fireEvent.press(screen.getByText("Neste"));
     expect(screen.getByText("Navnet trenger minst 3 tegn.")).toBeTruthy();
-    // «Gå steg for steg» keeps the name and opens the first step.
+    // «Legg til mer» keeps the name and opens the first step.
     fireEvent.changeText(
       screen.getByPlaceholderText(
         "F.eks. «Kaffekurs: Latte art for nybegynnere»",
@@ -230,7 +242,7 @@ describe("Legg til, an experience the quick way (0792)", () => {
       "Sj",
     );
     expect(screen.getByText("Minst 3 tegn.")).toBeTruthy();
-    fireEvent.press(screen.getByText("Gå steg for steg"));
+    fireEvent.press(screen.getByText("Legg til mer"));
     expect(screen.getByText("Steg 1 av 8")).toBeTruthy();
     // The steps start calm: the quick page's red mark is not carried over.
     expect(screen.queryByText("Minst 3 tegn.")).toBeNull();

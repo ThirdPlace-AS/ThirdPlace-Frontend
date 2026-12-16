@@ -9,6 +9,7 @@ import {
   type ReactNode,
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -22,6 +23,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import {
+  Chip,
   FadeSwap,
   Field,
   Icon,
@@ -576,6 +578,8 @@ export function AddWizard() {
         total={steps.length}
         onBack={back}
         label={`Steg ${stepIndex + 1} av ${steps.length}`}
+        // The short page is a page and its preview, not steps.
+        showProgress={!draft.quick}
       />
 
       {/* Edge-to-edge Android does not resize for the keyboard, so the step
@@ -651,28 +655,6 @@ export function AddWizard() {
   );
 }
 
-// The two ways to make an experience (user 2026-12-15, A1): one page with
-// what publishing needs, or the design's steps with everything.
-const EXPERIENCE_WAYS: {
-  quick: boolean;
-  label: string;
-  hint: string;
-  icon: IconName;
-}[] = [
-  {
-    quick: true,
-    label: "Raskt",
-    hint: "Navn, tid, sted, plasser og bilde på én side.",
-    icon: "flash-outline",
-  },
-  {
-    quick: false,
-    label: "Steg for steg",
-    hint: "Alt om opplevelsen, også stemning og program.",
-    icon: "list-outline",
-  },
-];
-
 // Each kind's drawing, from the approved onboarding set (A2 plan
 // 2026-12-16): a shopfront with our pin for a place, a room set up with
 // bunting and tables for an experience, the big shared picnic for a group.
@@ -692,7 +674,6 @@ function KindMenu({
   onPick: (k: AddKind, quick?: boolean) => void;
 }) {
   const insets = useSafeAreaInsets();
-  const [ways, setWays] = useState(false);
   // Each kind is a tall card with its drawing (user 2026-12-16: "use more
   // of the whole screen, more interesting"; A2: "fitting illustrations").
   const rows: {
@@ -729,9 +710,10 @@ function KindMenu({
             key={r.kind}
             accessibilityRole="button"
             accessibilityLabel={`${r.label}. ${r.hint}`}
-            onPress={() =>
-              r.kind === "experience" ? setWays(true) : onPick(r.kind)
-            }
+            // An experience starts on the short page (critique
+            // 2026-12-16: the way sheet asked about the form first);
+            // «Legg til mer» opens the steps.
+            onPress={() => onPick(r.kind, r.kind === "experience")}
             className="flex-1"
             fill
             contentClassName="flex-1 flex-row overflow-hidden rounded-md border border-line bg-surfaceMuted"
@@ -757,39 +739,6 @@ function KindMenu({
             </View>
           </UIPressable>
         ))}
-        <Sheet
-          visible={ways}
-          onClose={() => setWays(false)}
-          title="Hvordan vil du lage den?"
-        >
-          <View className="gap-3">
-            {EXPERIENCE_WAYS.map((w) => (
-              <UIPressable
-                key={w.label}
-                accessibilityRole="button"
-                onPress={() => {
-                  setWays(false);
-                  onPick("experience", w.quick);
-                }}
-                contentClassName="flex-row items-center gap-3 rounded-md border border-line bg-surface p-4"
-                pressedScale={0.99}
-              >
-                <View className="h-11 w-11 items-center justify-center rounded-full bg-surfaceMuted">
-                  <Icon name={w.icon} size="lg" tone="ink" />
-                </View>
-                <View className="flex-1">
-                  <Text variant="body" weight="semibold">
-                    {w.label}
-                  </Text>
-                  <Text variant="caption" tone="muted">
-                    {w.hint}
-                  </Text>
-                </View>
-                <Icon name="chevron-forward" size="md" tone="muted" />
-              </UIPressable>
-            ))}
-          </View>
-        </Sheet>
         {/* Under the three kinds, with what it does (Add review
             2026-12-15: a lone link above them read as unrelated). */}
         <View className="gap-1 pt-2">
@@ -876,7 +825,7 @@ function StepBody({
           {/* Everything typed is kept; the steps start at the first one. */}
           <View className="gap-1 pt-2">
             <Text variant="caption" tone="muted">
-              Vil du fylle inn mer, som stemning, program eller oppmøtested?
+              Beskrivelse, stemning, program eller eget oppmøtested.
             </Text>
             <UIPressable
               hitSlop={{ top: 10, bottom: 10, left: 8, right: 8 }}
@@ -885,9 +834,9 @@ function StepBody({
               className="self-start"
               contentClassName="flex-row items-center gap-2 py-1"
             >
-              <Icon name="list-outline" size="sm" tone="ink" />
+              <Icon name="add-circle-outline" size="sm" tone="ink" />
               <Text variant="label" weight="semibold">
-                Gå steg for steg
+                Legg til mer
               </Text>
             </UIPressable>
           </View>
@@ -1006,19 +955,21 @@ function StepBody({
               onChange={(c) => patch({ category: c })}
             />
           </Field>
-          <Input
-            label="Beskrivelse"
-            placeholder={
-              isPlace
-                ? "Hva gjør dette stedet spesielt?"
-                : "Hva skal dere gjøre, og hva er inkludert?"
-            }
-            value={draft.summary}
-            onChangeText={(t) => patch({ summary: t })}
-            helper={`${draft.summary.length}/280`}
-            multiline
-            maxLength={280}
-          />
+          {compact ? null : (
+            <Input
+              label="Beskrivelse"
+              placeholder={
+                isPlace
+                  ? "Hva gjør dette stedet spesielt?"
+                  : "Hva skal dere gjøre, og hva er inkludert?"
+              }
+              value={draft.summary}
+              onChangeText={(t) => patch({ summary: t })}
+              helper={`${draft.summary.length}/280`}
+              multiline
+              maxLength={280}
+            />
+          )}
           {!isPlace && !compact ? (
             <MoreOptions
               names={["Interesse"]}
@@ -1303,7 +1254,14 @@ function StepBody({
     case "when":
       return (
         <Shell title="Når skjer det?">
-          <WhenDate value={draft.date} onChange={(d) => patch({ date: d })} />
+          {compact ? (
+            <QuickDate
+              value={draft.date}
+              onChange={(d) => patch({ date: d })}
+            />
+          ) : (
+            <WhenDate value={draft.date} onChange={(d) => patch({ date: d })} />
+          )}
           <Field label="Starter">
             {/* The four usual times as times of day, then «Annet
                 tidspunkt» for any time in 15-minute steps (A2). */}
@@ -1394,7 +1352,11 @@ function StepBody({
       return (
         <Shell
           title="Plasser og pris"
-          subtitle="Hvor mange, hvem som kan bli med, og hva det koster."
+          subtitle={
+            compact
+              ? "Hvor mange, og hva det koster."
+              : "Hvor mange, hvem som kan bli med, og hva det koster."
+          }
         >
           <Field label="Kapasitet">
             <CountStepper
@@ -1412,14 +1374,16 @@ function StepBody({
           </Field>
           {/* What each choice means sits on its card (it was a legend under
               the chips). */}
-          <Field label="Hvem kan bli med?">
-            <ChoiceCards
-              label="Hvem kan bli med?"
-              choices={ACCESS_CHOICES}
-              value={draft.access}
-              onChange={(a) => patch({ access: a })}
-            />
-          </Field>
+          {compact ? null : (
+            <Field label="Hvem kan bli med?">
+              <ChoiceCards
+                label="Hvem kan bli med?"
+                choices={ACCESS_CHOICES}
+                value={draft.access}
+                onChange={(a) => patch({ access: a })}
+              />
+            </Field>
+          )}
           {/* Gratis or Betalt first, the amount only for Betalt (Add review
               2026-12-15: «leave it empty if free» was the only way to say
               free). */}
@@ -1642,38 +1606,44 @@ function ExperiencePreview({
   const exp = buildExperience(experienceInput(draft));
   // The page's parts are the wizard's step keys.
   const edit = (part: ExperiencePart) => onEdit(part);
+  const more = <MoreCard onEdit={onEdit} />;
   return (
     <Shell
       title="Klar til å publisere?"
       subtitle="Slik ser andre opplevelsen. Trykk Endre for å rette noe."
     >
-      {draft.quick ? (
-        <UIPressable
-          accessibilityRole="button"
-          accessibilityHint="Åpner Sett stemningen"
-          onPress={() => onEdit("mood")}
-          contentClassName="flex-row items-center gap-3 rounded-md border border-line bg-surface p-4"
-          pressedScale={0.99}
-        >
-          <Icon name="add-circle-outline" size="md" tone="ink" />
-          <View className="flex-1">
-            <Text variant="label" weight="semibold">
-              Legg til stemning og program
-            </Text>
-            <Text variant="caption" tone="muted">
-              Valgfritt. Hjelper folk å se om den passer dem.
-            </Text>
-          </View>
-          <Icon name="chevron-forward" size="md" tone="muted" />
-        </UIPressable>
-      ) : null}
       <ExperiencePage
         exp={exp}
         onOpen={() => {}}
         onNavigate={() => {}}
-        preview={{ onEdit: edit }}
+        preview={{ onEdit: edit, afterTitle: draft.quick ? more : null }}
       />
     </Shell>
+  );
+}
+
+// Under the preview's title (critique 2026-12-16: above the cover it read
+// before the page did): the rest of the steps, from the short page.
+function MoreCard({ onEdit }: { onEdit: (step: StepKey) => void }) {
+  return (
+    <UIPressable
+      accessibilityRole="button"
+      accessibilityHint="Åpner Sett stemningen"
+      onPress={() => onEdit("mood")}
+      contentClassName="flex-row items-center gap-3 rounded-md border border-line bg-surface p-4"
+      pressedScale={0.99}
+    >
+      <Icon name="add-circle-outline" size="md" tone="ink" />
+      <View className="flex-1">
+        <Text variant="label" weight="semibold">
+          Legg til stemning og program
+        </Text>
+        <Text variant="caption" tone="muted">
+          Valgfritt. Hjelper folk å se om den passer dem.
+        </Text>
+      </View>
+      <Icon name="chevron-forward" size="md" tone="muted" />
+    </UIPressable>
   );
 }
 
@@ -2316,6 +2286,61 @@ function WhenDate({
         Endre
       </Text>
     </UIPressable>
+  );
+}
+
+// The short page's date (critique 2026-12-16): the coming week as chips,
+// the calendar only behind «Annen dato».
+function QuickDate({
+  value,
+  onChange,
+}: {
+  value: string | null;
+  onChange: (iso: string) => void;
+}) {
+  const days = useMemo(() => {
+    const now = new Date();
+    return Array.from({ length: 7 }, (_, i) => {
+      const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
+      const iso = isoOf(d.getFullYear(), d.getMonth(), d.getDate());
+      const label =
+        i === 0
+          ? "I dag"
+          : i === 1
+            ? "I morgen"
+            : `${WEEKDAYS[d.getDay()]!.slice(0, 3)} ${d.getDate()}.`;
+      return { iso, label };
+    });
+  }, []);
+  const inWeek = !!value && days.some((d) => d.iso === value);
+  const [other, setOther] = useState(!!value && !inWeek);
+  return (
+    <Field label="Dato">
+      <View className="flex-row flex-wrap gap-2">
+        {days.map((d) => (
+          <Chip
+            key={d.iso}
+            role="radio"
+            label={d.label}
+            selected={!other && value === d.iso}
+            onPress={() => {
+              setOther(false);
+              onChange(d.iso);
+            }}
+          />
+        ))}
+        <Chip
+          role="radio"
+          label="Annen dato"
+          icon="calendar-outline"
+          selected={other}
+          onPress={() => setOther(true)}
+        />
+      </View>
+      {other ? (
+        <WhenDate value={inWeek ? null : value} onChange={onChange} />
+      ) : null}
+    </Field>
   );
 }
 
