@@ -322,9 +322,14 @@ function StopLabels({
 }) {
   const last = labels.length - 1 || 1;
   const w = Math.min(96, trackW > 0 ? trackW / last : 96);
+  // The row is as tall as its tallest label: two lines where a label wraps
+  // (onboarding), one where they all fit (Legg til's Varighet left a blank
+  // line under the stops, phone check 2026-12-16).
+  const [rowH, setRowH] = useState<Record<number, number>>({});
+  const tallest = Math.max(0, ...Object.values(rowH));
   return (
     <View
-      style={{ height: 44, marginTop: 4 }}
+      style={{ height: tallest > 0 ? tallest : 44, marginTop: 4 }}
       accessible={false}
       importantForAccessibility="no-hide-descendants"
     >
@@ -346,6 +351,10 @@ function StopLabels({
                 onPress={() => onChange(i)}
                 hitSlop={{ top: 10, bottom: 6 }}
                 style={{ position: "absolute", top: 0, width: w, left }}
+                onLayout={(e) => {
+                  const h = Math.ceil(e.nativeEvent.layout.height);
+                  setRowH((m) => (m[i] === h ? m : { ...m, [i]: h }));
+                }}
               >
                 <Text
                   variant="caption"

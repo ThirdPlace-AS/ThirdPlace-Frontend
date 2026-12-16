@@ -51,6 +51,8 @@ import {
 import { showToast } from "@/components/Toast";
 import { nextQuarter, TimeSteppers } from "@/components/pickers/TimeSteppers";
 import { SteppedSlider } from "@/components/SteppedSlider";
+import { SceneView } from "@/features/onboarding/art/SceneView";
+import type { SceneName } from "@/features/onboarding/art/scenes.generated";
 import { haptics } from "@/lib/haptics";
 import { pickGalleryPhoto } from "@/lib/photoPicker";
 import { getMyProfile } from "@/lib/myProfile";
@@ -58,10 +60,6 @@ import { goBackOr } from "@/lib/navigation";
 import { useIsNewAccount } from "@/lib/newAccount";
 import { PinPreview } from "@/components/map/PinPreview";
 import { useStepBack } from "@/lib/useStepBack";
-import {
-  CategoryArt,
-  hasCategoryArt,
-} from "@/components/illustrations/CategoryArt";
 import { areaFor } from "@/components/experience/experienceMeta";
 import { AreaChips } from "@/components/pickers/AreaChips";
 import { InterestPicker } from "@/components/pickers/InterestPicker";
@@ -643,36 +641,43 @@ function KindMenu({
 }) {
   const insets = useSafeAreaInsets();
   const [ways, setWays] = useState(false);
+  // Each kind is a tall card with one of the onboarding drawings (user
+  // 2026-12-16: "use more of the whole screen, more interesting"): the café
+  // in the afternoon, the planner's wall, the big picnic.
   const rows: {
     kind: AddKind;
     label: string;
     hint: string;
-    icon: IconName;
+    scene: SceneName;
+    layer: string;
   }[] = [
     {
       kind: "place",
       label: "Sted",
       hint: "Del en kafé, en park eller et utsiktspunkt",
-      icon: "location-outline",
+      scene: "dayCafe",
+      layer: "Ettermiddag",
     },
     {
       kind: "experience",
       label: "Opplevelse",
       hint: "Arranger noe, stort eller lite",
-      icon: "tp-experience",
+      scene: "planWall",
+      layer: "Planlegger",
     },
     {
       kind: "group",
       label: "Gruppe",
       hint: "Samle folk rundt noe dere liker",
-      icon: "people-outline",
+      scene: "picnic",
+      layer: "l",
     },
   ];
   return (
     // Starts at the top like every page (it sat at the bottom, leaving
     // half the screen empty above it).
     <View className="flex-1 bg-background" style={{ paddingTop: insets.top }}>
-      <View className="gap-3 px-gutter pb-12 pt-4">
+      <View className="flex-1 gap-3 px-gutter pb-6 pt-4">
         <Text variant="h1" className="pb-1">
           Hva vil du legge til?
         </Text>
@@ -680,30 +685,33 @@ function KindMenu({
           <UIPressable
             key={r.kind}
             accessibilityRole="button"
+            accessibilityLabel={`${r.label}. ${r.hint}`}
             onPress={() =>
               r.kind === "experience" ? setWays(true) : onPick(r.kind)
             }
-            contentClassName="flex-row items-center gap-3 rounded-md border border-line bg-surface p-4"
-            pressedScale={0.99}
+            className="flex-1"
+            fill
+            contentClassName="flex-1 flex-row overflow-hidden rounded-md border border-line bg-surfaceMuted"
+            pressedScale={0.98}
           >
-            <View className="h-12 w-12 items-center justify-center">
-              {hasCategoryArt(r.label) ? (
-                <CategoryArt name={r.label} size={48} />
-              ) : (
-                <View className="h-11 w-11 items-center justify-center rounded-full bg-surfaceMuted">
-                  <Icon name={r.icon} size="lg" tone="ink" />
-                </View>
-              )}
+            <View className="z-10 flex-1 justify-between p-4">
+              <View className="gap-1">
+                <Text variant="h2">{r.label}</Text>
+                <Text variant="caption" tone="muted">
+                  {r.hint}
+                </Text>
+              </View>
+              <View className="h-9 w-9 items-center justify-center rounded-full bg-ink">
+                <Icon name="arrow-forward" size="sm" tone="onInk" />
+              </View>
             </View>
-            <View className="flex-1">
-              <Text variant="body" weight="semibold">
-                {r.label}
-              </Text>
-              <Text variant="caption" tone="muted">
-                {r.hint}
-              </Text>
+            <View className="w-1/2 items-end justify-end">
+              <SceneView
+                name={r.scene}
+                on={{ [r.layer]: true }}
+                style={{ width: "100%" }}
+              />
             </View>
-            <Icon name="chevron-forward" size="md" tone="muted" />
           </UIPressable>
         ))}
         <Sheet
@@ -741,7 +749,7 @@ function KindMenu({
         </Sheet>
         {/* Under the three kinds, with what it does (Add review
             2026-12-15: a lone link above them read as unrelated). */}
-        <View className="gap-1 pt-4">
+        <View className="gap-1 pt-2">
           <Text variant="caption" tone="muted">
             Har du det allerede på en annen side?
           </Text>
