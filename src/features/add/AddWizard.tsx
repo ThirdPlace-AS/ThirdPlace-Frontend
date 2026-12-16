@@ -634,6 +634,19 @@ const EXPERIENCE_WAYS: {
   },
 ];
 
+// Each kind's drawing, from the approved onboarding set (A2 plan
+// 2026-12-16): a shopfront with our pin for a place, a room set up with
+// bunting and tables for an experience, the big shared picnic for a group.
+// The menu's cards and each flow's first step show it.
+const KIND_ART: Record<
+  AddKind,
+  { scene: SceneName; on: Record<string, boolean> }
+> = {
+  place: { scene: "welcome", on: {} },
+  experience: { scene: "room", on: { Ekstrovert: true } },
+  group: { scene: "picnic", on: { l: true } },
+};
+
 function KindMenu({
   onPick,
 }: {
@@ -641,36 +654,27 @@ function KindMenu({
 }) {
   const insets = useSafeAreaInsets();
   const [ways, setWays] = useState(false);
-  // Each kind is a tall card with one of the onboarding drawings (user
-  // 2026-12-16: "use more of the whole screen, more interesting"): the café
-  // in the afternoon, the planner's wall, the big picnic.
+  // Each kind is a tall card with its drawing (user 2026-12-16: "use more
+  // of the whole screen, more interesting"; A2: "fitting illustrations").
   const rows: {
     kind: AddKind;
     label: string;
     hint: string;
-    scene: SceneName;
-    layer: string;
   }[] = [
     {
       kind: "place",
       label: "Sted",
       hint: "Del en kafé, en park eller et utsiktspunkt",
-      scene: "dayCafe",
-      layer: "Ettermiddag",
     },
     {
       kind: "experience",
       label: "Opplevelse",
       hint: "Arranger noe, stort eller lite",
-      scene: "planWall",
-      layer: "Planlegger",
     },
     {
       kind: "group",
       label: "Gruppe",
       hint: "Samle folk rundt noe dere liker",
-      scene: "picnic",
-      layer: "l",
     },
   ];
   return (
@@ -707,8 +711,8 @@ function KindMenu({
             </View>
             <View className="w-1/2 items-end justify-end">
               <SceneView
-                name={r.scene}
-                on={{ [r.layer]: true }}
+                name={KIND_ART[r.kind].scene}
+                on={KIND_ART[r.kind].on}
                 style={{ width: "100%" }}
               />
             </View>
@@ -855,6 +859,7 @@ function StepBody({
       if (isGroup)
         return (
           <Shell
+            art="group"
             title="Om gruppen"
             subtitle="Hva heter gruppen, og hva samles dere om?"
           >
@@ -887,6 +892,7 @@ function StepBody({
         );
       return (
         <Shell
+          art={draft.kind}
           title={isPlace ? "Fortell om stedet" : "Hva skjer?"}
           subtitle={
             isPlace
@@ -2040,16 +2046,29 @@ function PhotoOrder({
 function FullStep({
   title,
   subtitle,
+  art,
   children,
 }: {
   title: string;
   subtitle?: string;
+  // The kind's drawing, small above the title on the flow's first step, so
+  // the flow keeps the menu card's face (A2).
+  art?: AddKind | null;
   children: ReactNode;
 }) {
   return (
-    <StepContent title={title} subtitle={subtitle}>
-      <View className="gap-6">{children}</View>
-    </StepContent>
+    <View className="gap-4">
+      {art ? (
+        <SceneView
+          name={KIND_ART[art].scene}
+          on={KIND_ART[art].on}
+          style={{ width: 132 }}
+        />
+      ) : null}
+      <StepContent title={title} subtitle={subtitle}>
+        <View className="gap-6">{children}</View>
+      </StepContent>
+    </View>
   );
 }
 
@@ -2060,6 +2079,7 @@ function QuickSection({
 }: {
   title: string;
   subtitle?: string;
+  art?: AddKind | null;
   children: ReactNode;
 }) {
   return (
