@@ -1280,15 +1280,16 @@ function StepBody({
               }
               tapLabels
             />
+            {/* The end time follows the slider, so it sits under it. */}
+            {draft.date && draft.startTime ? (
+              <View className="flex-row items-center gap-3 rounded-md bg-surfaceMuted px-4 py-3">
+                <Icon name="calendar-outline" size="md" tone="ink" />
+                <Text variant="label" weight="semibold" className="flex-1">
+                  {whenSummary(draft.date, draft.startTime, draft.duration)}
+                </Text>
+              </View>
+            ) : null}
           </Field>
-          {draft.date && draft.startTime ? (
-            <View className="flex-row items-center gap-3 rounded-md bg-surfaceMuted px-4 py-3">
-              <Icon name="calendar-outline" size="md" tone="ink" />
-              <Text variant="label" weight="semibold" className="flex-1">
-                {whenSummary(draft.date, draft.startTime, draft.duration)}
-              </Text>
-            </View>
-          ) : null}
           {compact ? null : (
             <Field label="Gjentas">
               <Segmented
@@ -1413,30 +1414,28 @@ function StepBody({
           title="Hva skjer underveis?"
           subtitle="Valgfritt. Vises på siden til opplevelsen."
         >
-          <Field label="Hva er inkludert">
-            <View className="flex-row items-end gap-2">
-              <View className="flex-1">
-                <Input
-                  label="Legg til noe som er inkludert"
-                  placeholder="F.eks. «En kopp kaffe»"
-                  value={newItem}
-                  onChangeText={setNewItem}
-                  maxLength={50}
-                />
-              </View>
-              <View className="pb-1">
-                <Button
-                  label="Legg til"
-                  variant="secondary"
-                  disabled={newItem.trim().length < 2}
-                  onPress={() => {
-                    patch({ included: [...draft.included, newItem.trim()] });
-                    setNewItem("");
-                  }}
-                />
-              </View>
+          <View className="flex-row items-end gap-2">
+            <View className="flex-1">
+              <Input
+                label="Hva er inkludert"
+                placeholder="F.eks. «En kopp kaffe»"
+                value={newItem}
+                onChangeText={setNewItem}
+                maxLength={50}
+              />
             </View>
-          </Field>
+            <View className="pb-1">
+              <Button
+                label="Legg til"
+                variant="secondary"
+                disabled={newItem.trim().length < 2}
+                onPress={() => {
+                  patch({ included: [...draft.included, newItem.trim()] });
+                  setNewItem("");
+                }}
+              />
+            </View>
+          </View>
           {draft.included.length ? (
             <View className="flex-row flex-wrap gap-2">
               {draft.included.map((it) => (
@@ -1467,7 +1466,7 @@ function StepBody({
               renderField={(i) => (
                 <Input
                   label={`Steg ${i + 1}`}
-                  placeholder="F.eks. «Vi møtes og hilser på hverandre»"
+                  placeholder="F.eks. «Vi hilser på hverandre»"
                   value={draft.steps[i] ?? ""}
                   onChangeText={(t) =>
                     patch({
