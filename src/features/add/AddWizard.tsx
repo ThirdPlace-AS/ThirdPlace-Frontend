@@ -108,10 +108,12 @@ import {
   stepsFor,
 } from "./types";
 import {
+  CategoryTiles,
   ChoiceCards,
   ChoiceTiles,
   CountStepper,
   LevelMeter,
+  OwnTags,
   StepTimeline,
   type Choice,
 } from "./controls";
@@ -947,16 +949,12 @@ function StepBody({
             error={nameError}
           />
           {/* Kategori as tiles with the category's drawing (user
-              2026-12-16): one tap, no sheet. */}
+              2026-12-16), then every other kind or one of your own (A2). */}
           <Field label="Kategori">
-            <ChoiceTiles
-              label="Kategori"
-              art
-              choices={(isPlace ? PLACE_CATEGORIES : EXPERIENCE_CATEGORIES).map(
-                (c) => ({ value: c, icon: "pricetags-outline" as IconName }),
-              )}
-              selected={draft.category ? [draft.category] : []}
-              onPress={(c) => patch({ category: c })}
+            <CategoryTiles
+              common={isPlace ? PLACE_CATEGORIES : EXPERIENCE_CATEGORIES}
+              value={draft.category}
+              onChange={(c) => patch({ category: c })}
             />
           </Field>
           {!isPlace && !compact ? (
@@ -1222,6 +1220,13 @@ function StepBody({
               selected={draft.features}
               onPress={(f) => patch({ features: toggle(draft.features, f) })}
             />
+            <OwnTags
+              base={PLACE_FEATURES}
+              selected={draft.features}
+              onChange={(features) => patch({ features })}
+              label="Egen fasilitet"
+              placeholder="F.eks. «Hundevennlig»"
+            />
           </Field>
           <Field label="Sesong">
             <ChoiceTiles
@@ -1397,6 +1402,13 @@ function StepBody({
               selected={draft.vibes}
               onPress={(v) => patch({ vibes: toggle(draft.vibes, v) })}
             />
+            <OwnTags
+              base={VIBES}
+              selected={draft.vibes}
+              onChange={(vibes) => patch({ vibes })}
+              label="Egen vibe"
+              placeholder="F.eks. «Lekent»"
+            />
           </Field>
           <Field label="Energinivå">
             <LevelMeter
@@ -1417,6 +1429,13 @@ function StepBody({
               }))}
               selected={draft.languages}
               onPress={(l) => patch({ languages: toggle(draft.languages, l) })}
+            />
+            <OwnTags
+              base={LANGUAGES}
+              selected={draft.languages}
+              onChange={(languages) => patch({ languages })}
+              label="Annet språk"
+              placeholder="F.eks. «Arabisk»"
             />
           </Field>
         </Shell>

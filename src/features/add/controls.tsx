@@ -5,15 +5,19 @@
 // picture for a pick among a few kinds, a counter for a number of places,
 // time-of-day cards for a start time, a meter for a level and a numbered
 // timeline for a programme.
-import { Fragment, type ReactNode } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 import { TextInput, View } from "react-native";
 
+import { InterestPicker } from "@/components/pickers/InterestPicker";
 import {
+  Button,
   CheckboxMark,
   Icon,
   IconButton,
+  Input,
   Pressable,
   RadioMark,
+  Sheet,
   Text,
   type IconName,
 } from "@/components/ui";
@@ -438,5 +442,221 @@ export function StepTimeline({
         </Pressable>
       ) : null}
     </View>
+  );
+}
+
+// What you type is kept tidy: one space between words, trimmed.
+export const tidyTag = (t: string) => t.trim().replace(/\s+/g, " ");
+export const OWN_TAG_MAX = 5;
+export const OWN_TAG_LENGTH = 24;
+
+// Your own answers on a list of choices (A2 plan 2026-12-16: «the tools to
+// add any type and customise it however they want»). The list's own tiles
+// stay; what you add shows as chips you can remove, and «Legg til egen»
+// opens a one-line field. Up to five, 24 characters each: room on a card,
+// not a product rule.
+export function OwnTags({
+  base,
+  selected,
+  onChange,
+  label,
+  placeholder,
+}: {
+  /** The list's own choices; everything else in `selected` is yours. */
+  base: readonly string[];
+  selected: readonly string[];
+  onChange: (next: string[]) => void;
+  /** The field's label, e.g. «Egen fasilitet». */
+  label: string;
+  placeholder: string;
+}) {
+  const own = selected.filter((v) => !base.includes(v));
+  const [open, setOpen] = useState(false);
+  const [text, setText] = useState("");
+  const tidy = tidyTag(text);
+  const taken = selected.some((v) => v.toLowerCase() === tidy.toLowerCase());
+  const add = () => {
+    if (tidy.length < 2 || taken) return;
+    onChange([...selected, tidy]);
+    setText("");
+    setOpen(false);
+  };
+  return (
+    <View className="gap-3">
+      {own.length > 0 ? (
+        <View className="flex-row flex-wrap gap-2">
+          {own.map((v) => (
+            <Pressable
+              key={v}
+              accessibilityRole="button"
+              accessibilityLabel={`Fjern ${v}`}
+              onPress={() => onChange(selected.filter((x) => x !== v))}
+              contentClassName="flex-row items-center gap-2 rounded-full border border-ink bg-surfaceMuted px-3 py-2"
+            >
+              <Text variant="caption" weight="semibold">
+                {v}
+              </Text>
+              <Icon name="close" size="sm" tone="muted" />
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
+      {open ? (
+        <View className="gap-2">
+          <Input
+            label={label}
+            placeholder={placeholder}
+            value={text}
+            onChangeText={setText}
+            maxLength={OWN_TAG_LENGTH}
+            autoFocus
+            returnKeyType="done"
+            onSubmitEditing={add}
+            error={taken && tidy ? "Den er allerede med." : undefined}
+          />
+          <View className="flex-row gap-2">
+            <View className="flex-1">
+              <Button
+                label="Avbryt"
+                variant="secondary"
+                onPress={() => {
+                  setText("");
+                  setOpen(false);
+                }}
+              />
+            </View>
+            <View className="flex-1">
+              <Button
+                label="Legg til"
+                variant="ink"
+                disabled={tidy.length < 2 || taken}
+                onPress={add}
+              />
+            </View>
+          </View>
+        </View>
+      ) : own.length < OWN_TAG_MAX ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Legg til egen, ${label}`}
+          onPress={() => setOpen(true)}
+          className="self-start"
+          contentClassName="flex-row items-center gap-3"
+          pressedScale={0.98}
+        >
+          <View className="h-8 w-8 items-center justify-center rounded-full border border-dashed border-line">
+            <Icon name="add" size="sm" tone="ink" />
+          </View>
+          <Text variant="label" weight="semibold">
+            Legg til egen
+          </Text>
+        </Pressable>
+      ) : (
+        <Text variant="caption" tone="muted">
+          {`Du har lagt til ${OWN_TAG_MAX} egne.`}
+        </Text>
+      )}
+    </View>
+  );
+}
+
+// Kategori for a place or an experience (A2): the six common tiles, then a
+// row under them for every other kind: a sheet with each interest in the
+// catalogue (search, the eight categories) and «Noe annet?» for a name of
+// your own. What you pick there shows on that row, picked.
+export function CategoryTiles({
+  common,
+  value,
+  onChange,
+}: {
+  common: readonly string[];
+  value: string | null;
+  onChange: (v: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [own, setOwn] = useState("");
+  const tidy = tidyTag(own);
+  const extra = value && !common.includes(value) ? value : null;
+  const close = () => {
+    setOwn("");
+    setOpen(false);
+  };
+  return (
+    <>
+      <ChoiceTiles
+        label="Kategori"
+        art
+        choices={common.map((c) => ({
+          value: c,
+          icon: "pricetags-outline" as IconName,
+        }))}
+        selected={value ? [value] : []}
+        onPress={onChange}
+      />
+      <Pressable
+        accessibilityRole="radio"
+        accessibilityState={{ checked: !!extra }}
+        accessibilityLabel={
+          extra ? `${extra}. Endre kategori` : "Flere kategorier. Alle typer"
+        }
+        onPress={() => setOpen(true)}
+        pressedScale={0.99}
+        contentClassName={`flex-row items-center gap-3 rounded-md border px-4 py-3 ${
+          extra ? "border-ink bg-surfaceMuted" : "border-line bg-surface"
+        }`}
+      >
+        <Icon
+          name={extra ? "pricetag-outline" : "apps-outline"}
+          size="md"
+          tone="ink"
+        />
+        <View className="flex-1">
+          <Text variant="label" weight="semibold">
+            {extra ?? "Flere kategorier"}
+          </Text>
+          <Text variant="caption" tone="muted">
+            {extra ? "Trykk for å endre" : "Alle typer, eller skriv din egen"}
+          </Text>
+        </View>
+        <Icon name="chevron-forward" size="md" tone="muted" />
+        <PickedFrame on={!!extra} />
+      </Pressable>
+      <Sheet visible={open} onClose={close} title="Velg kategori">
+        <View className="gap-6">
+          <View className="gap-2">
+            <Input
+              label="Noe annet?"
+              placeholder="Skriv det selv, f.eks. «Bakeri»"
+              value={own}
+              onChangeText={setOwn}
+              maxLength={OWN_TAG_LENGTH}
+              returnKeyType="done"
+              onSubmitEditing={() => {
+                if (tidy.length < 2) return;
+                onChange(tidy);
+                close();
+              }}
+            />
+            {tidy.length >= 2 ? (
+              <Button
+                label={`Bruk «${tidy}»`}
+                variant="ink"
+                onPress={() => {
+                  onChange(tidy);
+                  close();
+                }}
+              />
+            ) : null}
+          </View>
+          <InterestPicker
+            value={value ? [value] : []}
+            onToggle={(l) => {
+              onChange(l);
+              close();
+            }}
+          />
+        </View>
+      </Sheet>
+    </>
   );
 }
