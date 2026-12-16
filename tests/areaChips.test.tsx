@@ -30,6 +30,43 @@ describe("Område search (0645)", () => {
     expect(screen.getByText("Fant ingen områder for «xyzzy».")).toBeTruthy();
   });
 
+  // Phone check 2026-12-16: «bae» found nothing, Bærum is a municipality.
+  it("matches the municipality, own-name matches first", () => {
+    render(
+      <AreaChips
+        value={null}
+        onChange={() => {}}
+        query="bae"
+        hitsLabel="Treff"
+      />,
+    );
+    for (const name of [
+      "Sandvika",
+      "Fornebu",
+      "Lysaker",
+      "Bekkestua",
+      "Kolsås",
+    ])
+      expect(screen.getByText(name)).toBeTruthy();
+    expect(screen.queryByText(/Fant ingen områder/)).toBeNull();
+  });
+
+  it("puts an area named like the query before its municipality's others", () => {
+    render(
+      <AreaChips
+        value={null}
+        onChange={() => {}}
+        query="asker"
+        hitsLabel="Treff"
+      />,
+    );
+    const names = screen
+      .getAllByRole("radio")
+      .map((n) => n.props.accessibilityLabel ?? "");
+    const firstAsker = names.findIndex((n) => /Asker/.test(n));
+    expect(firstAsker).toBe(0);
+  });
+
   it("still says when nothing matches", () => {
     render(<AreaChips value={null} onChange={() => {}} query="xyzzy" />);
     expect(screen.getByText("Fant ingen områder for «xyzzy».")).toBeTruthy();

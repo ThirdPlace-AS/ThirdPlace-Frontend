@@ -4,7 +4,9 @@
 // `query` narrows them to the areas whose name contains it (business
 // onboarding's search, onboarding review 2026-11-29, 0638); the chosen area
 // stays in view. Accents fold as in map search, so «Gruner» finds
-// Grünerløkka (phone walk 2026-11-30, 0645).
+// Grünerløkka (phone walk 2026-11-30, 0645). It also matches the
+// municipality, so «Bærum» finds Sandvika and Fornebu (phone check
+// 2026-12-16); areas whose own name matches come first.
 import { View } from "react-native";
 
 import { ChipGroup, Text } from "@/components/ui";
@@ -32,7 +34,17 @@ export function AreaChips({
     .map(({ region, areas }) => ({
       region,
       areas: q
-        ? areas.filter((a) => fold(a.name).includes(q) || a.name === value)
+        ? [
+            ...areas.filter(
+              (a) => fold(a.name).includes(q) || a.name === value,
+            ),
+            ...areas.filter(
+              (a) =>
+                !fold(a.name).includes(q) &&
+                a.name !== value &&
+                fold(a.municipality).includes(q),
+            ),
+          ]
         : areas,
     }))
     .filter((g) => g.areas.length > 0);
