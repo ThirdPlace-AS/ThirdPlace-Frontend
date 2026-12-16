@@ -30,6 +30,7 @@ import {
   pageBody,
   Pressable as UIPressable,
   Screen,
+  SearchBar,
   Sheet,
   StepContent,
   StepHeader,
@@ -1041,16 +1042,14 @@ function StepBody({
               line={areaNameLabel(draft.area)}
             />
           ) : null}
-          <AreaChips
-            value={draft.area || null}
-            onChange={(a) => patch({ area: a.name })}
+          {/* One area control in all three flows (critique 2026-12-16:
+              the 48 chips took several screens here, one row on
+              Opplevelse). */}
+          <AreaField
+            label="Område"
+            value={draft.area}
+            onChange={(name) => patch({ area: name })}
           />
-          {isGroup && draft.area ? (
-            <View className="flex-row items-center gap-2">
-              <Icon name="location" size="sm" tone="ink" />
-              <Text variant="label">{areaNameLabel(draft.area)}</Text>
-            </View>
-          ) : null}
         </Shell>
       ) : (
         <Shell
@@ -2038,21 +2037,28 @@ function WherePreview({
 // Wizard step body (design-system StepContent).
 const Shell = StepContent;
 
-// «Eller velg et område» as one row on the quick page: the area chips open
-// in a sheet, one pick closes it. A picked place (not an area) shows as
+// The area as one row in every flow: the area chips open in a sheet with a
+// search on top, one pick closes it. A picked place (not an area) shows as
 // not chosen here; the place shows in the preview above.
 function AreaField({
   value,
   onChange,
+  label = "Eller velg et område",
 }: {
   value: string | null;
   onChange: (name: string) => void;
+  label?: string;
 }) {
   const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
   const area = value && AREAS.some((a) => a.name === value) ? value : null;
+  const close = () => {
+    setOpen(false);
+    setQuery("");
+  };
   return (
     <View className="gap-2">
-      <Text variant="label">Eller velg et område</Text>
+      <Text variant="label">{label}</Text>
       <UIPressable
         accessibilityRole="button"
         accessibilityLabel={`Område, ${area ? areaNameLabel(area) : "ikke valgt"}`}
@@ -2067,14 +2073,26 @@ function AreaField({
         </Text>
         <Icon name="chevron-forward" size="md" tone="muted" />
       </UIPressable>
-      <Sheet visible={open} onClose={() => setOpen(false)} title="Velg område">
-        <AreaChips
-          value={area}
-          onChange={(a) => {
-            onChange(a.name);
-            setOpen(false);
-          }}
-        />
+      <Sheet visible={open} onClose={close} title="Velg område">
+        <View className="gap-4">
+          <SearchBar
+            autoCapitalize="none"
+            placeholder="Søk etter område"
+            accessibilityLabel="Søk etter område"
+            value={query}
+            onChangeText={setQuery}
+            maxLength={40}
+          />
+          <AreaChips
+            value={area}
+            query={query}
+            hitsLabel="Treff"
+            onChange={(a) => {
+              onChange(a.name);
+              close();
+            }}
+          />
+        </View>
       </Sheet>
     </View>
   );

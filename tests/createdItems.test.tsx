@@ -248,6 +248,7 @@ describe("Add flow rules", () => {
     fireEvent.press(screen.getByText("Neste"));
     fireEvent.press(screen.getByLabelText("Kaffe"));
     fireEvent.press(screen.getByText("Neste"));
+    fireEvent.press(screen.getByLabelText("Område, ikke valgt"));
     fireEvent.press(screen.getByLabelText("Grünerløkka"));
     fireEvent.press(screen.getByText("Neste"));
     expect(screen.getByText("Bilder")).toBeTruthy();

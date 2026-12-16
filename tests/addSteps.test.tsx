@@ -75,6 +75,7 @@ describe("Legg til, a place", () => {
     );
     fireEvent.press(screen.getByText("Neste"));
     expect(screen.queryByLabelText("Bakgården på kartet")).toBeNull();
+    fireEvent.press(screen.getByLabelText("Område, ikke valgt"));
     fireEvent.press(screen.getByLabelText("Grünerløkka"));
     expect(screen.getByLabelText("Bakgården på kartet")).toBeTruthy();
     fireEvent.press(screen.getByText("Neste"));
@@ -259,6 +260,7 @@ describe("Legg til, photo order (0796)", () => {
     fireEvent.press(screen.getByText("Neste"));
     fireEvent.press(screen.getAllByRole("checkbox")[0]!);
     fireEvent.press(screen.getByText("Neste"));
+    fireEvent.press(screen.getByLabelText("Område, ikke valgt"));
     fireEvent.press(screen.getByLabelText("Grünerløkka"));
     fireEvent.press(screen.getByText("Neste"));
     expect(screen.queryByText("Rekkefølge")).toBeNull();

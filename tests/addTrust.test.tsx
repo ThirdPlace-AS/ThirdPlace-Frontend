@@ -142,6 +142,7 @@ describe("a place's Se over", () => {
     );
     fireEvent.press(screen.getByRole("radio", { name: "Kafé" }));
     fireEvent.press(screen.getByText("Neste"));
+    fireEvent.press(screen.getByLabelText("Område, ikke valgt"));
     fireEvent.press(screen.getByLabelText("Grünerløkka"));
     fireEvent.press(screen.getByText("Neste"));
     fireEvent.press(screen.getByLabelText("Bilde 1"));
@@ -185,5 +186,30 @@ describe("leaving the first step", () => {
     );
     fireEvent.press(screen.getByLabelText("Tilbake"));
     expect(screen.getByText("Forkaste endringene?")).toBeTruthy();
+  });
+});
+
+// Slice 2 (0812): one area row in every flow, with a search in its sheet.
+describe("one area control", () => {
+  it("a group picks its area from the row, searching the sheet", () => {
+    render(<AddWizard />, { wrapper });
+    fireEvent.press(screen.getByText("Gruppe"));
+    fireEvent.press(screen.getByText("Fra bunnen av"));
+    fireEvent.changeText(
+      screen.getByPlaceholderText(/F\.eks\./),
+      "Sjakkvenner",
+    );
+    fireEvent.press(screen.getByText("Neste"));
+    fireEvent.press(screen.getAllByRole("checkbox")[0]!);
+    fireEvent.press(screen.getByText("Neste"));
+    expect(screen.getByText("Hvor holder dere til?")).toBeTruthy();
+    expect(screen.queryByLabelText("Grünerløkka")).toBeNull();
+    fireEvent.press(screen.getByLabelText("Område, ikke valgt"));
+    fireEvent.changeText(screen.getByLabelText("Søk etter område"), "gruner");
+    expect(screen.getByText("Treff")).toBeTruthy();
+    expect(screen.queryByLabelText("Frogner")).toBeNull();
+    fireEvent.press(screen.getByLabelText("Grünerløkka"));
+    expect(screen.getByLabelText(/^Område, Grünerløkka/)).toBeTruthy();
+    expect(screen.queryByText("Velg område")).toBeNull();
   });
 });

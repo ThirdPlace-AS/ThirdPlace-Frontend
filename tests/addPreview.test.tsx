@@ -128,6 +128,7 @@ describe("the wizard", () => {
     fireEvent.press(screen.getByText("Neste"));
     fireEvent.press(screen.getByLabelText("Kaffe"));
     fireEvent.press(screen.getByText("Neste"));
+    fireEvent.press(screen.getByLabelText("Område, ikke valgt"));
     fireEvent.press(screen.getByLabelText("Grünerløkka"));
     fireEvent.press(screen.getByText("Neste"));
     fireEvent.press(screen.getByLabelText("Bilde 1"));
@@ -166,6 +167,7 @@ describe("the wizard", () => {
       "Benker og trær.",
     );
     fireEvent.press(screen.getByText("Neste"));
+    fireEvent.press(screen.getByLabelText("Område, ikke valgt"));
     fireEvent.press(screen.getByLabelText("Grünerløkka"));
     fireEvent.press(screen.getByText("Neste"));
     fireEvent.press(screen.getByLabelText("Bilde 1"));
