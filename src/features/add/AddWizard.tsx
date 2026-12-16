@@ -130,6 +130,12 @@ import {
   type Idea,
 } from "./controls";
 import { PLACE_CATEGORIES, placeKinds } from "./placeKinds";
+import {
+  clearAddDraft,
+  saveAddDraft,
+  takeAddDraft,
+  useAddDraft,
+} from "./draftStore";
 
 // Bundled sample art reused as the demo photo pool (MOCK — no media contract).
 const PHOTO_POOL = experiences.flatMap((e) => e.photos).slice(0, 9);
@@ -409,6 +415,7 @@ export function AddWizard() {
   // since (review 2026-11-18 E-06/IJ11).
   const [baseline, setBaseline] = useState<AddDraft>(EMPTY_DRAFT);
   const [askDiscard, setAskDiscard] = useState(false);
+  const [askSave, setAskSave] = useState(false);
   // «Endre» on the last step opened this step (review PR-07, 0525): its
   // button and back return to the preview, not to the next or previous step.
   const [fromReview, setFromReview] = useState(false);
@@ -494,7 +501,10 @@ export function AddWizard() {
     if (fromReview && step !== "review") return toReview();
     if (stepIndex > 0) return goToStep((i) => i - 1);
     if (JSON.stringify(draft) !== JSON.stringify(baseline)) {
-      setAskDiscard(true);
+      // A new listing can be kept as a draft (critique 2026-12-16,
+      // slice 8); an edit of a published experience only asks to discard.
+      if (editing) setAskDiscard(true);
+      else setAskSave(true);
       return;
     }
     leaveFirstStep();
@@ -534,6 +544,15 @@ export function AddWizard() {
   if (step === "kind") {
     return (
       <KindMenu
+        onResume={() => {
+          const d = takeAddDraft();
+          if (!d?.kind) return;
+          setDraft(d);
+          setBaseline({ ...EMPTY_DRAFT, kind: d.kind, quick: d.quick });
+          goToStep(firstOpenStep(d));
+          setEditing(false);
+          setFromReview(false);
+        }}
         onPick={(kind, quick = false) => {
           setDraft({ ...EMPTY_DRAFT, kind, quick });
           setBaseline({ ...EMPTY_DRAFT, kind, quick });
@@ -688,6 +707,19 @@ export function AddWizard() {
           setTimeout(leaveFirstStep, 240);
         }}
       />
+      <SaveDraftSheet
+        visible={askSave}
+        onStay={() => setAskSave(false)}
+        onSave={() => {
+          setAskSave(false);
+          saveAddDraft(draft);
+          setTimeout(leaveFirstStep, 240);
+        }}
+        onDiscard={() => {
+          setAskSave(false);
+          setTimeout(leaveFirstStep, 240);
+        }}
+      />
     </Screen>
   );
 }
@@ -724,12 +756,125 @@ const KIND_ART: Record<
   group: { scene: "picnic", on: { l: true } },
 };
 
+// A saved draft opens where it still needs something: the first step whose
+// «Neste» would ask for more, or Se over when nothing is missing.
+function firstOpenStep(d: AddDraft): number {
+  const steps = stepsFor(d.kind, d.quick);
+  const open = steps.findIndex((s) => s !== "review" && advanceHint(s, d));
+  return open >= 0 ? open : Math.max(0, steps.indexOf("review"));
+}
+
+const KIND_LABEL: Record<AddKind, string> = {
+  place: "Sted",
+  experience: "Opplevelse",
+  group: "Gruppe",
+};
+
+function SaveDraftSheet({
+  visible,
+  onSave,
+  onDiscard,
+  onStay,
+}: {
+  visible: boolean;
+  onSave: () => void;
+  onDiscard: () => void;
+  onStay: () => void;
+}) {
+  return (
+    <Sheet visible={visible} onClose={onStay} title="Lagre som utkast?">
+      <Text variant="label" weight="regular">
+        Du finner det igjen under Legg til så lenge appen er åpen.
+      </Text>
+      <View className="mt-1 gap-2">
+        <Button label="Lagre utkast" variant="ink" onPress={onSave} />
+        <Button label="Forkast" variant="danger" onPress={onDiscard} />
+        <Button
+          label="Fortsett å redigere"
+          variant="secondary"
+          onPress={onStay}
+        />
+      </View>
+    </Sheet>
+  );
+}
+
+// «Fortsett på utkastet» at the top of the menu, with its kind and name,
+// and a way to delete it (asked first).
+function DraftCard({
+  draft,
+  onResume,
+}: {
+  draft: AddDraft;
+  onResume: () => void;
+}) {
+  const [askDelete, setAskDelete] = useState(false);
+  if (!draft.kind) return null;
+  const name = draft.title.trim() || "Uten navn";
+  const line = `${KIND_LABEL[draft.kind]} · ${name}`;
+  return (
+    <>
+      <View className="flex-row items-center gap-3 rounded-md border border-line bg-surface p-4">
+        <UIPressable
+          accessibilityRole="button"
+          accessibilityLabel={`Fortsett på utkastet. ${line}`}
+          onPress={onResume}
+          className="flex-1"
+          contentClassName="flex-row items-center gap-3"
+        >
+          <Icon name="document-text-outline" size="md" tone="ink" />
+          <View className="flex-1">
+            <Text variant="label" weight="semibold">
+              Fortsett på utkastet
+            </Text>
+            <Text variant="caption" tone="muted" numberOfLines={1}>
+              {line}
+            </Text>
+          </View>
+        </UIPressable>
+        <IconButton
+          icon="trash-outline"
+          label="Slett utkastet"
+          onPress={() => setAskDelete(true)}
+        />
+      </View>
+      <Sheet
+        visible={askDelete}
+        onClose={() => setAskDelete(false)}
+        title="Slette utkastet?"
+      >
+        <Text variant="label" weight="regular">
+          Det kan ikke hentes tilbake.
+        </Text>
+        <View className="mt-1 gap-2">
+          <Button
+            label="Slett"
+            variant="danger"
+            onPress={() => {
+              setAskDelete(false);
+              setTimeout(clearAddDraft, 240);
+            }}
+          />
+          <Button
+            label="Avbryt"
+            variant="secondary"
+            onPress={() => setAskDelete(false)}
+          />
+        </View>
+      </Sheet>
+    </>
+  );
+}
+
 function KindMenu({
   onPick,
+  onResume,
 }: {
   onPick: (k: AddKind, quick?: boolean) => void;
+  onResume: () => void;
 }) {
   const insets = useSafeAreaInsets();
+  const saved = useAddDraft();
   // Each kind is a tall card with its drawing (user 2026-12-16: "use more
   // of the whole screen, more interesting"; A2: "fitting illustrations").
   const rows: {
@@ -763,6 +908,7 @@ function KindMenu({
         <Text variant="h1" className="pb-1">
           Hva vil du legge til?
         </Text>
+        {saved ? <DraftCard draft={saved} onResume={onResume} /> : null}
         {rows.map((r) => (
           <UIPressable
             key={r.kind}

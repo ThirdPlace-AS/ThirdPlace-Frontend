@@ -176,6 +176,7 @@ describe("leaving the first step", () => {
     fireEvent.press(screen.getByText("Sted"));
     fireEvent.press(screen.getByLabelText("Tilbake"));
     expect(screen.queryByText("Forkaste endringene?")).toBeNull();
+    expect(screen.queryByText("Lagre som utkast?")).toBeNull();
     expect(screen.getByText("Hva vil du legge til?")).toBeTruthy();
   });
   it("asks once something was typed", () => {
@@ -186,7 +187,8 @@ describe("leaving the first step", () => {
       "Bak",
     );
     fireEvent.press(screen.getByLabelText("Tilbake"));
-    expect(screen.getByText("Forkaste endringene?")).toBeTruthy();
+    // A new listing offers to keep a draft (slice 8, 0822).
+    expect(screen.getByText("Lagre som utkast?")).toBeTruthy();
   });
 });
 
