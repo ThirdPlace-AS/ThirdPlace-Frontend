@@ -5,7 +5,14 @@
 // picture for a pick among a few kinds, a counter for a number of places,
 // time-of-day cards for a start time, a meter for a level and a numbered
 // timeline for a programme.
-import { Fragment, useState, type ReactNode } from "react";
+import {
+  createContext,
+  Fragment,
+  useContext,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { TextInput, View } from "react-native";
 
 import { InterestPicker } from "@/components/pickers/InterestPicker";
@@ -735,6 +742,12 @@ export function IdeaTiles({
 // under one row, so a screen shows what it needs first. It opens by itself
 // when one of them already holds something (a copied draft, Endre from Se
 // over), so nothing filled in is hidden.
+// The wizard's way to scroll a just-opened section into view (critique
+// 2026-12-16); a no-op outside the wizard.
+export const RevealContext = createContext<(node: View | null) => void>(
+  () => {},
+);
+
 export function MoreOptions({
   names,
   filled,
@@ -748,13 +761,18 @@ export function MoreOptions({
   title?: string;
 }) {
   const [open, setOpen] = useState(!!filled);
+  const reveal = useContext(RevealContext);
+  const box = useRef<View>(null);
   return (
-    <View className="gap-gutter">
+    <View ref={box} className="gap-gutter">
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
         accessibilityLabel={`${title}: ${names.join(", ")}`}
-        onPress={() => setOpen((o) => !o)}
+        onPress={() => {
+          if (!open) reveal(box.current);
+          setOpen(!open);
+        }}
         pressedScale={0.99}
         contentClassName="flex-row items-center gap-3 border-t border-line pt-4"
       >

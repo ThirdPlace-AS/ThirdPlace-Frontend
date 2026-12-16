@@ -121,6 +121,7 @@ import {
   ChoiceTiles,
   CountStepper,
   IdeaTiles,
+  RevealContext,
   LevelMeter,
   MoreOptions,
   OwnTags,
@@ -358,6 +359,24 @@ export function AddWizard() {
   const nudgeKey = `${draft.quick ? "q" : "s"}${stepIndex}`;
   const nudged = nudgedAt === nudgeKey;
   const scrollRef = useRef<ScrollView>(null);
+  const scrollY = useRef(0);
+  // A section opened under the keyboard showed no change (critique
+  // 2026-12-16): bring its top up under the header.
+  const reveal = useCallback((node: View | null) => {
+    const list = scrollRef.current as unknown as View | null;
+    if (!node || !list) return;
+    setTimeout(() => {
+      list.measureInWindow((_x, listTop) => {
+        node.measureInWindow((_nx, top) => {
+          if (typeof top !== "number" || typeof listTop !== "number") return;
+          scrollRef.current?.scrollTo({
+            y: Math.max(0, scrollY.current + top - listTop - 16),
+            animated: true,
+          });
+        });
+      });
+    }, 50);
+  }, []);
   useEffect(() => {
     Keyboard.dismiss();
   }, [stepIndex]);
@@ -416,7 +435,13 @@ export function AddWizard() {
 
   const steps = stepsFor(draft.kind, draft.quick);
   const step = steps[Math.min(stepIndex, steps.length - 1)] ?? "kind";
-  const patch = (p: Partial<AddDraft>) => setDraft((d) => ({ ...d, ...p }));
+  const patch = (p: Partial<AddDraft>) => {
+    // A pick closes the keyboard (critique 2026-12-16: it stayed up while
+    // chips were picked, leaving about 500 px of the step).
+    if (Object.keys(p).some((k) => PICK_KEYS.has(k as keyof AddDraft)))
+      Keyboard.dismiss();
+    setDraft((d) => ({ ...d, ...p }));
+  };
 
   const reset = () => {
     setDraft(EMPTY_DRAFT);
@@ -594,14 +619,21 @@ export function AddWizard() {
             ref={scrollRef}
             contentContainerClassName={pageBody.sections}
             keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
+            onScroll={(e) => {
+              scrollY.current = e.nativeEvent.contentOffset.y;
+            }}
+            scrollEventThrottle={32}
           >
-            <StepBody
-              step={step}
-              draft={draft}
-              patch={patch}
-              onEdit={editPart}
-              nudged={nudged}
-            />
+            <RevealContext.Provider value={reveal}>
+              <StepBody
+                step={step}
+                draft={draft}
+                patch={patch}
+                onEdit={editPart}
+                nudged={nudged}
+              />
+            </RevealContext.Provider>
           </ScrollView>
         </FadeSwap>
 
@@ -659,6 +691,25 @@ export function AddWizard() {
     </Screen>
   );
 }
+
+// Draft fields set by a pick (chips, tiles, cards, steppers), never by
+// typing: patching one closes the keyboard.
+const PICK_KEYS = new Set<keyof AddDraft>([
+  "category",
+  "area",
+  "photos",
+  "ownPhotos",
+  "season",
+  "date",
+  "startTime",
+  "duration",
+  "repeat",
+  "paid",
+  "access",
+  "cancellation",
+  "energy",
+  "groupAccess",
+]);
 
 // Each kind's drawing, from the approved onboarding set (A2 plan
 // 2026-12-16): a shopfront with our pin for a place, a room set up with

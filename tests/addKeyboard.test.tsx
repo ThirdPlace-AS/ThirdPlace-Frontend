@@ -1,0 +1,58 @@
+// Add critique 2026-12-16, slice 10 (0818): the keyboard gets out of the
+// way. Dragging the step closes it, a pick (chip, tile, card) closes it,
+// typing keeps it.
+import { describe, expect, it, jest } from "@jest/globals";
+import { fireEvent, render, screen } from "@testing-library/react-native";
+import { Keyboard, ScrollView } from "react-native";
+import { SafeAreaProvider } from "react-native-safe-area-context";
+
+import { AddWizard } from "@/features/add/AddWizard";
+
+jest.mock("expo-router", () => ({
+  router: {
+    push: jest.fn(),
+    replace: jest.fn(),
+    back: jest.fn(),
+    dismissTo: jest.fn(),
+  },
+  useLocalSearchParams: () => ({}),
+  useFocusEffect: () => {},
+}));
+
+const METRICS = {
+  frame: { x: 0, y: 0, width: 360, height: 640 },
+  insets: { top: 24, left: 0, right: 0, bottom: 0 },
+};
+function wrapper({ children }: { children: React.ReactNode }) {
+  return (
+    <SafeAreaProvider initialMetrics={METRICS}>{children}</SafeAreaProvider>
+  );
+}
+
+describe("Legg til and the keyboard", () => {
+  it("the step closes the keyboard on drag", () => {
+    render(<AddWizard />, { wrapper });
+    fireEvent.press(screen.getByText("Opplevelse"));
+    const list = screen
+      .UNSAFE_getAllByType(ScrollView)
+      .find((s) => s.props.keyboardDismissMode === "on-drag");
+    expect(list).toBeTruthy();
+  });
+
+  it("a pick closes the keyboard, typing keeps it", () => {
+    const dismiss = jest.spyOn(Keyboard, "dismiss");
+    render(<AddWizard />, { wrapper });
+    fireEvent.press(screen.getByText("Opplevelse"));
+    dismiss.mockClear();
+    fireEvent.changeText(
+      screen.getByPlaceholderText(
+        "F.eks. «Kaffekurs: Latte art for nybegynnere»",
+      ),
+      "Sjakkveld",
+    );
+    expect(dismiss).not.toHaveBeenCalled();
+    fireEvent.press(screen.getByRole("radio", { name: "I morgen" }));
+    expect(dismiss).toHaveBeenCalled();
+    dismiss.mockRestore();
+  });
+});
