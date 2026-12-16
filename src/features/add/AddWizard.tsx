@@ -348,6 +348,13 @@ function experienceInput(draft: AddDraft): NewExperienceInput {
 export function AddWizard() {
   const [draft, setDraft] = useState<AddDraft>(EMPTY_DRAFT);
   const [stepIndex, setStepIndex] = useState(0);
+  // Close the keyboard before the step changes, while its field is still
+  // mounted (phone check 2026-12-16: dismissing after the commit found no
+  // focused field, and the keyboard stayed over the next step).
+  const goToStep = useCallback((to: number | ((i: number) => number)) => {
+    Keyboard.dismiss();
+    setStepIndex(to);
+  }, []);
   // A step's keyboard closes with it (review 2026-11-18 O1: the numeric
   // keyboard from Fødselsdag stayed open on the next steps).
   // «Neste» on an unfinished step (Add review 2026-12-15): it stays
@@ -419,7 +426,7 @@ export function AddWizard() {
       const start: AddDraft = { ...EMPTY_DRAFT, kind: "experience" };
       setDraft({ ...start, summary: link });
       setBaseline(start);
-      setStepIndex(0);
+      goToStep(0);
       setSubmitted(false);
       setEditing(false);
       setFromReview(false);
@@ -427,7 +434,7 @@ export function AddWizard() {
       const start = editOf(source);
       setDraft(start);
       setBaseline(start);
-      setStepIndex(0);
+      goToStep(0);
       setSubmitted(false);
       setEditing(true);
     }
@@ -445,7 +452,7 @@ export function AddWizard() {
 
   const reset = () => {
     setDraft(EMPTY_DRAFT);
-    setStepIndex(0);
+    goToStep(0);
     setSubmitted(false);
     setEditing(false);
     setCreated({});
@@ -466,7 +473,7 @@ export function AddWizard() {
   };
   const toReview = () => {
     setFromReview(false);
-    setStepIndex(steps.indexOf("review"));
+    goToStep(steps.indexOf("review"));
   };
   const editPart = (asked: StepKey) => {
     // Pris sits on the places step (critique 2026-12-16).
@@ -476,23 +483,23 @@ export function AddWizard() {
     // step, with everything kept.
     if (draft.quick && QUICK_PARTS.includes(part)) {
       setFromReview(true);
-      setStepIndex(0);
+      goToStep(0);
       return;
     }
     if (draft.quick) {
       patch({ quick: false });
       setFromReview(false);
-      setStepIndex(stepsFor("experience").indexOf(part));
+      goToStep(stepsFor("experience").indexOf(part));
       return;
     }
     const i = steps.indexOf(part);
     if (i < 0) return;
     setFromReview(true);
-    setStepIndex(i);
+    goToStep(i);
   };
   const back = () => {
     if (fromReview && step !== "review") return toReview();
-    if (stepIndex > 0) return setStepIndex((i) => i - 1);
+    if (stepIndex > 0) return goToStep((i) => i - 1);
     if (JSON.stringify(draft) !== JSON.stringify(baseline)) {
       setAskDiscard(true);
       return;
@@ -537,7 +544,7 @@ export function AddWizard() {
         onPick={(kind, quick = false) => {
           setDraft({ ...EMPTY_DRAFT, kind, quick });
           setBaseline({ ...EMPTY_DRAFT, kind, quick });
-          setStepIndex(0);
+          goToStep(0);
           setEditing(false);
           setFromReview(false);
         }}
@@ -561,7 +568,7 @@ export function AddWizard() {
       return;
     }
     if (!isLast && fromReview) return toReview();
-    if (!isLast) return setStepIndex((i) => i + 1);
+    if (!isLast) return goToStep((i) => i + 1);
     if (draft.kind === "group") {
       setCreated(
         createGroup({

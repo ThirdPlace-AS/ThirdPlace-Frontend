@@ -55,4 +55,21 @@ describe("Legg til and the keyboard", () => {
     expect(dismiss).toHaveBeenCalled();
     dismiss.mockRestore();
   });
+
+  // Phone check 2026-12-16: dismissing after the step changed found no
+  // focused field, and the keyboard stayed over Gruppe's next steps.
+  it("Neste closes the keyboard while the step's field is still there", () => {
+    render(<AddWizard />, { wrapper });
+    fireEvent.press(screen.getByText("Gruppe"));
+    const seen: boolean[] = [];
+    const dismiss = jest.spyOn(Keyboard, "dismiss").mockImplementation(() => {
+      seen.push(screen.queryByText(/Steg 1 av/) !== null);
+    });
+    fireEvent.press(screen.getAllByText("Løpegruppe")[0]!);
+    seen.length = 0;
+    fireEvent.press(screen.getByRole("button", { name: "Neste" }));
+    expect(screen.getByText(/Steg 2 av/)).toBeTruthy();
+    expect(seen[0]).toBe(true);
+    dismiss.mockRestore();
+  });
 });
