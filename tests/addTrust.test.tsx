@@ -195,7 +195,6 @@ describe("one area control", () => {
   it("a group picks its area from the row, searching the sheet", () => {
     render(<AddWizard />, { wrapper });
     fireEvent.press(screen.getByText("Gruppe"));
-    fireEvent.press(screen.getByText("Fra bunnen av"));
     fireEvent.changeText(
       screen.getByPlaceholderText(/F\.eks\./),
       "Sjakkvenner",

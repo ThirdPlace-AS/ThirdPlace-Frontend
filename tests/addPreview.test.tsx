@@ -117,7 +117,7 @@ describe("the preview", () => {
 });
 
 describe("the wizard", () => {
-  /** A group through to its last step (six steps, two photos). */
+  /** A group through to its last step (five steps since 0815). */
   function groupToReview() {
     render(<AddWizard />, { wrapper });
     fireEvent.press(screen.getByText("Gruppe"));
@@ -135,13 +135,12 @@ describe("the wizard", () => {
     fireEvent.press(screen.getByLabelText("Bilde 1"));
     fireEvent.press(screen.getByLabelText("Bilde 2"));
     fireEvent.press(screen.getByText("Neste"));
-    fireEvent.press(screen.getByText("Neste"));
     expect(screen.getByText("Se over gruppen")).toBeTruthy();
   }
 
   it("Endre opens the step and its button comes back", () => {
     groupToReview();
-    fireEvent.press(screen.getByLabelText("Endre tilgangen"));
+    fireEvent.press(screen.getByLabelText("Endre interessene"));
     expect(screen.queryByText("Se over gruppen")).toBeNull();
     fireEvent.press(screen.getByText("Tilbake til forhåndsvisningen"));
     expect(screen.getByText("Se over gruppen")).toBeTruthy();
@@ -189,6 +188,14 @@ describe("the wizard", () => {
     expect(shown).toEqual(["Rullestolvennlig", "Nær kollektivtransport"]);
     expect(screen.queryByText("Parkering tilgjengelig")).toBeNull();
     expect(screen.getByText("Sesong: Hele året")).toBeTruthy();
+  });
+
+  it("chooses Hvem kan bli med on Se over", () => {
+    groupToReview();
+    fireEvent.press(screen.getByRole("radio", { name: /^Lukket/ }));
+    expect(
+      screen.getByRole("radio", { name: /^Lukket/ }).props.accessibilityState,
+    ).toMatchObject({ checked: true });
   });
 
   it("offers Del after the group is made", () => {

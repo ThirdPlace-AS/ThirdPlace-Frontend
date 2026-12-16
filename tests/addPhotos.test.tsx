@@ -40,7 +40,6 @@ describe("the photo step", () => {
   it("a group starts from its own photo, one is enough", async () => {
     render(<AddWizard />, { wrapper });
     fireEvent.press(screen.getByText("Gruppe"));
-    fireEvent.press(screen.getByText("Fra bunnen av"));
     fireEvent.changeText(
       screen.getByPlaceholderText(/F\.eks\./),
       "Sjakkvenner",
@@ -59,10 +58,7 @@ describe("the photo step", () => {
     });
     expect(screen.getByLabelText("Ditt bilde 1")).toBeTruthy();
     expect(screen.getByText("Hovedbilde")).toBeTruthy();
-    for (let i = 0; i < 3; i++) {
-      if (screen.queryByText("Opprett gruppen")) break;
-      fireEvent.press(screen.getByText("Neste"));
-    }
+    fireEvent.press(screen.getByText("Neste"));
     fireEvent.press(screen.getByText("Opprett gruppen"));
     const g = groupById("gx1");
     expect(g?.cover).toEqual({ uri: "file:///own.jpg" });

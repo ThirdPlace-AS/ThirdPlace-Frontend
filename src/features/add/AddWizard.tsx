@@ -171,6 +171,8 @@ const GROUP_IDEAS: Idea[] = (
   return i ? [{ name, interest: i.label, glyph: i.glyph as PinGlyphName }] : [];
 });
 
+const ideaNamed = (title: string) => GROUP_IDEAS.find((i) => i.name === title);
+
 const PLACE_CATEGORIES = [
   "Kafé",
   "Bar",
@@ -837,8 +839,6 @@ function StepBody({
   const isGroup = draft.kind === "group";
   const [picker, setPicker] = useState(false);
   const [startFrom, setStartFrom] = useState(false);
-  // «Fra bunnen av» was pressed on a group's ideas (A2).
-  const [skipIdeas, setSkipIdeas] = useState(false);
   // «Annet tidspunkt» is open (A2): also for an edited experience whose
   // time is not one of the quick ones.
   const [customTime, setCustomTime] = useState(
@@ -900,14 +900,26 @@ function StepBody({
             title="Om gruppen"
             subtitle="Hva heter gruppen, og hva gjør dere?"
           >
-            {!draft.title && draft.interests.length === 0 && !skipIdeas ? (
+            {/* The ideas stay while the name is empty or still an idea's,
+                so another one can be picked; typing a name is starting
+                from scratch (critique 2026-12-16). */}
+            {!draft.title || ideaNamed(draft.title) ? (
               <Field label="Start fra en idé">
                 <IdeaTiles
                   ideas={GROUP_IDEAS}
-                  onPick={(idea) =>
-                    patch({ title: idea.name, interests: [idea.interest] })
-                  }
-                  onSkip={() => setSkipIdeas(true)}
+                  picked={ideaNamed(draft.title)?.name}
+                  onPick={(idea) => {
+                    const was = ideaNamed(draft.title)?.interest;
+                    patch({
+                      title: idea.name,
+                      interests: [
+                        idea.interest,
+                        ...draft.interests.filter(
+                          (i) => i !== was && i !== idea.interest,
+                        ),
+                      ],
+                    });
+                  }}
                 />
               </Field>
             ) : null}
@@ -1592,46 +1604,8 @@ function StepBody({
         </Shell>
       );
 
-    case "access":
-      return (
-        <Shell
-          title="Hvem kan bli med?"
-          subtitle="Velg hvem som kan bli med i gruppen."
-        >
-          <ChoiceCards
-            label="Hvem kan bli med?"
-            choices={GROUP_ACCESS.map((a) => ({
-              value: a.value,
-              title: a.title,
-              hint: a.hint,
-              icon:
-                a.value === "open"
-                  ? "earth-outline"
-                  : a.value === "closed"
-                    ? "checkmark-circle-outline"
-                    : "mail-outline",
-            }))}
-            value={draft.groupAccess}
-            onChange={(v) => patch({ groupAccess: v as MockChatAccess })}
-          />
-          {/* Phase 18 (screen benchmark): the group's rules, in the
-              creator's words; shown on the group page. */}
-          <MoreOptions names={["Regler"]} filled={!!draft.groupRules}>
-            <Input
-              label="Regler for gruppen"
-              placeholder="Det som gjelder hos dere"
-              value={draft.groupRules}
-              onChangeText={(t) => patch({ groupRules: t })}
-              helper={`${draft.groupRules.length}/500`}
-              multiline
-              maxLength={500}
-            />
-          </MoreOptions>
-        </Shell>
-      );
-
     case "review":
-      return <ReviewStep draft={draft} onEdit={onEdit} />;
+      return <ReviewStep draft={draft} patch={patch} onEdit={onEdit} />;
 
     default:
       return null;
@@ -1645,15 +1619,17 @@ function StepBody({
 // on each part. «Endre» opens that step; its button returns here.
 function ReviewStep({
   draft,
+  patch,
   onEdit,
 }: {
   draft: AddDraft;
+  patch: (p: Partial<AddDraft>) => void;
   onEdit: (step: StepKey) => void;
 }) {
   if (draft.kind === "experience") {
     return <ExperiencePreview draft={draft} onEdit={onEdit} />;
   }
-  return <SummaryReview draft={draft} onEdit={onEdit} />;
+  return <SummaryReview draft={draft} patch={patch} onEdit={onEdit} />;
 }
 
 function ExperiencePreview({
@@ -1703,9 +1679,11 @@ function ExperiencePreview({
 
 function SummaryReview({
   draft,
+  patch,
   onEdit,
 }: {
   draft: AddDraft;
+  patch: (p: Partial<AddDraft>) => void;
   onEdit: (step: StepKey) => void;
 }) {
   const isGroup = draft.kind === "group";
@@ -1744,26 +1722,6 @@ function SummaryReview({
       />
       {isGroup ? (
         <>
-          <Fact
-            icon="people-outline"
-            value={
-              GROUP_ACCESS.find((a) => a.value === draft.groupAccess)?.title ??
-              ""
-            }
-          />
-          {draft.groupRules.trim() ? (
-            <View className="gap-1">
-              <Text variant="label" weight="semibold">
-                Regler
-              </Text>
-              <Text variant="caption" tone="muted">
-                {draft.groupRules.trim()}
-              </Text>
-            </View>
-          ) : null}
-          <EditLinks
-            links={[{ label: "tilgangen", onPress: () => onEdit("access") }]}
-          />
           <View className="flex-row flex-wrap gap-2">
             {draft.interests.map((v) => (
               <View key={v} className="rounded-full bg-surfaceMuted px-3 py-1">
@@ -1776,6 +1734,39 @@ function SummaryReview({
           <EditLinks
             links={[{ label: "interessene", onPress: () => onEdit("topic") }]}
           />
+          {/* Hvem kan bli med is chosen here, on Se over (critique
+              2026-12-16): it was a step of its own. */}
+          <Field label="Hvem kan bli med?">
+            <ChoiceCards
+              label="Hvem kan bli med?"
+              choices={GROUP_ACCESS.map((a) => ({
+                value: a.value,
+                title: a.title,
+                hint: a.hint,
+                icon:
+                  a.value === "open"
+                    ? "earth-outline"
+                    : a.value === "closed"
+                      ? "checkmark-circle-outline"
+                      : "mail-outline",
+              }))}
+              value={draft.groupAccess}
+              onChange={(v) => patch({ groupAccess: v as MockChatAccess })}
+            />
+          </Field>
+          {/* Phase 18 (screen benchmark): the group's rules, in the
+              creator's words; shown on the group page. */}
+          <MoreOptions names={["Regler"]} filled={!!draft.groupRules}>
+            <Input
+              label="Regler for gruppen"
+              placeholder="Det som gjelder hos dere"
+              value={draft.groupRules}
+              onChangeText={(t) => patch({ groupRules: t })}
+              helper={`${draft.groupRules.length}/500`}
+              multiline
+              maxLength={500}
+            />
+          </MoreOptions>
         </>
       ) : (
         <>
@@ -1806,17 +1797,6 @@ function SummaryReview({
         </>
       )}
     </Shell>
-  );
-}
-
-function Fact({ icon, value }: { icon: IconName; value: string }) {
-  return (
-    <View className="flex-1 gap-1 rounded-md border border-line bg-surface p-3">
-      <Icon name={icon} size="sm" tone="ink" />
-      <Text variant="caption" weight="medium" numberOfLines={1}>
-        {value}
-      </Text>
-    </View>
   );
 }
 

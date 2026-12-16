@@ -680,12 +680,13 @@ export type Idea = { name: string; interest: string; glyph: PinGlyphName };
 // Nothing about rules or who can join is filled in.
 export function IdeaTiles({
   ideas,
+  picked,
   onPick,
-  onSkip,
 }: {
   ideas: readonly Idea[];
+  /** The idea the name still equals: shown picked, the others switch. */
+  picked?: string;
   onPick: (idea: Idea) => void;
-  onSkip: () => void;
 }) {
   const c = useThemeColors();
   const rows: Idea[][] = [];
@@ -702,9 +703,14 @@ export function IdeaTiles({
                 fill
                 accessibilityRole="button"
                 accessibilityLabel={`Start fra ${idea.name}`}
+                accessibilityState={{ selected: picked === idea.name }}
                 onPress={() => onPick(idea)}
                 pressedScale={0.98}
-                contentClassName="items-center justify-center gap-2 rounded-md border border-line bg-surface px-2 py-3"
+                contentClassName={`items-center justify-center gap-2 rounded-md bg-surface px-2 py-3 ${
+                  picked === idea.name
+                    ? "border-2 border-ink"
+                    : "border border-line"
+                }`}
                 contentStyle={{ minHeight: 88 }}
               >
                 <PinGlyph name={idea.glyph} size={28} color={String(c.ink)} />
@@ -721,16 +727,6 @@ export function IdeaTiles({
           </View>
         ))}
       </View>
-      <Pressable
-        accessibilityRole="button"
-        onPress={onSkip}
-        className="self-start"
-        contentClassName="py-2"
-      >
-        <Text variant="label" weight="semibold" className="underline">
-          Fra bunnen av
-        </Text>
-      </Pressable>
     </View>
   );
 }

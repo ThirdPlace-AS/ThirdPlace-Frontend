@@ -184,13 +184,12 @@ describe("published experiences", () => {
 });
 
 describe("Add flow rules", () => {
-  it("a group has six steps and needs an interest and a photo", () => {
+  it("a group has five steps and needs an interest and a photo", () => {
     expect(stepsFor("group")).toEqual([
       "about",
       "topic",
       "where",
       "photos",
-      "access",
       "review",
     ]);
     const d = { ...EMPTY_DRAFT, kind: "group" as const, title: "Løp" };
@@ -200,7 +199,6 @@ describe("Add flow rules", () => {
     expect(canAdvance("topic", { ...d, interests: ["Løping"] })).toBe(true);
     expect(canAdvance("photos", d)).toBe(false);
     expect(canAdvance("photos", { ...d, photos: [0] })).toBe(true);
-    expect(canAdvance("access", d)).toBe(true);
   });
 
   it("an experience gets an optional plan step", () => {

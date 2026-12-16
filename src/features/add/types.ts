@@ -131,7 +131,8 @@ export function stepsFor(kind: AddKind | null, quick = false): StepKey[] {
       "review",
     ];
   if (kind === "group")
-    return ["about", "topic", "where", "photos", "access", "review"];
+    // Hvem kan bli med sits on Se over (critique 2026-12-16): 5 steps.
+    return ["about", "topic", "where", "photos", "review"];
   return ["kind"];
 }
 

@@ -68,18 +68,31 @@ describe("Kategori, any kind", () => {
 });
 
 describe("Gruppe, ideas to start from", () => {
-  it("fills a name and the interest, and goes away", () => {
+  // Critique 2026-12-16 (0815): the ideas stay while the name is still
+  // an idea's, so another can be picked; a typed name hides them.
+  it("fills a name and the interest, and can switch to another idea", () => {
     render(<AddWizard />, { wrapper });
     fireEvent.press(screen.getByText("Gruppe"));
     fireEvent.press(screen.getByRole("button", { name: "Start fra Bokklubb" }));
     expect(screen.getByDisplayValue("Bokklubb")).toBeTruthy();
-    expect(screen.queryByText("Start fra en idé")).toBeNull();
+    expect(
+      screen.getByRole("button", { name: "Start fra Bokklubb" }).props
+        .accessibilityState,
+    ).toMatchObject({ selected: true });
+    fireEvent.press(
+      screen.getByRole("button", { name: "Start fra Fotoklubb" }),
+    );
+    expect(screen.getByDisplayValue("Fotoklubb")).toBeTruthy();
+    expect(screen.queryByText("Fra bunnen av")).toBeNull();
   });
 
-  it("«Fra bunnen av» hides them", () => {
+  it("a name of your own hides them", () => {
     render(<AddWizard />, { wrapper });
     fireEvent.press(screen.getByText("Gruppe"));
-    fireEvent.press(screen.getByText("Fra bunnen av"));
+    fireEvent.changeText(
+      screen.getByPlaceholderText("F.eks. «Løpegjengen på Løkka»"),
+      "Sjakk på Løkka",
+    );
     expect(screen.queryByText("Start fra en idé")).toBeNull();
   });
 });
