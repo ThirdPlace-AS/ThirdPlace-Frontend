@@ -884,7 +884,6 @@ function StepBody({
       if (isGroup)
         return (
           <Shell
-            art="group"
             title="Om gruppen"
             subtitle="Hva heter gruppen, og hva gjør dere?"
           >
@@ -920,7 +919,6 @@ function StepBody({
         );
       return (
         <Shell
-          art={draft.kind}
           title={isPlace ? "Fortell om stedet" : "Hva skjer?"}
           subtitle={
             isPlace
@@ -2150,29 +2148,17 @@ function PhotoOrder({
 function FullStep({
   title,
   subtitle,
-  art,
   children,
 }: {
   title: string;
   subtitle?: string;
-  // The kind's drawing, small above the title on the flow's first step, so
-  // the flow keeps the menu card's face (A2).
-  art?: AddKind | null;
   children: ReactNode;
 }) {
+  // The kinds' drawings show only on the kind menu (user 2026-12-16).
   return (
-    <View className="gap-4">
-      {art ? (
-        <SceneView
-          name={KIND_ART[art].scene}
-          on={KIND_ART[art].on}
-          style={{ width: 168, alignSelf: "center" }}
-        />
-      ) : null}
-      <StepContent title={title} subtitle={subtitle}>
-        <View className="gap-6">{children}</View>
-      </StepContent>
-    </View>
+    <StepContent title={title} subtitle={subtitle}>
+      <View className="gap-6">{children}</View>
+    </StepContent>
   );
 }
 
@@ -2183,7 +2169,6 @@ function QuickSection({
 }: {
   title: string;
   subtitle?: string;
-  art?: AddKind | null;
   children: ReactNode;
 }) {
   return (
