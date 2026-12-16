@@ -15,10 +15,12 @@ import {
 } from "react";
 import { TextInput, View } from "react-native";
 
+import { foldText } from "@/components/map/services/mapSearch";
 import { InterestPicker } from "@/components/pickers/InterestPicker";
 import {
   Button,
   CheckboxMark,
+  ChipGroup,
   Icon,
   IconButton,
   Input,
@@ -583,12 +585,17 @@ export function OwnTags({
 // row under them for every other kind: a sheet with each interest in the
 // catalogue (search, the eight categories) and «Noe annet?» for a name of
 // your own. What you pick there shows on that row, picked.
+// With `kinds` (a place, critique 2026-12-16 slice 6) the sheet lists those
+// kinds of place instead of interests, and the field above both searches
+// them and offers the typed word as your own.
 export function CategoryTiles({
   common,
+  kinds,
   value,
   onChange,
 }: {
   common: readonly string[];
+  kinds?: readonly string[];
   value: string | null;
   onChange: (v: string) => void;
 }) {
@@ -644,8 +651,10 @@ export function CategoryTiles({
         <View className="gap-6">
           <View className="gap-2">
             <Input
-              label="Noe annet?"
-              placeholder="Skriv det selv, f.eks. «Bakeri»"
+              label={kinds ? "Søk, eller skriv det selv" : "Noe annet?"}
+              placeholder={
+                kinds ? "F.eks. «Bakeri»" : "Skriv det selv, f.eks. «Bakeri»"
+              }
               value={own}
               onChangeText={setOwn}
               maxLength={OWN_TAG_LENGTH}
@@ -667,16 +676,57 @@ export function CategoryTiles({
               />
             ) : null}
           </View>
-          <InterestPicker
-            value={value ? [value] : []}
-            onToggle={(l) => {
-              onChange(l);
-              close();
-            }}
-          />
+          {kinds ? (
+            <KindList
+              kinds={kinds}
+              query={own}
+              value={value}
+              onPick={(k) => {
+                onChange(k);
+                close();
+              }}
+            />
+          ) : (
+            <InterestPicker
+              value={value ? [value] : []}
+              onToggle={(l) => {
+                onChange(l);
+                close();
+              }}
+            />
+          )}
         </View>
       </Sheet>
     </>
+  );
+}
+
+function KindList({
+  kinds,
+  query,
+  value,
+  onPick,
+}: {
+  kinds: readonly string[];
+  query: string;
+  value: string | null;
+  onPick: (kind: string) => void;
+}) {
+  const q = foldText(query.trim());
+  const shown = q ? kinds.filter((k) => foldText(k).includes(q)) : kinds;
+  if (shown.length === 0) return null;
+  return (
+    <View className="gap-2">
+      <Text variant="micro" weight="semibold" tone="muted">
+        {q ? "Treff" : "Alle typer steder"}
+      </Text>
+      <ChipGroup
+        label="Type sted"
+        options={[...shown]}
+        value={value}
+        onChange={onPick}
+      />
+    </View>
   );
 }
 

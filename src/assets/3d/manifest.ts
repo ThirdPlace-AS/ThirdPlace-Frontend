@@ -32,7 +32,9 @@ export const CATEGORY_ART: Record<string, ArtKey> = {
   Vinbar: "tasting",
   Restaurant: "restaurant",
   Utendørs: "outdoors",
+  Park: "outdoors",
   Kultur: "culture",
+  Galleri: "art",
   Verksted: "workshop",
   // Experiences (Add → Opplevelse)
   "Kurs & smaking": "tasting",

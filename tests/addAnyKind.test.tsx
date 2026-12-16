@@ -41,7 +41,7 @@ describe("Kategori, any kind", () => {
       screen.getByRole("radio", { name: "Flere kategorier. Alle typer" }),
     );
     fireEvent.changeText(
-      screen.getByPlaceholderText("Skriv det selv, f.eks. «Bakeri»"),
+      screen.getByPlaceholderText("F.eks. «Bakeri»"),
       "  Bakeri   på hjørnet ",
     );
     fireEvent.press(screen.getByText("Bruk «Bakeri på hjørnet»"));
@@ -50,9 +50,40 @@ describe("Kategori, any kind", () => {
     ).toBeTruthy();
   });
 
-  it("takes an interest from the catalogue", () => {
+  // Critique 2026-12-16, slice 6: a place picks a kind of place, not an
+  // interest (Jazz and Løping are not places).
+  it("a place offers kinds of place, searchable", () => {
     render(<AddWizard />, { wrapper });
     fireEvent.press(screen.getByText("Sted"));
+    for (const tile of [
+      "Kafé",
+      "Bar",
+      "Restaurant",
+      "Park",
+      "Galleri",
+      "Verksted",
+    ])
+      expect(screen.getByRole("radio", { name: tile })).toBeTruthy();
+    expect(screen.queryByRole("radio", { name: "Utendørs" })).toBeNull();
+    fireEvent.press(
+      screen.getByRole("radio", { name: "Flere kategorier. Alle typer" }),
+    );
+    expect(screen.getByText("Alle typer steder")).toBeTruthy();
+    expect(screen.queryByPlaceholderText("Søk etter en interesse")).toBeNull();
+    fireEvent.changeText(
+      screen.getByPlaceholderText("F.eks. «Bakeri»"),
+      "baker",
+    );
+    expect(screen.getByText("Treff")).toBeTruthy();
+    fireEvent.press(screen.getByRole("radio", { name: "Bakeri" }));
+    expect(
+      screen.getByRole("radio", { name: "Bakeri. Endre kategori" }),
+    ).toBeTruthy();
+  });
+
+  it("an experience takes an interest from the catalogue", () => {
+    render(<AddWizard />, { wrapper });
+    fireEvent.press(screen.getByText("Opplevelse"));
     fireEvent.press(
       screen.getByRole("radio", { name: "Flere kategorier. Alle typer" }),
     );

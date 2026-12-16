@@ -129,6 +129,7 @@ import {
   type Choice,
   type Idea,
 } from "./controls";
+import { PLACE_CATEGORIES, placeKinds } from "./placeKinds";
 
 // Bundled sample art reused as the demo photo pool (MOCK — no media contract).
 const PHOTO_POOL = experiences.flatMap((e) => e.photos).slice(0, 9);
@@ -179,16 +180,9 @@ const GROUP_IDEAS: Idea[] = (
 
 const ideaNamed = (title: string) => GROUP_IDEAS.find((i) => i.name === title);
 
-const PLACE_CATEGORIES = [
-  "Kafé",
-  "Bar",
-  "Restaurant",
-  "Utendørs",
-  "Kultur",
-  "Verksted",
-];
+// «Har åpningstider» was a tick with no hours behind it (critique 2026-12-16,
+// slice 6): it went until opening hours have a contract.
 const PLACE_FEATURES = [
-  "Har åpningstider",
   "Rullestolvennlig",
   "Nær kollektivtransport",
   "Parkering tilgjengelig",
@@ -225,7 +219,6 @@ const VIBE_ICONS: Record<string, IconName> = {
   Kreativt: "color-palette-outline",
 };
 const FEATURE_ICONS: Record<string, IconName> = {
-  "Har åpningstider": "time-outline",
   Rullestolvennlig: "accessibility-outline",
   "Nær kollektivtransport": "bus-outline",
   "Parkering tilgjengelig": "car-outline",
@@ -747,7 +740,9 @@ function KindMenu({
     {
       kind: "place",
       label: "Sted",
-      hint: "Del en kafé, en park eller et utsiktspunkt",
+      // A place is suggested, not owned (spec §8 «Users can suggest real
+      // places»; ownership is a separate claim): critique 2026-12-16, slice 6.
+      hint: "Foreslå en kafé, en park eller et utsiktspunkt",
     },
     {
       kind: "experience",
@@ -1014,6 +1009,7 @@ function StepBody({
           <Field label="Kategori">
             <CategoryTiles
               common={isPlace ? PLACE_CATEGORIES : EXPERIENCE_CATEGORIES}
+              kinds={isPlace ? placeKinds() : undefined}
               value={draft.category}
               onChange={(c) => patch({ category: c })}
             />

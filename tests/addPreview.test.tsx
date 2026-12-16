@@ -161,7 +161,7 @@ describe("the wizard", () => {
       screen.getByPlaceholderText("F.eks. «Hemmelig takterrasse»"),
       "Parken",
     );
-    fireEvent.press(screen.getByRole("radio", { name: "Utendørs" }));
+    fireEvent.press(screen.getByRole("radio", { name: "Park" }));
     fireEvent.changeText(
       screen.getByPlaceholderText("Hva gjør dette stedet spesielt?"),
       "Benker og trær.",
