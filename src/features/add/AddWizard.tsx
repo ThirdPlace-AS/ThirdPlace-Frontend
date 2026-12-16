@@ -116,6 +116,7 @@ import {
   CountStepper,
   IdeaTiles,
   LevelMeter,
+  MoreOptions,
   OwnTags,
   StepTimeline,
   type Choice,
@@ -990,12 +991,6 @@ function StepBody({
               onChange={(c) => patch({ category: c })}
             />
           </Field>
-          {!isPlace && !compact ? (
-            <InterestField
-              value={draft.interests[0] ?? null}
-              onChange={(i) => patch({ interests: i ? [i] : [] })}
-            />
-          ) : null}
           <Input
             label="Beskrivelse"
             placeholder={
@@ -1009,6 +1004,17 @@ function StepBody({
             multiline
             maxLength={280}
           />
+          {!isPlace && !compact ? (
+            <MoreOptions
+              names={["Interesse"]}
+              filled={draft.interests.length > 0}
+            >
+              <InterestField
+                value={draft.interests[0] ?? null}
+                onChange={(i) => patch({ interests: i ? [i] : [] })}
+              />
+            </MoreOptions>
+          ) : null}
         </Shell>
       );
 
@@ -1109,13 +1115,18 @@ function StepBody({
             </Field>
           )}
           {compact ? null : (
-            <Input
-              label="Valgfritt: eget oppmøtested"
-              placeholder="F.eks. «Møt ved inngangen»"
-              value={draft.meetingPoint}
-              onChangeText={(t) => patch({ meetingPoint: t })}
-              maxLength={80}
-            />
+            <MoreOptions
+              names={["Eget oppmøtested"]}
+              filled={!!draft.meetingPoint}
+            >
+              <Input
+                label="Eget oppmøtested"
+                placeholder="F.eks. «Møt ved inngangen»"
+                value={draft.meetingPoint}
+                onChangeText={(t) => patch({ meetingPoint: t })}
+                maxLength={80}
+              />
+            </MoreOptions>
           )}
         </Shell>
       );
@@ -1261,14 +1272,19 @@ function StepBody({
               placeholder="F.eks. «Hundevennlig»"
             />
           </Field>
-          <Field label="Sesong">
-            <ChoiceTiles
-              label="Sesong"
-              choices={SEASON_CHOICES}
-              selected={[draft.season]}
-              onPress={(v) => patch({ season: v })}
-            />
-          </Field>
+          <MoreOptions
+            names={["Sesong"]}
+            filled={draft.season !== EMPTY_DRAFT.season}
+          >
+            <Field label="Sesong">
+              <ChoiceTiles
+                label="Sesong"
+                choices={SEASON_CHOICES}
+                selected={[draft.season]}
+                onPress={(v) => patch({ season: v })}
+              />
+            </Field>
+          </MoreOptions>
         </Shell>
       );
 
@@ -1343,14 +1359,21 @@ function StepBody({
             ) : null}
           </Field>
           {compact ? null : (
-            <Field label="Gjentas">
-              <Segmented
-                label="Gjentas"
-                options={REPEATS}
-                index={Math.max(0, REPEATS.indexOf(draft.repeat as never))}
-                onChange={(i) => patch({ repeat: REPEATS[i] ?? draft.repeat })}
-              />
-            </Field>
+            <MoreOptions
+              names={["Gjentas"]}
+              filled={draft.repeat !== EMPTY_DRAFT.repeat}
+            >
+              <Field label="Gjentas">
+                <Segmented
+                  label="Gjentas"
+                  options={REPEATS}
+                  index={Math.max(0, REPEATS.indexOf(draft.repeat as never))}
+                  onChange={(i) =>
+                    patch({ repeat: REPEATS[i] ?? draft.repeat })
+                  }
+                />
+              </Field>
+            </MoreOptions>
           )}
         </Shell>
       );
@@ -1443,34 +1466,44 @@ function StepBody({
               placeholder="F.eks. «Lekent»"
             />
           </Field>
-          <Field label="Energinivå">
-            <LevelMeter
-              label="Energinivå"
-              options={ENERGY}
-              value={draft.energy}
-              onChange={(e) => patch({ energy: e })}
-            />
-          </Field>
-          <Field label="Språk">
-            <ChoiceTiles
-              label="Språk"
-              multiple
-              columns={2}
-              choices={LANGUAGES.map((l) => ({
-                value: l,
-                icon: "chatbubbles-outline" as IconName,
-              }))}
-              selected={draft.languages}
-              onPress={(l) => patch({ languages: toggle(draft.languages, l) })}
-            />
-            <OwnTags
-              base={LANGUAGES}
-              selected={draft.languages}
-              onChange={(languages) => patch({ languages })}
-              label="Annet språk"
-              placeholder="F.eks. «Arabisk»"
-            />
-          </Field>
+          <MoreOptions
+            names={["Energinivå", "Språk"]}
+            filled={
+              draft.energy !== null ||
+              draft.languages.join() !== EMPTY_DRAFT.languages.join()
+            }
+          >
+            <Field label="Energinivå">
+              <LevelMeter
+                label="Energinivå"
+                options={ENERGY}
+                value={draft.energy}
+                onChange={(e) => patch({ energy: e })}
+              />
+            </Field>
+            <Field label="Språk">
+              <ChoiceTiles
+                label="Språk"
+                multiple
+                columns={2}
+                choices={LANGUAGES.map((l) => ({
+                  value: l,
+                  icon: "chatbubbles-outline" as IconName,
+                }))}
+                selected={draft.languages}
+                onPress={(l) =>
+                  patch({ languages: toggle(draft.languages, l) })
+                }
+              />
+              <OwnTags
+                base={LANGUAGES}
+                selected={draft.languages}
+                onChange={(languages) => patch({ languages })}
+                label="Annet språk"
+                placeholder="F.eks. «Arabisk»"
+              />
+            </Field>
+          </MoreOptions>
         </Shell>
       );
 
@@ -1480,50 +1513,6 @@ function StepBody({
           title="Hva skjer underveis?"
           subtitle="Valgfritt. Vises på siden til opplevelsen."
         >
-          <View className="flex-row items-end gap-2">
-            <View className="flex-1">
-              <Input
-                label="Hva er inkludert"
-                placeholder="F.eks. «En kopp kaffe»"
-                value={newItem}
-                onChangeText={setNewItem}
-                maxLength={50}
-              />
-            </View>
-            <View className="pb-1">
-              <Button
-                label="Legg til"
-                variant="secondary"
-                disabled={newItem.trim().length < 2}
-                onPress={() => {
-                  patch({ included: [...draft.included, newItem.trim()] });
-                  setNewItem("");
-                }}
-              />
-            </View>
-          </View>
-          {draft.included.length ? (
-            <View className="flex-row flex-wrap gap-2">
-              {draft.included.map((it) => (
-                <UIPressable
-                  key={it}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Fjern ${it}`}
-                  onPress={() =>
-                    patch({
-                      included: draft.included.filter((x) => x !== it),
-                    })
-                  }
-                  contentClassName="flex-row items-center gap-2 rounded-full bg-surfaceMuted px-3 py-2"
-                >
-                  <Text variant="caption" weight="medium">
-                    {it}
-                  </Text>
-                  <Icon name="close" size="sm" tone="muted" />
-                </UIPressable>
-              ))}
-            </View>
-          ) : null}
           <Field label="Hva dere skal gjøre">
             <StepTimeline
               steps={draft.steps}
@@ -1544,6 +1533,55 @@ function StepBody({
               )}
             />
           </Field>
+          <MoreOptions
+            names={["Hva er inkludert"]}
+            filled={draft.included.length > 0}
+          >
+            <View className="flex-row items-end gap-2">
+              <View className="flex-1">
+                <Input
+                  label="Hva er inkludert"
+                  placeholder="F.eks. «En kopp kaffe»"
+                  value={newItem}
+                  onChangeText={setNewItem}
+                  maxLength={50}
+                />
+              </View>
+              <View className="pb-1">
+                <Button
+                  label="Legg til"
+                  variant="secondary"
+                  disabled={newItem.trim().length < 2}
+                  onPress={() => {
+                    patch({ included: [...draft.included, newItem.trim()] });
+                    setNewItem("");
+                  }}
+                />
+              </View>
+            </View>
+            {draft.included.length ? (
+              <View className="flex-row flex-wrap gap-2">
+                {draft.included.map((it) => (
+                  <UIPressable
+                    key={it}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Fjern ${it}`}
+                    onPress={() =>
+                      patch({
+                        included: draft.included.filter((x) => x !== it),
+                      })
+                    }
+                    contentClassName="flex-row items-center gap-2 rounded-full bg-surfaceMuted px-3 py-2"
+                  >
+                    <Text variant="caption" weight="medium">
+                      {it}
+                    </Text>
+                    <Icon name="close" size="sm" tone="muted" />
+                  </UIPressable>
+                ))}
+              </View>
+            ) : null}
+          </MoreOptions>
         </Shell>
       );
 
@@ -1571,15 +1609,17 @@ function StepBody({
           />
           {/* Phase 18 (screen benchmark): the group's rules, in the
               creator's words; shown on the group page. */}
-          <Input
-            label="Regler for gruppen"
-            placeholder="Valgfritt: det som gjelder hos dere"
-            value={draft.groupRules}
-            onChangeText={(t) => patch({ groupRules: t })}
-            helper={`${draft.groupRules.length}/500`}
-            multiline
-            maxLength={500}
-          />
+          <MoreOptions names={["Regler"]} filled={!!draft.groupRules}>
+            <Input
+              label="Regler for gruppen"
+              placeholder="Det som gjelder hos dere"
+              value={draft.groupRules}
+              onChangeText={(t) => patch({ groupRules: t })}
+              helper={`${draft.groupRules.length}/500`}
+              multiline
+              maxLength={500}
+            />
+          </MoreOptions>
         </Shell>
       );
 

@@ -135,6 +135,11 @@ describe("Legg til, an experience's choices (0791)", () => {
     render(<AddWizard />, { wrapper });
     fireEvent.press(screen.getByText("Opplevelse"));
     fireEvent.press(screen.getByText("Steg for steg"));
+    // Interesse is optional, folded under «Flere valg» (A2).
+    expect(screen.queryByLabelText("Interesse, ikke valgt")).toBeNull();
+    fireEvent.press(
+      screen.getByRole("button", { name: "Flere valg: Interesse" }),
+    );
     expect(screen.getByLabelText("Interesse, ikke valgt")).toBeTruthy();
     fireEvent.changeText(
       screen.getByPlaceholderText(
@@ -234,7 +239,9 @@ describe("Legg til, an experience the quick way (0792)", () => {
       "Sjakkveld",
     );
     expect(screen.getByDisplayValue("Sjakkveld")).toBeTruthy();
-    expect(screen.getByLabelText("Interesse, ikke valgt")).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "Flere valg: Interesse" }),
+    ).toBeTruthy();
   });
 });
 

@@ -6,7 +6,8 @@ import { useState } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { AddWizard } from "@/features/add/AddWizard";
-import { OwnTags, tidyTag } from "@/features/add/controls";
+import { MoreOptions, OwnTags, tidyTag } from "@/features/add/controls";
+import { Text } from "@/components/ui";
 import { resetCreated } from "@/fixtures/created";
 
 jest.mock("expo-router", () => ({
@@ -125,5 +126,27 @@ describe("OwnTags", () => {
 
   it("tidies what was typed", () => {
     expect(tidyTag("  to   ord ")).toBe("to ord");
+  });
+});
+
+describe("Flere valg", () => {
+  it("folds what is optional and opens by itself when it holds something", () => {
+    const { unmount } = render(
+      <MoreOptions names={["Sesong"]}>
+        <Text>Inni</Text>
+      </MoreOptions>,
+      { wrapper },
+    );
+    expect(screen.queryByText("Inni")).toBeNull();
+    fireEvent.press(screen.getByRole("button", { name: "Flere valg: Sesong" }));
+    expect(screen.getByText("Inni")).toBeTruthy();
+    unmount();
+    render(
+      <MoreOptions names={["Sesong"]} filled>
+        <Text>Inni</Text>
+      </MoreOptions>,
+      { wrapper },
+    );
+    expect(screen.getByText("Inni")).toBeTruthy();
   });
 });

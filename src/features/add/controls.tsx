@@ -724,3 +724,46 @@ export function IdeaTiles({
     </View>
   );
 }
+
+// «Flere valg» (A2 plan 2026-12-16): the optional fields of a step fold
+// under one row, so a screen shows what it needs first. It opens by itself
+// when one of them already holds something (a copied draft, Endre from Se
+// over), so nothing filled in is hidden.
+export function MoreOptions({
+  names,
+  filled,
+  children,
+}: {
+  names: readonly string[];
+  filled?: boolean;
+  children: ReactNode;
+}) {
+  const [open, setOpen] = useState(!!filled);
+  return (
+    <View className="gap-gutter">
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+        accessibilityLabel={`Flere valg: ${names.join(", ")}`}
+        onPress={() => setOpen((o) => !o)}
+        pressedScale={0.99}
+        contentClassName="flex-row items-center gap-3 border-t border-line pt-4"
+      >
+        <View className="flex-1 gap-1">
+          <Text variant="label" weight="semibold">
+            Flere valg
+          </Text>
+          <Text variant="caption" tone="muted" numberOfLines={1}>
+            {names.join(" · ")}
+          </Text>
+        </View>
+        <Icon
+          name={open ? "chevron-up" : "chevron-down"}
+          size="md"
+          tone="muted"
+        />
+      </Pressable>
+      {open ? <View className="gap-gutter">{children}</View> : null}
+    </View>
+  );
+}
