@@ -383,9 +383,12 @@ export function LinkedAccountsScreen() {
           </Text>
         </UIPressable>
       ) : null}
+      {/* The on-screen way to switch (HIG review NAV-08, 0849): the rows
+          above. Profil keeps its long hold as the quick way (user
+          2026-11-26, 0537: no chip on Profil). */}
       <Text variant="caption" tone="muted">
-        Har du en bedrift eller er Skaper, kan du koble kontoene her. Hold inne
-        Profil-fanen for å bytte.
+        Har du en bedrift eller er Skaper, kan du koble kontoene her. Du bytter
+        med «Bytt til», eller ved å holde inne Profil-fanen.
       </Text>
     </Page>
   );

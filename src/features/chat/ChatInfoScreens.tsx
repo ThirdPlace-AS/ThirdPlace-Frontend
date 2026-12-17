@@ -249,8 +249,19 @@ export function ChatInfoScreen() {
             contentClassName="items-center gap-1 rounded-md border border-line bg-surface py-3"
             pressedScale={0.99}
           >
-            <Icon name={a.icon} size="md" tone="ink" />
-            <Text variant="caption" weight="medium" className="text-center">
+            {/* Forlat is the one that takes something away: red (HIG
+                review PAGES-04, 0849); it still asks first. */}
+            <Icon
+              name={a.icon}
+              size="md"
+              tone={a.label === "Forlat" ? "danger" : "ink"}
+            />
+            <Text
+              variant="caption"
+              weight="medium"
+              tone={a.label === "Forlat" ? "danger" : undefined}
+              className="text-center"
+            >
               {a.label}
             </Text>
           </UIPressable>

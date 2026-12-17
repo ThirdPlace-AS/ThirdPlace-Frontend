@@ -238,6 +238,7 @@ export default function SavedScreen() {
                     label: "Fjern fra Lagret",
                     icon: "bookmark-outline",
                     afterClose: true,
+                    destructive: true,
                     onPress: () => unsave(item.key, item.title),
                   },
                   {

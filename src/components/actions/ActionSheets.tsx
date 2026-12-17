@@ -164,7 +164,19 @@ export type ItemAction = {
   onPress: () => void;
   /** Opens another sheet or navigates: run after this sheet has closed. */
   afterClose?: boolean;
+  /** Blocks, removes or leaves something: red, and listed last (HIG review
+   *  PAGES-04, 0849). */
+  destructive?: boolean;
 };
+
+/** The actions with the destructive ones last, each group in the order
+ *  given. */
+export function destructiveLast(actions: ItemAction[]): ItemAction[] {
+  return [
+    ...actions.filter((a) => !a.destructive),
+    ...actions.filter((a) => a.destructive),
+  ];
+}
 
 export function ItemActionsSheet({
   title,
@@ -181,7 +193,7 @@ export function ItemActionsSheet({
               {subtitle}
             </Text>
           ) : null}
-          {actions.map((a) => (
+          {destructiveLast(actions).map((a) => (
             <UIPressable
               key={a.label}
               accessibilityRole="button"
@@ -193,9 +205,17 @@ export function ItemActionsSheet({
               contentClassName="flex-row items-center gap-3 rounded-sm py-3"
             >
               <View className="h-10 w-10 items-center justify-center rounded-full bg-surfaceMuted">
-                <Icon name={a.icon} size="md" tone="ink" />
+                <Icon
+                  name={a.icon}
+                  size="md"
+                  tone={a.destructive ? "danger" : "ink"}
+                />
               </View>
-              <Text variant="body" className="flex-1">
+              <Text
+                variant="body"
+                tone={a.destructive ? "danger" : undefined}
+                className="flex-1"
+              >
                 {a.label}
               </Text>
             </UIPressable>

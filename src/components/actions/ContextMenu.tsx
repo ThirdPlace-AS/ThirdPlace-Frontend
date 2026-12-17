@@ -10,7 +10,13 @@ import { MenuView, type MenuComponentRef } from "@react-native-menu/menu";
 import { useEffect, useState, type ReactNode } from "react";
 import { Platform, UIManager, View } from "react-native";
 
-import { ItemActionsSheet, type ItemAction } from "./ActionSheets";
+import { useThemeColors } from "@/theme";
+
+import {
+  ItemActionsSheet,
+  destructiveLast,
+  type ItemAction,
+} from "./ActionSheets";
 
 // A dev client built before the menu was added has no MenuView: mounting it
 // would throw, so such a build keeps the sheet.
@@ -32,6 +38,10 @@ export function ContextMenu({
   // anchor only on its first long press (a long chat list builds none up
   // front), then keeps it for later presses.
   const [armed, setArmed] = useState(false);
+  const c = useThemeColors();
+  // Destructive actions last and red, in the popup as in the sheet (HIG
+  // review PAGES-04, 0849).
+  const ordered = destructiveLast(actions);
   // The menu as state (a callback ref), so opening it reads no ref in render.
   const [menu, setMenu] = useState<MenuComponentRef | null>(null);
   const [sheet, setSheet] = useState(false);
@@ -66,12 +76,18 @@ export function ContextMenu({
               <MenuView
                 ref={setMenu}
                 style={{ flex: 1 }}
-                actions={actions.map((a, i) => ({
+                actions={ordered.map((a, i) => ({
                   id: String(i),
                   title: a.label,
+                  ...(a.destructive
+                    ? {
+                        titleColor: c.dangerText,
+                        attributes: { destructive: true },
+                      }
+                    : null),
                 }))}
                 onPressAction={({ nativeEvent }) =>
-                  actions[Number(nativeEvent.event)]?.onPress()
+                  ordered[Number(nativeEvent.event)]?.onPress()
                 }
               />
             </View>

@@ -175,6 +175,7 @@ function NotificationsContent() {
             {
               label: "Fjern følger",
               icon: "person-remove-outline" as const,
+              destructive: true,
               onPress: () => {
                 removeFollower(person.id);
                 showToastAfterSheet(followerRemovedToast(firstName));
@@ -188,6 +189,7 @@ function NotificationsContent() {
               label: "Blokker " + firstName,
               icon: "ban-outline" as const,
               afterClose: true,
+              destructive: true,
               onPress: () => setBlockFor({ id: person.id, name: person.name }),
             },
           ]

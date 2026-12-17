@@ -673,6 +673,7 @@ export function ExperiencePage({
                   label: `Blokker ${hostName.split(" ")[0]}`,
                   icon: "ban-outline",
                   afterClose: true,
+                  destructive: true,
                   onPress: gate("blokkere", () => setSheet("block")),
                 },
               ]}

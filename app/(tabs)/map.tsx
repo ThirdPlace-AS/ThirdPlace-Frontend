@@ -637,6 +637,20 @@ export default function MapScreen() {
                   (large ? "Søk steder" : "Søk steder, opplevelser …")}
               </Text>
             </UIPressable>
+            {/* A search that holds text can be cleared from the bar (HIG
+                review MAP-04, 0849): a sibling of the opener, not inside it. */}
+            {filters.query ? (
+              <IconButton
+                icon="close-circle"
+                label="Tøm søk"
+                size="sm"
+                tone="muted"
+                onPress={() => {
+                  setMapQuery("");
+                  setSubmitted(null);
+                }}
+              />
+            ) : null}
             {/* No divider between search and Filtre (user 2026-11-28,
                 0593). Applied filters show only as this number (founder
                 2026-11-08: no filter chips on the map). */}
@@ -728,7 +742,7 @@ export default function MapScreen() {
 
       {/* Error / offline overlay — recoverable via retry */}
       {errored ? (
-        <MapStateCard>
+        <MapStateCard dim>
           <ErrorState
             fill={false}
             illustration={<Illustration name="offline" width={128} />}
