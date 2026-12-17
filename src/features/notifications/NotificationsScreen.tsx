@@ -115,6 +115,7 @@ function NotificationsContent() {
     markAllRead,
     dismiss,
     notInterested,
+    restore,
   } = useNotificationReads();
   const following = useFollowing();
   useRemovedFollowers();
@@ -145,6 +146,12 @@ function NotificationsContent() {
     ),
   })).filter((g) => g.entries.length > 0);
   const idsOf = (entry: NotificationEntry) => entry.items.map((n) => n.id);
+  // Slett and Ikke interessert can be taken back from the toast (HIG review
+  // DS-06, 0840).
+  const undo = (ids: readonly string[]) => ({
+    label: "Angre",
+    onPress: () => restore(ids),
+  });
   const menuActions = (entry: NotificationEntry): ItemAction[] => {
     const first = entry.items[0];
     const person =
@@ -155,8 +162,12 @@ function NotificationsContent() {
         label: "Ikke interessert",
         icon: "eye-off-outline",
         onPress: () => {
-          notInterested(idsOf(entry));
-          showToastAfterSheet(confirmToast.notificationHidden);
+          const ids = idsOf(entry);
+          notInterested(ids);
+          showToastAfterSheet({
+            ...confirmToast.notificationHidden,
+            action: undo(ids),
+          });
         },
       },
       ...(person && isFollower(person.id)
@@ -318,10 +329,14 @@ function NotificationsContent() {
                 label="Slett"
                 variant="danger"
                 onPress={() => {
-                  dismiss(idsOf(deleteFor));
+                  const ids = idsOf(deleteFor);
+                  dismiss(ids);
                   close();
                   openRow.current = null;
-                  showToastAfterSheet(confirmToast.notificationDeleted);
+                  showToastAfterSheet({
+                    ...confirmToast.notificationDeleted,
+                    action: undo(ids),
+                  });
                 }}
               />
               <Button

@@ -62,8 +62,12 @@ export const confirmToast = {
   saved: { title: "Lagret", icon: ok },
 } satisfies Record<string, ToastInput>;
 
-export function blockedToast(name: string): ToastInput {
-  return { title: `${name} er blokkert`, icon: ok };
+export function blockedToast(name: string, undo?: () => void): ToastInput {
+  return {
+    title: `${name} er blokkert`,
+    icon: ok,
+    ...(undo ? { action: { label: "Angre", onPress: undo } } : {}),
+  };
 }
 
 /** Varsler's «…» Fjern følger (user 2026-11-27). */

@@ -284,9 +284,9 @@ export function BlockSheet({
             label={`Blokker ${first}`}
             variant="danger"
             onPress={() => {
-              if (personId) blockPerson(personId, name);
+              const undo = personId ? blockPerson(personId, name) : undefined;
               close();
-              showToastAfterSheet(blockedToast(first ?? name));
+              showToastAfterSheet(blockedToast(first ?? name, undo));
             }}
           />
           <Button label="Avbryt" variant="ink" onPress={close} />

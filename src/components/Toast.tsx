@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { View } from "react-native";
 import type { EntryExitAnimationFunction } from "react-native-reanimated";
 import { FadeInUp, FadeOutUp } from "react-native-reanimated";
@@ -7,6 +7,7 @@ import { Toaster, toast } from "sonner-native";
 
 import { LINK_TARGET, Icon, Pressable, Text } from "@/components/ui";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
+import { useScreenReader } from "@/hooks/useScreenReader";
 import { duration, useElevation, gutterPx } from "@/theme";
 
 const CARD_INSET = { marginHorizontal: gutterPx };
@@ -30,9 +31,22 @@ export type ToastInput = {
   body?: string;
   icon?: keyof typeof Ionicons.glyphMap;
   /** One action on the right (PDF p27 draws "Meld på" / "Bli med"), e.g.
-   * "Angre" after removing something. The toast stays 5 s instead of 3.5. */
+   * "Angre" after removing something. The toast then stays 10 s, or until it
+   * is closed while a screen reader is on (toastDuration). */
   action?: { label: string; onPress: () => void };
 };
+
+// TalkBack or VoiceOver, as ToastHost last heard: showToast is a plain
+// function, so the host keeps this current.
+let screenReaderOn = false;
+
+/** How long a toast stays (ms). One with an action (an «Angre») stays 10 s,
+ *  and with a screen reader on until it is closed: a timer must not be the
+ *  only way to reach it (HIG review DS-05, ACCOUNT-28, 0840). */
+export function toastDuration(hasAction: boolean, reader = screenReaderOn) {
+  if (!hasAction) return 3500;
+  return reader ? Infinity : 10000;
+}
 
 // One toast at a time: a new one replaces the one on screen.
 let currentId: string | number | null = null;
@@ -40,7 +54,7 @@ let currentId: string | number | null = null;
 export function showToast(t: ToastInput) {
   if (currentId !== null) toast.dismiss(currentId);
   const id = toast.custom(<ToastCard toast={t} onClose={dismissToast} />, {
-    duration: t.action ? 5000 : 3500,
+    duration: toastDuration(!!t.action),
     onAutoClose: (closedId) => {
       if (closedId === currentId) currentId = null;
     },
@@ -146,6 +160,10 @@ const MOTION = {
 
 export function ToastHost() {
   const reduced = useReducedMotion();
+  const reader = useScreenReader();
+  useEffect(() => {
+    screenReaderOn = reader;
+  }, [reader]);
   const animation = useMemo(
     () => (reduced ? { enter: STILL, exit: STILL } : MOTION),
     [reduced],

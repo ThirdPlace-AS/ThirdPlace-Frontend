@@ -1,11 +1,12 @@
-// showToast on sonner-native (P4): one toast at a time, 3.5 s or 5 s with an
-// action, and the card keeps its alert role, label and action button.
+// showToast on sonner-native (P4): one toast at a time, 3.5 s, or 10 s with
+// an action (until closed with a screen reader on, HIG review DS-05, 0840),
+// and the card keeps its alert role, label and action button.
 import { afterEach, describe, expect, it, jest } from "@jest/globals";
 import { fireEvent, render } from "@testing-library/react-native";
 import type { ReactElement } from "react";
 import { toast } from "sonner-native";
 
-import { dismissToast, showToast } from "@/components/Toast";
+import { dismissToast, showToast, toastDuration } from "@/components/Toast";
 
 afterEach(() => {
   jest.restoreAllMocks();
@@ -31,12 +32,17 @@ describe("showToast", () => {
     expect(custom).toHaveBeenCalledTimes(2);
   });
 
-  it("stays 3.5 s, or 5 s with an action", () => {
+  it("stays 3.5 s, or 10 s with an action", () => {
     const { custom } = spies();
     showToast({ title: "A" });
     showToast({ title: "B", action: { label: "Angre", onPress: () => {} } });
     expect(custom.mock.calls[0]?.[1]?.duration).toBe(3500);
-    expect(custom.mock.calls[1]?.[1]?.duration).toBe(5000);
+    expect(custom.mock.calls[1]?.[1]?.duration).toBe(10000);
+  });
+
+  it("an action toast stays until closed while a screen reader is on", () => {
+    expect(toastDuration(true, true)).toBe(Infinity);
+    expect(toastDuration(false, true)).toBe(3500);
   });
 
   it("renders our card: alert with title and body, action closes then runs", () => {

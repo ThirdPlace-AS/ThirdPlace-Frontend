@@ -174,6 +174,33 @@ const GROUP_ACCESS: { value: MockChatAccess; title: string; hint: string }[] = [
 ];
 const MAX_STEPS = 5;
 
+// A change to the draft, or one worked out from the draft as it is then (an
+// «Angre» that runs seconds later must not undo what was typed since).
+type DraftPatch = Partial<AddDraft> | ((d: AddDraft) => Partial<AddDraft>);
+
+type RemovedStep = { step: string; text: string; photo: number | null };
+
+/** Angre after «Fjern steg»: the step goes back in its place, unless the
+ *  list has filled up since (HIG review CREATE-11, 0840). */
+export function restoreStep(
+  d: AddDraft,
+  i: number,
+  r: RemovedStep,
+): Partial<AddDraft> {
+  if (d.steps.length >= MAX_STEPS) return {};
+  const at = Math.min(i, d.steps.length);
+  function put<T>(xs: readonly T[], x: T, fill: T) {
+    const out = d.steps.map((_, j) => xs[j] ?? fill);
+    out.splice(at, 0, x);
+    return out;
+  }
+  return {
+    steps: put(d.steps, r.step, ""),
+    stepTexts: put(d.stepTexts, r.text, ""),
+    stepPhotos: put<number | null>(d.stepPhotos, r.photo, null),
+  };
+}
+
 // A group's ideas to start from (A2 plan 2026-12-16): a name to change and
 // the catalogue interest it is about, with that interest's own glyph.
 const GROUP_IDEAS: Idea[] = (
@@ -465,12 +492,15 @@ export function AddWizard() {
 
   const steps = stepsFor(draft.kind);
   const step = steps[Math.min(stepIndex, steps.length - 1)] ?? "kind";
-  const patch = (p: Partial<AddDraft>) => {
+  const patch = (p: DraftPatch) => {
     // A pick closes the keyboard (critique 2026-12-16: it stayed up while
     // chips were picked, leaving about 500 px of the step).
-    if (Object.keys(p).some((k) => PICK_KEYS.has(k as keyof AddDraft)))
+    if (
+      typeof p !== "function" &&
+      Object.keys(p).some((k) => PICK_KEYS.has(k as keyof AddDraft))
+    )
       Keyboard.dismiss();
-    setDraft((d) => ({ ...d, ...p }));
+    setDraft((d) => ({ ...d, ...(typeof p === "function" ? p(d) : p) }));
   };
 
   const reset = () => {
@@ -1019,7 +1049,7 @@ function StepBody({
 }: {
   step: StepKey;
   draft: AddDraft;
-  patch: (p: Partial<AddDraft>) => void;
+  patch: (p: DraftPatch) => void;
   onEdit: (step: StepKey) => void;
   nudged: boolean;
 }) {
@@ -1759,13 +1789,29 @@ function StepBody({
               steps={draft.steps}
               max={MAX_STEPS}
               onChange={(steps) => patch({ steps })}
-              onRemove={(i) =>
+              onRemove={(i) => {
+                const removed: RemovedStep = {
+                  step: draft.steps[i] ?? "",
+                  text: draft.stepTexts[i] ?? "",
+                  photo: draft.stepPhotos[i] ?? null,
+                };
                 patch({
                   steps: draft.steps.filter((_, j) => j !== i),
                   stepTexts: draft.stepTexts.filter((_, j) => j !== i),
                   stepPhotos: draft.stepPhotos.filter((_, j) => j !== i),
-                })
-              }
+                });
+                // A step with something in it can be put back (HIG review
+                // CREATE-11, 0840); an empty one just goes.
+                if (removed.step || removed.text || removed.photo)
+                  showToast({
+                    title: `Steg ${i + 1} er fjernet`,
+                    icon: "trash-outline",
+                    action: {
+                      label: "Angre",
+                      onPress: () => patch((d) => restoreStep(d, i, removed)),
+                    },
+                  });
+              }}
               renderField={(i) => (
                 <View className="gap-2">
                   <Input
