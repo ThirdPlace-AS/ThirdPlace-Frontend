@@ -51,7 +51,8 @@ describe("Legg til and the keyboard", () => {
       "Sjakkveld",
     );
     expect(dismiss).not.toHaveBeenCalled();
-    fireEvent.press(screen.getByRole("radio", { name: "I morgen" }));
+    // The name and the category share step 1 (no short page since 0826).
+    fireEvent.press(screen.getByRole("radio", { name: "Sosialt" }));
     expect(dismiss).toHaveBeenCalled();
     dismiss.mockRestore();
   });

@@ -113,7 +113,6 @@ import {
   draftCopyOf,
   draftFromExperience,
   EMPTY_DRAFT,
-  QUICK_PARTS,
   capacityOk,
   type StepKey,
   stepsFor,
@@ -362,10 +361,9 @@ export function AddWizard() {
   // «Neste» on an unfinished step (Add review 2026-12-15): it stays
   // pressable, says what is missing in red above it, marks the field and
   // scrolls the step to its top, where the missing part starts.
-  // Kept per step and way (quick or steps), so the next step, and the steps
-  // opened from the quick page, start calm.
+  // Kept per step, so the next step starts calm.
   const [nudgedAt, setNudgedAt] = useState<string | null>(null);
-  const nudgeKey = `${draft.quick ? "q" : "s"}${stepIndex}`;
+  const nudgeKey = `s${stepIndex}`;
   const nudged = nudgedAt === nudgeKey;
   // A new listing starts calm: the nudge from one left on the menu does not
   // carry over (phone walk 2026-12-17: Sted opened with «Minst 3 tegn.» red
@@ -451,7 +449,7 @@ export function AddWizard() {
     }
   }
 
-  const steps = stepsFor(draft.kind, draft.quick);
+  const steps = stepsFor(draft.kind);
   const step = steps[Math.min(stepIndex, steps.length - 1)] ?? "kind";
   const patch = (p: Partial<AddDraft>) => {
     // A pick closes the keyboard (critique 2026-12-16: it stayed up while
@@ -489,20 +487,6 @@ export function AddWizard() {
   const editPart = (asked: StepKey) => {
     // Pris sits on the places step (critique 2026-12-16).
     const part = asked === "price" ? "frame" : asked;
-    // The quick way (A1): its parts are all on its one page; Stemning and
-    // Underveis are not, so «Endre» there turns it into the steps, at that
-    // step, with everything kept.
-    if (draft.quick && QUICK_PARTS.includes(part)) {
-      setFromReview(true);
-      goToStep(0);
-      return;
-    }
-    if (draft.quick) {
-      patch({ quick: false });
-      setFromReview(false);
-      goToStep(stepsFor("experience").indexOf(part));
-      return;
-    }
     const i = steps.indexOf(part);
     if (i < 0) return;
     setFromReview(true);
@@ -559,14 +543,14 @@ export function AddWizard() {
           const d = takeAddDraft();
           if (!d?.kind) return;
           setDraft(d);
-          setBaseline({ ...EMPTY_DRAFT, kind: d.kind, quick: d.quick });
+          setBaseline({ ...EMPTY_DRAFT, kind: d.kind });
           goToStep(firstOpenStep(d));
           setEditing(false);
           setFromReview(false);
         }}
-        onPick={(kind, quick = false) => {
-          setDraft({ ...EMPTY_DRAFT, kind, quick });
-          setBaseline({ ...EMPTY_DRAFT, kind, quick });
+        onPick={(kind) => {
+          setDraft({ ...EMPTY_DRAFT, kind });
+          setBaseline({ ...EMPTY_DRAFT, kind });
           goToStep(0);
           setEditing(false);
           setFromReview(false);
@@ -637,8 +621,6 @@ export function AddWizard() {
         total={steps.length}
         onBack={back}
         label={`Steg ${stepIndex + 1} av ${steps.length}`}
-        // The short page is a page and its preview, not steps.
-        showProgress={!draft.quick}
       />
 
       {/* Edge-to-edge Android does not resize for the keyboard, so the step
@@ -771,7 +753,7 @@ const KIND_ART: Record<
 // A saved draft opens where it still needs something: the first step whose
 // «Neste» would ask for more, or Se over when nothing is missing.
 function firstOpenStep(d: AddDraft): number {
-  const steps = stepsFor(d.kind, d.quick);
+  const steps = stepsFor(d.kind);
   const open = steps.findIndex((s) => s !== "review" && advanceHint(s, d));
   return open >= 0 ? open : Math.max(0, steps.indexOf("review"));
 }
@@ -882,7 +864,7 @@ function KindMenu({
   onPick,
   onResume,
 }: {
-  onPick: (k: AddKind, quick?: boolean) => void;
+  onPick: (k: AddKind) => void;
   onResume: () => void;
 }) {
   const insets = useSafeAreaInsets();
@@ -926,10 +908,9 @@ function KindMenu({
             key={r.kind}
             accessibilityRole="button"
             accessibilityLabel={`${r.label}. ${r.hint}`}
-            // An experience starts on the short page (critique
-            // 2026-12-16: the way sheet asked about the form first);
-            // «Legg til mer» opens the steps.
-            onPress={() => onPick(r.kind, r.kind === "experience")}
+            // Every kind opens its steps (user 2026-12-17: an experience
+            // is step pages, not the short page).
+            onPress={() => onPick(r.kind)}
             className="flex-1"
             fill
             contentClassName="flex-1 flex-row overflow-hidden rounded-md border border-line bg-surfaceMuted"
@@ -985,18 +966,14 @@ function StepBody({
   patch,
   onEdit,
   nudged,
-  compact = false,
 }: {
   step: StepKey;
   draft: AddDraft;
   patch: (p: Partial<AddDraft>) => void;
   onEdit: (step: StepKey) => void;
   nudged: boolean;
-  // A part of the quick page (A1): a section under the page's one title,
-  // without the fields that have a default or are optional extras.
-  compact?: boolean;
 }) {
-  const Shell = compact ? QuickSection : FullStep;
+  const Shell = FullStep;
   const isPlace = draft.kind === "place";
   // The field «Neste» points at, once pressed on an unfinished step.
   const nameError =
@@ -1021,43 +998,6 @@ function StepBody({
       ? AREAS.find((a) => a.name === draft.area)
       : undefined;
   switch (step) {
-    case "quick":
-      return (
-        <StepContent
-          title="Ny opplevelse"
-          subtitle="Det som trengs for å publisere, på én side."
-        >
-          {QUICK_PARTS.map((part) => (
-            <StepBody
-              key={part}
-              step={part}
-              draft={draft}
-              patch={patch}
-              onEdit={onEdit}
-              nudged={nudged}
-              compact
-            />
-          ))}
-          {/* Everything typed is kept; the steps start at the first one. */}
-          <View className="gap-1 pt-2">
-            <Text variant="caption" tone="muted">
-              Beskrivelse, stemning, program eller eget oppmøtested.
-            </Text>
-            <UIPressable
-              hitSlop={{ top: 10, bottom: 10, left: 8, right: 8 }}
-              accessibilityRole="button"
-              onPress={() => patch({ quick: false })}
-              className="self-start"
-              contentClassName="flex-row items-center gap-2 py-1"
-            >
-              <Icon name="add-circle-outline" size="sm" tone="ink" />
-              <Text variant="label" weight="semibold">
-                Legg til mer
-              </Text>
-            </UIPressable>
-          </View>
-        </StepContent>
-      );
     case "about":
       if (isGroup)
         return (
@@ -1186,22 +1126,20 @@ function StepBody({
               onChange={(c) => patch({ category: c })}
             />
           </Field>
-          {compact ? null : (
-            <Input
-              label="Beskrivelse"
-              placeholder={
-                isPlace
-                  ? "Hva gjør dette stedet spesielt?"
-                  : "Hva skal dere gjøre, og hva er inkludert?"
-              }
-              value={draft.summary}
-              onChangeText={(t) => patch({ summary: t })}
-              helper={`${draft.summary.length}/280`}
-              multiline
-              maxLength={280}
-            />
-          )}
-          {!isPlace && !compact ? (
+          <Input
+            label="Beskrivelse"
+            placeholder={
+              isPlace
+                ? "Hva gjør dette stedet spesielt?"
+                : "Hva skal dere gjøre, og hva er inkludert?"
+            }
+            value={draft.summary}
+            onChangeText={(t) => patch({ summary: t })}
+            helper={`${draft.summary.length}/280`}
+            multiline
+            maxLength={280}
+          />
+          {!isPlace ? (
             <MoreOptions
               names={["Interesse"]}
               filled={draft.interests.length > 0}
@@ -1325,20 +1263,18 @@ function StepBody({
             value={draft.area}
             onChange={(name) => patch({ area: name })}
           />
-          {compact ? null : (
-            <MoreOptions
-              names={["Eget oppmøtested"]}
-              filled={!!draft.meetingPoint}
-            >
-              <Input
-                label="Eget oppmøtested"
-                placeholder="F.eks. «Møt ved inngangen»"
-                value={draft.meetingPoint}
-                onChangeText={(t) => patch({ meetingPoint: t })}
-                maxLength={80}
-              />
-            </MoreOptions>
-          )}
+          <MoreOptions
+            names={["Eget oppmøtested"]}
+            filled={!!draft.meetingPoint}
+          >
+            <Input
+              label="Eget oppmøtested"
+              placeholder="F.eks. «Møt ved inngangen»"
+              value={draft.meetingPoint}
+              onChangeText={(t) => patch({ meetingPoint: t })}
+              maxLength={80}
+            />
+          </MoreOptions>
         </Shell>
       );
 
@@ -1496,14 +1432,7 @@ function StepBody({
     case "when":
       return (
         <Shell title="Når skjer det?">
-          {compact ? (
-            <QuickDate
-              value={draft.date}
-              onChange={(d) => patch({ date: d })}
-            />
-          ) : (
-            <WhenDate value={draft.date} onChange={(d) => patch({ date: d })} />
-          )}
+          <QuickDate value={draft.date} onChange={(d) => patch({ date: d })} />
           <Field label="Starter">
             {/* The four usual times as times of day, then «Annet
                 tidspunkt» for any time in 15-minute steps (A2). */}
@@ -1570,23 +1499,19 @@ function StepBody({
               </View>
             ) : null}
           </Field>
-          {compact ? null : (
-            <MoreOptions
-              names={["Gjentas"]}
-              filled={draft.repeat !== EMPTY_DRAFT.repeat}
-            >
-              <Field label="Gjentas">
-                <Segmented
-                  label="Gjentas"
-                  options={REPEATS}
-                  index={Math.max(0, REPEATS.indexOf(draft.repeat as never))}
-                  onChange={(i) =>
-                    patch({ repeat: REPEATS[i] ?? draft.repeat })
-                  }
-                />
-              </Field>
-            </MoreOptions>
-          )}
+          <MoreOptions
+            names={["Gjentas"]}
+            filled={draft.repeat !== EMPTY_DRAFT.repeat}
+          >
+            <Field label="Gjentas">
+              <Segmented
+                label="Gjentas"
+                options={REPEATS}
+                index={Math.max(0, REPEATS.indexOf(draft.repeat as never))}
+                onChange={(i) => patch({ repeat: REPEATS[i] ?? draft.repeat })}
+              />
+            </Field>
+          </MoreOptions>
         </Shell>
       );
 
@@ -1594,11 +1519,7 @@ function StepBody({
       return (
         <Shell
           title="Plasser og pris"
-          subtitle={
-            compact
-              ? "Hvor mange, og hva det koster."
-              : "Hvor mange, hvem som kan bli med, og hva det koster."
-          }
+          subtitle="Hvor mange, hvem som kan bli med, og hva det koster."
         >
           <Field label="Kapasitet">
             <CountStepper
@@ -1616,16 +1537,14 @@ function StepBody({
           </Field>
           {/* What each choice means sits on its card (it was a legend under
               the chips). */}
-          {compact ? null : (
-            <Field label="Hvem kan bli med?">
-              <ChoiceCards
-                label="Hvem kan bli med?"
-                choices={ACCESS_CHOICES}
-                value={draft.access}
-                onChange={(a) => patch({ access: a })}
-              />
-            </Field>
-          )}
+          <Field label="Hvem kan bli med?">
+            <ChoiceCards
+              label="Hvem kan bli med?"
+              choices={ACCESS_CHOICES}
+              value={draft.access}
+              onChange={(a) => patch({ access: a })}
+            />
+          </Field>
           {/* Gratis or Betalt first, the amount only for Betalt (Add review
               2026-12-15: «leave it empty if free» was the only way to say
               free). */}
@@ -1848,7 +1767,6 @@ function ExperiencePreview({
   const exp = buildExperience(experienceInput(draft));
   // The page's parts are the wizard's step keys.
   const edit = (part: ExperiencePart) => onEdit(part);
-  const more = <MoreCard onEdit={onEdit} />;
   return (
     <Shell
       title="Se over"
@@ -1858,34 +1776,9 @@ function ExperiencePreview({
         exp={exp}
         onOpen={() => {}}
         onNavigate={() => {}}
-        preview={{ onEdit: edit, afterTitle: draft.quick ? more : null }}
+        preview={{ onEdit: edit }}
       />
     </Shell>
-  );
-}
-
-// Under the preview's title (critique 2026-12-16: above the cover it read
-// before the page did): the rest of the steps, from the short page.
-function MoreCard({ onEdit }: { onEdit: (step: StepKey) => void }) {
-  return (
-    <UIPressable
-      accessibilityRole="button"
-      accessibilityHint="Åpner Sett stemningen"
-      onPress={() => onEdit("mood")}
-      contentClassName="flex-row items-center gap-3 rounded-md border border-line bg-surface p-4"
-      pressedScale={0.99}
-    >
-      <Icon name="add-circle-outline" size="md" tone="ink" />
-      <View className="flex-1">
-        <Text variant="label" weight="semibold">
-          Legg til stemning og program
-        </Text>
-        <Text variant="caption" tone="muted">
-          Valgfritt. Hjelper folk å se om den passer dem.
-        </Text>
-      </View>
-      <Icon name="chevron-forward" size="md" tone="muted" />
-    </UIPressable>
   );
 }
 
@@ -2489,7 +2382,6 @@ function PhotoOrder({
   );
 }
 
-// One part of the quick page (A1): the step's title as a section heading.
 // A step on its own page: the title, then its questions with room between
 // them (user 2026-12-16: the fields ran together at the title's gap).
 function FullStep({
@@ -2506,30 +2398,6 @@ function FullStep({
     <StepContent title={title} subtitle={subtitle}>
       <View className="gap-6">{children}</View>
     </StepContent>
-  );
-}
-
-function QuickSection({
-  title,
-  subtitle,
-  children,
-}: {
-  title: string;
-  subtitle?: string;
-  children: ReactNode;
-}) {
-  return (
-    <View className="gap-6 border-t border-line pt-6">
-      <View className="gap-1">
-        <Text variant="h2">{title}</Text>
-        {subtitle ? (
-          <Text variant="caption" tone="muted">
-            {subtitle}
-          </Text>
-        ) : null}
-      </View>
-      {children}
-    </View>
   );
 }
 
@@ -2633,48 +2501,7 @@ function SelectRow({
   );
 }
 
-// The day, then a row once one is picked (Add review 2026-12-15: the open
-// month took about 60 % of the screen and pushed Starter, Varighet and
-// Gjentas under the footer). «Endre» opens the month again.
-function WhenDate({
-  value,
-  onChange,
-}: {
-  value: string | null;
-  onChange: (iso: string) => void;
-}) {
-  const [open, setOpen] = useState(!value);
-  if (open || !value)
-    return (
-      <MonthPicker
-        value={value}
-        onChange={(d) => {
-          onChange(d);
-          setOpen(false);
-        }}
-      />
-    );
-  return (
-    <UIPressable
-      accessibilityRole="button"
-      accessibilityLabel={`Dato, ${formatDate(value)}`}
-      accessibilityHint="Åpner kalenderen"
-      onPress={() => setOpen(true)}
-      pressedScale={0.99}
-      contentClassName="flex-row items-center gap-3 rounded-md border border-line bg-surface p-4"
-    >
-      <Icon name="calendar-outline" size="md" tone="ink" />
-      <Text variant="body" weight="semibold" className="flex-1">
-        {formatDate(value)}
-      </Text>
-      <Text variant="label" weight="semibold" className="underline">
-        Endre
-      </Text>
-    </UIPressable>
-  );
-}
-
-// The short page's date (critique 2026-12-16): the coming week as chips,
+// The experience's date (critique 2026-12-16): the coming week as chips,
 // the calendar only behind «Annen dato».
 function QuickDate({
   value,
@@ -2726,6 +2553,47 @@ function QuickDate({
         <WhenDate value={inWeek ? null : value} onChange={onChange} />
       ) : null}
     </Field>
+  );
+}
+
+// The day, then a row once one is picked (Add review 2026-12-15: the open
+// month took about 60 % of the screen and pushed Starter, Varighet and
+// Gjentas under the footer). «Endre» opens the month again.
+function WhenDate({
+  value,
+  onChange,
+}: {
+  value: string | null;
+  onChange: (iso: string) => void;
+}) {
+  const [open, setOpen] = useState(!value);
+  if (open || !value)
+    return (
+      <MonthPicker
+        value={value}
+        onChange={(d) => {
+          onChange(d);
+          setOpen(false);
+        }}
+      />
+    );
+  return (
+    <UIPressable
+      accessibilityRole="button"
+      accessibilityLabel={`Dato, ${formatDate(value)}`}
+      accessibilityHint="Åpner kalenderen"
+      onPress={() => setOpen(true)}
+      pressedScale={0.99}
+      contentClassName="flex-row items-center gap-3 rounded-md border border-line bg-surface p-4"
+    >
+      <Icon name="calendar-outline" size="md" tone="ink" />
+      <Text variant="body" weight="semibold" className="flex-1">
+        {formatDate(value)}
+      </Text>
+      <Text variant="label" weight="semibold" className="underline">
+        Endre
+      </Text>
+    </UIPressable>
   );
 }
 

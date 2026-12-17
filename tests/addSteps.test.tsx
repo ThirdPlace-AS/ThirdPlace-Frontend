@@ -12,7 +12,7 @@ import {
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { AddWizard } from "@/features/add/AddWizard";
-import { advanceHint, EMPTY_DRAFT, stepsFor } from "@/features/add/types";
+import { stepsFor } from "@/features/add/types";
 import { interestById, interestForLabel } from "@/fixtures/catalog/interests";
 import {
   buildExperience,
@@ -136,7 +136,6 @@ describe("Legg til, an experience's choices (0791)", () => {
   it("single choices read as radios, several as checkboxes", () => {
     render(<AddWizard />, { wrapper });
     fireEvent.press(screen.getByText("Opplevelse"));
-    fireEvent.press(screen.getByText("Legg til mer"));
     // Interesse is optional, folded under «Flere valg» (A2).
     expect(screen.queryByLabelText("Interesse, ikke valgt")).toBeNull();
     fireEvent.press(
@@ -167,95 +166,30 @@ describe("Legg til, an experience's choices (0791)", () => {
   });
 });
 
-// User 2026-12-15 (A1): an experience is made the quick way (one page with
-// what publishing needs, then Se over) or step by step (the design's steps).
-describe("Legg til, an experience the quick way (0792)", () => {
-  it("is one page and Se over; the hint names the first missing field", () => {
-    expect(stepsFor("experience", true)).toEqual(["quick", "review"]);
-    expect(stepsFor("experience")).toHaveLength(8);
-    const d = { ...EMPTY_DRAFT, kind: "experience" as const, quick: true };
-    expect(advanceHint("quick", d)).toBe("Navnet trenger minst 3 tegn.");
-    const named = { ...d, title: "Sjakkveld", category: "Sosialt" };
-    expect(advanceHint("quick", named)).toBe("Velg dato og starttid.");
-    const ready = {
-      ...named,
-      date: "2026-12-20",
-      startTime: "18:00",
-      area: "Grünerløkka",
-      capacity: "8",
-      photos: [0],
-    };
-    // No vibes needed on the quick way.
-    expect(advanceHint("quick", ready)).toBeNull();
-  });
-
-  // Critique 2026-12-16 (0816): Opplevelse opens the short page at once,
-  // with no way sheet and no step counter.
-  it("opens the short page with the parts, without the extras", () => {
+// User 2026-12-17: an experience is step pages, never one page; every
+// field sits on its step (the short page of 0792/0816 is gone).
+describe("Legg til, an experience step by step", () => {
+  it("opens on step 1 of 8 with the description, not a short page", () => {
+    expect(stepsFor("experience")).toEqual([
+      "about",
+      "when",
+      "where",
+      "photos",
+      "frame",
+      "mood",
+      "plan",
+      "review",
+    ]);
     render(<AddWizard />, { wrapper });
     fireEvent.press(screen.getByText("Opplevelse"));
-    expect(screen.queryByText("Hvordan vil du lage den?")).toBeNull();
-    expect(screen.getByText("Ny opplevelse")).toBeTruthy();
-    expect(screen.queryByText(/^Steg \d+ av/)).toBeNull();
-    // Beskrivelse and Hvem kan bli med wait behind «Legg til mer».
-    expect(screen.queryByText("Beskrivelse")).toBeNull();
-    expect(screen.queryByText("Hvem kan bli med?")).toBeNull();
-    // The date is the coming week as chips; the calendar only on demand.
-    expect(screen.queryByLabelText("Forrige måned")).toBeNull();
-    fireEvent.press(screen.getByRole("radio", { name: "I morgen" }));
-    expect(
-      screen.getByRole("radio", { name: "I morgen" }).props.accessibilityState,
-    ).toMatchObject({ checked: true });
-    fireEvent.press(screen.getByRole("radio", { name: "Annen dato" }));
-    expect(screen.getByLabelText("Forrige måned")).toBeTruthy();
-    for (const part of [
-      "Hva skjer?",
-      "Når skjer det?",
-      "Hvor skjer det?",
-      "Bilder",
-      "Plasser og pris",
-    ])
-      expect(screen.getByText(part)).toBeTruthy();
-    expect(screen.queryByText("Gjentas")).toBeNull();
-    expect(screen.queryByText("Flere valg")).toBeNull();
-    expect(screen.queryByLabelText("Interesse, ikke valgt")).toBeNull();
-    // Hvor stays short: the areas open from one row (0794).
-    expect(screen.queryByLabelText("Grünerløkka")).toBeNull();
-    fireEvent.press(screen.getByLabelText("Område, ikke valgt"));
-    expect(screen.getByText("Velg område")).toBeTruthy();
-    fireEvent.press(screen.getByLabelText("Grünerløkka"));
-    expect(screen.getByLabelText(/^Område, Grünerløkka/)).toBeTruthy();
-    expect(screen.queryByLabelText("Grünerløkka")).toBeNull();
-    fireEvent.press(screen.getByText("Neste"));
-    expect(screen.getByText("Navnet trenger minst 3 tegn.")).toBeTruthy();
-    // «Legg til mer» keeps the name and opens the first step.
-    fireEvent.changeText(
-      screen.getByPlaceholderText(
-        "F.eks. «Kaffekurs: Latte art for nybegynnere»",
-      ),
-      "Sjakkveld",
-    );
-    fireEvent.changeText(
-      screen.getByPlaceholderText(
-        "F.eks. «Kaffekurs: Latte art for nybegynnere»",
-      ),
-      "Sj",
-    );
-    expect(screen.getByText("Minst 3 tegn.")).toBeTruthy();
-    fireEvent.press(screen.getByText("Legg til mer"));
+    expect(screen.queryByText("Ny opplevelse")).toBeNull();
+    expect(screen.queryByText("Legg til mer")).toBeNull();
     expect(screen.getByLabelText("Steg 1 av 8")).toBeTruthy();
-    // The steps start calm: the quick page's red mark is not carried over.
-    expect(screen.queryByText("Minst 3 tegn.")).toBeNull();
-    fireEvent.changeText(
-      screen.getByPlaceholderText(
-        "F.eks. «Kaffekurs: Latte art for nybegynnere»",
-      ),
-      "Sjakkveld",
-    );
-    expect(screen.getByDisplayValue("Sjakkveld")).toBeTruthy();
-    expect(
-      screen.getByRole("button", { name: "Flere valg: Interesse" }),
-    ).toBeTruthy();
+    expect(screen.getByText("Hva skjer?")).toBeTruthy();
+    expect(screen.getByText("Beskrivelse")).toBeTruthy();
+    // The other steps wait for their own pages.
+    expect(screen.queryByText("Når skjer det?")).toBeNull();
+    expect(screen.queryByText("Plasser og pris")).toBeNull();
   });
 });
 

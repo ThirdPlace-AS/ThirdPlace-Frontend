@@ -52,21 +52,6 @@ describe("Pris", () => {
       true,
     );
   });
-  it("the quick page stops on it too", () => {
-    expect(
-      advanceHint("quick", {
-        ...exp,
-        title: "Kveldstur",
-        category: "Sosialt",
-        date: "2026-12-20",
-        startTime: "18:00",
-        area: "Grünerløkka",
-        capacity: "8",
-        photos: [0],
-        paid: true,
-      }),
-    ).toBe("Skriv en pris, eller velg Gratis.");
-  });
   it("a copied paid experience starts as Betalt", () => {
     const e = buildExperience({
       title: "Vinsmaking",
