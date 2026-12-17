@@ -37,6 +37,7 @@ import {
   markChatRead,
   unreadOf,
 } from "@/lib/chatReads";
+import { chatDraft, setChatDraft } from "@/lib/chatDrafts";
 import { haptics } from "@/lib/haptics";
 import { joinChat, useJoinedChats } from "@/lib/joinedChats";
 import { useStepBack } from "@/lib/useStepBack";
@@ -309,6 +310,7 @@ export default function ChatThreadScreen() {
           </View>
         ) : (
           <Composer
+            chatId={chatId ?? id}
             replyTo={replyTo}
             onCancelReply={cancelReply}
             onSend={send}
@@ -328,21 +330,27 @@ export default function ChatThreadScreen() {
 // re-render the whole thread, every bubble and its gesture, per keystroke.
 // The text itself lives in a ref (R5, 0368): a keystroke renders nothing; the
 // box renders only when it turns empty or not (the send button wakes up).
+// What is typed but not sent stays with the chat while the app runs (HIG
+// review CREATE-04, 0846): leave and come back, and it is still in the box.
 function Composer({
+  chatId,
   replyTo,
   onCancelReply,
   onSend,
 }: {
+  chatId: string;
   replyTo: Reply | null;
   onCancelReply: () => void;
   onSend: (text: string) => void;
 }) {
   const colors = useThemeColors();
   const input = useRef<TextInput>(null);
-  const text = useRef("");
-  const [ready, setReady] = useState(false);
+  const [initial] = useState(() => chatDraft(chatId));
+  const text = useRef(initial);
+  const [ready, setReady] = useState(initial.trim().length > 0);
   const change = (t: string) => {
     text.current = t;
+    setChatDraft(chatId, t);
     setReady(t.trim().length > 0);
   };
   return (
@@ -374,7 +382,7 @@ function Composer({
           placeholder="Skriv en melding …"
           placeholderTextColor={colors.muted}
           ref={input}
-          defaultValue=""
+          defaultValue={initial}
           onChangeText={change}
           multiline
         />

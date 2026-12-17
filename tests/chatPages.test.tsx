@@ -17,8 +17,10 @@ import {
   ChatMembersScreen,
   membersOf,
 } from "@/features/chat/ChatInfoScreens";
+import { usePreventRemove } from "expo-router/react-navigation";
+
 import NewChatScreen from "@/features/chat/NewChatScreen";
-import { chatById, chats } from "@/fixtures";
+import { CHAT_ACCESS_LABEL, chatById, chats, people } from "@/fixtures";
 import { createGroup, resetCreated } from "@/fixtures/created";
 import { getMyProfile } from "@/lib/myProfile";
 import { isMember, resetJoinedChats } from "@/lib/joinedChats";
@@ -117,6 +119,26 @@ describe("chat pages", () => {
     );
     fireEvent.press(screen.getByText("Opprett chat"));
     expect(mockBack).toHaveBeenCalledTimes(1);
+  });
+
+  // HIG review CREATE-05/06 (0846): a picked member shows as a chip that a
+  // tap takes out again, and leaving with input asks first.
+  it("Ny chat shows members as chips that remove, and guards its input", () => {
+    const preventRemove = jest.mocked(usePreventRemove);
+    preventRemove.mockClear();
+    const blocked = () => preventRemove.mock.calls.at(-1)?.[0];
+    render(<NewChatScreen />, { wrapper });
+    expect(blocked()).toBe(false);
+    fireEvent.press(screen.getByText("Legg til"));
+    const first = people[0]!;
+    fireEvent.press(screen.getByText(first.name));
+    expect(screen.getByLabelText(`Fjern ${first.name}`)).toBeTruthy();
+    expect(blocked()).toBe(true);
+    fireEvent.press(screen.getByLabelText(`Fjern ${first.name}`));
+    expect(screen.queryByLabelText(`Fjern ${first.name}`)).toBeNull();
+    expect(blocked()).toBe(false);
+    fireEvent.press(screen.getByText(CHAT_ACCESS_LABEL.closed));
+    expect(blocked()).toBe(true);
   });
 });
 
