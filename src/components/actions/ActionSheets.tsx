@@ -2,6 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useState } from "react";
 import { Pressable, Share, View } from "react-native";
 import {
+  ICON_TARGET,
   Icon,
   Text,
   Pressable as UIPressable,
@@ -502,13 +503,17 @@ export function RateSheet({
           <Text variant="caption" tone="muted">
             {title}
           </Text>
-          <View className="flex-row gap-1">
+          {/* One choice of five: a radio group, each star 44 × 44 (HIG
+              review PAGES-06, 0836; WriteReviewScreen does the same). */}
+          <View className="flex-row" accessibilityRole="radiogroup">
             {[1, 2, 3, 4, 5].map((n) => (
               <Pressable
                 key={n}
-                accessibilityRole="button"
+                accessibilityRole="radio"
+                accessibilityState={{ checked: n === stars }}
                 accessibilityLabel={`${n} av 5 stjerner`}
                 onPress={() => setStars(n)}
+                style={ICON_TARGET}
               >
                 <Icon
                   name={n <= stars ? "star" : "star-outline"}

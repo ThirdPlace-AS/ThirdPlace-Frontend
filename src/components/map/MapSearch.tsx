@@ -4,6 +4,8 @@ import { Keyboard, Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import {
+  LINK_SLOP,
+  ICON_SLOP,
   EmptyState,
   Icon,
   BACK_ICON,
@@ -230,6 +232,7 @@ function RecentSearches({
           accessibilityRole="button"
           accessibilityLabel="Tøm nylige søk"
           onPress={onClear}
+          hitSlop={LINK_SLOP}
         >
           <Text variant="caption" tone="muted">
             Tøm
@@ -252,7 +255,7 @@ function RecentSearches({
             accessibilityRole="button"
             accessibilityLabel={`Fjern ${q}`}
             onPress={() => onRemove(q)}
-            hitSlop={8}
+            hitSlop={ICON_SLOP}
           >
             <Icon name="close" size="md" tone="muted" />
           </Pressable>
@@ -284,7 +287,7 @@ function RecentlyViewed({
           accessibilityRole="button"
           accessibilityLabel="Tøm nylig sett"
           onPress={onClear}
-          hitSlop={8}
+          hitSlop={LINK_SLOP}
         >
           <Text variant="caption" tone="muted">
             Tøm

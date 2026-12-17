@@ -28,6 +28,7 @@ import { useGuestMode } from "@/components/map/hooks/useGuestMode";
 import { SignInPrompt } from "@/components/SignInPrompt";
 import { showToastAfterSheet } from "@/components/Toast";
 import {
+  LINK_SLOP,
   Avatar,
   Icon,
   IconButton,
@@ -313,7 +314,7 @@ export function AvailabilitySection({ exp }: { exp: MockExperience }) {
         <Pressable
           accessibilityRole="button"
           onPress={() => setSheetAt(chosenId ?? sessions[0]?.id ?? null)}
-          hitSlop={8}
+          hitSlop={LINK_SLOP}
           className="self-start"
         >
           <Text variant="label" weight="semibold" className="underline">

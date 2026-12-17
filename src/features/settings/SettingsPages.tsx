@@ -11,6 +11,7 @@ import { View } from "react-native";
 
 import { showToast } from "@/components/Toast";
 import {
+  LINK_SLOP,
   FormPage,
   Icon,
   Page,
@@ -72,7 +73,7 @@ function Session({
           accessibilityRole="button"
           accessibilityLabel={`Logg ut ${name}`}
           onPress={onSignOut}
-          hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+          hitSlop={LINK_SLOP}
         >
           <Text variant="label" weight="semibold">
             Logg ut
@@ -227,7 +228,7 @@ export function AccountScreen() {
               setSessions((list) => list.filter((x) => x.current));
               showToast(confirmToast.otherSessionsSignedOut);
             }}
-            hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
+            hitSlop={LINK_SLOP}
             className="self-start"
           >
             <Text variant="label" weight="semibold" tone="danger">
@@ -543,7 +544,7 @@ export function BlockedUsersScreen() {
             accessibilityLabel={
               b.blocked ? `Avblokkér ${b.name}` : `Blokker ${b.name} igjen`
             }
-            hitSlop={{ top: 14, bottom: 14, left: 10, right: 10 }}
+            hitSlop={LINK_SLOP}
             onPress={() => setBlocked(b.key, !b.blocked)}
           >
             <Text

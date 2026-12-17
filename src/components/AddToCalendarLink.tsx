@@ -1,7 +1,7 @@
 import { Pressable } from "react-native";
 
 import { showToast } from "@/components/Toast";
-import { Text } from "@/components/ui";
+import { LINK_SLOP, Text } from "@/components/ui";
 import type { MockExperience, MockSession } from "@/fixtures";
 import { addToCalendar, calendarEventFor } from "@/lib/addToCalendar";
 
@@ -23,7 +23,7 @@ export function AddToCalendarLink({
       accessibilityRole="button"
       accessibilityLabel={`Legg til ${exp.title} i kalender`}
       accessibilityHint="Åpner kalenderen med opplevelsen fylt inn"
-      hitSlop={{ top: 10, bottom: 10, left: 8, right: 8 }}
+      hitSlop={LINK_SLOP}
       onPress={() => {
         void addToCalendar(calendarEventFor(exp, session)).then((r) => {
           if (r === "unavailable")

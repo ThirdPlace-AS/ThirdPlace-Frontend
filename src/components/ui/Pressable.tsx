@@ -35,6 +35,20 @@ export const LINK_SLOP = { top: 16, bottom: 16, left: 12, right: 12 } as const;
 /** An inline link's own 44 pt tall box (a style: NativeWind's height steps
  *  use a 14 px rem, and a className under Link asChild can be dropped). */
 export const LINK_TARGET = { minHeight: 44, justifyContent: "center" } as const;
+/** A bare glyph's touch slop (HIG review 0836): a 16 px icon reaches 44,
+ *  a 20 px one 48. Icon-only controls with a look of their own use
+ *  IconButton. */
+export const ICON_SLOP = 14;
+/** A glyph's own 44 × 44 box, for glyphs side by side (rating stars), where
+ *  a slop would overlap the next one. */
+export const ICON_TARGET = {
+  minWidth: 44,
+  minHeight: 44,
+  alignItems: "center",
+  justifyContent: "center",
+} as const;
+/** A row's own 44 pt height; safe on a flex-row (LINK_TARGET centres). */
+export const ROW_TARGET = { minHeight: 44 } as const;
 
 export type PressableProps = Omit<RNPressableProps, "children" | "style"> & {
   children?: ReactNode;

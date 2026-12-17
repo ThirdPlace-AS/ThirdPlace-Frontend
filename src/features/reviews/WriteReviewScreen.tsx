@@ -7,7 +7,7 @@ import { useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
 
 import { showToast } from "@/components/Toast";
-import { FormPage, Icon, Text, Button } from "@/components/ui";
+import { ICON_TARGET, FormPage, Icon, Text, Button } from "@/components/ui";
 import { confirmToast } from "@/copy";
 import { experienceById, placeById } from "@/fixtures";
 import { goBackOr } from "@/lib/navigation";
@@ -42,7 +42,7 @@ export default function WriteReviewScreen() {
       <Text variant="label" weight="semibold">
         Hvor fornøyd var du?
       </Text>
-      <View className="flex-row gap-1" accessibilityRole="radiogroup">
+      <View className="flex-row" accessibilityRole="radiogroup">
         {[1, 2, 3, 4, 5].map((n) => (
           <Pressable
             key={n}
@@ -50,7 +50,8 @@ export default function WriteReviewScreen() {
             accessibilityState={{ checked: n === rating }}
             accessibilityLabel={`${n} stjerner`}
             onPress={() => setRating(n)}
-            hitSlop={4}
+            // 44 × 44 each, side by side (HIG review PAGES-07, 0836).
+            style={ICON_TARGET}
           >
             <Icon
               name={n <= rating ? "star" : "star-outline"}

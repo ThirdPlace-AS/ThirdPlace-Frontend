@@ -3,6 +3,7 @@ import { router, type Href } from "expo-router";
 import { useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import {
+  ROW_TARGET,
   Badge,
   Chart,
   Icon,
@@ -115,7 +116,7 @@ function WorkspaceHubContent() {
             </Text>
           </View>
           <UIPressable
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            hitSlop={LINK_SLOP}
             accessibilityRole="button"
             accessibilityLabel={`Bytt til ${me.name}`}
             onPress={() => {
@@ -165,6 +166,7 @@ function StartSteps({ steps }: { steps: BusinessStep[] }) {
           dimWhenDisabled={false}
           onPress={() => router.push(step.href)}
           contentClassName="flex-row items-center gap-2 py-2"
+          contentStyle={ROW_TARGET}
           pressedScale={0.99}
         >
           <Icon
@@ -261,6 +263,7 @@ function TodayRow({
       accessibilityLabel={label}
       onPress={onPress}
       contentClassName="flex-row items-center gap-2 py-2"
+      contentStyle={ROW_TARGET}
       pressedScale={0.99}
     >
       <Icon name={icon} size="sm" tone="muted" />

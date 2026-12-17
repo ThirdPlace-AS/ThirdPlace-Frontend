@@ -10,6 +10,7 @@ import { useThemeColors } from "@/theme";
 
 import { searchFieldClass, searchShellClass } from "./base/input";
 import { Icon } from "./Icon";
+import { ICON_SLOP } from "./Pressable";
 
 export function SearchBar({
   placeholder = "Søk",
@@ -108,7 +109,7 @@ export function SearchBar({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Tøm søk"
-          hitSlop={12}
+          hitSlop={ICON_SLOP}
           onPress={() => onChangeText?.("")}
         >
           <Icon name="close-circle" size="md" tone="muted" />

@@ -4,6 +4,7 @@ import { FlatList, Pressable, ScrollView, View } from "react-native";
 
 import { RateSheet, SpotOfferSheet } from "@/components/actions/ActionSheets";
 import {
+  LINK_SLOP,
   pageBody,
   Pressable as UIPressable,
   Screen,
@@ -303,11 +304,7 @@ function PlanAction({
   onPress: () => void;
 }) {
   return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={onPress}
-      hitSlop={{ top: 10, bottom: 10, left: 8, right: 8 }}
-    >
+    <Pressable accessibilityRole="button" onPress={onPress} hitSlop={LINK_SLOP}>
       <Text variant="label" weight="semibold" tone="ember" className="pt-1">
         {label}
       </Text>

@@ -18,6 +18,7 @@ import { TextInput, View } from "react-native";
 import { foldText } from "@/components/map/services/mapSearch";
 import { InterestPicker } from "@/components/pickers/InterestPicker";
 import {
+  LINK_SLOP,
   Button,
   CheckboxMark,
   ChipGroup,
@@ -306,6 +307,8 @@ export function CountStepper({
               accessibilityLabel={`${p} ${unit}`}
               accessibilityState={{ selected: on }}
               onPress={() => set(p)}
+              // About 36 tall: 6 above and below make 48 (HIG review, 0836).
+              hitSlop={{ top: 6, bottom: 6 }}
               pressedScale={0.96}
               contentClassName={`items-center rounded-full border py-2 ${
                 on ? "border-ink bg-ink" : "border-line bg-surface"
@@ -541,7 +544,7 @@ export function OwnTags({
                 accessibilityState={{ disabled: tidy.length < 2 || taken }}
                 disabled={tidy.length < 2 || taken}
                 onPress={add}
-                hitSlop={{ top: 10, bottom: 10, left: 6, right: 6 }}
+                hitSlop={LINK_SLOP}
                 contentClassName="px-2 py-2"
               >
                 <Text

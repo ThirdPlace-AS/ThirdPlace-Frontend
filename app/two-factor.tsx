@@ -4,6 +4,7 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { ScrollView, View } from "react-native";
 import {
+  ROW_TARGET,
   Icon,
   pageBody,
   Pressable as UIPressable,
@@ -51,12 +52,20 @@ function TwoFactorPage() {
         <Text variant="caption" tone="muted">
           Legg til et ekstra sikkerhetslag på kontoen din.
         </Text>
-        <View className="flex-row items-center justify-between">
+        {/* The whole row toggles (the switch alone is about 27 pt, HIG
+            review, 0836); the Switch stays the one accessible control. */}
+        <UIPressable
+          accessible={false}
+          onPress={() => setOn((v) => !v)}
+          contentClassName="flex-row items-center justify-between"
+          contentStyle={ROW_TARGET}
+          pressedScale={0.99}
+        >
           <Text variant="body" weight="semibold">
             Aktiver 2FA
           </Text>
           <Switch value={on} onValueChange={setOn} label="Aktiver 2FA" />
-        </View>
+        </UIPressable>
 
         {on ? (
           <>

@@ -5,7 +5,7 @@ import type { EntryExitAnimationFunction } from "react-native-reanimated";
 import { FadeInUp, FadeOutUp } from "react-native-reanimated";
 import { Toaster, toast } from "sonner-native";
 
-import { Icon, Pressable, Text } from "@/components/ui";
+import { LINK_TARGET, Icon, Pressable, Text } from "@/components/ui";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { duration, useElevation, gutterPx } from "@/theme";
 
@@ -114,6 +114,8 @@ function ToastCard({
           accessibilityRole="button"
           accessibilityLabel={t.action.label}
           hitSlop={8}
+          // 44 tall inside the toast (HIG review, 0836).
+          style={LINK_TARGET}
           onPress={() => {
             const run = t.action?.onPress;
             onClose();

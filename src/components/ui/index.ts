@@ -20,9 +20,12 @@ export {
   type IconButtonVariant,
 } from "./IconButton";
 export {
+  ICON_SLOP,
+  ICON_TARGET,
   LINK_SLOP,
   LINK_TARGET,
   Pressable,
+  ROW_TARGET,
   type PressableProps,
   type PressFeedback,
 } from "./Pressable";

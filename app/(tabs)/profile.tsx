@@ -5,6 +5,7 @@ import { ScrollView, View } from "react-native";
 
 import { CountdownChip, planCountdown } from "@/components/CountdownChip";
 import {
+  LINK_TARGET,
   Avatar,
   Header,
   Icon,
@@ -398,10 +399,11 @@ function TabBar({ tab, onChange }: { tab: Tab; onChange: (t: Tab) => void }) {
             key={t.key}
             accessibilityRole="tab"
             accessibilityState={{ selected: active }}
-            hitSlop={{ top: 8, bottom: 8 }}
             onPress={() => onChange(t.key)}
             feedback="none"
             className="flex-1"
+            // A 44 pt tab with the line at its foot (HIG review, 0836).
+            contentStyle={LINK_TARGET}
             contentClassName={`items-center pb-3 ${
               active ? "border-b-2 border-ink" : ""
             }`}

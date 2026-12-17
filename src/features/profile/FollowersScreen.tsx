@@ -12,6 +12,7 @@ import { View } from "react-native";
 import { SignInPrompt } from "@/components/SignInPrompt";
 import { useGuestMode } from "@/components/map/hooks/useGuestMode";
 import {
+  LINK_TARGET,
   EmptyState,
   FollowButton,
   Page,
@@ -136,10 +137,11 @@ function TabButton({
     <Pressable
       accessibilityRole="tab"
       accessibilityState={{ selected: active }}
-      hitSlop={{ top: 7, bottom: 7 }}
       onPress={onPress}
       feedback="none"
       className="flex-1"
+      // A 44 pt tab with the line at its foot (HIG review, 0836: about 32).
+      contentStyle={LINK_TARGET}
       contentClassName={`items-center pb-3 ${
         active ? "border-b-2 border-ink" : ""
       }`}

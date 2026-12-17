@@ -14,6 +14,7 @@ import { SearchField } from "@/components/pickers/Pickers";
 import { showToast, showToastAfterSheet } from "@/components/Toast";
 import { useGuestGate } from "@/components/useGuestGate";
 import {
+  LINK_SLOP,
   Avatar,
   EmptyState,
   Icon,
@@ -183,7 +184,7 @@ export function ChatInfoScreen() {
           <Pressable
             accessibilityRole="button"
             onPress={() => router.push(`/chat/${chat.id}/members` as Href)}
-            hitSlop={8}
+            hitSlop={LINK_SLOP}
           >
             <Text variant="label" weight="semibold" className="underline">
               {`Se alle (${chat.members ?? members.length})`}
@@ -336,7 +337,7 @@ export function ChatInviteScreen() {
           </Text>
           <UIPressable
             accessibilityRole="button"
-            hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
+            hitSlop={LINK_SLOP}
             onPress={() => void copyLink(`thirdplace.app/join/${slug}`)}
             className="self-start"
           >

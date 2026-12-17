@@ -1,7 +1,12 @@
 import { useState } from "react";
 import { TextInput, View } from "react-native";
 
-import { Icon, Text, Pressable as UIPressable } from "@/components/ui";
+import {
+  ICON_SLOP,
+  Icon,
+  Text,
+  Pressable as UIPressable,
+} from "@/components/ui";
 import { areasByRegion } from "@/fixtures";
 import { useThemeColors } from "@/theme";
 
@@ -77,7 +82,7 @@ export function WhereField({
               setText("");
               onSelect(null);
             }}
-            hitSlop={8}
+            hitSlop={ICON_SLOP}
             className="w-7"
             contentClassName="h-7 items-center justify-center rounded-full bg-surfaceMuted"
           >

@@ -13,6 +13,7 @@ import { ScrollView, View } from "react-native";
 
 import { showToast, showToastAfterSheet } from "@/components/Toast";
 import {
+  LINK_SLOP,
   Avatar,
   Chip,
   ChipGroup,
@@ -127,7 +128,7 @@ export default function EditProfileScreen() {
           accessibilityRole="button"
           accessibilityLabel="Bytt bilde"
           onPress={() => setPhotoOpen(true)}
-          hitSlop={8}
+          hitSlop={LINK_SLOP}
         >
           <Text variant="label" weight="semibold" tone="ember">
             Bytt bilde

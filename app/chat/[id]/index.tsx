@@ -574,7 +574,8 @@ const Bubble = memo(function Bubble({
           accessibilityRole="button"
           accessibilityLabel={`Fjern reaksjonen ${reaction}`}
           onPress={() => onReact(reaction)}
-          hitSlop={8}
+          // A 26 pt badge: 44 to touch (HIG review, 0836).
+          hitSlop={{ top: 8, bottom: 10, left: 8, right: 8 }}
           className={`rounded-full border border-line bg-surface px-2 py-1 ${
             mine ? "self-end" : "ml-10 self-start"
           }`}

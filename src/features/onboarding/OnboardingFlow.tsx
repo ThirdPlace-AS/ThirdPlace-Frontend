@@ -308,6 +308,9 @@ export default function OnboardingFlow() {
             accessibilityRole="button"
             accessibilityLabel="Hopp over spørsmålet"
             onPress={next}
+            // h-11 is 38.5 px (14 px rem); 4 above and below make 46 (HIG
+            // review NAV-06, 0836).
+            hitSlop={{ top: 4, bottom: 4 }}
             className="h-11 justify-center px-4"
           >
             <Text variant="label" weight="semibold">
