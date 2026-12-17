@@ -337,6 +337,7 @@ function experienceInput(draft: AddDraft): NewExperienceInput {
     languages: draft.languages,
     included: draft.included,
     steps: draft.steps,
+    stepTexts: draft.stepTexts,
     interest: draft.interests[0],
     hostName: getMyProfile().name,
   };
@@ -1662,18 +1663,43 @@ function StepBody({
               steps={draft.steps}
               max={MAX_STEPS}
               onChange={(steps) => patch({ steps })}
+              onRemove={(i) =>
+                patch({
+                  steps: draft.steps.filter((_, j) => j !== i),
+                  stepTexts: draft.stepTexts.filter((_, j) => j !== i),
+                })
+              }
               renderField={(i) => (
-                <Input
-                  label={`Steg ${i + 1}`}
-                  placeholder="F.eks. «Vi hilser på hverandre»"
-                  value={draft.steps[i] ?? ""}
-                  onChangeText={(t) =>
-                    patch({
-                      steps: draft.steps.map((x, j) => (j === i ? t : x)),
-                    })
-                  }
-                  maxLength={60}
-                />
+                <View className="gap-2">
+                  <Input
+                    label={`Steg ${i + 1}`}
+                    placeholder="F.eks. «Vi hilser på hverandre»"
+                    value={draft.steps[i] ?? ""}
+                    onChangeText={(t) =>
+                      patch({
+                        steps: draft.steps.map((x, j) => (j === i ? t : x)),
+                      })
+                    }
+                    maxLength={60}
+                  />
+                  {/* The step's text on the page (user 2026-12-17: every
+                      detail the page shows). */}
+                  <Input
+                    label={`Beskrivelse av steg ${i + 1}`}
+                    placeholder="Hva skjer i dette steget?"
+                    value={draft.stepTexts[i] ?? ""}
+                    onChangeText={(t) => {
+                      const texts = draft.steps.map(
+                        (_, j) => draft.stepTexts[j] ?? "",
+                      );
+                      texts[i] = t;
+                      patch({ stepTexts: texts });
+                    }}
+                    helper={`Valgfritt · ${(draft.stepTexts[i] ?? "").length}/200`}
+                    multiline
+                    maxLength={200}
+                  />
+                </View>
               )}
             />
           </Field>

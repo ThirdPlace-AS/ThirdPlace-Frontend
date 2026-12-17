@@ -53,6 +53,9 @@ export type AddDraft = {
   // "Hva dere skal gjøre" section).
   included: string[];
   steps: string[];
+  // What happens in each step, by the same index (optional; user 2026-12-17:
+  // the wizard covers what the experience page shows).
+  stepTexts: string[];
   // Group: interests and who can join.
   interests: string[];
   groupAccess: MockChatAccess;
@@ -86,6 +89,7 @@ export const EMPTY_DRAFT: AddDraft = {
   languages: ["Norsk"],
   included: [],
   steps: [],
+  stepTexts: [],
   interests: [],
   groupAccess: "open",
   groupRules: "",
@@ -209,6 +213,7 @@ export function draftCopyOf(
     languages: [...e.languages],
     included: [...e.included],
     steps: e.itinerary.map((s) => s.title),
+    stepTexts: e.itinerary.map((s) => s.text),
     // Only an interest picked on purpose, not the category's own one.
     interests:
       e.interestId && interestForLabel(e.category)?.id !== e.interestId

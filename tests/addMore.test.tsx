@@ -5,9 +5,14 @@ import { afterEach, describe, expect, it, jest } from "@jest/globals";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
+import { Text } from "react-native";
+
 import { AddWizard } from "@/features/add/AddWizard";
+import { StepTimeline } from "@/features/add/controls";
 import { clearAddDraft } from "@/features/add/draftStore";
+import { draftFromExperience } from "@/features/add/types";
 import {
+  buildExperience,
   createGroup,
   resetCreated,
   submitPlace,
@@ -121,5 +126,73 @@ describe("place address", () => {
       street: " Thorvald Meyers gate 12 ",
     });
     expect(submittedPlaceList()[0]!.street).toBe("Thorvald Meyers gate 12");
+  });
+});
+
+// User 2026-12-17: the wizard covers what the experience page shows; each
+// step of «Hva dere skal gjøre» takes its own text (0827).
+describe("Legg til, a step's description (0827)", () => {
+  const BASE = {
+    title: "Sjakkveld",
+    about: "",
+    category: "Sosialt",
+    area: "Grünerløkka",
+    meetingPoint: "",
+    photos: [],
+    date: "2026-12-20",
+    startTime: "18:00",
+    duration: "2 timer",
+    repeat: "Gjentas ikke",
+    capacity: 8,
+    priceNok: 0,
+    access: "Alle",
+    cancellation: "Ingen refusjon",
+    vibes: [],
+    energy: null,
+    languages: ["Norsk"],
+    included: [],
+  };
+
+  it("stays with its step when an empty one is left out", () => {
+    const e = buildExperience({
+      ...BASE,
+      steps: ["Vi møtes", "  ", "Vi spiller"],
+      stepTexts: [" Ved inngangen ", "tapt", "Tre runder"],
+    });
+    expect(e.itinerary.map((s) => [s.title, s.text])).toEqual([
+      ["Vi møtes", "Ved inngangen"],
+      ["Vi spiller", "Tre runder"],
+    ]);
+  });
+
+  it("comes back when the experience is edited", () => {
+    const e = buildExperience({
+      ...BASE,
+      steps: ["Vi møtes"],
+      stepTexts: ["Ved inngangen"],
+    });
+    const d = draftFromExperience(e, {
+      area: "Grünerløkka",
+      photos: [],
+      next: null,
+    });
+    expect(d.steps).toEqual(["Vi møtes"]);
+    expect(d.stepTexts).toEqual(["Ved inngangen"]);
+  });
+
+  it("removing a step removes its text too", () => {
+    const onRemove = jest.fn();
+    render(
+      <StepTimeline
+        steps={["A", "B"]}
+        max={6}
+        onChange={() => {}}
+        onRemove={onRemove}
+        renderField={(i) => <Text>{`felt ${i}`}</Text>}
+      />,
+      { wrapper },
+    );
+    fireEvent.press(screen.getByLabelText("Fjern steg 1"));
+    expect(onRemove).toHaveBeenCalledWith(0);
   });
 });

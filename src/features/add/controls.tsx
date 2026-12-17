@@ -400,11 +400,14 @@ export function StepTimeline({
   onChange,
   max,
   renderField,
+  onRemove,
 }: {
   steps: readonly string[];
   onChange: (steps: string[]) => void;
   max: number;
   renderField: (i: number) => ReactNode;
+  /** Removes step i (and anything kept beside it); else the title only. */
+  onRemove?: (i: number) => void;
 }) {
   const canAdd = steps.length < max;
   return (
@@ -429,7 +432,11 @@ export function StepTimeline({
                   icon="close"
                   label={`Fjern steg ${i + 1}`}
                   size="sm"
-                  onPress={() => onChange(steps.filter((__, j) => j !== i))}
+                  onPress={() =>
+                    onRemove
+                      ? onRemove(i)
+                      : onChange(steps.filter((__, j) => j !== i))
+                  }
                 />
               ) : null}
             </View>

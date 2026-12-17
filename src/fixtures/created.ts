@@ -466,6 +466,8 @@ export type NewExperienceInput = {
   languages: string[];
   included: string[];
   steps: string[];
+  /** What happens in each step, by the steps' index (optional). */
+  stepTexts?: string[];
   /** The interest it is for, a catalogue label (optional; else the
    *  category's interest when it has one). Its pin and For deg use it. */
   interest?: string;
@@ -551,11 +553,13 @@ export function buildExperience(
       coord: place?.coord ?? areaCoord,
     },
     itinerary: input.steps
-      .map((s) => s.trim())
-      .filter(Boolean)
-      .map((title, i) => ({
-        title,
-        text: "",
+      .map((s, i) => ({
+        title: s.trim(),
+        text: (input.stepTexts?.[i] ?? "").trim(),
+      }))
+      .filter((s) => s.title)
+      .map((s, i) => ({
+        ...s,
         photo: input.photos[i % input.photos.length]!,
       })),
   };
