@@ -82,6 +82,18 @@ describe("start from a previous group", () => {
   });
 });
 
+describe("a new listing starts calm", () => {
+  it("does not carry the nudge from one left on the menu", () => {
+    render(<AddWizard />, { wrapper });
+    fireEvent.press(screen.getByText("Gruppe"));
+    fireEvent.press(screen.getByText("Neste"));
+    expect(screen.getByText("Minst 3 tegn.")).toBeTruthy();
+    fireEvent.press(screen.getByLabelText("Tilbake"));
+    fireEvent.press(screen.getByText("Sted"));
+    expect(screen.queryByText("Minst 3 tegn.")).toBeNull();
+  });
+});
+
 describe("place address", () => {
   it("is an optional field on Hvor er det?", () => {
     render(<AddWizard />, { wrapper });

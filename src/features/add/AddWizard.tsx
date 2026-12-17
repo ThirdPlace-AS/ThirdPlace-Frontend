@@ -367,6 +367,14 @@ export function AddWizard() {
   const [nudgedAt, setNudgedAt] = useState<string | null>(null);
   const nudgeKey = `${draft.quick ? "q" : "s"}${stepIndex}`;
   const nudged = nudgedAt === nudgeKey;
+  // A new listing starts calm: the nudge from one left on the menu does not
+  // carry over (phone walk 2026-12-17: Sted opened with «Minst 3 tegn.» red
+  // after Neste on an empty Gruppe).
+  const [nudgeKind, setNudgeKind] = useState(draft.kind);
+  if (nudgeKind !== draft.kind) {
+    setNudgeKind(draft.kind);
+    setNudgedAt(null);
+  }
   const scrollRef = useRef<ScrollView>(null);
   const scrollY = useRef(0);
   // A section opened under the keyboard showed no change (critique
