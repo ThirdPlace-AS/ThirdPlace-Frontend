@@ -129,7 +129,9 @@ export function MapSearch({
             <>
               {recent.length === 0 && viewed.length === 0 ? (
                 <View className="items-center gap-2 pt-10">
-                  <Icon name="time-outline" size="xl" tone="muted" />
+                  {/* The magnifier, not a clock: there is no history yet
+                      (HIG review MAP-09). */}
+                  <Icon name="search-outline" size="xl" tone="muted" />
                   <Text variant="caption" tone="muted" className="text-center">
                     Søk etter steder, opplevelser og grupper.
                   </Text>
