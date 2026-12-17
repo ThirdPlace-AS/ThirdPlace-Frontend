@@ -50,6 +50,7 @@ import {
   useOriginRect,
   LINK_SLOP,
   LINK_TARGET,
+  useTitleWrap,
 } from "@/components/ui";
 import {
   PLACE_KIND_LABEL,
@@ -821,6 +822,7 @@ export function InfoRow({
   /** A word in place of the chevron (the Add preview's «Endre»). */
   action?: string;
 }) {
+  const titleWrap = useTitleWrap();
   const body = (
     <>
       {/* The Airbnb app's fact rows (phone, 2026-11-29): a big icon, the
@@ -829,7 +831,8 @@ export function InfoRow({
         {leading ?? (icon ? <Icon name={icon} size="xl" tone="ink" /> : null)}
       </View>
       <View className="flex-1">
-        <Text variant="label" weight="medium" numberOfLines={1}>
+        {/* Two lines at larger text (HIG review PAGES-12). */}
+        <Text variant="label" weight="medium" {...titleWrap}>
           {title}
         </Text>
         {subtitle ? (

@@ -309,7 +309,9 @@ export function BlockSheet({
               showToastAfterSheet(blockedToast(first ?? name, undo));
             }}
           />
-          <Button label="Avbryt" variant="ink" onPress={close} />
+          {/* The safe choice is the quiet one; only the red button is
+              filled (HIG review PAGES-05). */}
+          <Button label="Avbryt" variant="secondary" onPress={close} />
         </View>
       )}
     </Sheet>
@@ -334,7 +336,7 @@ export function LeaveSheet({
               close();
             }}
           />
-          <Button label="Bli værende" variant="ink" onPress={close} />
+          <Button label="Bli værende" variant="secondary" onPress={close} />
         </View>
       )}
     </Sheet>
@@ -452,7 +454,11 @@ export function CancelSheet({
               close();
             }}
           />
-          <Button label="Behold opplevelsen" variant="ink" onPress={close} />
+          <Button
+            label="Behold opplevelsen"
+            variant="secondary"
+            onPress={close}
+          />
         </View>
       )}
     </Sheet>

@@ -57,7 +57,9 @@ export function PlaceChatBar({ placeId }: { placeId: string }) {
         <Button
           label={member ? "Åpne samtalen" : "Bli med i samtalen"}
           rounded="full"
-          variant={member ? "secondary" : "ember"}
+          // Outlined once joined: a grey fill on the white card read as
+          // disabled (HIG review PHONE-23).
+          variant={member ? "outline" : "ember"}
           onPress={open}
         />
       </View>

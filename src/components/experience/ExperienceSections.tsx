@@ -41,6 +41,7 @@ import {
   Text,
   type IconName,
   Button,
+  useLargeText,
 } from "@/components/ui";
 import { confirmToast } from "@/copy";
 import {
@@ -507,18 +508,7 @@ export function MeetingSection({
       <Text variant="h1" accessibilityRole="header">
         Hvor vi møtes
       </Text>
-      <View className="flex-row items-start gap-3">
-        <View className="flex-1 gap-1">
-          <Text variant="label" weight="semibold">
-            {mp.name}
-          </Text>
-          <Text variant="caption" tone="muted">
-            {mp.address}
-          </Text>
-        </View>
-        {/* Phase 16 (benchmark): the route in the phone's maps app. */}
-        <DirectionsButton coord={mp.coord} name={mp.name} />
-      </View>
+      <AddressRow name={mp.name} address={mp.address} coord={mp.coord} />
       <MeetingMap coord={mp.coord} onShowOnMap={onShowOnMap} />
       <Pressable
         accessibilityRole="button"
@@ -645,6 +635,37 @@ function MapPin({ label }: { label: string }) {
         </Text>
       </View>
     </>
+  );
+}
+
+/** A name and its address beside «Veibeskrivelse» (Phase 16: the route in
+ *  the phone's maps app). With larger text the button moves under the
+ *  address so the address keeps the width (HIG review PHONE-14), and the
+ *  address can be selected and copied (PAGES-18). */
+export function AddressRow({
+  name,
+  address,
+  coord,
+}: {
+  name: string;
+  address: string;
+  coord: readonly [number, number];
+}) {
+  const large = useLargeText();
+  return (
+    <View className={large ? "gap-3" : "flex-row items-start gap-3"}>
+      <View className={large ? "gap-1" : "flex-1 gap-1"}>
+        <Text variant="label" weight="semibold">
+          {name}
+        </Text>
+        <Text variant="caption" tone="muted" selectable>
+          {address}
+        </Text>
+      </View>
+      <View className="self-start">
+        <DirectionsButton coord={coord} name={name} />
+      </View>
+    </View>
   );
 }
 
@@ -839,7 +860,9 @@ export function ChatSection({
         ) : null}
         <Button
           label={member ? "Åpne samtalen" : "Bli med i samtalen"}
-          variant={member ? "secondary" : "ink"}
+          // Outlined once joined: a grey fill on the white card read as
+          // disabled (HIG review PHONE-23).
+          variant={member ? "outline" : "ink"}
           rounded="full"
           onPress={open}
         />

@@ -53,7 +53,9 @@ export function PageTopBar({
         weight="semibold"
         tone="muted"
         className="flex-1 text-center"
-        numberOfLines={1}
+        // Two lines before an ellipsis: «Kafé · Grünerløkka» lost its end
+        // between the arrow and Del + Lagre (HIG review PHONE-15).
+        numberOfLines={2}
       >
         {caption}
       </Text>

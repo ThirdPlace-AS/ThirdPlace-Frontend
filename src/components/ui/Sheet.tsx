@@ -165,11 +165,17 @@ export function SheetHeader({
           variant="label"
           weight="semibold"
           tone={dark ? "onMedia" : "ink"}
-          numberOfLines={1}
           // A long kind ("Vietnamesisk restaurant") shrinks a little beside
-          // its pin on a 360 dp phone instead of losing its end.
-          adjustsFontSizeToFit
-          minimumFontScale={0.85}
+          // its pin on a 360 dp phone instead of losing its end; with larger
+          // text it wraps instead, so it keeps the size asked for (HIG
+          // review DS-21).
+          {...(titleWrap.numberOfLines === 2
+            ? titleWrap
+            : {
+                numberOfLines: 1,
+                adjustsFontSizeToFit: true,
+                minimumFontScale: 0.85,
+              })}
           className="flex-1"
         >
           {label}
@@ -180,6 +186,10 @@ export function SheetHeader({
           weight="bold"
           tone={dark ? "onMedia" : "ink"}
           {...titleWrap}
+          // Two lines at any size: a title built from a name («Avlyse
+          // Morgenyoga i Frognerparken?») keeps its question (HIG review
+          // PAGES-13).
+          numberOfLines={2}
           className={center ? "flex-1 text-center" : "flex-1"}
         >
           {title ?? ""}

@@ -58,6 +58,13 @@ export function useElevation(): Elevation {
   return ELEVATION[useScheme()];
 }
 
+/** A soft dark halo for small marks drawn on a photo (the gallery's dots),
+ *  so a white dot shows on a bright picture too (HIG review PAGES-10). The
+ *  photo is the same in both themes, so the halo is too. */
+export const ON_MEDIA_HALO: Pick<ViewStyle, "boxShadow"> = {
+  boxShadow: "0px 0px 3px rgba(0, 0, 0, 0.45)",
+};
+
 /**
  * The edge of a raised card (Airbnb light frames, 2026-11-26): in light the
  * shadow alone lifts it, so no border; dark has no shadows (0745), so the
