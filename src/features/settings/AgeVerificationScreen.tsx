@@ -59,30 +59,55 @@ export default function AgeVerificationScreen() {
           tilgang.
         </Text>
 
+        {/* HIG review ACCOUNT-21 (0847): the rows showed a chevron ("goes
+            deeper") but only lit up, and nothing came next. They are a
+            choice now (radio, like Totrinnsbekreftelse's Metode), and the
+            pick says plainly that the check cannot start yet; no button
+            pretends to start it. */}
         <Section title="Verifiseringsmetode">
-          {METHODS.map((m) => (
-            <UIPressable
-              key={m.key}
-              accessibilityRole="button"
-              accessibilityState={{ selected: chosen === m.label }}
-              onPress={() => setChosen(m.label)}
-              contentClassName={`flex-row items-center gap-3 rounded-md border bg-surface p-4 ${
-                chosen === m.label ? "border-ink" : "border-line"
-              }`}
-              pressedScale={0.99}
+          {METHODS.map((m) => {
+            const picked = chosen === m.label;
+            return (
+              <UIPressable
+                key={m.key}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: picked }}
+                onPress={() => setChosen(m.label)}
+                contentClassName={`flex-row items-center gap-3 rounded-md border bg-surface p-4 ${
+                  picked ? "border-ink" : "border-line"
+                }`}
+                pressedScale={0.99}
+              >
+                <Icon name={m.icon} size="md" tone="ink" />
+                <View className="flex-1">
+                  <Text variant="body" weight="semibold">
+                    {m.label}
+                  </Text>
+                  <Text variant="caption" tone="muted">
+                    {m.hint}
+                  </Text>
+                </View>
+                <View
+                  className={`h-5 w-5 items-center justify-center rounded-full border-2 ${
+                    picked ? "border-ink bg-ink" : "border-line"
+                  }`}
+                >
+                  {picked ? (
+                    <Icon name="checkmark" size="sm" tone="onInk" />
+                  ) : null}
+                </View>
+              </UIPressable>
+            );
+          })}
+          {chosen ? (
+            <Text
+              variant="caption"
+              tone="muted"
+              accessibilityLiveRegion="polite"
             >
-              <Icon name={m.icon} size="md" tone="ink" />
-              <View className="flex-1">
-                <Text variant="body" weight="semibold">
-                  {m.label}
-                </Text>
-                <Text variant="caption" tone="muted">
-                  {m.hint}
-                </Text>
-              </View>
-              <Icon name="chevron-forward" size="sm" tone="muted" />
-            </UIPressable>
-          ))}
+              Verifisering med {chosen} kan ikke startes ennå.
+            </Text>
+          ) : null}
         </Section>
 
         <Section title="Fordeler">

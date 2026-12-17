@@ -44,7 +44,14 @@ export const confirmToast = {
   listingSaved: { title: "Endringene er lagret", icon: ok },
   complaintSent: { title: "Klagen er sendt", icon: ok },
   inviteShared: { title: "Invitasjonen er delt", icon: "paper-plane-outline" },
-  contactsSynced: { title: "Kontaktene er hentet", icon: "people-outline" },
+  twoFactorOn: {
+    title: "Totrinnsbekreftelse er slått på",
+    icon: "shield-checkmark-outline",
+  },
+  twoFactorOff: {
+    title: "Totrinnsbekreftelse er slått av",
+    icon: "shield-outline",
+  },
   photoAdded: { title: "Profilbildet er lagt til", icon: "camera-outline" },
   photoUnavailable: {
     title: "Fikk ikke åpnet bildene",

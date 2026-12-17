@@ -20,6 +20,7 @@ import {
 } from "@/components/ui";
 import { CodeInput } from "@/components/auth/CodeInput";
 import { showToast } from "@/components/Toast";
+import { confirmToast } from "@/copy/confirm";
 import { setGuestMode } from "@/components/map/hooks/useGuestMode";
 import { completeOnboarding } from "@/features/onboarding/receipt";
 import { SignupBar } from "@/features/onboarding/SignupBar";
@@ -32,6 +33,7 @@ import {
   requestEmailFocus,
   useSignupProgress,
 } from "@/lib/signupProgress";
+import { enableTwoFactor, twoFactorMethodOf } from "@/lib/twoFactor";
 import { useThemeColors } from "@/theme";
 
 const RESEND_SECONDS = 60;
@@ -50,7 +52,10 @@ const waitLine = (n: number) =>
 // BLOCKED_CONTRACT_GAP: no code is sent; any 6 digits are accepted, and a
 // wrong or expired code, no network or a wait cannot happen yet.
 export default function VerifyCode() {
-  const { mode } = useLocalSearchParams<{ mode?: string }>();
+  const { mode, method } = useLocalSearchParams<{
+    mode?: string;
+    method?: string;
+  }>();
   const identity = mode === "identity";
   const navigation = useNavigation();
   const c = useThemeColors();
@@ -90,7 +95,15 @@ export default function VerifyCode() {
     }
     // The code keyboard must not stay over the next screen (0645).
     dismissKeyboard();
-    if (identity) return router.back();
+    if (identity) {
+      // Totrinnsbekreftelse is on once this code is confirmed, not before
+      // (HIG review ACCOUNT-23, 0847).
+      const picked = twoFactorMethodOf(method);
+      if (picked) enableTwoFactor(picked);
+      router.back();
+      if (picked) showToast(confirmToast.twoFactorOn);
+      return;
+    }
     // The code completes the account: onboarding next, or (after it) the
     // session starts with a clean stack (session boundary).
     const nextHref = markAccountCreated();

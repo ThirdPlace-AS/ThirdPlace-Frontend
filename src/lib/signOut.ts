@@ -20,6 +20,7 @@ import { resetPrivacyPrefs } from "@/lib/privacyPrefs";
 import { cancelReminders } from "@/lib/reminders";
 import { forgetSignInReturn } from "@/lib/signInReturn";
 import { getSignupEmail, resetSignupProgress } from "@/lib/signupProgress";
+import { resetTwoFactor } from "@/lib/twoFactor";
 
 /**
  * Logg ut (and Slett konto, which ends the session the same way): a new
@@ -44,6 +45,7 @@ export function signOut() {
   resetPrivacyPrefs();
   resetNotificationPrefs();
   resetPinnedChats();
+  resetTwoFactor();
   resetMyRatings();
   resetCollabDeal();
   // Joins, joined chats and sent messages are the account's too (R1): the

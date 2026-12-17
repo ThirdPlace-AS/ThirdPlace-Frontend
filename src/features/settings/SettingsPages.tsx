@@ -37,6 +37,7 @@ import { getSignupEmail } from "@/lib/signupProgress";
 import { setA11yPrefs, useA11yPrefs } from "@/lib/a11yPrefs";
 import { setBlocked, useBlocked } from "@/lib/blocked";
 import { goBackOr } from "@/lib/navigation";
+import { useTwoFactor } from "@/lib/twoFactor";
 import {
   setNotificationPref,
   useNotificationPrefs,
@@ -140,14 +141,18 @@ function LinkRow({
   icon,
   label,
   href,
+  value,
 }: {
   icon: IconName;
   label: string;
   href: Href;
+  /** The setting's state before the chevron («På», «Av»). */
+  value?: string;
 }) {
   return (
     <UIPressable
       accessibilityRole="button"
+      accessibilityLabel={value ? `${label}, ${value}` : undefined}
       onPress={() => router.push(href)}
       contentClassName="flex-row items-center gap-3 rounded-md border border-line bg-surface p-3"
       pressedScale={0.99}
@@ -156,6 +161,11 @@ function LinkRow({
       <Text variant="label" weight="semibold" className="flex-1">
         {label}
       </Text>
+      {value ? (
+        <Text variant="label" weight="regular" tone="muted">
+          {value}
+        </Text>
+      ) : null}
       <Icon name="chevron-forward" size="sm" tone="muted" />
     </UIPressable>
   );
@@ -167,6 +177,7 @@ export function AccountScreen() {
   const [email, setEmail] = useState(() => getSignupEmail() || "ola@epost.no");
   const [phone, setPhone] = useState("+47 912 34 567");
   const [sessions, setSessions] = useState(SESSIONS);
+  const twoFactor = useTwoFactor();
   return (
     <FormPage
       title="Kontoinformasjon"
@@ -198,6 +209,7 @@ export function AccountScreen() {
         icon="shield-checkmark-outline"
         label="Totrinnsbekreftelse"
         href="/two-factor"
+        value={twoFactor ? "På" : "Av"}
       />
       <LinkRow
         icon="id-card-outline"
