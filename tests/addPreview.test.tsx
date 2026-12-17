@@ -84,7 +84,7 @@ describe("the preview", () => {
       ["Endre bildene", "photos"],
       ["Endre teksten", "about"],
       ["Endre stemningen", "mood"],
-      ["Endre programmet", "plan"],
+      ["Endre stegene", "plan"],
       ["Endre tiden", "when"],
       ["Endre møtestedet", "where"],
       ["Endre rammene", "frame"],

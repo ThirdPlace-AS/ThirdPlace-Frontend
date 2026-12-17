@@ -450,14 +450,10 @@ export function ExperiencePage({
         <>
           <View className="h-px bg-line" />
 
-          <PreviewPart
-            preview={preview}
-            label="programmet"
-            onEdit={edit("plan")}
-          >
+          <PreviewPart preview={preview} label="stegene" onEdit={edit("plan")}>
             {preview && exp.itinerary.length === 0 ? (
               // Se over with no programme (phone check of 0807: an empty
-              // gap above «Endre programmet»): say it is not there yet.
+              // gap above «Endre programmet», now «Endre stegene»): say it is not there yet.
               <View className="gap-1">
                 <Text variant="h1" accessibilityRole="header">
                   Hva dere skal gjøre
