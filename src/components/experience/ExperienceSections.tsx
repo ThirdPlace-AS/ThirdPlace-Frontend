@@ -875,8 +875,8 @@ const ACCESS_TEXT: Record<MockExperience["access"], string> = {
 /** The creator's choices behind "Ting å vite" (no rules beyond them). */
 export function thingsToKnow(exp: MockExperience): Know[] {
   const place = placeById(exp.placeId);
-  const a11y = place?.accessibility ?? [];
-  return [
+  const a11y = place?.accessibility ?? exp.accessibility ?? [];
+  const items: Know[] = [
     {
       key: "krav",
       icon: "people-outline",
@@ -934,6 +934,16 @@ export function thingsToKnow(exp: MockExperience): Know[] {
             ],
     },
   ];
+  // Refund terms say nothing for a free experience (Add review 2026-12-15:
+  // Legg til asks for them only when it costs money). A level the host left
+  // open, and access facts with no place to take them from, are left out
+  // rather than guessed (critique 2026-12-16).
+  return items.filter(
+    (k) =>
+      !(k.key === "avbestilling" && !exp.priceNok) &&
+      !(k.key === "aktivitet" && exp.energyUnset) &&
+      !(k.key === "tilgjengelighet" && exp.accessUnknown),
+  );
 }
 
 export function ThingsToKnowSection({ exp }: { exp: MockExperience }) {

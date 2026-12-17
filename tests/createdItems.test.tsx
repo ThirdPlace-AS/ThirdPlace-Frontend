@@ -31,6 +31,7 @@ import {
   isHostedByMe,
   resetCreated,
   submitPlace,
+  submittedPlaceList,
   submittedPlaces,
   windowFor,
 } from "@/fixtures/created";
@@ -93,6 +94,13 @@ describe("places sent in", () => {
     submitPlace("Bakgården", "Kampen");
     submitPlace("Takterrassen", null);
     expect(submittedPlaces()).toEqual(["Takterrassen", "Bakgården, Kampen"]);
+    // What was entered stays with each one (0789).
+    expect(submittedPlaceList()[1]).toMatchObject({
+      name: "Bakgården",
+      area: "Kampen",
+      category: null,
+      about: "",
+    });
     resetCreated();
     expect(submittedPlaces()).toEqual([]);
   });
@@ -176,21 +184,21 @@ describe("published experiences", () => {
 });
 
 describe("Add flow rules", () => {
-  it("a group has five steps and needs an interest and two photos", () => {
+  it("a group has five steps and needs an interest and a photo", () => {
     expect(stepsFor("group")).toEqual([
       "about",
+      "topic",
       "where",
       "photos",
-      "access",
       "review",
     ]);
     const d = { ...EMPTY_DRAFT, kind: "group" as const, title: "Løp" };
-    expect(canAdvance("about", d)).toBe(false);
-    expect(advanceHint("about", d)).toBe("Velg minst én interesse.");
-    expect(canAdvance("about", { ...d, interests: ["Løping"] })).toBe(true);
-    expect(canAdvance("photos", { ...d, photos: [0] })).toBe(false);
-    expect(canAdvance("photos", { ...d, photos: [0, 1] })).toBe(true);
-    expect(canAdvance("access", d)).toBe(true);
+    expect(canAdvance("about", d)).toBe(true);
+    expect(canAdvance("topic", d)).toBe(false);
+    expect(advanceHint("topic", d)).toBe("Velg minst én interesse.");
+    expect(canAdvance("topic", { ...d, interests: ["Løping"] })).toBe(true);
+    expect(canAdvance("photos", d)).toBe(false);
+    expect(canAdvance("photos", { ...d, photos: [0] })).toBe(true);
   });
 
   it("an experience gets an optional plan step", () => {
@@ -235,11 +243,14 @@ describe("Add flow rules", () => {
       screen.getByPlaceholderText("F.eks. «Løpegjengen på Løkka»"),
       "Løp",
     );
+    fireEvent.press(screen.getByText("Neste"));
     fireEvent.press(screen.getByLabelText("Kaffe"));
     fireEvent.press(screen.getByText("Neste"));
+    fireEvent.press(screen.getByLabelText("Område, ikke valgt"));
     fireEvent.press(screen.getByLabelText("Grünerløkka"));
     fireEvent.press(screen.getByText("Neste"));
     expect(screen.getByText("Bilder")).toBeTruthy();
+    fireEvent.press(screen.getByLabelText(/^Eksempelbilder/));
     const tiles = screen.getAllByLabelText(/^Bilde \d+$/);
     expect(tiles.length).toBeGreaterThan(2);
     const images = screen.UNSAFE_queryAllByType(Image);

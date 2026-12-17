@@ -42,6 +42,11 @@ export function inAnyGroup(s: State = store.getState()): boolean {
   return groups.some((g) => member(s, g.id));
 }
 
+/** The groups the viewer is in, in the list's order (Legg til's «Gruppe»). */
+export function myGroups(s: State = store.getState()) {
+  return groups.filter((g) => member(s, g.id));
+}
+
 export function useInAnyGroup(): boolean {
   return useStore(store, inAnyGroup);
 }

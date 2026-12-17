@@ -35,6 +35,7 @@ export {
   type TextVariant,
 } from "./Text";
 export { Header, StepContent, StepHeader, TitleBlock } from "./Header";
+export { ProgressBar } from "./ProgressBar";
 export { ChipGroup, type ChipGroupProps } from "./ChipGroup";
 export { Screen } from "./Screen";
 export { StickyFooter } from "./StickyFooter";

@@ -128,7 +128,14 @@ export function CategoryPicker({
     <Sheet visible onClose={onClose} title="Velg kategori">
       {(close) => (
         <View className="gap-2">
-          <SearchField value={q} onChange={setQ} placeholder="Søk kategori …" />
+          {/* No keyboard on open (Add review 2026-12-15): it left about
+              five categories in view; the list is short enough to scan. */}
+          <SearchField
+            value={q}
+            onChange={setQ}
+            placeholder="Søk kategori …"
+            autoFocus={false}
+          />
           {list.map((o) => (
             <UIPressable
               key={o}

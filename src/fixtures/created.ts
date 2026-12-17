@@ -12,7 +12,7 @@ import type { ImageSourcePropType } from "react-native";
 import { media } from "@/theme/media";
 
 import { interestForLabel, type InterestId } from "./catalog/interests";
-import type { LibraryKey } from "./images";
+import type { PhotoRef } from "./images";
 import {
   businesses,
   chats,
@@ -57,6 +57,24 @@ let seq = 0;
 // Places sent in from Legg til, newest first: Innleveringer lists them as
 // Ventende (0464: the success screen pointed there, but the list was fixed).
 const submittedPlaceNames: string[] = [];
+// What each one said, in the same order (Add review 2026-12-15: only the
+// name and area were kept, so the category, text, photos and details the
+// person entered were dropped).
+const submittedPlaceDetails: SubmittedPlace[] = [];
+
+export type PlaceDetails = {
+  category: string | null;
+  about: string;
+  photos: ImageSourcePropType[];
+  features: string[];
+  season: string;
+  /** The street address as typed, or "" (no geocoding). */
+  street?: string;
+};
+export type SubmittedPlace = PlaceDetails & {
+  name: string;
+  area: string | null;
+};
 
 function bump() {
   invalidateFixtureIndexes();
@@ -124,6 +142,7 @@ export function resetCreated() {
   drop(businesses, createdIds.businesses);
   organization = null;
   submittedPlaceNames.length = 0;
+  submittedPlaceDetails.length = 0;
   seq = 0;
   bump();
 }
@@ -147,6 +166,7 @@ keepWithAccount(
       ),
       organization,
       submitted: [...submittedPlaceNames],
+      submittedDetails: [...submittedPlaceDetails],
       seq,
     };
   },
@@ -170,6 +190,7 @@ keepWithAccount(
     Object.assign(myListingStates, s.listingStates);
     organization = s.organization;
     submittedPlaceNames.push(...s.submitted);
+    submittedPlaceDetails.push(...s.submittedDetails);
     seq = s.seq;
     bump();
   },
@@ -191,9 +212,23 @@ const hostLabel = (name: string) => {
 
 /** Sends a place in for review from Legg til: "Navn, Område". It is not on
  *  the map; Innleveringer shows it as Ventende. */
-export function submitPlace(name: string, area: string | null) {
+export function submitPlace(
+  name: string,
+  area: string | null,
+  details?: PlaceDetails,
+) {
   const title = name.trim();
   submittedPlaceNames.unshift(area ? `${title}, ${area}` : title);
+  submittedPlaceDetails.unshift({
+    name: title,
+    area,
+    category: details?.category ?? null,
+    about: details?.about.trim() ?? "",
+    photos: details?.photos ?? [],
+    features: details?.features ?? [],
+    season: details?.season ?? "",
+    street: details?.street?.trim() ?? "",
+  });
   bump();
 }
 
@@ -254,6 +289,11 @@ export function submittedPlaces(): readonly string[] {
   return submittedPlaceNames;
 }
 
+/** Everything each sent-in place said, newest first (same order). */
+export function submittedPlaceList(): readonly SubmittedPlace[] {
+  return submittedPlaceDetails;
+}
+
 export type ListingDraft = {
   title: string;
   type: MockListingType;
@@ -304,13 +344,20 @@ export type NewGroupInput = {
   about: string;
   interests: string[];
   area: string;
-  photos: LibraryKey[];
+  photos: PhotoRef[];
   access: MockChatAccess;
   /** Optional, the creator's own words (Phase 18). */
   rules?: string;
   /** The signed-in viewer's name (Rediger profil can change it; 0464). */
   hostName?: string;
 };
+
+/** The groups made in Legg til this session, newest first («Start fra en
+ *  tidligere gruppe»). Fixture groups with `mine` are ones the viewer is
+ *  in, not ones they made, so they are left out. */
+export function createdGroups(): MockGroup[] {
+  return groups.filter((g) => createdIds.groups.has(g.id)).reverse();
+}
 
 /** Creates a group and its group chat; returns both ids. */
 export function createGroup(input: NewGroupInput): {
@@ -419,6 +466,17 @@ export type NewExperienceInput = {
   languages: string[];
   included: string[];
   steps: string[];
+  /** What happens in each step, by the steps' index (optional). */
+  stepTexts?: string[];
+  /** Each step's own photo, by the steps' index (else the photos in turn). */
+  stepPhotos?: (ImageSourcePropType | undefined)[];
+  /** The group it belongs to (optional; one the creator is in). */
+  groupId?: string;
+  /** Tilgjengelighet at an area (a place keeps its own facts). */
+  accessibility?: string[];
+  /** The interest it is for, a catalogue label (optional; else the
+   *  category's interest when it has one). Its pin and For deg use it. */
+  interest?: string;
   /** The signed-in viewer's name, shown as the host (0464: it was always
    *  the fixture profile's). */
   hostName?: string;
@@ -466,7 +524,7 @@ export function buildExperience(
     when: `${WEEKDAY_SHORT[date.getDay()]} ${input.startTime}`,
     firstDate: input.date,
     placeId: place?.id,
-    groupId: "",
+    groupId: input.groupId ?? "",
     status: "open",
     capacity: input.capacity,
     going: 0,
@@ -478,12 +536,23 @@ export function buildExperience(
     // No sampled tint for picked photos: the media base keeps text legible.
     scrims: input.photos.map(() => media.base),
     category: input.category as ExperienceCategory,
+    interestId:
+      (interestForLabel(input.interest ?? "")?.id as InterestId | undefined) ??
+      (interestForLabel(input.category)?.id as InterestId | undefined),
     duration: input.duration as DurationOption,
     durationMin: durationMinutes(input.duration),
     languages: input.languages,
     included: input.included,
     vibes: input.vibes as ExperienceVibe[],
     energy: (input.energy ?? "Middels") as EnergyLevel,
+    ...(input.energy ? {} : { energyUnset: true }),
+    // A place's facts come from the place; at an area, what the host
+    // ticked, else nothing is known.
+    ...(place
+      ? {}
+      : input.accessibility?.length
+        ? { accessibility: [...input.accessibility] }
+        : { accessUnknown: true }),
     access: input.access as ExperienceAccess,
     cancellation: input.cancellation as CancellationOption,
     repeat: input.repeat as RepeatOption,
@@ -496,15 +565,63 @@ export function buildExperience(
       coord: place?.coord ?? areaCoord,
     },
     itinerary: input.steps
-      .map((s) => s.trim())
-      .filter(Boolean)
-      .map((title, i) => ({
-        title,
-        text: "",
-        photo: input.photos[i % input.photos.length]!,
+      .map((s, i) => ({
+        title: s.trim(),
+        text: (input.stepTexts?.[i] ?? "").trim(),
+        own: input.stepPhotos?.[i],
+      }))
+      .filter((s) => s.title)
+      .map(({ own, ...s }, i) => ({
+        ...s,
+        photo: own ?? input.photos[i % input.photos.length]!,
       })),
   };
   return exp;
+}
+
+/** Saves Legg til's «Lagre endringer» on an experience (Add review
+ *  2026-12-15: the success screen said «Endringene er lagret», but nothing
+ *  changed). Only what the form owns is replaced; who is going, its host,
+ *  status and the rest stay. In place, so every lookup sees the change. */
+export function updateExperience(id: string, input: NewExperienceInput) {
+  const existing = experiences.find((e) => e.id === id);
+  if (!existing) return;
+  const next = buildExperience(input, id);
+  Object.assign(existing, {
+    title: next.title,
+    when: next.when,
+    firstDate: next.firstDate,
+    placeId: next.placeId,
+    capacity: next.capacity,
+    priceNok: next.priceNok,
+    day: next.day,
+    tags: next.tags,
+    about: next.about,
+    photos: next.photos,
+    scrims: next.scrims,
+    category: next.category,
+    interestId: next.interestId,
+    duration: next.duration,
+    durationMin: next.durationMin,
+    languages: next.languages,
+    included: next.included,
+    vibes: next.vibes,
+    energy: next.energy,
+    access: next.access,
+    cancellation: next.cancellation,
+    repeat: next.repeat,
+    meetingPoint: next.meetingPoint,
+    itinerary: next.itinerary,
+    groupId: next.groupId,
+    accessibility: next.accessibility,
+    accessUnknown: next.accessUnknown,
+  } satisfies Partial<MockExperience>);
+  for (const c of chats)
+    if (c.pinnedExperienceId === id && createdIds.chats.has(c.id)) {
+      c.name = next.title;
+      c.initials = initialsOf(next.title);
+    }
+  bump();
 }
 
 /** Publishes an experience from the Add flow; returns its id. */
