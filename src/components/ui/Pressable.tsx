@@ -79,7 +79,9 @@ const INTERACTIVE_VARIANT = /(^|\s)(active|focus|hover):\S+/g;
 export function stripInteractive(cls?: string): string | undefined {
   if (!cls) return cls;
   const out = cls.replace(INTERACTIVE_VARIANT, " ").replace(/\s+/g, " ").trim();
-  if (__DEV__ && out !== cls.trim()) {
+  // Compare with the spaces collapsed too: an empty `${…}` in a template
+  // leaves a double space, and that alone is not a removed variant.
+  if (__DEV__ && out !== cls.replace(/\s+/g, " ").trim()) {
     console.warn(
       `Pressable: removed interactive variants from contentClassName ("${cls}") — they block presses.`,
     );

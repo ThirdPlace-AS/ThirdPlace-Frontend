@@ -20,4 +20,15 @@ describe("Pressable contentClassName guard", () => {
     expect(stripInteractive("bg-ink rounded-full")).toBe("bg-ink rounded-full");
     expect(stripInteractive(undefined)).toBeUndefined();
   });
+
+  // The host card on an experience page builds `rounded-lg ${edge} bg-surface`
+  // and `edge` is "" in light mode: the double space warned on every render.
+  it("does not warn for extra spaces alone", () => {
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+    expect(stripInteractive("items-center rounded-lg  bg-surface")).toBe(
+      "items-center rounded-lg bg-surface",
+    );
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
 });
