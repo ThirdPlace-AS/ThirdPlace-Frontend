@@ -27,6 +27,7 @@ export const confirmToast = {
   notificationDeleted: { title: "Varselet er slettet", icon: "trash-outline" },
   notificationHidden: { title: "Varselet er skjult", icon: "eye-off-outline" },
   linkCopied: { title: "Lenken er kopiert", icon: "copy-outline" },
+  textCopied: { title: "Teksten er kopiert", icon: "copy-outline" },
   sharedInMessage: { title: "Delt i en melding", icon: "paper-plane-outline" },
   reminderSent: {
     title: "Påminnelsen er sendt",

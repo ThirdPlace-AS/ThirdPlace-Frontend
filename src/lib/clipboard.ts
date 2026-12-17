@@ -33,6 +33,12 @@ function loadClipboard(): ClipboardModule | null {
   return mod;
 }
 
+/** Whether this build can copy (a dev client built before expo-clipboard
+ *  cannot), so a «Kopier» shows only where it works. */
+export function canCopy(): boolean {
+  return loadClipboard() !== null;
+}
+
 /** Puts `text` on the clipboard; false when it could not. */
 export async function copyText(text: string): Promise<boolean> {
   const c = loadClipboard();

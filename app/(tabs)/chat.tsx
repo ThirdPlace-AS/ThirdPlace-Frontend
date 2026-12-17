@@ -30,7 +30,8 @@ import type { ItemAction } from "@/components/actions/ActionSheets";
 import { ContextMenu } from "@/components/actions/ContextMenu";
 import { ChatFilterPills } from "@/features/chat/ChatFilterPills";
 import { ChatPeek } from "@/features/chat/ChatPeek";
-import { ChatRow } from "@/features/chat/ChatRow";
+import { ChatRow, ChatSwipe } from "@/features/chat/ChatRow";
+import type { SwipeableMethods } from "react-native-gesture-handler/ReanimatedSwipeable";
 import {
   chatFilterPills,
   filterChats,
@@ -53,6 +54,11 @@ import { GuestPage } from "@/components/GuestPage";
 
 const chatKey = (c: MockChat) => c.id;
 const chatName = (c: MockChat) => c.name;
+// The word under a swipe action's icon, where the menu's label is long.
+const SWIPE_WORD: Record<string, string> = {
+  "Fest øverst": "Fest",
+  "Merk som lest": "Lest",
+};
 
 // Chat tab, laid out per the design (PDF p9): search, "Aktive samtaler" (the
 // collapsible Opplevelser / Steder groups are gone, user 2026-11-26: every
@@ -174,6 +180,12 @@ function ChatContent() {
 
   const openChat = (c: MockChat) =>
     router.push({ pathname: "/chat/[id]", params: { id: c.id } });
+  // One swiped-open row at a time: opening another closes the last.
+  const openRow = useRef<SwipeableMethods | null>(null);
+  const onRowOpen = useCallback((r: SwipeableMethods) => {
+    if (openRow.current && openRow.current !== r) openRow.current.close();
+    openRow.current = r;
+  }, []);
   // Long press: pin or unpin, and mark as read when there is something new.
   const actionsOf = (c: MockChat): ItemAction[] => [
     isPinned(c)
@@ -200,16 +212,28 @@ function ChatContent() {
   const row = (c: MockChat) => (
     <ContextMenu key={c.id} title={c.name} actions={actionsOf(c)}>
       {(openMenu) => (
-        <ChatRow
-          chat={c}
-          pinned={isPinned(c)}
-          onPress={() => openChat(c)}
-          onLongPress={openMenu}
-          onPicturePress={(from) => {
-            setPeekFrom(from);
-            setPeek(c);
-          }}
-        />
+        // The same actions behind a swipe to the left (HIG review
+        // CREATE-19): the long press alone was the only way to them.
+        <ChatSwipe
+          onOpen={onRowOpen}
+          actions={actionsOf(c).map((a) => ({
+            label: a.label,
+            short: SWIPE_WORD[a.label] ?? a.label,
+            icon: a.icon,
+            onPress: a.onPress,
+          }))}
+        >
+          <ChatRow
+            chat={c}
+            pinned={isPinned(c)}
+            onPress={() => openChat(c)}
+            onLongPress={openMenu}
+            onPicturePress={(from) => {
+              setPeekFrom(from);
+              setPeek(c);
+            }}
+          />
+        </ChatSwipe>
       )}
     </ContextMenu>
   );

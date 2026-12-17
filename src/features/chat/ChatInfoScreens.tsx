@@ -396,12 +396,15 @@ export function ChatInviteScreen() {
   );
 }
 
+// A member opens their page (HIG review CREATE-22); «me» is your own page
+// as others see it.
 function MemberRow({ person, role }: Member) {
   return (
     <ListRow
       variant="card"
       title={person.name}
       subtitle={role}
+      onPress={() => router.push(`/people/${person.id}` as Href)}
       leading={
         <Avatar
           name={person.name}

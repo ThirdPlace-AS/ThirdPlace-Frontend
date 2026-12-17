@@ -68,6 +68,10 @@ export type IconButtonProps = {
    *  place of the glyph, announced as busy. The button stays pressable. */
   busy?: boolean;
   disabled?: boolean;
+  /** Fade to 40 % when disabled (default). Off where the resting look
+   *  already says "not yet" and must stay readable (the chat's Send, HIG
+   *  review PHONE-21). */
+  dimWhenDisabled?: boolean;
   /** Layout-only classes (position/margins), not colours. */
   className?: string;
   testID?: string;
@@ -88,6 +92,7 @@ export function IconButton({
   pop,
   busy,
   disabled,
+  dimWhenDisabled,
   className,
   testID,
 }: IconButtonProps) {
@@ -114,6 +119,7 @@ export function IconButton({
       onPressOut={onPressOut ? () => onPressOut() : undefined}
       delayLongPress={delayLongPress}
       disabled={disabled}
+      dimWhenDisabled={dimWhenDisabled}
       hitSlop={slop}
       pressedScale={0.92}
       className={className}

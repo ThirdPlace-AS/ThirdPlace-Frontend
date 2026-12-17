@@ -3,8 +3,13 @@
 // a pinned chat shows a pin, and the Chat tab's rows open quick actions on a
 // long press ("Flere valg" for screen readers). A tap on the picture shows
 // it larger with the chat's actions (ChatPeek, user 2026-11-26; "Vis bilde"
-// for screen readers).
+// for screen readers). The same quick actions sit behind a swipe to the
+// left (ChatSwipe; HIG review CREATE-19), for people who do not hold.
+import { useRef, type ReactNode } from "react";
 import { Pressable, View } from "react-native";
+import ReanimatedSwipeable, {
+  type SwipeableMethods,
+} from "react-native-gesture-handler/ReanimatedSwipeable";
 
 import {
   useTitleWrap,
@@ -133,5 +138,71 @@ export function ChatRow({
         </View>
       </View>
     </UIPressable>
+  );
+}
+
+const ACTION_W = 72;
+
+export type SwipeAction = {
+  /** What a screen reader says ("Fest øverst"). */
+  label: string;
+  /** The word under the icon ("Fest"). */
+  short: string;
+  icon: IconName;
+  onPress: () => void;
+};
+
+/** A chat row with its quick actions behind a swipe to the left, as in the
+ *  notifications list. One row open at a time through `onOpen`. */
+export function ChatSwipe({
+  actions,
+  onOpen,
+  children,
+}: {
+  actions: readonly SwipeAction[];
+  onOpen: (row: SwipeableMethods) => void;
+  children: ReactNode;
+}) {
+  const ref = useRef<SwipeableMethods>(null);
+  return (
+    <ReanimatedSwipeable
+      ref={ref}
+      friction={1.5}
+      rightThreshold={ACTION_W / 2}
+      overshootRight={false}
+      onSwipeableWillOpen={() => {
+        if (ref.current) onOpen(ref.current);
+      }}
+      renderRightActions={() => (
+        // Behind the row and the same as its "Flere valg" action, so a
+        // screen reader does not meet them twice.
+        <View
+          className="flex-row gap-2 pl-2"
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+        >
+          {actions.map((a) => (
+            <Pressable
+              key={a.label}
+              accessibilityRole="button"
+              accessibilityLabel={a.label}
+              onPress={() => {
+                ref.current?.close();
+                a.onPress();
+              }}
+              className="items-center justify-center gap-1 rounded-md bg-surfaceMuted"
+              style={{ width: ACTION_W }}
+            >
+              <Icon name={a.icon} size="md" tone="ink" />
+              <Text variant="caption" weight="semibold" numberOfLines={1}>
+                {a.short}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+      )}
+    >
+      {children}
+    </ReanimatedSwipeable>
   );
 }

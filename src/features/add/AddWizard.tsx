@@ -183,6 +183,28 @@ type RemovedStep = { step: string; text: string; photo: number | null };
 
 /** Angre after «Fjern steg»: the step goes back in its place, unless the
  *  list has filled up since (HIG review CREATE-11, 0840). */
+/** Moves step `from` to `to`, its text and photo with it (HIG review
+ *  CREATE-10). */
+export function moveStep(
+  d: AddDraft,
+  from: number,
+  to: number,
+): Partial<AddDraft> {
+  const n = d.steps.length;
+  if (from === to || from < 0 || to < 0 || from >= n || to >= n) return {};
+  function shift<T>(xs: readonly T[], fill: T) {
+    const out = d.steps.map((_, j) => xs[j] ?? fill);
+    const [x] = out.splice(from, 1);
+    out.splice(to, 0, x as T);
+    return out;
+  }
+  return {
+    steps: shift(d.steps, ""),
+    stepTexts: shift(d.stepTexts, ""),
+    stepPhotos: shift<number | null>(d.stepPhotos, null),
+  };
+}
+
 export function restoreStep(
   d: AddDraft,
   i: number,
@@ -1792,6 +1814,7 @@ function StepBody({
               steps={draft.steps}
               max={MAX_STEPS}
               onChange={(steps) => patch({ steps })}
+              onMove={(from, to) => patch((d) => moveStep(d, from, to))}
               onRemove={(i) => {
                 const removed: RemovedStep = {
                   step: draft.steps[i] ?? "",

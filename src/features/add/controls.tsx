@@ -402,8 +402,8 @@ export function LevelMeter({
 
 /**
  * The programme as a numbered timeline: a dot per step on a line, the
- * step's field beside it, a cross to take it out, and a last dot to add
- * one more.
+ * step's field beside it, a cross to take it out, arrows to move it (HIG
+ * review CREATE-10, as the photos move), and a last dot to add one more.
  */
 export function StepTimeline({
   steps,
@@ -411,6 +411,7 @@ export function StepTimeline({
   max,
   renderField,
   onRemove,
+  onMove,
 }: {
   steps: readonly string[];
   onChange: (steps: string[]) => void;
@@ -418,6 +419,8 @@ export function StepTimeline({
   renderField: (i: number) => ReactNode;
   /** Removes step i (and anything kept beside it); else the title only. */
   onRemove?: (i: number) => void;
+  /** Moves step `from` to `to` (and anything kept beside it). */
+  onMove?: (from: number, to: number) => void;
 }) {
   const canAdd = steps.length < max;
   return (
@@ -438,16 +441,36 @@ export function StepTimeline({
             <View className="flex-1 flex-row items-start gap-1 pb-4">
               <View className="flex-1">{renderField(i)}</View>
               {steps.length > 1 ? (
-                <IconButton
-                  icon="close"
-                  label={`Fjern steg ${i + 1}`}
-                  size="sm"
-                  onPress={() =>
-                    onRemove
-                      ? onRemove(i)
-                      : onChange(steps.filter((__, j) => j !== i))
-                  }
-                />
+                <View className="items-center">
+                  <IconButton
+                    icon="close"
+                    label={`Fjern steg ${i + 1}`}
+                    size="sm"
+                    onPress={() =>
+                      onRemove
+                        ? onRemove(i)
+                        : onChange(steps.filter((__, j) => j !== i))
+                    }
+                  />
+                  {onMove ? (
+                    <>
+                      <IconButton
+                        icon="arrow-up"
+                        label={`Flytt steg ${i + 1} opp`}
+                        size="sm"
+                        disabled={i === 0}
+                        onPress={() => onMove(i, i - 1)}
+                      />
+                      <IconButton
+                        icon="arrow-down"
+                        label={`Flytt steg ${i + 1} ned`}
+                        size="sm"
+                        disabled={i === steps.length - 1}
+                        onPress={() => onMove(i, i + 1)}
+                      />
+                    </>
+                  ) : null}
+                </View>
               ) : null}
             </View>
           </View>

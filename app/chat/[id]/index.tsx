@@ -22,6 +22,7 @@ import {
   Screen,
   Text,
   Button,
+  type IconName,
 } from "@/components/ui";
 import { useGuestMode } from "@/components/map/hooks/useGuestMode";
 import { SignInPrompt } from "@/components/SignInPrompt";
@@ -39,6 +40,9 @@ import {
 } from "@/lib/chatReads";
 import { chatDraft, setChatDraft } from "@/lib/chatDrafts";
 import { haptics } from "@/lib/haptics";
+import { canCopy, copyText } from "@/lib/clipboard";
+import { showToast } from "@/components/Toast";
+import { confirmToast } from "@/copy";
 import { joinChat, useJoinedChats } from "@/lib/joinedChats";
 import { useStepBack } from "@/lib/useStepBack";
 import { claimHint, markHintSeen, useHintSeen } from "@/lib/hints";
@@ -212,7 +216,9 @@ export default function ChatThreadScreen() {
           <Text variant="body" weight="semibold" numberOfLines={1}>
             {chat.name}
           </Text>
-          <Text variant="caption" tone="muted" numberOfLines={1}>
+          {/* Two lines: on a 360 pt phone the count was cut off (HIG
+              review PHONE-21). */}
+          <Text variant="caption" tone="muted" numberOfLines={2}>
             {[
               CHAT_TYPE_LABEL[chat.type],
               chat.type === "dm" ? null : CHAT_ACCESS_LABEL[chat.access],
@@ -399,6 +405,9 @@ function Composer({
             // The plane pops as the button wakes up with the first character.
             pop={ready}
             disabled={!ready}
+            // Grey on grey at full strength, not faded to about 2:1 (HIG
+            // review PHONE-21); ink once there is something to send.
+            dimWhenDisabled={false}
             onPress={() => {
               const message = text.current.trim();
               if (!message) return;
@@ -463,6 +472,14 @@ const Bubble = memo(function Bubble({
   const onToggleMenu = () => toggleMenuFor(message.id);
   const onReact = (emoji: string) => reactTo(message.id, emoji);
   const onReply = () => replyTo(message);
+  // «Kopier» (HIG review CREATE-17): the long press belongs to the
+  // reactions, so copying sits beside «Svar» under them.
+  const onCopy = () => {
+    onToggleMenu();
+    void copyText(message.text).then((ok) => {
+      if (ok) showToast(confirmToast.textCopied);
+    });
+  };
   const reduced = useReducedMotion();
   // Only messages written in this session slide in from the composer; the
   // fixture history is already there. No delivered/read ticks (no backend).
@@ -506,17 +523,20 @@ const Bubble = memo(function Bubble({
       delayLongPress={280}
       accessibilityLabel={label}
       accessibilityHint="Hold for å reagere eller svare"
-      accessibilityActions={
-        canReply
-          ? [
-              { name: "react", label: "Reager" },
-              { name: "reply", label: "Svar" },
-            ]
-          : [{ name: "react", label: "Reager" }]
-      }
-      onAccessibilityAction={(e) =>
-        e.nativeEvent.actionName === "reply" ? onReply() : onToggleMenu()
-      }
+      accessibilityActions={[
+        { name: "react", label: "Reager" },
+        ...(canReply ? [{ name: "reply", label: "Svar" }] : []),
+        ...(canCopy() ? [{ name: "copy", label: "Kopier" }] : []),
+      ]}
+      onAccessibilityAction={(e) => {
+        const name = e.nativeEvent.actionName;
+        if (name === "reply") onReply();
+        else if (name === "copy")
+          void copyText(message.text).then((ok) => {
+            if (ok) showToast(confirmToast.textCopied);
+          });
+        else onToggleMenu();
+      }}
     >
       {mine ? (
         <View className="rounded-md rounded-br-sm bg-ink px-4 py-3">
@@ -557,6 +577,7 @@ const Bubble = memo(function Bubble({
           current={reaction}
           onReact={onReact}
           onReply={canReply ? onReply : undefined}
+          onCopy={canCopy() ? onCopy : undefined}
           alignEnd={mine}
         />
       ) : null}
@@ -622,58 +643,90 @@ function Quote({ reply, onInk = false }: { reply: Reply; onInk?: boolean }) {
   );
 }
 
-// Long press: a reaction row and "Svar", over the message.
+// Long press: a reaction row over the message, and «Svar» and «Kopier»
+// under it (one row did not fit a 360 pt phone with both).
 function ReactionBar({
   current,
   onReact,
   onReply,
+  onCopy,
   alignEnd,
 }: {
   current: string | undefined;
   onReact: (emoji: string) => void;
   onReply?: () => void;
+  onCopy?: () => void;
   alignEnd: boolean;
 }) {
+  const side = alignEnd ? "self-end" : "self-start";
   return (
-    <View
-      accessibilityRole="toolbar"
-      accessibilityLabel="Reager på meldingen"
-      className={`flex-row items-center rounded-full border border-line bg-surface px-2 py-1 ${
-        alignEnd ? "self-end" : "self-start"
-      }`}
-    >
-      {REACTIONS.map((r) => (
-        <Pressable
-          key={r}
-          accessibilityRole="button"
-          accessibilityLabel={`Reager med ${r}`}
-          accessibilityState={{ selected: current === r }}
-          onPress={() => onReact(r)}
-          // 44 wide side by side, 48 tall with the slop (review 2026-11-18
-          // CMP-04: about 32 before).
-          hitSlop={REACTION_SLOP}
-          style={REACTION_SIZE}
-          className={`items-center justify-center rounded-full ${
-            current === r ? "bg-surfaceMuted" : ""
-          }`}
+    <View className={`gap-1 ${side}`}>
+      <View
+        accessibilityRole="toolbar"
+        accessibilityLabel="Reager på meldingen"
+        className={`flex-row items-center rounded-full border border-line bg-surface px-2 py-1 ${side}`}
+      >
+        {REACTIONS.map((r) => (
+          <Pressable
+            key={r}
+            accessibilityRole="button"
+            accessibilityLabel={`Reager med ${r}`}
+            accessibilityState={{ selected: current === r }}
+            onPress={() => onReact(r)}
+            // 44 wide side by side, 48 tall with the slop (review 2026-11-18
+            // CMP-04: about 32 before).
+            hitSlop={REACTION_SLOP}
+            style={REACTION_SIZE}
+            className={`items-center justify-center rounded-full ${
+              current === r ? "bg-surfaceMuted" : ""
+            }`}
+          >
+            <Text variant="title">{r}</Text>
+          </Pressable>
+        ))}
+      </View>
+      {onReply || onCopy ? (
+        <View
+          className={`flex-row items-center rounded-full border border-line bg-surface px-2 ${side}`}
         >
-          <Text variant="title">{r}</Text>
-        </Pressable>
-      ))}
-      {onReply ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Svar"
-          onPress={onReply}
-          hitSlop={REACTION_SLOP}
-          style={{ height: REACTION_SIZE.height }}
-          className="items-center justify-center rounded-full px-3"
-        >
-          <Text variant="label" weight="semibold">
-            Svar
-          </Text>
-        </Pressable>
+          {onReply ? (
+            <BarAction
+              icon="arrow-undo-outline"
+              label="Svar"
+              onPress={onReply}
+            />
+          ) : null}
+          {onCopy ? (
+            <BarAction icon="copy-outline" label="Kopier" onPress={onCopy} />
+          ) : null}
+        </View>
       ) : null}
     </View>
+  );
+}
+
+function BarAction({
+  icon,
+  label,
+  onPress,
+}: {
+  icon: IconName;
+  label: string;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      hitSlop={REACTION_SLOP}
+      style={{ height: REACTION_SIZE.height }}
+      className="flex-row items-center justify-center gap-2 rounded-full px-3"
+    >
+      <Icon name={icon} size="sm" tone="ink" />
+      <Text variant="label" weight="semibold">
+        {label}
+      </Text>
+    </Pressable>
   );
 }
