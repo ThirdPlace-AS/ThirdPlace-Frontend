@@ -91,6 +91,7 @@ export function AllReviewsScreen({ kind }: { kind: "experience" | "place" }) {
         data={list}
         keyExtractor={(r) => r.id}
         keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
         contentContainerClassName="px-gutter pb-12"
         ListHeaderComponent={
           <View className="gap-1 pb-4 pt-4">

@@ -170,6 +170,7 @@ export default function SettingsScreen() {
       <ScrollView
         contentContainerClassName={pageBody.sections}
         keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
       >
         <SearchBar
           placeholder="Søk i innstillinger"

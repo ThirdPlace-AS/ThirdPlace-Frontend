@@ -17,6 +17,7 @@ import {
   Keyboard,
   Pressable,
   ScrollView,
+  TextInput,
   View,
   type ImageSourcePropType,
 } from "react-native";
@@ -1036,6 +1037,16 @@ function StepBody({
     () => !!draft.startTime && !START_TIMES.includes(draft.startTime),
   );
   const [newItem, setNewItem] = useState("");
+  const addItem = () => {
+    if (newItem.trim().length < 2) return;
+    patch({ included: [...draft.included, newItem.trim()] });
+    setNewItem("");
+  };
+  // The return key says where it goes (HIG review CREATE-01, 0838): from a
+  // name to the text under it, from a step to its description; a field
+  // with nothing typed after it says «Ferdig» and puts the keyboard away.
+  const summaryRef = useRef<TextInput>(null);
+  const stepTextRefs = useRef<(TextInput | null)[]>([]);
   const fresh = useIsNewAccount();
   // «Betalt» picked before an amount is typed; a typed amount is paid too.
   const paid = draft.paid;
@@ -1098,10 +1109,13 @@ function StepBody({
               onChangeText={(t) => patch({ title: t })}
               maxLength={50}
               error={nameError}
+              returnKeyType="next"
+              onSubmitEditing={() => summaryRef.current?.focus()}
             />
             <Input
               label="Beskrivelse"
               placeholder="Hva gjør dere sammen?"
+              inputRef={summaryRef}
               value={draft.summary}
               onChangeText={(t) => patch({ summary: t })}
               helper={`${draft.summary.length}/280`}
@@ -1164,6 +1178,7 @@ function StepBody({
             onChangeText={(t) => patch({ title: t })}
             maxLength={60}
             error={nameError}
+            returnKeyType="done"
           />
           {/* Kategori as tiles with the category's drawing (user
               2026-12-16), then every other kind or one of your own (A2). */}
@@ -1259,6 +1274,7 @@ function StepBody({
               onChangeText={(t) => patch({ street: t })}
               maxLength={80}
               autoComplete="street-address"
+              returnKeyType="done"
             />
           ) : null}
         </Shell>
@@ -1328,6 +1344,7 @@ function StepBody({
               value={draft.meetingPoint}
               onChangeText={(t) => patch({ meetingPoint: t })}
               maxLength={80}
+              returnKeyType="done"
             />
           </MoreOptions>
           {/* At an area nothing is known about access, so the page leaves
@@ -1761,12 +1778,17 @@ function StepBody({
                       })
                     }
                     maxLength={60}
+                    returnKeyType="next"
+                    onSubmitEditing={() => stepTextRefs.current[i]?.focus()}
                   />
                   {/* The step's text on the page (user 2026-12-17: every
                       detail the page shows). */}
                   <Input
                     label={`Beskrivelse av steg ${i + 1}`}
                     placeholder="Hva skjer i dette steget?"
+                    inputRef={(r) => {
+                      stepTextRefs.current[i] = r;
+                    }}
                     value={draft.stepTexts[i] ?? ""}
                     onChangeText={(t) => {
                       const texts = draft.steps.map(
@@ -1818,6 +1840,8 @@ function StepBody({
                   value={newItem}
                   onChangeText={setNewItem}
                   maxLength={50}
+                  returnKeyType="done"
+                  onSubmitEditing={addItem}
                 />
               </View>
               <View className="pb-1">
@@ -1825,10 +1849,7 @@ function StepBody({
                   label="Legg til"
                   variant="secondary"
                   disabled={newItem.trim().length < 2}
-                  onPress={() => {
-                    patch({ included: [...draft.included, newItem.trim()] });
-                    setNewItem("");
-                  }}
+                  onPress={addItem}
                 />
               </View>
             </View>

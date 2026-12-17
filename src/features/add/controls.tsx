@@ -9,6 +9,7 @@ import {
   createContext,
   Fragment,
   useContext,
+  useId,
   useRef,
   useState,
   type ReactNode,
@@ -18,6 +19,8 @@ import { TextInput, View } from "react-native";
 import { foldText } from "@/components/map/services/mapSearch";
 import { InterestPicker } from "@/components/pickers/InterestPicker";
 import {
+  needsDoneBar,
+  KeyboardDoneBar,
   LINK_SLOP,
   Button,
   CheckboxMark,
@@ -248,6 +251,8 @@ export function CountStepper({
   max?: number;
 }) {
   const c = useThemeColors();
+  const doneBarId = useId();
+  const doneBar = needsDoneBar("number-pad");
   const n = value ? Number(value) : 0;
   const set = (v: number) =>
     onChange(String(Math.max(1, Math.min(max, Math.round(v)))));
@@ -272,6 +277,7 @@ export function CountStepper({
             value={value}
             onChangeText={(t) => onChange(t.replace(/\D/g, "").slice(0, 4))}
             keyboardType="number-pad"
+            inputAccessoryViewID={doneBar ? doneBarId : undefined}
             placeholder="–"
             placeholderTextColor={c.muted}
             maxLength={4}
@@ -281,6 +287,7 @@ export function CountStepper({
           <Text variant="caption" tone="muted">
             {unit}
           </Text>
+          {doneBar ? <KeyboardDoneBar nativeID={doneBarId} /> : null}
         </View>
         <IconButton
           icon="add"

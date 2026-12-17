@@ -255,6 +255,7 @@ function ChatContent() {
       <ScrollView
         contentContainerClassName="pb-28"
         keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
         onScroll={onScroll}
         scrollEventThrottle={16}
       >

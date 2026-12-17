@@ -121,6 +121,9 @@ export function MapSearch({
           className="flex-1"
           contentContainerClassName={pageBody.sections}
           keyboardShouldPersistTaps="handled"
+          // Scrolling the results puts the keyboard away so the last rows
+          // show (HIG review MAP-06, 0838).
+          keyboardDismissMode="on-drag"
         >
           {!hasQuery ? (
             <>

@@ -29,6 +29,7 @@ export {
   type PressableProps,
   type PressFeedback,
 } from "./Pressable";
+export { KeyboardDoneBar, needsDoneBar } from "./KeyboardDoneBar";
 export { Switch } from "./Switch";
 export {
   LARGE_TEXT_AT,

@@ -9,6 +9,7 @@ import { useThemeColors } from "@/theme";
 
 import { inputClass } from "./base/input";
 import { Icon } from "./Icon";
+import { KeyboardDoneBar, needsDoneBar } from "./KeyboardDoneBar";
 import { Text, useInAppTextScale } from "./Text";
 
 /** What the field holds; it picks the keyboard and turns off the capital
@@ -129,6 +130,10 @@ export function Input({
   // field's label (labelFor).
   const labelId = useId();
   const typed = TYPE_DEFAULTS[type];
+  const keyboard = keyboardType ?? typed.keyboardType;
+  // «Ferdig» over an iPhone number pad, which has no return key (0838).
+  const doneBarId = useId();
+  const doneBar = needsDoneBar(keyboard);
   const [focused, setFocused] = useState(false);
   const editable =
     typeof onChangeText === "function" && editableOverride !== false;
@@ -179,7 +184,8 @@ export function Input({
           submitBehavior={onSubmitEditing ? "submit" : undefined}
           editable={editable}
           secureTextEntry={secureTextEntry}
-          keyboardType={keyboardType ?? typed.keyboardType}
+          keyboardType={keyboard}
+          inputAccessoryViewID={doneBar ? doneBarId : undefined}
           autoComplete={autoComplete ?? typed.autoComplete}
           autoCapitalize={autoCapitalize ?? typed.autoCapitalize}
           autoCorrect={typed.autoCorrect}
@@ -197,6 +203,7 @@ export function Input({
             {trailing}
           </View>
         ) : null}
+        {doneBar ? <KeyboardDoneBar nativeID={doneBarId} /> : null}
       </View>
       {error ? (
         <View

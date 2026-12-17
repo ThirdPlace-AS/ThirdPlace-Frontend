@@ -1,6 +1,12 @@
 import { Link } from "expo-router";
-import { useState } from "react";
-import { Pressable, ScrollView, useWindowDimensions, View } from "react-native";
+import { useRef, useState } from "react";
+import {
+  Pressable,
+  ScrollView,
+  TextInput,
+  useWindowDimensions,
+  View,
+} from "react-native";
 
 import {
   BACK_ICON,
@@ -35,6 +41,9 @@ export default function Login() {
   useBackToSignInSpot();
   // Back where sign-in was asked for, else the map (founder 2026-11-19 Q1).
   const signIn = startSession;
+  // Return on the e-mail goes to the password, return there signs in (HIG
+  // review CREATE-01, 0838).
+  const passwordRef = useRef<TextInput>(null);
   const emailError =
     tried && !email.trim() ? "Skriv inn e-postadressen din." : undefined;
   const passwordError =
@@ -90,6 +99,8 @@ export default function Login() {
               value={email}
               onChangeText={setEmail}
               error={emailError}
+              returnKeyType="next"
+              onSubmitEditing={() => passwordRef.current?.focus()}
             />
             <Input
               label="Passord"
@@ -98,6 +109,9 @@ export default function Login() {
               value={password}
               onChangeText={setPassword}
               error={passwordError}
+              inputRef={passwordRef}
+              returnKeyType="go"
+              onSubmitEditing={submit}
             />
             <Link href="/forgot-password" asChild>
               <Pressable
