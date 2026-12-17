@@ -9,7 +9,7 @@ import { useThemeColors } from "@/theme";
 
 import { inputClass } from "./base/input";
 import { Icon } from "./Icon";
-import { Text } from "./Text";
+import { Text, useInAppTextScale } from "./Text";
 
 /** What the field holds; it picks the keyboard and turns off the capital
  *  letter and autocorrect where they only get in the way (review 2026-11-18
@@ -123,6 +123,7 @@ export function Input({
   trailingWidth = 72,
 }: InputProps) {
   const c = useThemeColors();
+  const textScale = useInAppTextScale();
   // Android TalkBack reads an edit field's hint (the placeholder) before
   // its content description, so the visible label is also linked as the
   // field's label (labelFor).
@@ -150,7 +151,9 @@ export function Input({
           style={[
             {
               fontFamily: fontFamilyFor("regular"),
-              fontSize: 16,
+              // Grows with «Større tekst» like the label above it (HIG
+              // review DS-03, 0837); the phone's size applies on top.
+              fontSize: 16 * textScale,
               borderWidth: bw,
               paddingHorizontal: 16 - (bw - 1),
               paddingRight: trailing ? trailingWidth : 16 - (bw - 1),

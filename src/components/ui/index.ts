@@ -31,8 +31,12 @@ export {
 } from "./Pressable";
 export { Switch } from "./Switch";
 export {
+  LARGE_TEXT_AT,
   Text,
   TextScaleCap,
+  useInAppTextScale,
+  useLargeText,
+  useTitleLines,
   type TextProps,
   type TextTone,
   type TextVariant,

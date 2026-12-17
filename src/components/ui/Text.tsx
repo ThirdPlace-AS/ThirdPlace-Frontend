@@ -3,7 +3,11 @@
 // `text-sm`/`text-[11px]`/`font-bold` classes. Weight picks the font family
 // (custom fonts need one family per weight on Android).
 import { createContext, useContext } from "react";
-import { Text as RNText, type TextProps as RNTextProps } from "react-native";
+import {
+  Text as RNText,
+  useWindowDimensions,
+  type TextProps as RNTextProps,
+} from "react-native";
 
 import { useTextScale } from "@/lib/a11yPrefs";
 import { fontSizes } from "@/theme";
@@ -39,6 +43,37 @@ const DEFAULT_WEIGHT: Record<TextVariant, FontWeight> = {
  */
 export const TextScaleCap = createContext<number | null>(null);
 
+/** «Større tekst» as this place in the app draws it (TextScaleCap
+ *  applied): for sizes outside Text, such as a TextInput's font. */
+export function useInAppTextScale(): number {
+  const cap = useContext(TextScaleCap);
+  const own = useTextScale();
+  return cap ? Math.min(own, cap) : own;
+}
+
+/** From here on the text counts as large: «Større tekst» alone, or the
+ *  phone's own size at 1.15 or more. */
+export const LARGE_TEXT_AT = 1.15;
+
+/**
+ * True when text is drawn at least one step larger than normal, the phone's
+ * font size and «Større tekst» together (capped like Text). A title that
+ * keeps to one line at normal size may then take two, and rows that sit
+ * side by side may stack (HIG review DS-04, PHONE-01–04, 0837: a long
+ * Norwegian title lost its end with no way to read it).
+ */
+export function useLargeText(): boolean {
+  const { fontScale } = useWindowDimensions();
+  const cap = useContext(TextScaleCap);
+  const both = useInAppTextScale() * (fontScale || 1);
+  return (cap ? Math.min(both, cap) : both) >= LARGE_TEXT_AT;
+}
+
+/** One line at normal size, two once the text is large. */
+export function useTitleLines(): 1 | 2 {
+  return useLargeText() ? 2 : 1;
+}
+
 const px = (v: string | undefined) => parseFloat(v ?? "0");
 function scaled(variant: TextVariant, scale: number) {
   const [size, meta] = fontSizes[variant] ?? ["16px", {}];
@@ -69,8 +104,7 @@ export function Text({
 }: TextProps) {
   const fontFamily = fontFamilyFor(weight ?? DEFAULT_WEIGHT[variant]);
   const cap = useContext(TextScaleCap);
-  const own = useTextScale();
-  const scale = cap ? Math.min(own, cap) : own;
+  const scale = useInAppTextScale();
   // An explicit tone wins; else the colour a parent component set (base
   // TextClassContext); else ink.
   const contextTone = useContext(TextClassContext);

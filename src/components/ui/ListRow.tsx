@@ -11,7 +11,7 @@ import { haptics } from "@/lib/haptics";
 
 import { Icon, type IconName } from "./Icon";
 import { Pressable } from "./Pressable";
-import { Text, type TextTone } from "./Text";
+import { Text, useTitleLines, type TextTone } from "./Text";
 
 export function MetaRow({
   icon,
@@ -83,6 +83,7 @@ export function ListRow({
   accessibilityHint?: string;
 }) {
   const showChevron = chevron ?? !!onPress;
+  const titleLines = useTitleLines();
   const shell =
     variant === "card"
       ? "flex-row items-center gap-3 rounded-md border border-line bg-surface p-3"
@@ -100,7 +101,7 @@ export function ListRow({
           // Destructive rows read as danger, not as the brand's pink (review
           // 2026-11-18 CMP-09).
           tone={danger ? "danger" : "ink"}
-          numberOfLines={1}
+          numberOfLines={titleLines}
         >
           {title}
         </Text>

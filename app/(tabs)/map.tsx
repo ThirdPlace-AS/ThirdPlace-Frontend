@@ -26,6 +26,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { media } from "@/theme";
 
 import {
+  useLargeText,
   ErrorState,
   Icon,
   IconButton,
@@ -93,6 +94,7 @@ const MAP_READY_FALLBACK_MS = 3000;
 // Map-only — no list view. All data is MOCK fixtures (no backend).
 export default function MapScreen() {
   const insets = useSafeAreaInsets();
+  const large = useLargeText();
   const { height: windowHeight } = useWindowDimensions();
   // Keep the bottom-right map tools clear of the persistent ~12% browse peek.
   // Tools sit just above the browse peek: its measured height once known
@@ -630,7 +632,9 @@ export default function MapScreen() {
                 tone={filters.query ? "ink" : "muted"}
                 className="flex-1"
               >
-                {filters.query || "Søk steder, opplevelser …"}
+                {filters.query ||
+                  // One short hint at large text (HIG review PHONE-11, 0837).
+                  (large ? "Søk steder" : "Søk steder, opplevelser …")}
               </Text>
             </UIPressable>
             {/* No divider between search and Filtre (user 2026-11-28,

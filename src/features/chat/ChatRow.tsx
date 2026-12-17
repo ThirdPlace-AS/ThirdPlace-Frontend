@@ -7,6 +7,7 @@
 import { Pressable, View } from "react-native";
 
 import {
+  useTitleLines,
   Avatar,
   Icon,
   measureRect,
@@ -43,6 +44,9 @@ export function ChatRow({
   pinned?: boolean;
 }) {
   const icon = chatIcon(chat);
+  // Name and last message take two lines at large text (HIG review
+  // PHONE-04, 0837: the name was mostly lost).
+  const lines = useTitleLines();
   // Opening a chat reads it this session (src/lib/chatReads.ts).
   const count = unreadOf(chat, useChatReads());
   const unread = count > 0 ? `, ${count} uleste` : "";
@@ -90,7 +94,7 @@ export function ChatRow({
         <Text
           variant="body"
           weight={count > 0 ? "bold" : "semibold"}
-          numberOfLines={1}
+          numberOfLines={lines}
         >
           {chat.name}
         </Text>
@@ -98,7 +102,7 @@ export function ChatRow({
           variant="caption"
           tone={count > 0 ? "ink" : "muted"}
           weight={count > 0 ? "medium" : "regular"}
-          numberOfLines={1}
+          numberOfLines={lines}
         >
           {chat.last}
         </Text>

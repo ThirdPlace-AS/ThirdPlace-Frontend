@@ -63,7 +63,7 @@ import { recentPressOrigin } from "@/lib/pressOrigin";
 import { BACK_ICON, IconButton } from "./IconButton";
 import { KeyboardAvoider } from "./KeyboardAvoider";
 import { SHEET_FROM_SCALE, scaleAbout } from "./originMotion";
-import { Text } from "./Text";
+import { Text, useTitleLines } from "./Text";
 import { usePresence } from "./usePresence";
 
 /** Sheet top corners (radius token "2xl", 28 px). */
@@ -137,6 +137,7 @@ export function SheetHeader({
 }) {
   const dark = tone === "dark";
   const variant = dark ? "mediaSubtle" : "ghost";
+  const titleLines = useTitleLines();
   if (!title && !onClose && !onBack && !actions) return null;
   return (
     <View
@@ -178,7 +179,7 @@ export function SheetHeader({
           variant="h2"
           weight="bold"
           tone={dark ? "onMedia" : "ink"}
-          numberOfLines={1}
+          numberOfLines={titleLines}
           className={center ? "flex-1 text-center" : "flex-1"}
         >
           {title ?? ""}

@@ -13,6 +13,7 @@ import Animated, {
 } from "react-native-reanimated";
 
 import {
+  useLargeText,
   Header,
   Icon,
   IconButton,
@@ -83,6 +84,7 @@ export default function ChatScreen() {
 
 function ChatContent() {
   const [query, setQuery] = useState("");
+  const large = useLargeText();
   const [filter, setFilter] = useState<ChatFilterKey>("all");
   // A row's picture, larger with the chat's actions (ChatPeek).
   const [peek, setPeek] = useState<MockChat | null>(null);
@@ -236,7 +238,11 @@ function ChatContent() {
           <SearchBar
             value={query}
             onChangeText={setQuery}
-            placeholder="Søk i samtaler eller personer …"
+            // The long hint was cut mid-word at large text (HIG review
+            // PHONE-04, 0837).
+            placeholder={
+              large ? "Søk i samtaler" : "Søk i samtaler eller personer …"
+            }
             accessibilityLabel="Søk i samtaler"
           />
         </View>

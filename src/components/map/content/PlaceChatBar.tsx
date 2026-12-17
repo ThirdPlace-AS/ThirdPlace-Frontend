@@ -3,7 +3,7 @@ import { useState } from "react";
 import { View } from "react-native";
 
 import { SignInPrompt } from "@/components/SignInPrompt";
-import { Text, Button } from "@/components/ui";
+import { Text, Button, useLargeText } from "@/components/ui";
 import { CHAT_ACCESS_LABEL, chatForPlace } from "@/fixtures";
 import { chatMessagesFor } from "@/lib/chatThreads";
 import { isMember, joinChat, useJoinedChats } from "@/lib/joinedChats";
@@ -23,6 +23,9 @@ export function PlaceChatBar({ placeId }: { placeId: string }) {
   const joined = useJoinedChats();
   const { isGuest } = useGuestMode();
   const [prompt, setPrompt] = useState(false);
+  // At large text the label and the button stack: side by side the button
+  // won and both lines were cut (HIG review PHONE-02, 0837).
+  const large = useLargeText();
   if (!chat) return null;
   const member = isMember(chat, joined);
   const last = chatMessagesFor(chat.id).at(-1);
@@ -37,12 +40,12 @@ export function PlaceChatBar({ placeId }: { placeId: string }) {
     router.push(`/chat/${chat.id}` as Href);
   };
   return (
-    <View className="flex-row items-center gap-3">
-      <View className="flex-1">
+    <View className={large ? "gap-3" : "flex-row items-center gap-3"}>
+      <View className={large ? undefined : "flex-1"}>
         <Text variant="body" weight="bold" numberOfLines={1}>
           Samtalen
         </Text>
-        <Text variant="caption" tone="muted" numberOfLines={1}>
+        <Text variant="caption" tone="muted" numberOfLines={large ? 2 : 1}>
           {last
             ? `${last.author}: ${last.text}`
             : chat.members != null
@@ -50,7 +53,7 @@ export function PlaceChatBar({ placeId }: { placeId: string }) {
               : CHAT_ACCESS_LABEL[chat.access]}
         </Text>
       </View>
-      <View style={{ minWidth: 150 }}>
+      <View style={large ? undefined : { minWidth: 150 }}>
         <Button
           label={member ? "Åpne samtalen" : "Bli med i samtalen"}
           rounded="full"

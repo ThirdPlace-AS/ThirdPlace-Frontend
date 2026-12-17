@@ -23,6 +23,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import {
+  useLargeText,
   Chip,
   FadeSwap,
   Field,
@@ -881,6 +882,10 @@ function KindMenu({
 }) {
   const insets = useSafeAreaInsets();
   const saved = useAddDraft();
+  // At large text each card stacks: its words over the full width, the
+  // drawing under them, and the page scrolls (HIG review PHONE-01, 0837:
+  // «Opplevelse» broke mid-word and the arrow was cut off).
+  const large = useLargeText();
   // Each kind is a tall card with its drawing (user 2026-12-16: "use more
   // of the whole screen, more interesting"; A2: "fitting illustrations").
   const rows: {
@@ -910,7 +915,7 @@ function KindMenu({
     // Starts at the top like every page (it sat at the bottom, leaving
     // half the screen empty above it).
     <View className="flex-1 bg-background" style={{ paddingTop: insets.top }}>
-      <View className="flex-1 gap-3 px-gutter pb-6 pt-4">
+      <KindMenuBody scroll={large}>
         <Text variant="h1" className="pb-1">
           Hva vil du legge til?
         </Text>
@@ -923,12 +928,18 @@ function KindMenu({
             // Every kind opens its steps (user 2026-12-17: an experience
             // is step pages, not the short page).
             onPress={() => onPick(r.kind)}
-            className="flex-1"
-            fill
-            contentClassName="flex-1 flex-row overflow-hidden rounded-md border border-line bg-surfaceMuted"
+            className={large ? undefined : "flex-1"}
+            fill={!large}
+            contentClassName={`${
+              large ? "" : "flex-1 flex-row "
+            }overflow-hidden rounded-md border border-line bg-surfaceMuted`}
             pressedScale={0.98}
           >
-            <View className="z-10 flex-1 justify-between p-4">
+            <View
+              className={
+                large ? "z-10 gap-3 p-4" : "z-10 flex-1 justify-between p-4"
+              }
+            >
               <View className="gap-1">
                 <Text variant="h2">{r.label}</Text>
                 <Text variant="caption" tone="muted">
@@ -939,11 +950,13 @@ function KindMenu({
                 <Icon name="arrow-forward" size="sm" tone="onInk" />
               </View>
             </View>
-            <View className="w-1/2 items-end justify-end">
+            <View
+              className={large ? "items-end" : "w-1/2 items-end justify-end"}
+            >
               <SceneView
                 name={KIND_ART[r.kind].scene}
                 on={KIND_ART[r.kind].on}
-                style={{ width: "100%" }}
+                style={large ? LARGE_KIND_ART : { width: "100%" }}
               />
             </View>
           </UIPressable>
@@ -967,8 +980,32 @@ function KindMenu({
             </Text>
           </UIPressable>
         </View>
-      </View>
+      </KindMenuBody>
     </View>
+  );
+}
+
+/** A stacked card's drawing: as tall as a card's words, from the right. */
+const LARGE_KIND_ART = { height: 140 } as const;
+
+/** The kinds fill the screen at normal size; at large text they scroll. */
+function KindMenuBody({
+  scroll,
+  children,
+}: {
+  scroll: boolean;
+  children: ReactNode;
+}) {
+  return scroll ? (
+    <ScrollView
+      className="flex-1"
+      contentContainerClassName="gap-3 px-gutter pb-6 pt-4"
+      keyboardShouldPersistTaps="handled"
+    >
+      {children}
+    </ScrollView>
+  ) : (
+    <View className="flex-1 gap-3 px-gutter pb-6 pt-4">{children}</View>
   );
 }
 
