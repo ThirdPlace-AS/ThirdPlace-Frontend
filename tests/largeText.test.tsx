@@ -10,6 +10,7 @@ import {
   useInAppTextScale,
   useLargeText,
   useTitleLines,
+  useTitleWrap,
 } from "@/components/ui/Text";
 import { resetA11yPrefs, setA11yPrefs, TEXT_SCALE } from "@/lib/a11yPrefs";
 
@@ -60,6 +61,24 @@ describe("useLargeText", () => {
       wrapper: capped(1.1),
     });
     expect(result.current).toBe(false);
+  });
+});
+
+// Phone check (0844): React Native's default hyphenation stops Android
+// breaking at a written hyphen, so «Morgenløp-gjengen» broke mid-letter.
+describe("useTitleWrap", () => {
+  it("keeps one line, with no hyphenation, at the normal size", () => {
+    expect(renderHook(() => useTitleWrap()).result.current).toEqual({
+      numberOfLines: 1,
+    });
+  });
+
+  it("gives two lines that break at hyphens once the text is large", () => {
+    mockWindow.fontScale = 1.3;
+    expect(renderHook(() => useTitleWrap()).result.current).toEqual({
+      numberOfLines: 2,
+      android_hyphenationFrequency: "normal",
+    });
   });
 });
 

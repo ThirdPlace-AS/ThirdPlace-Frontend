@@ -74,6 +74,24 @@ export function useTitleLines(): 1 | 2 {
   return useLargeText() ? 2 : 1;
 }
 
+export type TitleWrap = Pick<
+  RNTextProps,
+  "numberOfLines" | "android_hyphenationFrequency"
+>;
+
+/**
+ * A title's lines, to spread on its Text: one at normal size; two once the
+ * text is large, broken at a written hyphen or between syllables. React
+ * Native's default hyphenation ("none") also stops Android breaking at a
+ * written hyphen, so «Morgenløp-gjengen» broke mid-letter at the phone's
+ * font size 1.3 (phone check, 0844). iOS breaks at hyphens either way.
+ */
+export function useTitleWrap(): TitleWrap {
+  return useTitleLines() === 2
+    ? { numberOfLines: 2, android_hyphenationFrequency: "normal" }
+    : { numberOfLines: 1 };
+}
+
 const px = (v: string | undefined) => parseFloat(v ?? "0");
 function scaled(variant: TextVariant, scale: number) {
   const [size, meta] = fontSizes[variant] ?? ["16px", {}];

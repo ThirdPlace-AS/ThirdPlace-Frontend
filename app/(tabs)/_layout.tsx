@@ -2,7 +2,14 @@ import { router, useIsFocused, useSegments } from "expo-router";
 
 import { Tabs } from "expo-router/js-tabs";
 import { useEffect, useRef, useState } from "react";
-import { type ColorValue, Keyboard, Pressable } from "react-native";
+import {
+  type ColorValue,
+  Keyboard,
+  Platform,
+  Pressable,
+  useWindowDimensions,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AddTabIcon } from "@/components/AddTabIcon";
 import { useGuestMode } from "@/components/map/hooks/useGuestMode";
@@ -12,6 +19,7 @@ import { openAccountSheet } from "@/components/AccountSwitcher";
 import { markHintSeen } from "@/lib/hints";
 import { TabFade } from "@/components/TabFade";
 import { usePageCovers, useSearchCovers } from "@/lib/pageCover";
+import { TAB_BAR_HEIGHT, TAB_LABEL_SIZE, tabBarGrowth } from "@/lib/tabBarSize";
 import { media, palette, useThemeColors } from "@/theme";
 import { SchemeScope } from "@/theme/ThemeRoot";
 import { fontFamilyFor } from "@/theme/fonts";
@@ -86,6 +94,11 @@ export default function TabsLayout() {
   // A guest has no chats of their own (IJ2): no count on the tab.
   const { isGuest } = useGuestMode();
   const unreadChats = isGuest ? 0 : demoUnread;
+  // Android's labels follow the phone's font size; the bar grows with them
+  // or they ran off the screen at 1.3 (phone check, 0844).
+  const { fontScale } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const growth = tabBarGrowth(Platform.OS, fontScale);
   return (
     <Tabs
       // System back returns to the tab you came from (0454), not to Kart
@@ -115,7 +128,10 @@ export default function TabsLayout() {
         tabBarInactiveTintColor: colors.muted,
         // 11 pt, the smallest label size HIG allows (HIG review NAV-09,
         // 0842; React Navigation's default is 10).
-        tabBarLabelStyle: { fontFamily: fontFamilyFor("medium"), fontSize: 11 },
+        tabBarLabelStyle: {
+          fontFamily: fontFamilyFor("medium"),
+          fontSize: TAB_LABEL_SIZE,
+        },
         // No grey press ripple on the tab icons (user 2026-11-26): the default
         // button draws Android's borderless ripple; a core Pressable without
         // it keeps the press, long press and accessibility props.
@@ -141,6 +157,10 @@ export default function TabsLayout() {
           backgroundColor: onSwipe ? media.black : colors.surface,
           borderTopColor: onSwipe ? media.black : colors.line,
           opacity: barHidden ? 0 : 1,
+          // A height of its own replaces React Navigation's 49 + inset.
+          ...(growth > 0
+            ? { height: TAB_BAR_HEIGHT + insets.bottom + growth }
+            : null),
         },
       }}
     >

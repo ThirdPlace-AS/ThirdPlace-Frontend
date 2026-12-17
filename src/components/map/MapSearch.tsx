@@ -4,7 +4,7 @@ import { Keyboard, Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import {
-  useTitleLines,
+  useTitleWrap,
   LINK_SLOP,
   ICON_SLOP,
   EmptyState,
@@ -280,7 +280,7 @@ function RecentlyViewed({
   onPick: (v: ViewedItem) => void;
   onClear: () => void;
 }) {
-  const lines = useTitleLines();
+  const wrap = useTitleWrap();
   if (viewed.length === 0) return null;
   return (
     <View className="gap-1">
@@ -325,7 +325,7 @@ function RecentlyViewed({
               <View style={LEAD} className="rounded-sm bg-surfaceMuted" />
             )}
             <View className="flex-1">
-              <Text variant="body" numberOfLines={lines}>
+              <Text variant="body" {...wrap}>
                 {v.title}
               </Text>
               <Text variant="caption" tone="muted">
@@ -352,7 +352,7 @@ function ResultGroup({
 }) {
   // Two lines at large text: the rating and day sat at the end of the
   // subtitle and fell off (HIG review PHONE-12, 0837).
-  const lines = useTitleLines();
+  const wrap = useTitleWrap();
   if (items.length === 0) return null;
   return (
     <View className="gap-1">
@@ -374,10 +374,10 @@ function ResultGroup({
             <Icon name={icon} size="md" tone="ink" />
           </View>
           <View className="flex-1">
-            <Text variant="body" numberOfLines={lines}>
+            <Text variant="body" {...wrap}>
               {r.title}
             </Text>
-            <Text variant="caption" tone="muted" numberOfLines={lines}>
+            <Text variant="caption" tone="muted" {...wrap}>
               {r.subtitle}
             </Text>
           </View>

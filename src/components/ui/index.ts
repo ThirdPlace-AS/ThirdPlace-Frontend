@@ -38,7 +38,9 @@ export {
   useInAppTextScale,
   useLargeText,
   useTitleLines,
+  useTitleWrap,
   type TextProps,
+  type TitleWrap,
   type TextTone,
   type TextVariant,
 } from "./Text";
