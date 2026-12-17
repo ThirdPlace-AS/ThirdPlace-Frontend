@@ -7,6 +7,7 @@ import { confirmToast } from "@/copy";
 import { experienceById } from "@/fixtures";
 import NotFoundScreen from "@/features/system/NotFoundScreen";
 import { resetTo } from "@/lib/navigation";
+import { storeUrl } from "@/lib/storeLink";
 import { signOut } from "@/lib/signOut";
 
 // System screens, per the design (PDF p26–p27): offline, error,
@@ -60,23 +61,27 @@ export default function SystemStateRoute() {
         body="ThirdPlace er nede for vedlikehold."
       />
     );
-  if (kind === "update")
+  if (kind === "update") {
+    // This phone's store (HIG review ACCOUNT-07, 0842); none known yet on
+    // an iPhone (BLOCKED: no App Store id), so no button that goes nowhere.
+    const store = storeUrl();
     return (
       <SystemState
         art="update"
         title="Oppdatering kreves"
         body="Denne versjonen er for gammel. Oppdater appen for å fortsette."
         back={false}
-        action={{
-          label: "Oppdater nå",
-          // The store listing (BLOCKED: the app is not published yet).
-          onPress: () =>
-            void Linking.openURL(
-              "https://play.google.com/store/apps/details?id=com.thirdplace.app",
-            ),
-        }}
+        action={
+          store
+            ? {
+                label: "Oppdater nå",
+                onPress: () => void Linking.openURL(store),
+              }
+            : undefined
+        }
       />
     );
+  }
   if (kind === "suspended" || kind === "invite")
     return (
       <Screen>

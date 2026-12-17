@@ -113,7 +113,9 @@ export default function TabsLayout() {
         // the filled glyph marks the active tab too, so colour isn't alone.
         tabBarActiveTintColor: colors.ember,
         tabBarInactiveTintColor: colors.muted,
-        tabBarLabelStyle: { fontFamily: fontFamilyFor("medium") },
+        // 11 pt, the smallest label size HIG allows (HIG review NAV-09,
+        // 0842; React Navigation's default is 10).
+        tabBarLabelStyle: { fontFamily: fontFamilyFor("medium"), fontSize: 11 },
         // No grey press ripple on the tab icons (user 2026-11-26): the default
         // button draws Android's borderless ripple; a core Pressable without
         // it keeps the press, long press and accessibility props.
