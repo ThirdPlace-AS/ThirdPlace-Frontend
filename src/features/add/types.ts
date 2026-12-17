@@ -56,6 +56,9 @@ export type AddDraft = {
   // What happens in each step, by the same index (optional; user 2026-12-17:
   // the wizard covers what the experience page shows).
   stepTexts: string[];
+  // Experience: the viewer's group it belongs to ("" = none), so its page
+  // shows the Gruppe row and the group lists it (user 2026-12-17).
+  groupId: string;
   // Group: interests and who can join.
   interests: string[];
   groupAccess: MockChatAccess;
@@ -90,6 +93,7 @@ export const EMPTY_DRAFT: AddDraft = {
   included: [],
   steps: [],
   stepTexts: [],
+  groupId: "",
   interests: [],
   groupAccess: "open",
   groupRules: "",
@@ -187,6 +191,7 @@ export function draftCopyOf(
     | "languages"
     | "included"
     | "itinerary"
+    | "groupId"
     | "interestId"
   >,
   extra: { area: string | null; photos: number[]; ownPhotos?: string[] },
@@ -214,6 +219,7 @@ export function draftCopyOf(
     included: [...e.included],
     steps: e.itinerary.map((s) => s.title),
     stepTexts: e.itinerary.map((s) => s.text),
+    groupId: e.groupId,
     // Only an interest picked on purpose, not the category's own one.
     interests:
       e.interestId && interestForLabel(e.category)?.id !== e.interestId

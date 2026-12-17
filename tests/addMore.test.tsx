@@ -131,27 +131,30 @@ describe("place address", () => {
 
 // User 2026-12-17: the wizard covers what the experience page shows; each
 // step of «Hva dere skal gjøre» takes its own text (0827).
+const BASE_EXP = {
+  title: "Sjakkveld",
+  about: "",
+  category: "Sosialt",
+  area: "Grünerløkka",
+  meetingPoint: "",
+  photos: [],
+  date: "2026-12-20",
+  startTime: "18:00",
+  duration: "2 timer",
+  repeat: "Gjentas ikke",
+  capacity: 8,
+  priceNok: 0,
+  access: "Alle",
+  cancellation: "Ingen refusjon",
+  vibes: [],
+  energy: null,
+  languages: ["Norsk"],
+  included: [],
+  steps: [] as string[],
+};
+
 describe("Legg til, a step's description (0827)", () => {
-  const BASE = {
-    title: "Sjakkveld",
-    about: "",
-    category: "Sosialt",
-    area: "Grünerløkka",
-    meetingPoint: "",
-    photos: [],
-    date: "2026-12-20",
-    startTime: "18:00",
-    duration: "2 timer",
-    repeat: "Gjentas ikke",
-    capacity: 8,
-    priceNok: 0,
-    access: "Alle",
-    cancellation: "Ingen refusjon",
-    vibes: [],
-    energy: null,
-    languages: ["Norsk"],
-    included: [],
-  };
+  const BASE = BASE_EXP;
 
   it("stays with its step when an empty one is left out", () => {
     const e = buildExperience({
@@ -194,5 +197,38 @@ describe("Legg til, a step's description (0827)", () => {
     );
     fireEvent.press(screen.getByLabelText("Fjern steg 1"));
     expect(onRemove).toHaveBeenCalledWith(0);
+  });
+});
+
+// User 2026-12-17: the page's Gruppe row can be set from Legg til, to one of
+// the viewer's own groups (0828).
+describe("Legg til, an experience's group (0828)", () => {
+  it("offers no Gruppe before the viewer is in a group", () => {
+    render(<AddWizard />, { wrapper });
+    fireEvent.press(screen.getByText("Opplevelse"));
+    expect(
+      screen.queryByRole("button", { name: "Flere valg: Gruppe" }),
+    ).toBeNull();
+  });
+
+  it("picks one of the viewer's groups, and the page links it", () => {
+    const { groupId } = createGroup({
+      name: "Brettspillklubben",
+      about: "",
+      area: "Grünerløkka",
+      interests: [],
+      access: "open",
+      photos: [groups[0]!.cover],
+    });
+    render(<AddWizard />, { wrapper });
+    fireEvent.press(screen.getByText("Opplevelse"));
+    fireEvent.press(screen.getByRole("button", { name: "Flere valg: Gruppe" }));
+    fireEvent.press(screen.getByRole("radio", { name: "Brettspillklubben" }));
+    expect(
+      screen.getByRole("radio", { name: "Brettspillklubben" }).props
+        .accessibilityState,
+    ).toMatchObject({ checked: true });
+    expect(buildExperience({ ...BASE_EXP, groupId }).groupId).toBe(groupId);
+    expect(buildExperience(BASE_EXP).groupId).toBe("");
   });
 });

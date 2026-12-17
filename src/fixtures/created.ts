@@ -468,6 +468,8 @@ export type NewExperienceInput = {
   steps: string[];
   /** What happens in each step, by the steps' index (optional). */
   stepTexts?: string[];
+  /** The group it belongs to (optional; one the creator is in). */
+  groupId?: string;
   /** The interest it is for, a catalogue label (optional; else the
    *  category's interest when it has one). Its pin and For deg use it. */
   interest?: string;
@@ -518,7 +520,7 @@ export function buildExperience(
     when: `${WEEKDAY_SHORT[date.getDay()]} ${input.startTime}`,
     firstDate: input.date,
     placeId: place?.id,
-    groupId: "",
+    groupId: input.groupId ?? "",
     status: "open",
     capacity: input.capacity,
     going: 0,
@@ -599,6 +601,7 @@ export function updateExperience(id: string, input: NewExperienceInput) {
     repeat: next.repeat,
     meetingPoint: next.meetingPoint,
     itinerary: next.itinerary,
+    groupId: next.groupId,
   } satisfies Partial<MockExperience>);
   for (const c of chats)
     if (c.pinnedExperienceId === id && createdIds.chats.has(c.id)) {

@@ -64,6 +64,7 @@ import type { SceneName } from "@/features/onboarding/art/scenes.generated";
 import { haptics } from "@/lib/haptics";
 import { pickGalleryPhoto } from "@/lib/photoPicker";
 import { getMyProfile } from "@/lib/myProfile";
+import { myGroups } from "@/lib/groupMembership";
 import { goBackOr } from "@/lib/navigation";
 import { useIsNewAccount } from "@/lib/newAccount";
 import { PinPreview } from "@/components/map/PinPreview";
@@ -338,6 +339,10 @@ function experienceInput(draft: AddDraft): NewExperienceInput {
     included: draft.included,
     steps: draft.steps,
     stepTexts: draft.stepTexts,
+    // Only a group the viewer is still in (a copied one may not be).
+    groupId: myGroups().some((g) => g.id === draft.groupId)
+      ? draft.groupId
+      : "",
     interest: draft.interests[0],
     hostName: getMyProfile().name,
   };
@@ -1150,6 +1155,12 @@ function StepBody({
                 onChange={(i) => patch({ interests: i ? [i] : [] })}
               />
             </MoreOptions>
+          ) : null}
+          {!isPlace ? (
+            <GroupField
+              value={draft.groupId}
+              onChange={(id) => patch({ groupId: id })}
+            />
           ) : null}
         </Shell>
       );
@@ -2424,6 +2435,37 @@ function FullStep({
     <StepContent title={title} subtitle={subtitle}>
       <View className="gap-6">{children}</View>
     </StepContent>
+  );
+}
+
+// The group an experience belongs to (user 2026-12-17: the page's Gruppe
+// row). Only the viewer's own groups, and only when there is one; the same
+// pick again clears it.
+function GroupField({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (id: string) => void;
+}) {
+  const mine = myGroups();
+  if (mine.length === 0) return null;
+  return (
+    <MoreOptions names={["Gruppe"]} filled={!!value}>
+      <Field label="Gruppe">
+        <View className="flex-row flex-wrap gap-2">
+          {mine.map((g) => (
+            <Chip
+              key={g.id}
+              role="radio"
+              label={g.name}
+              selected={value === g.id}
+              onPress={() => onChange(value === g.id ? "" : g.id)}
+            />
+          ))}
+        </View>
+      </Field>
+    </MoreOptions>
   );
 }
 
