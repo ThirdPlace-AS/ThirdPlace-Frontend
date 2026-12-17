@@ -7,7 +7,7 @@
 // then toast in product voice.
 import { router, type Href } from "expo-router";
 import { useState } from "react";
-import { View } from "react-native";
+import { Linking, View } from "react-native";
 
 import { showToast } from "@/components/Toast";
 import {
@@ -38,6 +38,8 @@ import { setA11yPrefs, useA11yPrefs } from "@/lib/a11yPrefs";
 import { setBlocked, useBlocked } from "@/lib/blocked";
 import { goBackOr } from "@/lib/navigation";
 import { useTwoFactor } from "@/lib/twoFactor";
+import { askNotificationPermission } from "@/lib/reminders";
+import { useNotificationPermission } from "@/lib/useNotificationPermission";
 import {
   setNotificationPref,
   useNotificationPrefs,
@@ -389,12 +391,48 @@ export function LinkedAccountsScreen() {
   );
 }
 
+// What the phone allows, above the switches (HIG review ACCOUNT-08, 0848):
+// the switches choose what ThirdPlace may send, the phone decides whether
+// anything shows. Not asked yet: one button asks, here in context. Turned
+// off for good: only the phone's settings can turn it back on. Read again
+// whenever the app comes back to the front.
+function PhonePermissionCard() {
+  const { permission, refresh } = useNotificationPermission();
+  if (permission !== "ask" && permission !== "blocked") return null;
+  const blocked = permission === "blocked";
+  return (
+    <View className="gap-3 rounded-md border border-line bg-surface p-4">
+      <View accessible className="gap-1">
+        <Text variant="label" weight="semibold">
+          {blocked
+            ? "Varsler er slått av for ThirdPlace"
+            : "Varsler er ikke slått på ennå"}
+        </Text>
+        <Text variant="caption" tone="muted">
+          {blocked
+            ? "Slå dem på i telefonens innstillinger."
+            : "Telefonen spør deg først. Valgene under gjelder når varsler er på."}
+        </Text>
+      </View>
+      <Button
+        label={blocked ? "Åpne innstillinger" : "Slå på varsler"}
+        variant={blocked ? "secondary" : "ink"}
+        onPress={() => {
+          if (blocked) void Linking.openSettings();
+          else void askNotificationPermission().then(refresh);
+        }}
+      />
+    </View>
+  );
+}
+
 // Varsler (PDF p19): PUSH categories + STILLE TIMER. The switches keep
 // their values in src/lib/notificationPrefs.ts (IJ4).
 export function NotificationSettingsScreen() {
   const prefs = useNotificationPrefs();
   return (
     <Page title="Varsler" density="sections">
+      <PhonePermissionCard />
       <Section title="Push" rows>
         <ToggleList
           values={prefs}
