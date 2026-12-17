@@ -875,7 +875,7 @@ const ACCESS_TEXT: Record<MockExperience["access"], string> = {
 /** The creator's choices behind "Ting å vite" (no rules beyond them). */
 export function thingsToKnow(exp: MockExperience): Know[] {
   const place = placeById(exp.placeId);
-  const a11y = place?.accessibility ?? [];
+  const a11y = place?.accessibility ?? exp.accessibility ?? [];
   const items: Know[] = [
     {
       key: "krav",

@@ -18,7 +18,8 @@ import {
   submitPlace,
   submittedPlaceList,
 } from "@/fixtures/created";
-import { groups } from "@/fixtures";
+import { groups, places } from "@/fixtures";
+import { thingsToKnow } from "@/components/experience/ExperienceSections";
 
 jest.mock("expo-router", () => ({
   router: {
@@ -230,5 +231,43 @@ describe("Legg til, an experience's group (0828)", () => {
     ).toMatchObject({ checked: true });
     expect(buildExperience({ ...BASE_EXP, groupId }).groupId).toBe(groupId);
     expect(buildExperience(BASE_EXP).groupId).toBe("");
+  });
+});
+
+// User 2026-12-17: at an area the page knew nothing about access and left
+// Tilgjengelighet out; the host can now tick it (0829).
+describe("Legg til, Tilgjengelighet at an area (0829)", () => {
+  const key = (e: ReturnType<typeof buildExperience>) =>
+    thingsToKnow(e).find((k) => k.key === "tilgjengelighet");
+
+  it("shows what the host ticked, and nothing when they ticked none", () => {
+    const ticked = buildExperience({
+      ...BASE_EXP,
+      accessibility: ["Trinnfri inngang", "Heis"],
+    });
+    expect(ticked.accessUnknown).toBeUndefined();
+    expect(key(ticked)?.summary).toBe("Trinnfri inngang, Heis");
+    const none = buildExperience(BASE_EXP);
+    expect(none.accessUnknown).toBe(true);
+    expect(key(none)).toBeUndefined();
+  });
+
+  it("a place keeps its own facts", () => {
+    const place = places.find((p) => p.accessibility.length > 0)!;
+    const e = buildExperience({
+      ...BASE_EXP,
+      area: place.name,
+      accessibility: ["Heis"],
+    });
+    expect(e.accessibility).toBeUndefined();
+    expect(key(e)?.summary).toBe(place.accessibility.join(", "));
+  });
+
+  it("comes back when the experience is edited", () => {
+    const e = buildExperience({ ...BASE_EXP, accessibility: ["Heis"] });
+    expect(
+      draftFromExperience(e, { area: "Grünerløkka", photos: [], next: null })
+        .accessibility,
+    ).toEqual(["Heis"]);
   });
 });

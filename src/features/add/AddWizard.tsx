@@ -74,6 +74,7 @@ import { AreaChips } from "@/components/pickers/AreaChips";
 import { InterestPicker } from "@/components/pickers/InterestPicker";
 import { PlacePicker } from "@/components/pickers/Pickers";
 import {
+  ACCESSIBILITY_OPTIONS,
   CANCELLATION_OPTIONS,
   CHAT_ACCESS_LABEL,
   DURATION_OPTIONS,
@@ -339,6 +340,7 @@ function experienceInput(draft: AddDraft): NewExperienceInput {
     included: draft.included,
     steps: draft.steps,
     stepTexts: draft.stepTexts,
+    accessibility: draft.accessibility,
     // Only a group the viewer is still in (a copied one may not be).
     groupId: myGroups().some((g) => g.id === draft.groupId)
       ? draft.groupId
@@ -1287,6 +1289,31 @@ function StepBody({
               maxLength={80}
             />
           </MoreOptions>
+          {/* At an area nothing is known about access, so the page leaves
+              Tilgjengelighet out unless the host ticks it here (user
+              2026-12-17); a place brings its own. */}
+          {draft.area && !pickedPlace ? (
+            <MoreOptions
+              names={["Tilgjengelighet"]}
+              filled={draft.accessibility.length > 0}
+            >
+              <Field label="Tilgjengelighet">
+                <View className="flex-row flex-wrap gap-2">
+                  {ACCESSIBILITY_OPTIONS.map((a) => (
+                    <Chip
+                      key={a}
+                      role="checkbox"
+                      label={a}
+                      selected={draft.accessibility.includes(a)}
+                      onPress={() =>
+                        patch({ accessibility: toggle(draft.accessibility, a) })
+                      }
+                    />
+                  ))}
+                </View>
+              </Field>
+            </MoreOptions>
+          ) : null}
         </Shell>
       );
 

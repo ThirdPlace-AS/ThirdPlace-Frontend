@@ -470,6 +470,8 @@ export type NewExperienceInput = {
   stepTexts?: string[];
   /** The group it belongs to (optional; one the creator is in). */
   groupId?: string;
+  /** Tilgjengelighet at an area (a place keeps its own facts). */
+  accessibility?: string[];
   /** The interest it is for, a catalogue label (optional; else the
    *  category's interest when it has one). Its pin and For deg use it. */
   interest?: string;
@@ -542,7 +544,13 @@ export function buildExperience(
     vibes: input.vibes as ExperienceVibe[],
     energy: (input.energy ?? "Middels") as EnergyLevel,
     ...(input.energy ? {} : { energyUnset: true }),
-    ...(place ? {} : { accessUnknown: true }),
+    // A place's facts come from the place; at an area, what the host
+    // ticked, else nothing is known.
+    ...(place
+      ? {}
+      : input.accessibility?.length
+        ? { accessibility: [...input.accessibility] }
+        : { accessUnknown: true }),
     access: input.access as ExperienceAccess,
     cancellation: input.cancellation as CancellationOption,
     repeat: input.repeat as RepeatOption,
@@ -602,6 +610,8 @@ export function updateExperience(id: string, input: NewExperienceInput) {
     meetingPoint: next.meetingPoint,
     itinerary: next.itinerary,
     groupId: next.groupId,
+    accessibility: next.accessibility,
+    accessUnknown: next.accessUnknown,
   } satisfies Partial<MockExperience>);
   for (const c of chats)
     if (c.pinnedExperienceId === id && createdIds.chats.has(c.id)) {

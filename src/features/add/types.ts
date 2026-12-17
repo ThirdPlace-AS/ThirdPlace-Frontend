@@ -59,6 +59,9 @@ export type AddDraft = {
   // Experience: the viewer's group it belongs to ("" = none), so its page
   // shows the Gruppe row and the group lists it (user 2026-12-17).
   groupId: string;
+  // Experience at an area: Tilgjengelighet the host ticks (a place has its
+  // own; user 2026-12-17).
+  accessibility: string[];
   // Group: interests and who can join.
   interests: string[];
   groupAccess: MockChatAccess;
@@ -94,6 +97,7 @@ export const EMPTY_DRAFT: AddDraft = {
   steps: [],
   stepTexts: [],
   groupId: "",
+  accessibility: [],
   interests: [],
   groupAccess: "open",
   groupRules: "",
@@ -192,6 +196,7 @@ export function draftCopyOf(
     | "included"
     | "itinerary"
     | "groupId"
+    | "accessibility"
     | "interestId"
   >,
   extra: { area: string | null; photos: number[]; ownPhotos?: string[] },
@@ -220,6 +225,7 @@ export function draftCopyOf(
     steps: e.itinerary.map((s) => s.title),
     stepTexts: e.itinerary.map((s) => s.text),
     groupId: e.groupId,
+    accessibility: [...(e.accessibility ?? [])],
     // Only an interest picked on purpose, not the category's own one.
     interests:
       e.interestId && interestForLabel(e.category)?.id !== e.interestId

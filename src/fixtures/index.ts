@@ -1065,6 +1065,9 @@ export type MockExperience = {
   energyUnset?: boolean;
   // Made in Legg til without a place: nothing is known about access.
   accessUnknown?: boolean;
+  // Made in Legg til at an area (no place): what its host ticked under
+  // Tilgjengelighet (ACCESSIBILITY_OPTIONS), shown in «Ting å vite».
+  accessibility?: string[];
   access: ExperienceAccess;
   cancellation: CancellationOption;
   repeat: RepeatOption;
