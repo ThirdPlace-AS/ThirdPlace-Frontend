@@ -23,7 +23,7 @@ describe("StepHeader", () => {
     render(<StepHeader current={1} total={8} onBack={() => {}} />);
     const bar = screen.getByRole("progressbar");
     expect(bar.props.accessibilityValue).toEqual({ min: 0, max: 8, now: 2 });
-    expect(screen.getByText("2 av 8")).toBeTruthy();
+    expect(bar.props.accessibilityLabel).toBe("2 av 8");
   });
 
   it("uses a custom counter label", () => {
@@ -35,7 +35,7 @@ describe("StepHeader", () => {
         label="Steg 1 av 5"
       />,
     );
-    expect(screen.getByText("Steg 1 av 5")).toBeTruthy();
+    expect(screen.getByLabelText("Steg 1 av 5")).toBeTruthy();
   });
 });
 

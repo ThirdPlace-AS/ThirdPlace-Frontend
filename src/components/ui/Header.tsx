@@ -4,7 +4,7 @@
 //
 //   <Header>       pushed route screens: back · title · trailing actions
 //   <TitleBlock>   large title + subtitle (auth, tab roots), optional back above
-//   <StepHeader>   wizards: back · "N av M" · segmented progress
+//   <StepHeader>   wizards: back, then the onboarding's progress bar
 //   <StepContent>  wizard step body: large title + subtitle + content
 import type { ReactNode } from "react";
 import { View } from "react-native";
@@ -12,6 +12,7 @@ import { View } from "react-native";
 import { goBackOr } from "@/lib/navigation";
 
 import { BACK_ICON, IconButton } from "./IconButton";
+import { ProgressBar } from "./ProgressBar";
 import { Text } from "./Text";
 
 // A page opened cold from a deep link has no history: back goes to the map.
@@ -123,38 +124,25 @@ export function StepHeader({
   current: number;
   total: number;
   onBack: () => void;
-  /** Counter text; defaults to "<n> av <total>". */
+  /** What assistive tech reads; defaults to "<n> av <total>". */
   label?: string;
   showProgress?: boolean;
 }) {
   const text = label ?? `${current + 1} av ${total}`;
+  // The onboarding's bar (user 2026-12-17): one ember fill on a grey track,
+  // no counter on screen; the count is what TalkBack reads.
   return (
     <View className="gap-3 px-gutter pb-2 pt-1">
-      <View className="flex-row items-center justify-between">
+      <View className="flex-row items-center">
         <IconButton icon={BACK_ICON} label="Tilbake" onPress={onBack} />
-        {showProgress ? (
-          <Text variant="caption" weight="medium" tone="muted">
-            {text}
-          </Text>
-        ) : null}
       </View>
       {showProgress ? (
-        <View
-          className="flex-row gap-2"
-          accessible
-          accessibilityRole="progressbar"
-          accessibilityLabel={text}
-          accessibilityValue={{ min: 0, max: total, now: current + 1 }}
-        >
-          {Array.from({ length: total }, (_, i) => (
-            <View
-              key={i}
-              className={`h-1 flex-1 rounded-full ${
-                i <= current ? "bg-ink" : "bg-line"
-              }`}
-            />
-          ))}
-        </View>
+        <ProgressBar
+          fill={total > 0 ? (current + 1) / total : 0}
+          label={text}
+          value={{ min: 0, max: total, now: current + 1 }}
+          inset={0}
+        />
       ) : null}
     </View>
   );

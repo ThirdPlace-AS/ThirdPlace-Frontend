@@ -243,7 +243,7 @@ describe("Legg til, an experience the quick way (0792)", () => {
     );
     expect(screen.getByText("Minst 3 tegn.")).toBeTruthy();
     fireEvent.press(screen.getByText("Legg til mer"));
-    expect(screen.getByText("Steg 1 av 8")).toBeTruthy();
+    expect(screen.getByLabelText("Steg 1 av 8")).toBeTruthy();
     // The steps start calm: the quick page's red mark is not carried over.
     expect(screen.queryByText("Minst 3 tegn.")).toBeNull();
     fireEvent.changeText(
