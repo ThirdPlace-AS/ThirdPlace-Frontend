@@ -769,6 +769,12 @@ export function HeroGallery({
           accessible
           accessibilityRole="imagebutton"
           accessibilityLabel={`${title}, ${photos.length} ${photos.length === 1 ? "bilde" : "bilder"}. Åpne bildene`}
+          // Which photo shows (HIG review PAGES-10, 0841).
+          accessibilityValue={
+            photos.length > 1
+              ? { text: `bilde ${page + 1} av ${photos.length}` }
+              : undefined
+          }
           accessibilityActions={[{ name: "activate" }]}
           onAccessibilityAction={open}
           className="-mx-1 overflow-hidden bg-surfaceMuted"

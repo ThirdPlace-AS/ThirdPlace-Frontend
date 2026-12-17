@@ -57,6 +57,7 @@ import {
   HeroGallery,
 } from "@/components/experience/ExperiencePage";
 import { Gallery } from "@/components/map/Gallery";
+import { useFocusOnMount } from "@/hooks/useFocusOnMount";
 import { membersLabel } from "@/lib/format";
 import { showToast } from "@/components/Toast";
 import { nextQuarter, TimeSteppers } from "@/components/pickers/TimeSteppers";
@@ -2157,6 +2158,7 @@ function SubmittedState({
   const isPlace = draft.kind === "place";
   const isGroup = draft.kind === "group";
   const [sharing, setSharing] = useState(false);
+  const doneRef = useFocusOnMount();
   // «Del» (review PR-07, 0525): what was just made, by its own link. A
   // place waits for approval, so it has nothing to share yet.
   const shareSlug =
@@ -2172,7 +2174,14 @@ function SubmittedState({
           <Icon name="checkmark" size="xl" tone="success" />
         </View>
         <View className="items-center gap-2">
-          <Text variant="label" weight="semibold" tone="success">
+          <Text
+            variant="label"
+            weight="semibold"
+            tone="success"
+            // Said as the page swaps in (HIG review CREATE-14, 0841).
+            accessibilityLiveRegion="polite"
+            ref={doneRef}
+          >
             {editing
               ? "Endringene er lagret"
               : isPlace

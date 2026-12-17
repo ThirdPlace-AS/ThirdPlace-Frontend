@@ -79,7 +79,10 @@ export function ChatRow({
         disabled={!onPicturePress}
         hitSlop={6}
         // The row reads as one button; its "Vis bilde" action opens this.
+        // Android kept the press as a nameless node for TalkBack (HIG review
+        // PHONE-29, 0841), so it is hidden there too.
         accessible={false}
+        importantForAccessibility="no-hide-descendants"
       >
         <Avatar
           name={chat.name}

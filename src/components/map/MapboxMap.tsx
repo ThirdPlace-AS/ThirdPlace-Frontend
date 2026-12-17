@@ -592,6 +592,10 @@ export const MapboxMap = memo(function MapboxMap({
       <MapView
         ref={mapRef}
         style={MAP_STYLE}
+        // The pins are map layers a screen reader cannot reach; the list
+        // holds the same places (HIG review MAP-10, 0841).
+        accessibilityLabel="Kart"
+        accessibilityHint="Stedene på kartet står også i listen under."
         styleURL={currentStyle}
         scaleBarEnabled={false}
         // Android: a TextureView, drawn with the other views (user

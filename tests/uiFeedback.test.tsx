@@ -18,12 +18,12 @@ function Heart() {
 }
 
 describe("HeartToggle", () => {
-  it("toggles label and selected state", () => {
+  it("keeps one name and toggles the selected state", () => {
     render(<Heart />);
     const off = screen.getByRole("button", { name: "Lagre" });
     expect(off.props.accessibilityState).toMatchObject({ selected: false });
     fireEvent.press(off);
-    const on = screen.getByRole("button", { name: "Fjern fra lagret" });
+    const on = screen.getByRole("button", { name: "Lagre" });
     expect(on.props.accessibilityState).toMatchObject({ selected: true });
   });
 });

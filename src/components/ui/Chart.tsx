@@ -2,7 +2,8 @@
 // react-native-gifted-charts. Bars are relative heights (0–100): the stats
 // screens show a shape, not values, so there are no axes, rules or labels.
 // Colours come from the theme (success, the last bar ink), the grow-in is off
-// under reduced motion, and screen readers hear one summary label.
+// under reduced motion, and screen readers hear one summary label and the
+// bars' heights as its value (chartSummary; HIG review ACCOUNT-15, 0841).
 import { memo, useState } from "react";
 import { View, type LayoutChangeEvent } from "react-native";
 import { BarChart } from "react-native-gifted-charts";
@@ -23,6 +24,18 @@ export type ChartProps = {
   /** Draw the last bar in ink (the current period). Default true. */
   highlightLast?: boolean;
 };
+
+/** What a screen reader hears for the bars: how many, each one's height
+ *  on the chart's 0–100 scale, and which is the current period. */
+export function chartSummary(
+  values: readonly number[],
+  highlightLast = true,
+): string {
+  if (values.length === 0) return "Ingen stolper";
+  const heights = values.map((v) => Math.round(v)).join(", ");
+  const last = highlightLast ? ". Den siste er nåværende periode" : "";
+  return `${values.length} stolper, høyde av 100: ${heights}${last}`;
+}
 
 export const Chart = memo(function Chart({
   values,
@@ -50,6 +63,7 @@ export const Chart = memo(function Chart({
       accessible
       accessibilityRole="image"
       accessibilityLabel={accessibilityLabel}
+      accessibilityValue={{ text: chartSummary(values, highlightLast) }}
       onLayout={onLayout}
       className="overflow-hidden rounded-md border border-line bg-surface p-3"
       style={{ height }}

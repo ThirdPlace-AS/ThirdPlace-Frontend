@@ -21,6 +21,7 @@ import {
 } from "react-native";
 
 import { Icon, Text } from "@/components/ui";
+import { useFocusOnMount } from "@/hooks/useFocusOnMount";
 import { useKeyboardUp } from "@/hooks/useKeyboardUp";
 import { useThemeColors } from "@/theme";
 
@@ -60,6 +61,8 @@ export function OnbTitle({
   title: string;
   sub?: string | null;
 }) {
+  // A new step reads its title first (HIG review NAV-07, 0841).
+  const focusRef = useFocusOnMount();
   return (
     <View className="gap-2">
       {eyebrow ? (
@@ -74,7 +77,7 @@ export function OnbTitle({
           {eyebrow}
         </Text>
       ) : null}
-      <Text variant="display" accessibilityRole="header">
+      <Text variant="display" accessibilityRole="header" ref={focusRef}>
         {title}
       </Text>
       {sub ? (

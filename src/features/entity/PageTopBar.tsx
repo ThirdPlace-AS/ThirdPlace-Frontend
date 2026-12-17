@@ -67,7 +67,6 @@ export function PageTopBar({
       <HeartToggle
         selected={saved}
         variant="ghost"
-        label={saved ? "Fjern fra lagret" : "Lagre"}
         onToggle={() => (isGuest ? setSignIn(true) : toggle(savedKey))}
       />
       <SignInPrompt

@@ -86,7 +86,7 @@ export {
 } from "./Sheet";
 export { usePresence } from "./usePresence";
 export { Accordion } from "./Accordion";
-export { Chart, type ChartProps } from "./Chart";
+export { Chart, chartSummary, type ChartProps } from "./Chart";
 export {
   SortableChips,
   SortableList,

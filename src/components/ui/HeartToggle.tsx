@@ -33,7 +33,7 @@ export function HeartToggle({
   kind?: HeartKind;
   variant?: IconButtonVariant;
   size?: IconButtonSize;
-  /** Defaults to "Lagre" / "Fjern fra lagret". */
+  /** Defaults to "Lagre"; the selected state says whether it is saved. */
   label?: string;
   /** Layout-only classes. */
   className?: string;
@@ -56,7 +56,9 @@ export function HeartToggle({
             ? "heart-outline"
             : "bookmark-outline"
       }
-      label={label ?? (selected ? "Fjern fra lagret" : "Lagre")}
+      // One name; the selected state says whether it is on (HIG review
+      // DS-16, 0841: the name used to flip to «Fjern fra lagret»).
+      label={label ?? "Lagre"}
       tone={selected ? selectedTone : undefined}
       variant={variant}
       size={size}

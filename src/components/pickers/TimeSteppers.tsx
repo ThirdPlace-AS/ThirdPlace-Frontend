@@ -45,9 +45,28 @@ export function TimeSteppers({
   const setMinute = (m: number) =>
     onChange(formatClock(hour * 60 + ((m + 60) % 60)));
   return (
+    // One adjustable control for a screen reader: swipe up or down for 15
+    // minutes, the actions for an hour (HIG review CREATE-13, 0841: the
+    // label sat on a View no reader could reach).
     <View
       className="flex-row items-center justify-center gap-6 rounded-md border border-line bg-surface p-4"
-      accessibilityLabel={`Starter ${formatClock(t)}`}
+      accessible
+      accessibilityRole="adjustable"
+      accessibilityLabel="Starter"
+      accessibilityValue={{ text: formatClock(t) }}
+      accessibilityActions={[
+        { name: "increment", label: "15 minutter senere" },
+        { name: "decrement", label: "15 minutter tidligere" },
+        { name: "hourUp", label: "Én time senere" },
+        { name: "hourDown", label: "Én time tidligere" },
+      ]}
+      onAccessibilityAction={(e) => {
+        const name = e.nativeEvent.actionName;
+        if (name === "increment") setMinute(minute + STEP);
+        else if (name === "decrement") setMinute(minute - STEP);
+        else if (name === "hourUp") onChange(formatClock(t + 60));
+        else if (name === "hourDown") onChange(formatClock(t - 60));
+      }}
     >
       <Column
         value={String(hour).padStart(2, "0")}

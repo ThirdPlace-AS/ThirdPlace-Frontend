@@ -845,7 +845,6 @@ function ShareSave({ info }: { info: PageInfo }) {
       <HeartToggle
         selected={saved}
         variant="ghost"
-        label={saved ? "Fjern fra lagret" : "Lagre"}
         onToggle={() => (isGuest ? setPromptOpen(true) : toggle(info.savedKey))}
       />
       <SignInPrompt

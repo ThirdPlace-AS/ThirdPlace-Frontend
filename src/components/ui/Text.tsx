@@ -2,7 +2,7 @@
 // Use `variant` for size/line-height and `tone` for colour instead of raw
 // `text-sm`/`text-[11px]`/`font-bold` classes. Weight picks the font family
 // (custom fonts need one family per weight on Android).
-import { createContext, useContext } from "react";
+import { createContext, useContext, type Ref } from "react";
 import {
   Text as RNText,
   useWindowDimensions,
@@ -87,6 +87,8 @@ function scaled(variant: TextVariant, scale: number) {
 const HEADING: ReadonlySet<TextVariant> = new Set(["display", "h1", "h2"]);
 
 export type TextProps = RNTextProps & {
+  /** The native text, e.g. to send a screen reader to it (useFocusOnMount). */
+  ref?: Ref<RNText>;
   variant?: TextVariant;
   weight?: FontWeight;
   tone?: TextTone;

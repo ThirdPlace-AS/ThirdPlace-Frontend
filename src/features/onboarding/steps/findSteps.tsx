@@ -32,6 +32,7 @@ import {
   type Interest,
 } from "@/fixtures/catalog/interests";
 import { coverForPlace, imagePreview, libThumb } from "@/fixtures/images";
+import { useFocusOnMount } from "@/hooks/useFocusOnMount";
 import { distanceLabelFor } from "@/lib/origin";
 import { useThemeColors } from "@/theme";
 
@@ -181,10 +182,11 @@ function StackPage() {
   const area = useOnbDraft((s) => s.area);
   const origin = useMemo(() => findOrigin(area), [area]);
   const items = useMemo(() => stackItems(kinds, origin), [kinds, origin]);
+  const focusRef = useFocusOnMount();
   return (
     <View className="flex-1 gap-6 px-4 pb-6 pt-4">
       <View className="gap-2">
-        <Text variant="display" accessibilityRole="header">
+        <Text variant="display" accessibilityRole="header" ref={focusRef}>
           Hva liker du?
         </Text>
         <Text variant="body" tone="muted">

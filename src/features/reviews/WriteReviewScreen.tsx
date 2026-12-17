@@ -68,10 +68,12 @@ export default function WriteReviewScreen() {
             : "Skriv noen ord om stedet …"
         }
         placeholderTextColor={colors.muted}
+        // Named once text replaces the placeholder (HIG review PAGES-17, 0841).
+        accessibilityLabel="Din anmeldelse"
         value={text}
         onChangeText={setText}
         multiline
-        className="min-h-32 rounded-md border border-line bg-surface p-3 text-ink"
+        className="min-h-32 rounded-md border border-edge bg-surface p-3 text-ink"
         style={{ fontSize: 16, fontFamily: fontFamilyFor("regular") }}
         textAlignVertical="top"
       />
