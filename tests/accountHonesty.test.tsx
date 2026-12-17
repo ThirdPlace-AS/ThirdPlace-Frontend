@@ -82,6 +82,8 @@ describe("Totrinnsbekreftelse (ACCOUNT-23)", () => {
   it("the identity code turns it on with the method picked", () => {
     mockParams = { mode: "identity", method: "sms" };
     const view = wrap(<VerifyCode />);
+    // Turning it on: no backup codes exist yet, so none are offered (0851).
+    expect(screen.queryByText("Mistet tilgang?")).toBeNull();
     fireEvent.changeText(screen.getByLabelText("Kode, 6 siffer"), "123456");
     expect(mockBack).toHaveBeenCalledTimes(1);
     view.unmount();

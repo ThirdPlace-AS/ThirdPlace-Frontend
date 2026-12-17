@@ -290,17 +290,9 @@ export default function VerifyCode() {
               </Pressable>
             </View>
           )}
-          {identity ? (
-            <View className="gap-1 rounded-md border border-line bg-surface p-3">
-              <Text variant="label" weight="semibold">
-                Mistet tilgang?
-              </Text>
-              <Text variant="caption" tone="muted">
-                Bruk en av backupkodene du lagret da du skrudde på
-                totrinnsbekreftelse.
-              </Text>
-            </View>
-          ) : null}
+          {/* No «Mistet tilgang? Bruk en av backupkodene …» box: this page
+              only turns totrinnsbekreftelse on (0847), so no backup codes
+              exist yet (emulator check of the Medium pass, 0851). */}
         </ScrollView>
         <StickyFooter safeBottom surface border={false}>
           <Button
