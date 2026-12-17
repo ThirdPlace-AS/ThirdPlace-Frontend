@@ -2366,20 +2366,27 @@ function StepPhotoRow({
               accessibilityState={{ checked: on }}
               onPress={() => onChange(on ? null : p)}
             >
+              {/* Picked: a thick ink ring and a tick, so it reads at a
+                  glance (phone check of 0831: a 2 px ring was missed). */}
               <View
                 className={
                   on
-                    ? "rounded-sm border-2 border-ink"
-                    : "rounded-sm border-2 border-transparent"
+                    ? "rounded-sm border-4 border-ink"
+                    : "rounded-sm border-4 border-transparent"
                 }
               >
                 <LoadingImage
                   source={draftPhoto(draft, p)}
                   thumb
                   contentFit="cover"
-                  style={{ width: 60, height: 60, borderRadius: 6 }}
+                  style={{ width: 56, height: 56, borderRadius: 4 }}
                 />
               </View>
+              {on ? (
+                <View className="absolute right-1 top-1 h-6 w-6 items-center justify-center rounded-full bg-ink">
+                  <Icon name="checkmark" size="sm" tone="onInk" />
+                </View>
+              ) : null}
             </Pressable>
           );
         })}
