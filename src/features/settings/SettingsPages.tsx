@@ -532,9 +532,12 @@ export function AccessibilitySettingsScreen() {
   return (
     <Page title="Tilgjengelighet" density="sections">
       <View style={{ marginHorizontal: -gutterPx }}>
+        {/* HIG review DS-09 (0857): the switch is one step; the phone's
+            own text size applies on top, with no cap. */}
         <ToggleRow
           icon="text-outline"
           label="Større tekst"
+          hint="Ett hakk større, i tillegg til telefonens tekststørrelse"
           value={prefs.largerText}
           onValueChange={(v) => setA11yPrefs({ largerText: v })}
         />
@@ -544,6 +547,15 @@ export function AccessibilitySettingsScreen() {
           hint="Demper animasjoner"
           value={prefs.reduceMotion}
           onValueChange={(v) => setA11yPrefs({ reduceMotion: v })}
+        />
+        {/* HIG review DS-13 (0857): the app's few vibrations can be
+            turned off here (iPhone has no system switch for them). */}
+        <ToggleRow
+          icon="phone-portrait-outline"
+          label="Vibrasjon"
+          hint="Små vibrasjoner når du lagrer, sender eller blir med"
+          value={prefs.vibration}
+          onValueChange={(v) => setA11yPrefs({ vibration: v })}
         />
       </View>
       <Section title="Kart" rows>

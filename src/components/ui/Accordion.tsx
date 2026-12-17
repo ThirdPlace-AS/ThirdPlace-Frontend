@@ -106,7 +106,7 @@ export function Accordion({
         // A plain row was 40 (Filtre's Kategori; HIG review, 0836).
         contentStyle={card ? undefined : ROW_TARGET}
       >
-        {icon ? <Icon name={icon} size="md" tone="ink" /> : null}
+        {icon ? <Icon name={icon} size="md" tone="ink" followText /> : null}
         <View className="flex-1 gap-1">
           <Text variant="body" weight="semibold">
             {title}

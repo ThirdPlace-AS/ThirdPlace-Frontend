@@ -8,10 +8,12 @@ import { useThemeColors } from "@/theme";
 import { Text } from "./Text";
 
 export function Loader({
-  label = "Laster …",
+  label,
   variant = "inline",
 }: {
-  label?: string;
+  /** What is loading («Laster steder …»), never a bare «Laster» (HIG
+   *  review DS-19, 0857). */
+  label: string;
   /** "inline" sits in the content; "pill" floats on a surface (map). */
   variant?: "inline" | "pill";
 }) {

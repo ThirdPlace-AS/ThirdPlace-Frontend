@@ -83,7 +83,7 @@ export function ToggleRow({
       contentClassName="flex-row items-center gap-3 border-b border-line px-gutter py-3"
       pressedScale={0.99}
     >
-      <Icon name={icon} size="md" tone="ink" />
+      <Icon name={icon} size="md" tone="ink" followText />
       <View className="flex-1 gap-1">
         <Text variant="body">{label}</Text>
         {hint ? (

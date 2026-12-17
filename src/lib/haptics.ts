@@ -1,5 +1,7 @@
 import { Platform } from "react-native";
 
+import { getA11yPrefs } from "@/lib/a11yPrefs";
+
 // Haptics at a few chosen moments, in the right strength (user 2026-11-09:
 // "Add haptic feedback where it makes sense and in the right strength", and
 // "Also key taps" over the earlier no-tap rule of ledger 0322):
@@ -17,7 +19,8 @@ import { Platform } from "react-native";
 // applies; constants newer than the phone fall back to an older one. iOS
 // uses the matching impact, selection and notification calls. The native
 // module is loaded lazily and guarded: a no-op on web, on other platforms and
-// in builds without expo-haptics, and it never throws.
+// in builds without expo-haptics, and it never throws. Tilgjengelighet's
+// «Vibrasjon» off skips every moment (HIG review DS-13, 0857).
 let Haptics: typeof import("expo-haptics") | null = null;
 try {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -28,7 +31,7 @@ try {
 
 const H = Haptics;
 // Read when a moment fires (cheap), so tests can switch the platform.
-const os = () => (H === null ? null : Platform.OS);
+const os = () => (H === null || !getA11yPrefs().vibration ? null : Platform.OS);
 const apiLevel = () =>
   typeof Platform.Version === "number" ? Platform.Version : 0;
 

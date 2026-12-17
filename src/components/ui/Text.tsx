@@ -63,10 +63,19 @@ export const LARGE_TEXT_AT = 1.15;
  * Norwegian title lost its end with no way to read it).
  */
 export function useLargeText(): boolean {
+  return useTextSize() >= LARGE_TEXT_AT;
+}
+
+/**
+ * How much larger text is drawn than at normal size: the phone's font size
+ * and «Større tekst» together, capped like Text. Icons beside text follow it
+ * (Icon `followText`; HIG review DS-08, 0857).
+ */
+export function useTextSize(): number {
   const { fontScale } = useWindowDimensions();
   const cap = useContext(TextScaleCap);
   const both = useInAppTextScale() * (fontScale || 1);
-  return (cap ? Math.min(both, cap) : both) >= LARGE_TEXT_AT;
+  return cap ? Math.min(both, cap) : both;
 }
 
 /** One line at normal size, two once the text is large. */

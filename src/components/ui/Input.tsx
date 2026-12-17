@@ -264,7 +264,12 @@ export function Input({
           accessibilityLiveRegion="polite"
         >
           {errorIcon ? (
-            <Icon name="alert-circle-outline" size="sm" tone="danger" />
+            <Icon
+              name="alert-circle-outline"
+              size="sm"
+              tone="danger"
+              followText
+            />
           ) : null}
           <Text variant="caption" tone="danger" className="flex-1">
             {error}
@@ -273,7 +278,7 @@ export function Input({
       ) : helper ? (
         <View className="flex-row items-center gap-2">
           {helperTone === "success" ? (
-            <Icon name="checkmark" size="sm" tone="success" />
+            <Icon name="checkmark" size="sm" tone="success" followText />
           ) : null}
           <Text variant="caption" tone={helperTone}>
             {helper}

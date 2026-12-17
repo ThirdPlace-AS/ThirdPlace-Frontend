@@ -28,7 +28,12 @@ export function MetaRow({
   const media = tone === "media";
   return (
     <View className="flex-row items-center gap-2">
-      <Icon name={icon} size="sm" tone={media ? "onMedia" : "muted"} />
+      <Icon
+        name={icon}
+        size="sm"
+        tone={media ? "onMedia" : "muted"}
+        followText
+      />
       <Text
         variant={media ? "label" : "caption"}
         tone={media ? "onMedia" : "ink"}
@@ -92,7 +97,12 @@ export function ListRow({
     <>
       {leading ??
         (icon ? (
-          <Icon name={icon} size="md" tone={danger ? "danger" : "ink"} />
+          <Icon
+            name={icon}
+            size="md"
+            tone={danger ? "danger" : "ink"}
+            followText
+          />
         ) : null)}
       <View className="flex-1 gap-1">
         <Text

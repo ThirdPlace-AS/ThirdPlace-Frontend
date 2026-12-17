@@ -70,6 +70,8 @@ describe("device settings", () => {
       largerText: true,
       reduceMotion: false,
       wheelchairOnly: true,
+      // Not saved before 0857: falls back to on.
+      vibration: true,
     });
   });
 

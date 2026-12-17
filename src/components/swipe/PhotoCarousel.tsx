@@ -118,6 +118,10 @@ export function PhotoCarousel({
           style={StyleSheet.absoluteFill}
           className="items-center justify-center"
           pointerEvents="none"
+          accessible
+          accessibilityRole="progressbar"
+          accessibilityLabel="Laster bildet"
+          accessibilityState={{ busy: true }}
         >
           <ActivityIndicator color={media.onMedia} />
         </View>

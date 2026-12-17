@@ -63,6 +63,7 @@ export const Chip = memo(function Chip({
           name={icon}
           size="md"
           tone={filledOn ? "onInk" : selected ? "ink" : "muted"}
+          followText
         />
       ) : null}
       <Text
