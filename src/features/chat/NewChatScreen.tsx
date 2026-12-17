@@ -54,6 +54,7 @@ export default function NewChatScreen() {
     >
       <Input
         label="Navn"
+        clearable
         placeholder="F.eks. «Løpegjengen på Løkka»"
         value={name}
         onChangeText={setName}

@@ -1,12 +1,6 @@
 import { Link } from "expo-router";
 import { useRef, useState } from "react";
-import {
-  Pressable,
-  ScrollView,
-  TextInput,
-  useWindowDimensions,
-  View,
-} from "react-native";
+import { ScrollView, TextInput, useWindowDimensions, View } from "react-native";
 
 import {
   BACK_ICON,
@@ -14,9 +8,9 @@ import {
   IconButton,
   Input,
   KeyboardAvoider,
-  LINK_SLOP,
   Screen,
   Text,
+  TextLink,
 } from "@/components/ui";
 import { SocialAuthButtons } from "@/components/auth/SocialAuthButtons";
 import { LogoLockup } from "@/components/Logo";
@@ -25,6 +19,8 @@ import { restoreParkedAccount } from "@/lib/newAccount";
 import { setSignupEmail } from "@/lib/signupProgress";
 import { startSession } from "@/lib/startSession";
 import { leaveSignIn, useBackToSignInSpot } from "@/lib/useBackToSignInSpot";
+
+const END = { alignSelf: "flex-end" } as const;
 
 // Sign-in. BLOCKED_CONTRACT_GAP: no auth backend; signing in leaves guest mode.
 export default function Login() {
@@ -114,17 +110,15 @@ export default function Login() {
               onSubmitEditing={submit}
             />
             <Link href="/forgot-password" asChild>
-              <Pressable
-                accessibilityRole="link"
-                hitSlop={LINK_SLOP}
-                className="self-end"
-              >
+              <TextLink style={END}>
                 <Text variant="label" weight="semibold" tone="ember">
                   Glemt passord?
                 </Text>
-              </Pressable>
+              </TextLink>
             </Link>
-            <Button label="Logg inn" variant="ink" onPress={submit} />
+            {/* The brand's main button, as «Opprett konto» on Lag kontoen
+                din (HIG review PHONE-18). */}
+            <Button label="Logg inn" variant="ember" onPress={submit} />
             <SocialAuthButtons verb="Logg inn med" onContinue={signIn} />
           </View>
           <View className="flex-row flex-wrap items-center justify-center">
@@ -132,11 +126,11 @@ export default function Login() {
               Har du ikke konto?{" "}
             </Text>
             <Link href="/register" asChild>
-              <Pressable accessibilityRole="link" hitSlop={LINK_SLOP}>
+              <TextLink>
                 <Text variant="caption" weight="semibold" tone="ember">
                   Registrer deg
                 </Text>
-              </Pressable>
+              </TextLink>
             </Link>
           </View>
         </ScrollView>

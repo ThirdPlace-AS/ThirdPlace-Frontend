@@ -150,7 +150,10 @@ export function ListRow({
             }
           : undefined
       }
-      pressedScale={0.99}
+      // A full-width row pressed to 99 % moved a few pixels: it tints
+      // instead; a card still scales (HIG review DS-18).
+      feedback={variant === "card" ? "scale" : "fill"}
+      pressedScale={0.98}
       contentClassName={shell}
     >
       {body}

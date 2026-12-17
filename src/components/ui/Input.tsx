@@ -10,6 +10,7 @@ import { useThemeColors } from "@/theme";
 import { inputClass } from "./base/input";
 import { Icon } from "./Icon";
 import { KeyboardDoneBar, needsDoneBar } from "./KeyboardDoneBar";
+import { ICON_TARGET, Pressable } from "./Pressable";
 import { Text, useInAppTextScale } from "./Text";
 
 /** What the field holds; it picks the keyboard and turns off the capital
@@ -95,7 +96,15 @@ export type InputProps = {
   trailing?: ReactNode;
   /** Room kept for `trailing` at the right of the text (default 72). */
   trailingWidth?: number;
+  /** A ✕ at the right edge while the field holds text, which empties it
+   *  (a long Navn no longer has to be deleted by hand; HIG review
+   *  CREATE-03). Single-line fields without `trailing` only. */
+  clearable?: boolean;
 };
+
+// Room for the built-in «Vis»/«Skjul» and for the ✕.
+const REVEAL_WIDTH = 72;
+const CLEAR_WIDTH = 48;
 
 export function Input({
   type = "text",
@@ -122,6 +131,7 @@ export function Input({
   inputRef,
   trailing,
   trailingWidth = 72,
+  clearable = false,
 }: InputProps) {
   const c = useThemeColors();
   const textScale = useInAppTextScale();
@@ -142,6 +152,49 @@ export function Input({
   const emphasized = !!error || focused;
   const state = error ? "error" : focused ? "focused" : "idle";
   const bw = emphasized ? 2 : 1;
+  // A password field shows its own «Vis» / «Skjul», as Lag kontoen din
+  // does, unless the screen draws its own (HIG review PHONE-18).
+  const [shown, setShown] = useState(false);
+  const reveal =
+    !trailing &&
+    !!secureTextEntry &&
+    (type === "password" || type === "newPassword");
+  const clear =
+    clearable && !trailing && !reveal && !multiline && editable && !!value;
+  const end = trailing ? (
+    trailing
+  ) : reveal ? (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={shown ? "Skjul passord" : "Vis passord"} // [F]
+      onPress={() => setShown((s) => !s)}
+      feedback="dim"
+      className="h-14 justify-center px-4"
+    >
+      <Text variant="label" weight="semibold">
+        {shown ? "Skjul" : "Vis"}
+        {/* [F] */}
+      </Text>
+    </Pressable>
+  ) : clear ? (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Tøm feltet"
+      onPress={() => onChangeText?.("")}
+      feedback="dim"
+      style={ICON_TARGET}
+      className="mr-1"
+    >
+      <Icon name="close-circle" size="md" tone="muted" />
+    </Pressable>
+  ) : null;
+  const endWidth = trailing
+    ? trailingWidth
+    : reveal
+      ? REVEAL_WIDTH
+      : clear
+        ? CLEAR_WIDTH
+        : 0;
   return (
     <View className="w-full gap-2">
       {label ? (
@@ -161,7 +214,7 @@ export function Input({
               fontSize: 16 * textScale,
               borderWidth: bw,
               paddingHorizontal: 16 - (bw - 1),
-              paddingRight: trailing ? trailingWidth : 16 - (bw - 1),
+              paddingRight: end ? endWidth : 16 - (bw - 1),
               paddingVertical: (multiline ? 12 : 14) - (bw - 1),
             },
             // The design system's 56 px field; multiline grows from 96.
@@ -183,7 +236,7 @@ export function Input({
           returnKeyType={returnKeyType}
           submitBehavior={onSubmitEditing ? "submit" : undefined}
           editable={editable}
-          secureTextEntry={secureTextEntry}
+          secureTextEntry={secureTextEntry && !(reveal && shown)}
           keyboardType={keyboard}
           inputAccessoryViewID={doneBar ? doneBarId : undefined}
           autoComplete={autoComplete ?? typed.autoComplete}
@@ -198,9 +251,9 @@ export function Input({
           accessibilityHint={error ?? helper}
           accessibilityState={{ disabled: !editable }}
         />
-        {trailing ? (
+        {end ? (
           <View className="absolute bottom-0 right-0 top-0 justify-center">
-            {trailing}
+            {end}
           </View>
         ) : null}
         {doneBar ? <KeyboardDoneBar nativeID={doneBarId} /> : null}

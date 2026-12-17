@@ -1135,6 +1135,7 @@ function StepBody({
             ) : null}
             <Input
               label="Navn"
+              clearable
               placeholder="F.eks. «Løpegjengen på Løkka»"
               value={draft.title}
               onChangeText={(t) => patch({ title: t })}
@@ -1200,6 +1201,7 @@ function StepBody({
           />
           <Input
             label="Navn"
+            clearable
             placeholder={
               isPlace
                 ? "F.eks. «Hemmelig takterrasse»"

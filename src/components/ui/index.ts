@@ -26,6 +26,7 @@ export {
   LINK_TARGET,
   Pressable,
   ROW_TARGET,
+  TextLink,
   type PressableProps,
   type PressFeedback,
 } from "./Pressable";

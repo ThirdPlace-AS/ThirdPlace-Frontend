@@ -365,13 +365,9 @@ export default function OnboardingFlow() {
                 softDisabled={!ready}
                 onPress={onFooter}
               />
-              {skipRest ? (
-                <Button
-                  label="Hopp over resten av delen" // [F]
-                  variant="ghost"
-                  onPress={onSkipRest}
-                />
-              ) : null}
+              {/* One quiet way out under Fortsett at most (HIG review
+                  NAV-14): a page's own alt wins over «Hopp over resten av
+                  delen». */}
               {def.alt ? (
                 <Button
                   label={def.alt.label}
@@ -380,6 +376,12 @@ export default function OnboardingFlow() {
                     patch(def.alt!.set);
                     next();
                   }}
+                />
+              ) : skipRest ? (
+                <Button
+                  label="Hopp over resten av delen" // [F]
+                  variant="ghost"
+                  onPress={onSkipRest}
                 />
               ) : null}
             </StickyFooter>
