@@ -4,12 +4,22 @@
 // While the sign-in screen is the only one in the stack and a spot is kept,
 // back gives up signing in and lands on that spot (the map under it), still
 // as a guest. Opened from the welcome screen, back works as before.
-import { router, useFocusEffect } from "expo-router";
+import { type Href, router, useFocusEffect } from "expo-router";
 import { useCallback } from "react";
 import { BackHandler } from "react-native";
 
-import { resetToOverMap } from "@/lib/navigation";
+import { resetTo, resetToOverMap } from "@/lib/navigation";
 import { hasSignInReturn, takeSignInReturn } from "@/lib/signInReturn";
+
+/** The visible ← on Logg inn and Opprett konto (HIG review NAV-01/02,
+ *  0834): iOS has no system back, so a guest sent here by the sign-in prompt
+ *  had no way out. Back if there is a page behind, else the kept spot, else
+ *  the welcome screen (a cold link). */
+export function leaveSignIn() {
+  if (router.canGoBack()) router.back();
+  else if (hasSignInReturn()) resetToOverMap(takeSignInReturn());
+  else resetTo("/welcome" as Href);
+}
 
 export function useBackToSignInSpot() {
   useFocusEffect(

@@ -3,7 +3,9 @@ import { useState } from "react";
 import { Pressable, ScrollView, useWindowDimensions, View } from "react-native";
 
 import {
+  BACK_ICON,
   Button,
+  IconButton,
   Input,
   KeyboardAvoider,
   LINK_SLOP,
@@ -16,7 +18,7 @@ import { ScreenHeader } from "@/components/ScreenHeader";
 import { restoreParkedAccount } from "@/lib/newAccount";
 import { setSignupEmail } from "@/lib/signupProgress";
 import { startSession } from "@/lib/startSession";
-import { useBackToSignInSpot } from "@/lib/useBackToSignInSpot";
+import { leaveSignIn, useBackToSignInSpot } from "@/lib/useBackToSignInSpot";
 
 // Sign-in. BLOCKED_CONTRACT_GAP: no auth backend; signing in leaves guest mode.
 export default function Login() {
@@ -61,8 +63,20 @@ export default function Login() {
           // The first tap on a button lands while the keyboard is open.
           keyboardShouldPersistTaps="handled"
         >
-          <View className="items-center">
-            <LogoLockup height={short ? 24 : 28} />
+          {/* A visible way out on every entry: iOS has no system back
+              (HIG review NAV-01, 0834). */}
+          <View className="flex-row items-center">
+            <View className="w-11">
+              <IconButton
+                icon={BACK_ICON}
+                label="Tilbake"
+                onPress={leaveSignIn}
+              />
+            </View>
+            <View className="flex-1 items-center">
+              <LogoLockup height={short ? 24 : 28} />
+            </View>
+            <View className="w-11" />
           </View>
           <ScreenHeader
             title="Velkommen tilbake"

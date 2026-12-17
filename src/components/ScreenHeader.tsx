@@ -6,10 +6,19 @@ export function ScreenHeader({
   title,
   subtitle,
   showBack = false,
+  onBack,
 }: {
   title: string;
   subtitle?: string;
   showBack?: boolean;
+  onBack?: () => void;
 }) {
-  return <TitleBlock title={title} subtitle={subtitle} back={showBack} />;
+  return (
+    <TitleBlock
+      title={title}
+      subtitle={subtitle}
+      back={showBack}
+      {...(onBack ? { onBack } : {})}
+    />
+  );
 }
