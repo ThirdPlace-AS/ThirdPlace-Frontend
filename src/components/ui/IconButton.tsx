@@ -50,6 +50,11 @@ export type IconButtonProps = {
   /** Required: what the button does, in Norwegian ("Tilbake", "Varsler"). */
   label: string;
   onPress?: () => void;
+  /** A hold (after `delayLongPress` ms) and its release, for buttons that
+   *  repeat while held (the time steppers; HIG review CREATE-12, 0850). */
+  onLongPress?: () => void;
+  onPressOut?: () => void;
+  delayLongPress?: number;
   variant?: IconButtonVariant;
   size?: IconButtonSize;
   /** Override glyph tone (e.g. ember for an active state). */
@@ -72,6 +77,9 @@ export function IconButton({
   icon,
   label,
   onPress,
+  onLongPress,
+  onPressOut,
+  delayLongPress,
   variant = "ghost",
   size = "md",
   tone,
@@ -102,6 +110,9 @@ export function IconButton({
       accessibilityLabel={count !== null ? `${label}, ${count} uleste` : label}
       accessibilityState={state}
       onPress={onPress}
+      onLongPress={onLongPress}
+      onPressOut={onPressOut ? () => onPressOut() : undefined}
+      delayLongPress={delayLongPress}
       disabled={disabled}
       hitSlop={slop}
       pressedScale={0.92}
