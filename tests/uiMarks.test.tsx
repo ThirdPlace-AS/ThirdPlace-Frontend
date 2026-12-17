@@ -27,7 +27,8 @@ describe("selection marks", () => {
         render(
           <View
             className={`h-6 w-6 items-center justify-center rounded-xs border ${
-              on ? "border-ink bg-ink" : "border-line bg-surface"
+              // An empty box keeps a 3:1 edge (HIG review DS-02, 0839).
+              on ? "border-ink bg-ink" : "border-edge bg-surface"
             }`}
           >
             {on ? <Icon name="checkmark" size="sm" tone="onInk" /> : null}

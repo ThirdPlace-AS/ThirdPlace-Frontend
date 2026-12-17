@@ -34,24 +34,26 @@ The design system **restyles the PDF's layouts**. It never adds screens, section
 
 ### Colour (semantic)
 
-| Token           | Light     | Dark      | Use                                                        |
-| --------------- | --------- | --------- | ---------------------------------------------------------- |
-| `background`    | `#FFFFFF` | `#121212` | App background                                             |
-| `surface`       | `#FFFFFF` | `#1E1E1E` | Cards, sheets, inputs                                      |
-| `surfaceRaised` | `#FFFFFF` | `#262626` | Floating controls, sheets over content                     |
-| `surfaceMuted`  | `#F7F7F7` | `#2E2E2E` | Secondary buttons, subtle fills                            |
-| `line`          | `#DDDDDD` | `#3A3A3A` | Borders, dividers                                          |
-| `ink`           | `#222222` | `#FFFFFF` | Primary text, ink buttons, selection                       |
-| `onInk`         | `#FFFFFF` | `#222222` | Content on ink                                             |
-| `muted`         | `#6A6A6A` | `#B0B0B0` | Secondary text, placeholders                               |
-| `ember`         | `#FF385C` | `#FF385C` | Pink fills **without text** (heart, active tab, dots, pin) |
-| `emberStrong`   | `#E31C5F` | `#E31C5F` | Pink fills **with text** (number badges, tags)             |
-| `emberText`     | `#DA1249` | `#FF6B85` | Pink text and links                                        |
-| `success`       | `#008A05` | `#008A05` | Local completion                                           |
-| `danger`        | `#C13515` | `#C13515` | Destructive                                                |
-| `onSuccess`     | `#FFFFFF` | `#FFFFFF` | Text on a success fill (solid badges)                      |
-| `onDanger`      | `#FFFFFF` | `#FFFFFF` | Text on a danger fill (solid badges)                       |
-| `warning`       | `#B05008` | `#B05008` | Warning                                                    |
+| Token           | Light     | Dark      | Use                                                                     |
+| --------------- | --------- | --------- | ----------------------------------------------------------------------- |
+| `background`    | `#FFFFFF` | `#121212` | App background                                                          |
+| `surface`       | `#FFFFFF` | `#1E1E1E` | Cards, sheets, inputs                                                   |
+| `surfaceRaised` | `#FFFFFF` | `#262626` | Floating controls, sheets over content                                  |
+| `surfaceMuted`  | `#F7F7F7` | `#2E2E2E` | Secondary buttons, subtle fills                                         |
+| `line`          | `#DDDDDD` | `#3A3A3A` | Borders, dividers                                                       |
+| `edge`          | `#8A8A8A` | `#7C7C7C` | A control's own edge (field, outline chip, checkbox, off switch; ≥ 3:1) |
+| `ink`           | `#222222` | `#FFFFFF` | Primary text, ink buttons, selection                                    |
+| `onInk`         | `#FFFFFF` | `#222222` | Content on ink                                                          |
+| `muted`         | `#6A6A6A` | `#B0B0B0` | Secondary text, placeholders                                            |
+| `ember`         | `#FF385C` | `#FF385C` | Pink fills **without text** (heart, active tab, dots, pin)              |
+| `emberStrong`   | `#E31C5F` | `#E31C5F` | Pink fills **with text** (number badges, tags)                          |
+| `emberText`     | `#DA1249` | `#FF6B85` | Pink text and links                                                     |
+| `success`       | `#008A05` | `#008A05` | Local completion                                                        |
+| `successText`   | `#007A04` | `#4CC665` | Success text (≥ 4.5:1 on `surface` and `surfaceMuted`)                  |
+| `danger`        | `#C13515` | `#C13515` | Destructive                                                             |
+| `onSuccess`     | `#FFFFFF` | `#FFFFFF` | Text on a success fill (solid badges)                                   |
+| `onDanger`      | `#FFFFFF` | `#FFFFFF` | Text on a danger fill (solid badges)                                    |
+| `warning`       | `#B05008` | `#B05008` | Warning                                                                 |
 
 Brand gradient (`brandGradient` in `src/theme/tokens.js`): `#E61E4D → #E31C5F → #D70466`, left to right, white text (≥ 4.5:1 on every stop). Only Button `variant="ember"` draws it.
 

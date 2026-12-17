@@ -2796,7 +2796,7 @@ function SelectRow({
       </View>
       <View
         className={`h-5 w-5 rounded-full border-2 ${
-          selected ? "border-ink bg-ink" : "border-line"
+          selected ? "border-ink bg-ink" : "border-edge"
         }`}
       />
     </Pressable>

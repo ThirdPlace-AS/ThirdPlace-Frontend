@@ -260,7 +260,7 @@ export function CountStepper({
     <View className="gap-3">
       <View
         className={`flex-row items-center gap-3 rounded-md border bg-surface px-3 py-3 ${
-          error ? "border-danger" : "border-line"
+          error ? "border-danger" : "border-edge"
         }`}
       >
         <IconButton
@@ -318,7 +318,7 @@ export function CountStepper({
               hitSlop={{ top: 6, bottom: 6 }}
               pressedScale={0.96}
               contentClassName={`items-center rounded-full border py-2 ${
-                on ? "border-ink bg-ink" : "border-line bg-surface"
+                on ? "border-ink bg-ink" : "border-edge bg-surface"
               }`}
             >
               <Text

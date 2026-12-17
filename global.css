@@ -11,6 +11,7 @@
   --c-surface-raised: 255 255 255;
   --c-surface-muted: 247 247 247;
   --c-line: 221 221 221;
+  --c-edge: 138 138 138;
   --c-ink: 34 34 34;
   --c-on-ink: 255 255 255;
   --c-muted: 106 106 106;
@@ -25,7 +26,7 @@
   --c-scrim: 0 0 0;
   --c-on-media: 255 255 255;
   --c-ember-text: 218 18 73;
-  --c-success-text: 0 138 5;
+  --c-success-text: 0 122 4;
   --c-danger-text: 193 53 21;
   --c-warning-text: 176 80 8;
 }

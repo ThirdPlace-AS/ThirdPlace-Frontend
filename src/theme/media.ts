@@ -69,6 +69,21 @@ export const media = {
  *  0.78 at the user's word, 2026-11-21, so more of the photo shows). */
 const HEAD_BAND_KEEP = 0.78;
 
+/** The brightest the head band may be: white text on it stays at 4.5:1
+ *  (HIG review PHONE-06, 0839: the Sveip tabs read about 3:1 on a light
+ *  brown photo top). Darker photos keep their own colour. */
+const HEAD_BAND_MAX_LUMINANCE = 1.05 / 4.5 - 0.05;
+
+function channel(v: number) {
+  const s = v / 255;
+  return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+}
+
+/** WCAG relative luminance of an sRGB colour (0–255 channels). */
+export function luminanceOf(r: number, g: number, b: number) {
+  return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
+}
+
 /** Swipe card head band: solid in the shown photo's own colour, darkened,
  *  behind the status bar and the filter bar, then fading into the photo
  *  (user 2026-11-18). `tint` is the photo's top colour (#rrggbb); without one
@@ -79,11 +94,19 @@ export function headBandColors(
   const m = tint
     ? /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(tint)
     : null;
-  const [r, g, b] = m
+  let [r, g, b] = m
     ? [m[1], m[2], m[3]].map((h) =>
         Math.round(parseInt(h ?? "0", 16) * HEAD_BAND_KEEP),
       )
     : [14, 15, 18];
+  // Darken a bright band step by step until white reads on it.
+  let k = 1;
+  while (
+    luminanceOf((r ?? 0) * k, (g ?? 0) * k, (b ?? 0) * k) >
+    HEAD_BAND_MAX_LUMINANCE
+  )
+    k -= 0.02;
+  [r, g, b] = [r, g, b].map((v) => Math.round((v ?? 0) * k));
   const solid = `rgb(${r},${g},${b})`;
   return [solid, solid, `rgba(${r},${g},${b},0)`] as const;
 }
