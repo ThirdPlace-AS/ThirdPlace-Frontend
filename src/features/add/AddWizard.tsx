@@ -340,6 +340,10 @@ function experienceInput(draft: AddDraft): NewExperienceInput {
     included: draft.included,
     steps: draft.steps,
     stepTexts: draft.stepTexts,
+    stepPhotos: draft.steps.map((_, i) => {
+      const p = draft.stepPhotos[i];
+      return p == null ? undefined : draftPhoto(draft, p);
+    }),
     accessibility: draft.accessibility,
     // Only a group the viewer is still in (a copied one may not be).
     groupId: myGroups().some((g) => g.id === draft.groupId)
@@ -1705,6 +1709,7 @@ function StepBody({
                 patch({
                   steps: draft.steps.filter((_, j) => j !== i),
                   stepTexts: draft.stepTexts.filter((_, j) => j !== i),
+                  stepPhotos: draft.stepPhotos.filter((_, j) => j !== i),
                 })
               }
               renderField={(i) => (
@@ -1736,6 +1741,29 @@ function StepBody({
                     helper={`Valgfritt · ${(draft.stepTexts[i] ?? "").length}/200`}
                     multiline
                     maxLength={200}
+                  />
+                  <StepPhotoRow
+                    step={i}
+                    draft={draft}
+                    onChange={(p) => {
+                      const next = draft.steps.map(
+                        (_, j) => draft.stepPhotos[j] ?? null,
+                      );
+                      next[i] = p;
+                      patch({ stepPhotos: next });
+                    }}
+                    onAdd={(uri) => {
+                      const idx =
+                        photoPool(draft.kind).length + draft.ownPhotos.length;
+                      const next = draft.steps.map(
+                        (_, j) => draft.stepPhotos[j] ?? null,
+                      );
+                      next[i] = idx;
+                      patch({
+                        ownPhotos: [...draft.ownPhotos, uri],
+                        stepPhotos: next,
+                      });
+                    }}
                   />
                 </View>
               )}
@@ -2234,20 +2262,130 @@ function StartFromGroupSheet({
 // in the pool and the place (or area) it happened in.
 function copyOf(e: MockExperience): AddDraft {
   const place = e.placeId ? places.find((p) => p.id === e.placeId) : undefined;
-  return draftCopyOf(e, {
-    area: place?.name ?? areaFor(e.meetingPoint.coord),
-    ...draftPhotosOf(e.photos),
-  });
+  return withStepPhotos(
+    draftCopyOf(e, {
+      area: place?.name ?? areaFor(e.meetingPoint.coord),
+      ...draftPhotosOf(e.photos),
+    }),
+    e,
+  );
 }
 
 // Rediger: the same fields, and the date and time of its next session.
 function editOf(e: MockExperience): AddDraft {
   const place = e.placeId ? places.find((p) => p.id === e.placeId) : undefined;
-  return draftFromExperience(e, {
-    area: place?.name ?? areaFor(e.meetingPoint.coord),
-    ...draftPhotosOf(e.photos),
-    next: sessionsFor(e)[0]?.start ?? null,
+  return withStepPhotos(
+    draftFromExperience(e, {
+      area: place?.name ?? areaFor(e.meetingPoint.coord),
+      ...draftPhotosOf(e.photos),
+      next: sessionsFor(e)[0]?.start ?? null,
+    }),
+    e,
+  );
+}
+
+// A step whose photo is not the listing's photo in turn kept its own: find
+// it in the pool or the phone's picks (adding it there), else null.
+export function withStepPhotos(d: AddDraft, e: MockExperience): AddDraft {
+  const own = [...d.ownPhotos];
+  const n = e.photos.length;
+  const stepPhotos = e.itinerary.map((s, i) => {
+    if (n > 0 && s.photo === e.photos[i % n]) return null;
+    const p = PHOTO_POOL.indexOf(s.photo);
+    if (p >= 0) return p;
+    const src = s.photo as { uri?: string } | null;
+    if (src && typeof src === "object" && src.uri) {
+      const j = own.indexOf(src.uri);
+      if (j >= 0) return PHOTO_POOL.length + j;
+      own.push(src.uri);
+      return PHOTO_POOL.length + own.length - 1;
+    }
+    return null;
   });
+  return { ...d, ownPhotos: own, stepPhotos };
+}
+
+// A step's photo (user 2026-12-17: «match the images or add to each step»):
+// one of the listing's own photos, or a new one from the phone. Nothing
+// picked = the listing's photos in turn; the picked one again clears it.
+function StepPhotoRow({
+  step,
+  draft,
+  onChange,
+  onAdd,
+}: {
+  step: number;
+  draft: AddDraft;
+  onChange: (photo: number | null) => void;
+  onAdd: (uri: string) => void;
+}) {
+  const picked = draft.stepPhotos[step] ?? null;
+  // The listing's photos, then a step-only one picked from the phone.
+  const choices =
+    picked != null && !draft.photos.includes(picked)
+      ? [...draft.photos, picked]
+      : draft.photos;
+  return (
+    <View className="gap-2">
+      <Text variant="label" weight="medium">
+        {`Bilde til steg ${step + 1}`}
+      </Text>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={{ gap: 8 }}
+      >
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Legg til bilde til steg ${step + 1} fra telefonen`}
+          onPress={() => {
+            void pickGalleryPhoto().then((r) => {
+              if (r.status === "picked") onAdd(r.uri);
+              else if (r.status === "unavailable")
+                showToast({
+                  title: "Fikk ikke åpnet bildene på telefonen",
+                  icon: "alert-circle-outline",
+                });
+            });
+          }}
+        >
+          <View
+            className="items-center justify-center rounded-sm border border-dashed border-line"
+            style={{ width: 64, height: 64 }}
+          >
+            <Icon name="camera-outline" size="md" />
+          </View>
+        </Pressable>
+        {choices.map((p, k) => {
+          const on = picked === p;
+          return (
+            <Pressable
+              key={p}
+              accessibilityRole="radio"
+              accessibilityLabel={`Bilde ${k + 1} til steg ${step + 1}`}
+              accessibilityState={{ checked: on }}
+              onPress={() => onChange(on ? null : p)}
+            >
+              <View
+                className={
+                  on
+                    ? "rounded-sm border-2 border-ink"
+                    : "rounded-sm border-2 border-transparent"
+                }
+              >
+                <LoadingImage
+                  source={draftPhoto(draft, p)}
+                  thumb
+                  contentFit="cover"
+                  style={{ width: 60, height: 60, borderRadius: 6 }}
+                />
+              </View>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+    </View>
+  );
 }
 
 // A short choice, so a sheet: the experiences you host, newest first.

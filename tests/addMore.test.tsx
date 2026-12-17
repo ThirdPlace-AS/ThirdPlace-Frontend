@@ -7,7 +7,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { Text } from "react-native";
 
-import { AddWizard } from "@/features/add/AddWizard";
+import { AddWizard, withStepPhotos } from "@/features/add/AddWizard";
 import { StepTimeline } from "@/features/add/controls";
 import { clearAddDraft } from "@/features/add/draftStore";
 import { draftFromExperience } from "@/features/add/types";
@@ -18,7 +18,7 @@ import {
   submitPlace,
   submittedPlaceList,
 } from "@/fixtures/created";
-import { groups, places } from "@/fixtures";
+import { experiences, groups, places } from "@/fixtures";
 import { thingsToKnow } from "@/components/experience/ExperienceSections";
 
 jest.mock("expo-router", () => ({
@@ -269,5 +269,42 @@ describe("Legg til, Tilgjengelighet at an area (0829)", () => {
       draftFromExperience(e, { area: "Grünerløkka", photos: [], next: null })
         .accessibility,
     ).toEqual(["Heis"]);
+  });
+});
+
+// User 2026-12-17: «match the images or add to each step» (0831).
+describe("Legg til, a step's photo (0831)", () => {
+  const a = experiences[0]!.photos[0]!;
+  const b = experiences[1]!.photos[0]!;
+  const own = { uri: "file:///steg.jpg" };
+
+  it("a step takes its own photo, the rest the listing's in turn", () => {
+    const e = buildExperience({
+      ...BASE_EXP,
+      photos: [a, b],
+      steps: ["En", "To", "Tre"],
+      stepPhotos: [own, undefined, b],
+    });
+    expect(e.itinerary.map((s) => s.photo)).toEqual([own, b, b]);
+  });
+
+  it("comes back when the experience is edited", () => {
+    const e = buildExperience({
+      ...BASE_EXP,
+      photos: [a, b],
+      steps: ["En", "To"],
+      stepPhotos: [own, undefined],
+    });
+    const d = withStepPhotos(
+      draftFromExperience(e, {
+        area: "Grünerløkka",
+        photos: [],
+        ownPhotos: [],
+        next: null,
+      }),
+      e,
+    );
+    expect(d.stepPhotos[1]).toBeNull();
+    expect(d.ownPhotos[d.stepPhotos[0]! - 9]).toBe(own.uri);
   });
 });

@@ -56,6 +56,9 @@ export type AddDraft = {
   // What happens in each step, by the same index (optional; user 2026-12-17:
   // the wizard covers what the experience page shows).
   stepTexts: string[];
+  // Each step's photo by the same index: a draft photo index (the pool, then
+  // ownPhotos), or null for the listing's photos in turn (user 2026-12-17).
+  stepPhotos: (number | null)[];
   // Experience: the viewer's group it belongs to ("" = none), so its page
   // shows the Gruppe row and the group lists it (user 2026-12-17).
   groupId: string;
@@ -96,6 +99,7 @@ export const EMPTY_DRAFT: AddDraft = {
   included: [],
   steps: [],
   stepTexts: [],
+  stepPhotos: [],
   groupId: "",
   accessibility: [],
   interests: [],

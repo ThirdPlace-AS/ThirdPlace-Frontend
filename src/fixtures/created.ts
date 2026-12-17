@@ -468,6 +468,8 @@ export type NewExperienceInput = {
   steps: string[];
   /** What happens in each step, by the steps' index (optional). */
   stepTexts?: string[];
+  /** Each step's own photo, by the steps' index (else the photos in turn). */
+  stepPhotos?: (ImageSourcePropType | undefined)[];
   /** The group it belongs to (optional; one the creator is in). */
   groupId?: string;
   /** Tilgjengelighet at an area (a place keeps its own facts). */
@@ -566,11 +568,12 @@ export function buildExperience(
       .map((s, i) => ({
         title: s.trim(),
         text: (input.stepTexts?.[i] ?? "").trim(),
+        own: input.stepPhotos?.[i],
       }))
       .filter((s) => s.title)
-      .map((s, i) => ({
+      .map(({ own, ...s }, i) => ({
         ...s,
-        photo: input.photos[i % input.photos.length]!,
+        photo: own ?? input.photos[i % input.photos.length]!,
       })),
   };
   return exp;
