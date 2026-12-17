@@ -13,6 +13,15 @@ import {
 import { showToastAfterSheet } from "@/components/Toast";
 import { blockedToast, confirmToast } from "@/copy";
 import { blockPerson } from "@/lib/blocked";
+import {
+  sendMessage,
+  useThreads,
+  withLastSent,
+  byLastSent,
+} from "@/lib/chatThreads";
+import { copyLink } from "@/lib/clipboard";
+import { isMember, useJoinedChats } from "@/lib/joinedChats";
+import { chats } from "@/fixtures";
 
 // Shared action sheets, per the design (PDF p23): Del, Rapporter, Blokkere,
 // Forlate opplevelsen, Bli med på ventelisten. BLOCKED_CONTRACT_GAP: no share
@@ -23,17 +32,42 @@ import { blockPerson } from "@/lib/blocked";
 
 type Base = { onClose: () => void };
 
-// Del (p23): the item, then DM / Kopier / Mer.
+// Del (p23): the item, then DM / Kopier / Mer. «DM» opens a list of your
+// chats inside the sheet and puts the link in the one you pick (HIG review
+// PAGES-02, 0835: it used to say «Delt i en melding» with nothing sent);
+// «Kopier» copies through the clipboard or, without one, opens the system
+// share sheet.
 export function ShareSheet({
   title,
   slug,
   onClose,
 }: Base & { title: string; slug: string }) {
+  const [step, setStep] = useState<"main" | "dm">("main");
+  const link = `thirdplace.app/${slug}`;
   const actions: { label: string; icon: keyof typeof Ionicons.glyphMap }[] = [
     { label: "DM", icon: "chatbubble-outline" },
     { label: "Kopier", icon: "copy-outline" },
     { label: "Mer", icon: "share-outline" },
   ];
+  if (step === "dm")
+    return (
+      <Sheet
+        visible
+        onClose={onClose}
+        title="Send til"
+        onBack={() => setStep("main")}
+      >
+        {(close) => (
+          <ShareToChat
+            onPick={(chatId) => {
+              sendMessage(chatId, `${title}: ${link}`);
+              close();
+              showToastAfterSheet(confirmToast.sharedInMessage);
+            }}
+          />
+        )}
+      </Sheet>
+    );
   return (
     <Sheet visible onClose={onClose} title="Del">
       {(close) => (
@@ -52,21 +86,17 @@ export function ShareSheet({
                 key={a.label}
                 accessibilityRole="button"
                 onPress={() => {
-                  close();
-                  if (a.label === "Mer") {
-                    // The system share sheet, with the item link.
-                    setTimeout(
-                      () =>
-                        void Share.share({ message: `thirdplace.app/${slug}` }),
-                      240,
-                    );
+                  if (a.label === "DM") {
+                    setStep("dm");
                     return;
                   }
-                  showToastAfterSheet(
-                    a.label === "Kopier"
-                      ? confirmToast.linkCopied
-                      : confirmToast.sharedInMessage,
-                  );
+                  close();
+                  if (a.label === "Kopier") {
+                    void copyLink(link, true);
+                    return;
+                  }
+                  // The system share sheet, with the item link.
+                  setTimeout(() => void Share.share({ message: link }), 240);
                 }}
                 contentClassName="items-center gap-1"
               >
@@ -80,6 +110,46 @@ export function ShareSheet({
         </View>
       )}
     </Sheet>
+  );
+}
+
+// Your chats, the one you wrote in last first (as the Chat tab lists them).
+function ShareToChat({ onPick }: { onPick: (chatId: string) => void }) {
+  const joined = useJoinedChats();
+  const threads = useThreads();
+  const mine = byLastSent(
+    chats
+      .filter((c) => c.status === "active" && isMember(c, joined))
+      .map((c) => withLastSent(c, threads)),
+    threads,
+  );
+  if (mine.length === 0)
+    return (
+      <Text variant="body" tone="muted">
+        Du har ingen chatter ennå.
+      </Text>
+    );
+  return (
+    <View className="gap-1">
+      {mine.map((c) => (
+        <UIPressable
+          key={c.id}
+          accessibilityRole="button"
+          accessibilityLabel={`Send til ${c.name}`}
+          onPress={() => onPick(c.id)}
+          contentClassName="min-h-12 flex-row items-center gap-3 py-2"
+        >
+          <View className="h-10 w-10 items-center justify-center rounded-full bg-surfaceMuted">
+            <Text variant="caption" weight="semibold">
+              {c.initials}
+            </Text>
+          </View>
+          <Text variant="body" className="flex-1" numberOfLines={2}>
+            {c.name}
+          </Text>
+        </UIPressable>
+      ))}
+    </View>
   );
 }
 

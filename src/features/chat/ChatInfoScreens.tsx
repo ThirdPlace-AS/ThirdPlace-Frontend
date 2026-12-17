@@ -43,6 +43,7 @@ import {
 import { interestById } from "@/fixtures/catalog/interests";
 import { toggleMutedChat, useIsChatMuted } from "@/lib/mutedChats";
 import { libImage, smallImage } from "@/fixtures/images";
+import { copyLink } from "@/lib/clipboard";
 import { chatInviteSlug } from "@/lib/entityRoutes";
 import { leaveChat } from "@/lib/joinedChats";
 import {
@@ -336,7 +337,7 @@ export function ChatInviteScreen() {
           <UIPressable
             accessibilityRole="button"
             hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
-            onPress={() => showToast(confirmToast.linkCopied)}
+            onPress={() => void copyLink(`thirdplace.app/join/${slug}`)}
             className="self-start"
           >
             <Text variant="caption" weight="semibold" tone="ember">
