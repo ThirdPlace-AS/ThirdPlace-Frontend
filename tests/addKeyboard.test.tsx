@@ -74,3 +74,23 @@ describe("Legg til and the keyboard", () => {
     dismiss.mockRestore();
   });
 });
+
+// Phone check of 0831: a nested list kept React Native's default ("never"),
+// so with a field still focused its first tap only closed that field (0833).
+describe("Legg til, every scroll lets the first tap through", () => {
+  it("each ScrollView in the Add flow says keyboardShouldPersistTaps", () => {
+    const fs = jest.requireActual<typeof import("fs")>("fs");
+    const path = jest.requireActual<typeof import("path")>("path");
+    const dir = path.join(__dirname, "..", "src", "features", "add");
+    for (const name of fs.readdirSync(dir)) {
+      if (!name.endsWith(".tsx")) continue;
+      const src = fs.readFileSync(path.join(dir, name), "utf8");
+      const opens = src.match(/\s<ScrollView\b[\s\S]*?\n\s*>/g) ?? [];
+      for (const tag of opens) {
+        expect(`${name}: ${tag.includes("keyboardShouldPersistTaps")}`).toBe(
+          `${name}: true`,
+        );
+      }
+    }
+  });
+});

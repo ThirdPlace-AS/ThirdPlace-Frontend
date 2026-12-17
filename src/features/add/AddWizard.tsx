@@ -2330,8 +2330,12 @@ function StepPhotoRow({
       <Text variant="label" weight="medium">
         {`Bilde til steg ${step + 1}`}
       </Text>
+      {/* A step field may still have focus: "handled" lets the first tap
+          pick a photo instead of only closing that field (phone check of
+          0831: the first tap after the keyboard closed was lost). */}
       <ScrollView
         horizontal
+        keyboardShouldPersistTaps="handled"
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={{ gap: 8 }}
       >
