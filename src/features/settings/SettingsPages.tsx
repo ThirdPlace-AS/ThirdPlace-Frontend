@@ -174,10 +174,17 @@ function LinkRow({
 }
 
 // Kontoinformasjon (PDF p19): E-post, Telefon, Passord, Aktive økter.
+// HIG review Low (0856): «Lagre endringer» turns on once E-post or Telefon
+// has changed (ACCOUNT-03), and Slett konto has a link at the foot of the
+// page, where account actions are looked for (ACCOUNT-02; Personvern keeps
+// its row too).
+const START_PHONE = "+47 912 34 567";
 export function AccountScreen() {
   // The address typed at sign-up (O6), else the demo persona's.
-  const [email, setEmail] = useState(() => getSignupEmail() || "ola@epost.no");
-  const [phone, setPhone] = useState("+47 912 34 567");
+  const [startEmail] = useState(() => getSignupEmail() || "ola@epost.no");
+  const [email, setEmail] = useState(startEmail);
+  const [phone, setPhone] = useState(START_PHONE);
+  const changed = email.trim() !== startEmail || phone.trim() !== START_PHONE;
   const [sessions, setSessions] = useState(SESSIONS);
   const twoFactor = useTwoFactor();
   return (
@@ -187,6 +194,7 @@ export function AccountScreen() {
         <Button
           label="Lagre endringer"
           variant="ink"
+          disabled={!changed}
           onPress={() => {
             goBackOr("/settings" as Href);
             showToast(confirmToast.accountSaved);
@@ -251,6 +259,16 @@ export function AccountScreen() {
           </UIPressable>
         ) : null}
       </Section>
+      <UIPressable
+        accessibilityRole="button"
+        onPress={() => router.push("/settings/delete" as Href)}
+        hitSlop={LINK_SLOP}
+        className="self-start pt-2"
+      >
+        <Text variant="label" weight="semibold" tone="danger">
+          Slett konto
+        </Text>
+      </UIPressable>
     </FormPage>
   );
 }
@@ -266,6 +284,7 @@ export function ChangePasswordScreen() {
   const short = pw.length > 0 && pw.length < 8;
   const mismatch = again.length > 0 && again !== pw;
   const ok = current.length > 0 && pw.length >= 8 && again === pw;
+  const needCurrent = current.length === 0 && pw.length > 0;
   return (
     <FormPage
       title="Endre passord"
@@ -281,13 +300,22 @@ export function ChangePasswordScreen() {
         />
       }
     >
-      <Input
-        label="Nåværende passord"
-        type="password"
-        secureTextEntry
-        value={current}
-        onChangeText={setCurrent}
-      />
+      <View className="gap-1">
+        <Input
+          label="Nåværende passord"
+          type="password"
+          secureTextEntry
+          value={current}
+          onChangeText={setCurrent}
+        />
+        {/* HIG review ACCOUNT-32 (0856): the button waited on this field
+            with nothing saying so. */}
+        {needCurrent ? (
+          <Text variant="caption" tone="muted">
+            Skriv inn passordet du har nå.
+          </Text>
+        ) : null}
+      </View>
       <View className="gap-1">
         <Input
           label="Nytt passord"

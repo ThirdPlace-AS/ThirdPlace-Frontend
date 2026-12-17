@@ -229,6 +229,9 @@ function NotificationsContent() {
           fill={false}
           icon="notifications-outline"
           title="Ingen varsler ennå"
+          message="Varsler om opplevelser, venner og chat vises her."
+          actionLabel="Varslingsinnstillinger"
+          onAction={() => router.push("/settings/notifications")}
         />
       ) : (
         <>
@@ -280,6 +283,7 @@ function NotificationsContent() {
                   actor={entryActor(entry)}
                   isRead={entry.items.every((x) => readIds.has(x.id))}
                   onOpen={() => open(entry)}
+                  onMore={() => setMenuFor(entry)}
                   follow={
                     person
                       ? {
@@ -442,6 +446,7 @@ function NotificationRow({
   actor,
   isRead,
   onOpen,
+  onMore,
   follow,
 }: {
   n: MockNotification;
@@ -449,6 +454,9 @@ function NotificationRow({
   actor: string;
   isRead: boolean;
   onOpen: () => void;
+  /** A long press opens the row's Flere valg, as the swipe does
+   *  (HIG review ACCOUNT-12, 0856). */
+  onMore?: () => void;
   follow?: { following: boolean; onPress: () => void };
 }) {
   const person = notificationPerson(n);
@@ -462,6 +470,7 @@ function NotificationRow({
         accessibilityLabel={`${actor} ${n.text}${isRead ? "" : ", ulest"}`}
         accessibilityHint="Åpner det varselet gjelder"
         onPress={onOpen}
+        onLongPress={onMore}
         className="flex-1"
         contentClassName="flex-row items-center gap-3 py-3"
         pressedScale={0.99}

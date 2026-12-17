@@ -422,20 +422,25 @@ function TabBar({ tab, onChange }: { tab: Tab; onChange: (t: Tab) => void }) {
   );
 }
 
+// Each row opens its page (HIG review ACCOUNT-30, 0856: they were cards
+// that looked tappable and opened nothing).
 function Row({
   icon,
   title,
   meta,
+  onPress,
 }: {
   icon: IconName;
   title: string;
   meta: string;
+  onPress: () => void;
 }) {
   return (
     <ListRow
       variant="card"
       title={title}
       subtitle={meta}
+      onPress={onPress}
       leading={
         <View className="h-10 w-10 items-center justify-center rounded-sm bg-surfaceMuted">
           <Icon name={icon} size="md" tone="ink" />
@@ -488,6 +493,7 @@ function ActivityList() {
             icon={experienceIcon(exp.tags)}
             title={exp.title}
             meta={`${p.note === HOSTING_NOTE ? "Arrangerer" : "Påmeldt"} · ${exp.when}`}
+            onPress={() => router.push(`/experience/${exp.id}` as Href)}
           />
         );
       })}
@@ -500,6 +506,7 @@ function ActivityList() {
             icon={experienceIcon(exp.tags)}
             title={exp.title}
             meta={`${a.role} · ${a.meta}`}
+            onPress={() => router.push(`/experience/${exp.id}` as Href)}
           />
         );
       })}
@@ -522,6 +529,7 @@ function PlacesList() {
             variant="card"
             title={place.name}
             subtitle={`${place.category} · ${v.when}`}
+            onPress={() => router.push(`/place/${place.id}` as Href)}
             leading={
               <Image
                 source={libThumb(coverForPlace(place))}

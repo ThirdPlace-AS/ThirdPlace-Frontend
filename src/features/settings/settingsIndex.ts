@@ -13,6 +13,7 @@ export const PAGE_ROWS = {
     "Aldersverifisering",
     "Aktive økter",
     "Logg ut alle andre enheter",
+    "Slett konto",
   ],
   Preferanser: [
     "Sosial komfort",
