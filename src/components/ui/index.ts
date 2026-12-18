@@ -38,6 +38,7 @@ export {
   TextScaleCap,
   useInAppTextScale,
   useLargeText,
+  useTextSize,
   useTitleLines,
   useTitleWrap,
   type TextProps,

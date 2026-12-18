@@ -27,6 +27,7 @@ import { media } from "@/theme";
 
 import {
   useLargeText,
+  useTextSize,
   ErrorState,
   Icon,
   IconButton,
@@ -38,6 +39,7 @@ import { Illustration } from "@/components/illustrations/Illustration";
 import { canUseMapbox, MapCanvas } from "@/components/map/MapCanvas";
 import { DiscoveryModeTabs } from "@/components/map/DiscoveryModeTabs";
 import { MapFilterButton } from "@/components/map/MapFilterButton";
+import { searchBarHeight } from "@/components/map/searchBarHeight";
 import {
   MapDetailSheet,
   type MapDetailSheetHandle,
@@ -90,13 +92,17 @@ import { setMapTarget } from "@/lib/signInReturn";
 const NO_ITEMS: DiscoveryItem[] = [];
 /** A linked item opens even if the basemap has not loaded by then. */
 const MAP_READY_FALLBACK_MS = 3000;
-const BAR_MIN = { minHeight: 48 } as const;
-const STRETCH = { alignSelf: "stretch" } as const;
 
 // Map-only — no list view. All data is MOCK fixtures (no backend).
 export default function MapScreen() {
   const insets = useSafeAreaInsets();
   const large = useLargeText();
+  const textSize = useTextSize();
+  // A set height that grows with the text (searchBarHeight, 0858).
+  const barStyle = useMemo(
+    () => ({ height: searchBarHeight(textSize) }),
+    [textSize],
+  );
   const { height: windowHeight } = useWindowDimensions();
   // Keep the bottom-right map tools clear of the persistent ~12% browse peek.
   // Tools sit just above the browse peek: its measured height once known
@@ -607,8 +613,7 @@ export default function MapScreen() {
               bar itself never takes focus (no residual keyboard on close). */}
           <View
             className="flex-row items-center flex-1 border rounded-full border-line bg-surface"
-            // At least 48, taller when the text grows (HIG review MAP-12).
-            style={BAR_MIN}
+            style={barStyle}
           >
             <UIPressable
               accessibilityRole="button"
@@ -620,16 +625,13 @@ export default function MapScreen() {
                 } as Href)
               }
               className="flex-1"
-              // The opener fills the bar's height, however tall it grows.
-              style={STRETCH}
-              fill
               // No press effect (user 2026-11-29, 0607: "Remove the tap
               // effect on the map search"): Søk opens in the same frame.
               feedback="none"
               // Text starts where Søk's field starts it, and the magnifier
               // sits where its back arrow does, so the bar stays still as
               // the page fades in (Google Maps' search, user 2026-11-28, 0595).
-              contentClassName="flex-row items-center gap-4 py-2 pl-3"
+              contentClassName="flex-row items-center h-full gap-4 pl-3"
             >
               <Icon name="search" size="md" tone="muted" />
               <Text
