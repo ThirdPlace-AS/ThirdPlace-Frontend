@@ -96,8 +96,11 @@ describe("your own page as others see it", () => {
     const tab = render(<ProfileScreen />, { wrapper });
     expect(texts(tab).every(Boolean)).toBe(true);
     expect(tab.queryByText("Se profilen som andre ser den")).toBeNull();
-    fireEvent.press(tab.getByLabelText("Rediger profil"));
-    expect(mockPush).toHaveBeenLastCalledWith("/profile/edit");
+    // Rediger profil lives in Innstillinger since 0870; Profil's one top
+    // button opens it.
+    expect(tab.queryByLabelText("Rediger profil")).toBeNull();
+    fireEvent.press(tab.getByLabelText("Innstillinger"));
+    expect(mockPush).toHaveBeenLastCalledWith("/settings");
     tab.unmount();
 
     mockId = "me";

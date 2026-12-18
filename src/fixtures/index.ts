@@ -3547,6 +3547,19 @@ export type MockPerson = {
    *  them, shown like your own). Onboarding's answers; none = not given. */
   gender?: string;
   nationalities?: string[];
+  /** MOCK usernames on other networks (0870), shown as link pills. */
+  socials?: Partial<
+    Record<
+      | "instagram"
+      | "tiktok"
+      | "snapchat"
+      | "x"
+      | "facebook"
+      | "linkedin"
+      | "youtube",
+      string
+    >
+  >;
 };
 
 export const people: MockPerson[] = [
@@ -3563,6 +3576,7 @@ export const people: MockPerson[] = [
     interests: ["Kaffe", "Fotografi", "Bakst"],
     verified: true,
     cover: "venue-cafe-2",
+    socials: { instagram: "maria.movik.tp", tiktok: "maria.movik.tp" },
   },
   {
     id: "u2",
@@ -3576,6 +3590,7 @@ export const people: MockPerson[] = [
     mutuals: 2,
     interests: ["Løping", "Sykkel", "Kaffe"],
     cover: "river-1",
+    socials: { instagram: "jonasberg.tp", linkedin: "jonasberg-tp" },
   },
   {
     id: "u3",

@@ -50,7 +50,21 @@ import {
 } from "@/lib/myProfile";
 import { goBackOr } from "@/lib/navigation";
 import { HighlightsRow } from "@/components/stories/StoryRows";
-import { profileVitals } from "@/lib/profileVitals";
+import { flagOf, profileVitals } from "@/lib/profileVitals";
+import {
+  cleanHandle,
+  SOCIAL_NETWORKS,
+  type SocialLinks,
+} from "@/lib/socialLinks";
+import { PROFILE_LANGUAGES } from "@/lib/profileLanguages";
+import { COUNTRIES } from "@/features/onboarding/data/countries";
+import { BIO_MAX, NAME_MAX } from "@/features/onboarding/data/limits";
+import {
+  ChecklistPicker,
+  PickerField,
+} from "@/components/pickers/ChecklistPicker";
+import { useProfileCounts } from "@/lib/following";
+import { ProfileCounts } from "@/features/people/ProfileCounts";
 import { ME } from "@/lib/stories";
 import { gutterPx } from "@/theme";
 import { InterestPicker } from "@/components/pickers/InterestPicker";
@@ -61,23 +75,28 @@ export default function EditProfileScreen() {
   const me = useMyProfile();
   const [name, setName] = useState(me.name);
   const [bio, setBio] = useState(me.bio);
-  const [lang, setLang] = useState(me.languages);
+  // Språk and Nasjonalitet as lists picked from (0870), saved as before.
+  const [langs, setLangs] = useState<readonly string[]>(() =>
+    splitList(me.languages),
+  );
+  const [langOpen, setLangOpen] = useState(false);
   const [interests, setInterests] = useState<readonly string[]>(me.interests);
   const [avatar, setAvatar] = useState(me.avatar);
   const [cover, setCover] = useState(me.cover);
   const [coverOpen, setCoverOpen] = useState(false);
   // Kjønn, Nasjonalitet and the age switch as onboarding set them (v69).
   const [gender, setGender] = useState(me.gender);
-  const [nats, setNats] = useState(me.nationalities.join(MULTI_SEP));
+  const [nationalities, setNationalities] = useState<readonly string[]>(
+    me.nationalities,
+  );
+  const [natOpen, setNatOpen] = useState(false);
   const [showAge, setShowAge] = useState(me.showAge);
+  const [socials, setSocials] = useState<SocialLinks>(me.socials);
   const [photoOpen, setPhotoOpen] = useState(false);
   const [interestsOpen, setInterestsOpen] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
 
-  const nationalities = nats
-    .split(",")
-    .map((x) => x.trim())
-    .filter(Boolean);
+  const lang = langs.join(MULTI_SEP);
   const draft = {
     name,
     bio,
@@ -88,7 +107,9 @@ export default function EditProfileScreen() {
     gender,
     nationalities,
     showAge,
+    socials,
   };
+  const counts = useProfileCounts();
   const leave = useConfirmLeave(profileDraftChanged(me, draft));
 
   const toggleInterest = (i: string) =>
@@ -116,13 +137,14 @@ export default function EditProfileScreen() {
             updateMyProfile({
               name: name.trim(),
               bio: bio.trim(),
-              languages: lang.trim(),
+              languages: lang,
               interests,
               avatar,
               cover,
               gender,
               nationalities,
               showAge,
+              socials: cleanSocials(socials),
             });
             goBackOr("/profile" as Href);
             showToast(confirmToast.profileSaved);
@@ -166,8 +188,25 @@ export default function EditProfileScreen() {
           </Pressable>
         </View>
       </View>
-      <Input label="Navn" value={name} onChangeText={setName} maxLength={60} />
-      <Input label="Bio" value={bio} onChangeText={setBio} multiline />
+      <Input
+        label="Navn"
+        value={name}
+        onChangeText={setName}
+        maxLength={NAME_MAX}
+      />
+      <View className="gap-1">
+        <Input
+          label="Bio"
+          value={bio}
+          onChangeText={(t) => setBio(t.slice(0, BIO_MAX))}
+          maxLength={BIO_MAX}
+          multiline
+        />
+        {/* The same cap and count as the onboarding's Om deg (0870). */}
+        <Text variant="caption" tone="muted" className="self-end">
+          {`${bio.length}/${BIO_MAX}`}
+        </Text>
+      </View>
 
       <View className="gap-2">
         <Text variant="label" weight="semibold">
@@ -199,7 +238,12 @@ export default function EditProfileScreen() {
         />
       </View>
 
-      <Input label="Språk" value={lang} onChangeText={setLang} />
+      <PickerField
+        label="Språk"
+        value={lang}
+        placeholder="Velg språk"
+        onPress={() => setLangOpen(true)}
+      />
 
       <View className="gap-2">
         <Text variant="label" weight="semibold">
@@ -214,7 +258,44 @@ export default function EditProfileScreen() {
         />
       </View>
 
-      <Input label="Nasjonalitet" value={nats} onChangeText={setNats} />
+      <PickerField
+        label="Nasjonalitet"
+        value={
+          nationalities.length > 0
+            ? nationalities
+                .map((n) => `${flagOf(n) ?? ""} ${n}`.trim())
+                .join(MULTI_SEP)
+            : ""
+        }
+        placeholder="Velg land"
+        onPress={() => setNatOpen(true)}
+      />
+
+      {/* Usernames on other networks (0870): a text field per network with
+          its logo, typed as a username (no capitals or autocorrect); a
+          pasted profile link is cut to the username when saved. */}
+      <View className="gap-3">
+        <Text variant="label" weight="semibold" accessibilityRole="header">
+          Sosiale medier
+        </Text>
+        {SOCIAL_NETWORKS.map((n) => (
+          <View key={n.key} className="flex-row items-end gap-3">
+            <View className="h-14 w-11 items-center justify-center">
+              <Icon name={n.icon} size="md" tone="muted" />
+            </View>
+            <View className="flex-1">
+              <Input
+                label={n.label}
+                type="handle"
+                placeholder="brukernavn"
+                value={socials[n.key] ?? ""}
+                onChangeText={(t) => setSocials((s) => ({ ...s, [n.key]: t }))}
+                maxLength={100}
+              />
+            </View>
+          </View>
+        ))}
+      </View>
 
       {/* Whether the age shows with the name (founder 2026-12-07). The whole
           row toggles, as Innstillinger' switch rows do; the Switch stays the
@@ -311,6 +392,55 @@ export default function EditProfileScreen() {
       </Sheet>
 
       <Sheet
+        visible={langOpen}
+        onClose={() => setLangOpen(false)}
+        title="Språk"
+        fullHeight
+      >
+        <View className="flex-1 gap-3 px-gutter pb-4">
+          <ChecklistPicker
+            label="Språk"
+            options={PROFILE_LANGUAGES}
+            value={langs}
+            onToggle={(l) => setLangs((s) => toggleIn(s, l))}
+            placeholder="Søk etter språk"
+          />
+          <Button
+            label="Ferdig"
+            variant="ink"
+            onPress={() => setLangOpen(false)}
+          />
+        </View>
+      </Sheet>
+
+      <Sheet
+        visible={natOpen}
+        onClose={() => setNatOpen(false)}
+        title="Nasjonalitet"
+        fullHeight
+      >
+        <View className="flex-1 gap-3 px-gutter pb-4">
+          <ChecklistPicker
+            label="Nasjonalitet"
+            options={COUNTRIES}
+            value={nationalities}
+            onToggle={(n) => setNationalities((s) => toggleIn(s, n))}
+            placeholder="Søk etter land"
+            leading={(n) => (
+              <Text variant="title" importantForAccessibility="no">
+                {flagOf(n) ?? ""}
+              </Text>
+            )}
+          />
+          <Button
+            label="Ferdig"
+            variant="ink"
+            onPress={() => setNatOpen(false)}
+          />
+        </View>
+      </Sheet>
+
+      <Sheet
         visible={interestsOpen}
         onClose={() => setInterestsOpen(false)}
         title="Interesser"
@@ -352,6 +482,8 @@ export default function EditProfileScreen() {
             cover={photoSource(cover)}
             meta={publicMeta()}
             vitals={profileVitals({ gender, nationalities })}
+            socials={cleanSocials(socials)}
+            counts={<ProfileCounts {...counts} who="Du" />}
             highlights={<HighlightsRow ownerId={ME} preview />}
             bio={bio.trim()}
             interests={interests}
@@ -367,4 +499,27 @@ export default function EditProfileScreen() {
       />
     </FormPage>
   );
+}
+
+/** A saved list («Norsk, Engelsk») as its items. */
+function splitList(v: string): string[] {
+  return v
+    .split(",")
+    .map((x) => x.trim())
+    .filter(Boolean);
+}
+
+/** Adds an item, or takes it out when it is there. */
+function toggleIn(list: readonly string[], item: string): string[] {
+  return list.includes(item) ? list.filter((x) => x !== item) : [...list, item];
+}
+
+/** The usernames as saved: cleaned, empty ones left out. */
+function cleanSocials(links: SocialLinks): SocialLinks {
+  const out: SocialLinks = {};
+  for (const n of SOCIAL_NETWORKS) {
+    const h = cleanHandle(links[n.key] ?? "");
+    if (h) out[n.key] = h;
+  }
+  return out;
 }

@@ -33,6 +33,7 @@ import { experienceById, placeById } from "@/fixtures";
 import { useCreatedVersion } from "@/fixtures/created";
 import { myHostedPublic } from "@/features/people/myHosted";
 import { PersonProfileBody } from "@/features/people/PersonProfileBody";
+import { ownFollowsHref, ProfileCounts } from "@/features/people/ProfileCounts";
 import { resetTo } from "@/lib/navigation";
 import { HOSTING_NOTE, useMyPlans } from "@/lib/myPlans";
 import { useViewer } from "@/lib/newAccount";
@@ -116,7 +117,7 @@ export default function ProfileScreen() {
             title="Profil"
             size="large"
             inset={false}
-            trailing={<ProfileIcons variant="ghost" />}
+            trailing={<SettingsButton variant="ghost" />}
           />
           <GuestProfile />
         </ScrollView>
@@ -150,6 +151,7 @@ export default function ProfileScreen() {
             cover={coverSource}
             meta={publicMeta(me)}
             vitals={profileVitals(me)}
+            socials={me.socials}
             {...stories}
             onAddStory={openComposer}
             bio={me.bio}
@@ -159,43 +161,20 @@ export default function ProfileScreen() {
             onOpenExperience={(eid) =>
               router.push(`/experience/${eid}` as Href)
             }
-            // Rediger profil as a pencil over the cover's top left (user
-            // 2026-12-18, 0862), the page's three icons on its right.
-            topLeft={
-              <IconButton
-                icon="create-outline"
-                label="Rediger profil"
-                variant={coverSource ? "media" : "floating"}
-                onPress={() => router.push("/profile/edit" as Href)}
-              />
-            }
+            // One menu button over the cover's top right (user 2026-12-18, 0870:
+            // Rediger profil, Mine planer and Lagret moved into
+            // Innstillinger).
             topRight={
-              <ProfileIcons variant={coverSource ? "media" : "floating"} />
+              <SettingsButton variant={coverSource ? "media" : "floating"} />
             }
             counts={
-              // Only you see these: counted from the follow lists
-              // (src/lib/following.ts); each opens its list (PDF p13).
-              <View className="flex-row items-end justify-around gap-2">
-                <Stat
-                  value={counts.followers}
-                  label="følgere"
-                  onPress={() => router.push("/profile/followers" as Href)}
-                />
-                <Stat
-                  value={counts.following}
-                  label="følger"
-                  // "3 følger" is ambiguous read aloud (TalkBack pass, 0257).
-                  spoken={`Du følger ${counts.following}`}
-                  onPress={() =>
-                    router.push("/profile/followers?tab=following" as Href)
-                  }
-                />
-                <Stat
-                  value={counts.friends}
-                  label="venner"
-                  onPress={() => router.push("/profile/friends" as Href)}
-                />
-              </View>
+              // Counted from the follow lists (src/lib/following.ts); each
+              // opens its list (PDF p13). Others see theirs too (0870).
+              <ProfileCounts
+                {...counts}
+                who="Du"
+                onOpen={(t) => router.push(ownFollowsHref(t))}
+              />
             }
           />
 
@@ -221,31 +200,18 @@ export default function ProfileScreen() {
 
 const PAGE_CONTENT = { flexGrow: 1, paddingBottom: 48 } as const;
 
-// Mine planer, Lagret and Innstillinger: over the cover on your profile
-// (0861; a dark disc over a photo, a raised one over the plain band), in
-// the header for a guest.
-function ProfileIcons({ variant }: { variant: IconButtonVariant }) {
+// Innstillinger, the one button on Profil's top (user 2026-12-18, 0870):
+// Rediger profil, Mine planer and Lagret are its first rows. A dark disc
+// over a photo, a raised one over the plain band, in the header for a guest.
+function SettingsButton({ variant }: { variant: IconButtonVariant }) {
   return (
-    <>
-      <IconButton
-        icon="calendar-outline"
-        label="Mine planer"
-        variant={variant}
-        onPress={() => router.push("/plans")}
-      />
-      <IconButton
-        icon="bookmark-outline"
-        label="Lagret"
-        variant={variant}
-        onPress={() => router.push("/saved")}
-      />
-      <IconButton
-        icon="settings-outline"
-        label="Innstillinger"
-        variant={variant}
-        onPress={() => router.push("/settings" as Href)}
-      />
-    </>
+    <IconButton
+      // A hamburger (user 2026-12-18), as Instagram's: it opens Innstillinger.
+      icon="menu-outline"
+      label="Innstillinger"
+      variant={variant}
+      onPress={() => router.push("/settings" as Href)}
+    />
   );
 }
 
@@ -269,39 +235,6 @@ function GuestProfile() {
       onSignIn={() => goToAuth("/login")}
       onCreateAccount={() => goToAuth("/register")}
     />
-  );
-}
-
-function Stat({
-  value,
-  label,
-  spoken,
-  onPress,
-}: {
-  value: number;
-  label: string;
-  /** What a screen reader says, when "<value> <label>" is unclear. */
-  spoken?: string;
-  onPress: () => void;
-}) {
-  // A column beside the photo, as Instagram shows them (user 2026-12-18:
-  // "following and followers in a more interesting way"): the number big,
-  // its word under it.
-  return (
-    <UIPressable
-      accessibilityRole="button"
-      accessibilityLabel={spoken ?? `${value} ${label}`}
-      onPress={onPress}
-      hitSlop={LINK_SLOP}
-      contentClassName="min-h-11 items-center justify-center px-1"
-    >
-      <Text variant="title" weight="bold">
-        {value}
-      </Text>
-      <Text variant="caption" tone="muted" numberOfLines={1}>
-        {label}
-      </Text>
-    </UIPressable>
   );
 }
 
@@ -343,6 +276,9 @@ function ChecklistCard({ me }: { me: MyProfile }) {
   );
 }
 
+// One small row until tapped (user 2026-12-18, 0870: «smaller and not show
+// everything before it's clicked on»): the title, how many are done and a
+// thin bar; a tap opens the open steps under it, a second tap folds them.
 function StepsCard({
   title,
   done,
@@ -354,37 +290,56 @@ function StepsCard({
   total: number;
   rows: { key: string; icon: IconName; label: string; href: Href }[];
 }) {
+  const [open, setOpen] = useState(false);
   return (
-    <View className="gap-3 rounded-md border border-line bg-surface p-4">
-      <View className="gap-1">
-        <Text variant="body" weight="semibold" accessibilityRole="header">
-          {title}
-        </Text>
-        <Text variant="caption" tone="muted">
-          {done} av {total} er på plass
-        </Text>
-      </View>
-      <View
-        accessibilityRole="progressbar"
-        accessibilityLabel={title}
-        accessibilityValue={{ min: 0, max: total, now: done }}
-        className="h-1.5 overflow-hidden rounded-full bg-surfaceMuted"
+    <View className="rounded-md border border-line bg-surface">
+      <UIPressable
+        accessibilityRole="button"
+        accessibilityLabel={`${title}, ${done} av ${total} er på plass`}
+        accessibilityState={{ expanded: open }}
+        onPress={() => setOpen((o) => !o)}
+        feedback="none"
+        contentClassName="min-h-11 flex-row items-center gap-3 px-4 py-3"
       >
-        <View
-          className="h-full rounded-full bg-ink"
-          style={{ width: `${(done / total) * 100}%` }}
+        <View className="flex-1 gap-2">
+          <View className="flex-row items-center justify-between gap-2">
+            <Text variant="label" weight="semibold" accessibilityRole="header">
+              {title}
+            </Text>
+            <Text variant="caption" tone="muted">
+              {done} av {total}
+            </Text>
+          </View>
+          <View
+            accessibilityRole="progressbar"
+            accessibilityLabel={title}
+            accessibilityValue={{ min: 0, max: total, now: done }}
+            className="h-1 overflow-hidden rounded-full bg-surfaceMuted"
+          >
+            <View
+              className="h-full rounded-full bg-ink"
+              style={{ width: `${(done / total) * 100}%` }}
+            />
+          </View>
+        </View>
+        <Icon
+          name={open ? "chevron-up" : "chevron-down"}
+          size="sm"
+          tone="muted"
         />
-      </View>
-      <View>
-        {rows.map((r) => (
-          <ListRow
-            key={r.key}
-            icon={r.icon}
-            title={r.label}
-            onPress={() => router.push(r.href)}
-          />
-        ))}
-      </View>
+      </UIPressable>
+      {open ? (
+        <View className="border-t border-line px-2 pb-1">
+          {rows.map((r) => (
+            <ListRow
+              key={r.key}
+              icon={r.icon}
+              title={r.label}
+              onPress={() => router.push(r.href)}
+            />
+          ))}
+        </View>
+      ) : null}
     </View>
   );
 }

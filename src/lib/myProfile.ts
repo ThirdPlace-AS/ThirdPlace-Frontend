@@ -6,6 +6,7 @@ import { profile } from "@/fixtures";
 import type { ImageSourcePropType } from "react-native";
 
 import { libImage, type LibraryKey } from "@/fixtures/images";
+import { sameSocials, type SocialLinks } from "@/lib/socialLinks";
 
 // The signed-in user's own profile (PDF p12–p13): onboarding fills it,
 // Rediger profil edits it, and Profil, Kontoinformasjon, the account switcher
@@ -45,6 +46,8 @@ export type MyProfile = {
    *  picked in Rediger profil, or none (a plain band). Same kinds as the
    *  avatar; BLOCKED_CONTRACT_GAP: no media upload, a file on the phone. */
   cover: ProfilePhoto;
+  /** Usernames on other networks (0870), shown as link pills. */
+  socials: SocialLinks;
 };
 
 const SEED: MyProfile = {
@@ -58,6 +61,7 @@ const SEED: MyProfile = {
   nationalities: [],
   showAge: true,
   cover: null,
+  socials: {},
 };
 
 const store = createStore(() => ({ current: SEED }));
@@ -93,6 +97,7 @@ export function profileDraftChanged(
     saved.cover !== draft.cover ||
     saved.gender !== draft.gender ||
     saved.showAge !== draft.showAge ||
+    !sameSocials(saved.socials, draft.socials) ||
     !same(saved.nationalities, draft.nationalities) ||
     !same(saved.interests, draft.interests)
   );

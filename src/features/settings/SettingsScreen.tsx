@@ -36,7 +36,8 @@ type Row = {
   inside?: readonly string[];
 };
 
-// Innstillinger, grouped as in the design (PDF p19): KONTO
+// Innstillinger, grouped as in the design (PDF p19), after PROFIL (Rediger
+// profil, Mine planer, Lagret; user 2026-12-18, 0870): KONTO
 // (Kontoinformasjon, Koblede kontoer, plus Preferanser: PDF p13 draws that
 // page without an entry, so it sits with the account rows) · APP (Varsler,
 // Personvern, Språk og region, Tilgjengelighet, plus Utseende: user request
@@ -66,6 +67,29 @@ export default function SettingsScreen() {
   const go = (href: string) => () => router.push(href as Href);
 
   const sections: { title: string; rows: Row[] }[] = [
+    // Rediger profil, Mine planer and Lagret live here (user 2026-12-18,
+    // 0870: «Put edit, plans, saved inside settings»), so Profil's top keeps
+    // one button, the gear that opens this page.
+    {
+      title: "Profil",
+      rows: [
+        {
+          icon: "create-outline",
+          label: "Rediger profil",
+          onPress: gated("redigere profilen", go("/profile/edit")),
+        },
+        {
+          icon: "calendar-outline",
+          label: "Mine planer",
+          onPress: go("/plans"),
+        },
+        {
+          icon: "bookmark-outline",
+          label: "Lagret",
+          onPress: go("/saved"),
+        },
+      ],
+    },
     {
       title: "Konto",
       rows: [

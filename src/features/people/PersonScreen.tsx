@@ -11,7 +11,7 @@
 // get the sign-in prompt.
 import { router, useLocalSearchParams, type Href } from "expo-router";
 import { useState } from "react";
-import { ScrollView } from "react-native";
+import { ScrollView, View } from "react-native";
 
 import { BlockSheet, ReportSheet } from "@/components/actions/ActionSheets";
 import { SignInPrompt } from "@/components/SignInPrompt";
@@ -30,7 +30,12 @@ import { experiencesHostedBy, people } from "@/fixtures";
 import { whenLabel } from "@/lib/whenLabel";
 import { directChatFor } from "@/fixtures/created";
 import { libImage } from "@/fixtures/images";
-import { toggleFollow, useFollowing } from "@/lib/following";
+import {
+  toggleFollow,
+  useFollowing,
+  usePersonCounts,
+  useProfileCounts,
+} from "@/lib/following";
 import {
   photoSource,
   publicMeta,
@@ -46,6 +51,7 @@ import { ME } from "@/lib/stories";
 
 import { myHostedPublic } from "./myHosted";
 import { PersonProfileBody } from "./PersonProfileBody";
+import { ownFollowsHref, ProfileCounts, type FollowTab } from "./ProfileCounts";
 
 // The body draws its cover edge to edge and keeps the gutter itself (0861).
 const PROFILE_PAGE = "grow pb-12";
@@ -65,6 +71,7 @@ export default function PersonScreen() {
   const [sub, setSub] = useState<SubSheet | null>(null);
   const [signIn, setSignIn] = useState<string | null>(null);
   const stories = useProfileStories(person?.id ?? "");
+  const counts = usePersonCounts(person?.id ?? "");
 
   if (id === "me" && !isGuest) return <OwnPublicPage />;
 
@@ -114,8 +121,9 @@ export default function PersonScreen() {
 
   return (
     <Screen edges={["top", "bottom"]}>
+      {/* The handle on top, the name once in the page (0870), as Instagram. */}
       <Header
-        title={person.name}
+        title={person.handle}
         trailing={
           <IconButton
             icon="ellipsis-horizontal"
@@ -129,35 +137,44 @@ export default function PersonScreen() {
           name={person.name}
           avatar={libImage(person.avatar)}
           cover={person.cover ? libImage(person.cover) : undefined}
-          meta={person.handle}
           vitals={profileVitals(person)}
+          socials={person.socials}
           {...stories}
           bio={person.bio}
           interests={person.interests}
           shared={shared}
           hosted={hosted}
           onOpenExperience={(eid) => router.push(`/experience/${eid}` as Href)}
+          counts={
+            <ProfileCounts
+              {...counts}
+              who={person.name.split(" ")[0] ?? person.name}
+              onOpen={(t: FollowTab) =>
+                router.push(`/people/${person.id}/follows?tab=${t}` as Href)
+              }
+            />
+          }
           actions={
             <>
-              <FollowButton
-                following={isFollowing}
-                onPress={() =>
-                  isGuest ? setSignIn("følge folk") : toggleFollow(person.id)
-                }
-                followLabel={
-                  viewer().followerIds.includes(person.id)
-                    ? "Følg tilbake"
-                    : "Følg"
-                }
-                name={person.name}
-                size="md"
-              />
-              <Button
-                label="Melding"
-                variant="secondary"
-                fullWidth={false}
-                onPress={message}
-              />
+              <View className="flex-1">
+                <FollowButton
+                  following={isFollowing}
+                  onPress={() =>
+                    isGuest ? setSignIn("følge folk") : toggleFollow(person.id)
+                  }
+                  followLabel={
+                    viewer().followerIds.includes(person.id)
+                      ? "Følg tilbake"
+                      : "Følg"
+                  }
+                  name={person.name}
+                  size="md"
+                  fullWidth
+                />
+              </View>
+              <View className="flex-1">
+                <Button label="Melding" variant="secondary" onPress={message} />
+              </View>
             </>
           }
         />
@@ -198,6 +215,7 @@ export default function PersonScreen() {
 function OwnPublicPage() {
   const me = useMyProfile();
   const stories = useProfileStories(ME);
+  const counts = useProfileCounts();
   return (
     <Screen edges={["top", "bottom"]}>
       <Header title="Slik ser andre deg" />
@@ -208,7 +226,15 @@ function OwnPublicPage() {
           cover={photoSource(me.cover)}
           meta={publicMeta(me)}
           vitals={profileVitals(me)}
+          socials={me.socials}
           {...stories}
+          counts={
+            <ProfileCounts
+              {...counts}
+              who="Du"
+              onOpen={(t) => router.push(ownFollowsHref(t))}
+            />
+          }
           bio={me.bio}
           interests={me.interests}
           hosted={myHostedPublic()}

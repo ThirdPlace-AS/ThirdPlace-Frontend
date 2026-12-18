@@ -55,10 +55,9 @@ import {
   Text,
 } from "@/components/ui";
 
-import { SEARCH_MAX } from "../data/limits";
+import { BIO_MAX, SEARCH_MAX } from "../data/limits";
 import { OnbMark, PickedRing } from "./marks";
 import { confirmToast } from "@/copy";
-import { LANGUAGES } from "@/fixtures";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { useA11yPrefs, useTextScale } from "@/lib/a11yPrefs";
 import { DIET_GROUPS, DIET_NONE, DIET_NONE_LABEL } from "@/lib/diet";
@@ -79,6 +78,7 @@ import { CachedXml } from "../art/CachedXml";
 import { countryOf, dotInBox, GLB, GlobeLand, viewOf } from "../art/GlobeLand";
 import { FRAGMENTS, FOR_YOU_PINS } from "../art/scenes.generated";
 import { COUNTRIES, foldNb, NORDIC } from "../data/countries";
+import { PROFILE_LANGUAGES } from "@/lib/profileLanguages";
 import { useOnbDraft, type Pers } from "../draft";
 import { CHAPTER } from "../flow";
 import { OnbStage } from "../motion/stage";
@@ -574,7 +574,6 @@ const STARTERS = [
   "Jeg er god på …",
   "Noe få vet om meg: …",
 ]; // [F]
-const BIO_MAX = 160;
 
 /** The profile's head (recapHead): photo or initial, first name and age,
  *  then gender (not «Vil ikke si») and nationalities. Only what was answered. */
@@ -738,13 +737,7 @@ function BioPage({ n }: StepPageProps) {
 // The app's language list (LANGUAGES, Filtre's «Språk som tilbys»), Norsk
 // first, in the onboarding's words: capitalised, and Filtre's «kinesisk
 // (forenklet)» said «Kinesisk (mandarin)» (revealFacts maps it back).
-const capital = (s: string) => s.charAt(0).toLocaleUpperCase("nb") + s.slice(1);
-const LANGS: readonly string[] = [
-  "norsk",
-  ...LANGUAGES.filter((l) => l !== "norsk"),
-].map((l) =>
-  l === "kinesisk (forenklet)" ? "Kinesisk (mandarin)" : capital(l),
-);
+const LANGS = PROFILE_LANGUAGES;
 
 // A greeting per picked language [F]; Tegnspråk shows a hand.
 const HELLO: Record<string, string | null> = {

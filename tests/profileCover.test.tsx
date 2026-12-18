@@ -1,7 +1,7 @@
 // The profile's cover photo (user 2026-12-18, 0861/0862): picked in Rediger
 // profil, a plain band until then, the same on Profil, /people/me and the
 // Forhåndsvis; a person with a cover shows it on their page, Følg and
-// Melding sit beside the photo, and only your own Profil has counts.
+// Melding sit under the bio, and every page has its counts (0870).
 import { afterEach, describe, expect, it, jest } from "@jest/globals";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -100,13 +100,16 @@ describe("profile cover", () => {
 });
 
 describe("someone else's page", () => {
-  it("shows their cover, Følg and Melding, and no counts", () => {
+  it("shows their cover, Følg and Melding, and their counts", () => {
     const withCover = people.find((p) => p.cover)!;
     mockId = withCover.id;
     const page = render(<PersonScreen />, { wrapper });
     expect(page.getByTestId("profile-cover-photo")).toBeTruthy();
     expect(page.getByText("Melding")).toBeTruthy();
-    expect(page.queryByLabelText(/følgere$/)).toBeNull();
+    fireEvent.press(page.getByLabelText(/følgere$/));
+    expect(mockPush).toHaveBeenLastCalledWith(
+      `/people/${withCover.id}/follows?tab=followers`,
+    );
     page.unmount();
 
     const without = people.find((p) => !p.cover)!;

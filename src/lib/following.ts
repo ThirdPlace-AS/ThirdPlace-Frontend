@@ -1,6 +1,7 @@
 import { createStore, useStore } from "zustand";
 
 import { people, type MockPerson } from "@/fixtures";
+import { graphFollowers, graphFollowing } from "@/lib/followGraph";
 import { onNewAccount, viewer, keepWithAccount } from "@/lib/newAccount";
 
 // Who the viewer follows (Oppdag folk, the person page, Følgere / Følger and
@@ -88,6 +89,52 @@ export function useProfileCounts(): {
     followers: followerPeople().length,
     following: followedPeople(set).length,
     friends: friendPeople(set).length,
+  };
+}
+
+/** Someone else's Følgere / Følger / Venner (user 2026-12-18: people see
+ *  each other's): the fixture graph (src/lib/followGraph.ts) plus you, when
+ *  you follow them or they follow you. */
+export type PersonFollows = {
+  followers: MockPerson[];
+  following: MockPerson[];
+  friends: MockPerson[];
+  /** You follow them (you are in their Følgere). */
+  youFollow: boolean;
+  /** They follow you (you are in their Følger). */
+  followsYou: boolean;
+};
+
+export function personFollows(
+  id: string,
+  set: ReadonlySet<string>,
+): PersonFollows {
+  const followers = graphFollowers(id);
+  const following = graphFollowing(id);
+  const back = new Set(followers.map((p) => p.id));
+  return {
+    followers,
+    following,
+    friends: following.filter((p) => back.has(p.id)),
+    youFollow: set.has(id),
+    followsYou: isFollower(id),
+  };
+}
+
+/** The counts on someone's page, you included. */
+export function usePersonCounts(id: string): {
+  followers: number;
+  following: number;
+  friends: number;
+} {
+  const set = useFollowing();
+  useRemovedFollowers();
+  const f = personFollows(id, set);
+  const you = (on: boolean) => (on ? 1 : 0);
+  return {
+    followers: f.followers.length + you(f.youFollow),
+    following: f.following.length + you(f.followsYou),
+    friends: f.friends.length + you(f.youFollow && f.followsYou),
   };
 }
 

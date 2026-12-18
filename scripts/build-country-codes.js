@@ -23,11 +23,33 @@ const names = [...block.matchAll(/"([^"]+)"/g)]
   .filter((n) => n !== "nb");
 
 const display = new Intl.DisplayNames(["nb"], { type: "region" });
+// Retired ISO codes ICU still names (East Germany as «Tyskland», South Yemen
+// as «Jemen» …): skipped, or the scan below would pick them before the
+// country's own code and show the wrong flag (user 2026-12-18, 0870).
+const RETIRED = new Set([
+  "AN",
+  "BU",
+  "CS",
+  "DD",
+  "DY",
+  "FX",
+  "HV",
+  "NH",
+  "RH",
+  "SU",
+  "TP",
+  "UK",
+  "VD",
+  "YD",
+  "YU",
+  "ZR",
+]);
 const byName = new Map();
 const A = "A".charCodeAt(0);
 for (let i = 0; i < 26; i++)
   for (let j = 0; j < 26; j++) {
     const code = String.fromCharCode(A + i, A + j);
+    if (RETIRED.has(code)) continue;
     let name;
     try {
       name = display.of(code);

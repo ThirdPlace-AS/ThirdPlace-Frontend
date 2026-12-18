@@ -1,5 +1,5 @@
 import type { ImageProps } from "expo-image";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Animated, ScrollView, View } from "react-native";
 
 import {
@@ -27,6 +27,8 @@ import type { RingState } from "@/lib/stories";
 import { gutterPx, palette } from "@/theme";
 
 import { ProfileCover } from "./ProfileCover";
+import { SocialLinksRow } from "./SocialLinksRow";
+import type { SocialLinks } from "@/lib/socialLinks";
 
 export type PublicExperience = {
   id: string;
@@ -69,6 +71,7 @@ export function PersonProfileBody({
   onAddStory,
   vitals,
   highlights,
+  socials,
 }: {
   name: string;
   avatar?: ImageProps["source"];
@@ -83,10 +86,9 @@ export function PersonProfileBody({
   hosted: readonly PublicExperience[];
   /** Opens an experience; without it the cards are not links (preview). */
   onOpenExperience?: (id: string) => void;
-  /** Right of the photo: Følg + Melding on someone else's page. */
+  /** Under the bio: Følg + Melding on someone else's page. */
   actions?: ReactNode;
-  /** Følgere · Følger · Venner, on your own Profil only (no invented counts
-   *  for anyone else). */
+  /** Følgere · Følger · Venner beside the photo (ProfileCounts). */
   counts?: ReactNode;
   /** A button over the cover's top left (Profil's Rediger profil). */
   topLeft?: ReactNode;
@@ -100,10 +102,12 @@ export function PersonProfileBody({
   onAvatarPress?: () => void;
   /** Your own photo's + (Ny historie), on Profil. */
   onAddStory?: () => void;
-  /** Gender, nationalities and area as pills under the name. */
+  /** Gender and nationalities as icons, and the area, under the name. */
   vitals?: readonly Vital[];
   /** The highlights row, under the bio. */
   highlights?: ReactNode;
+  /** Usernames on other networks, as link pills under the bio (0870). */
+  socials?: SocialLinks;
 }) {
   const sharedCount = shared?.size ?? 0;
   return (
@@ -113,10 +117,11 @@ export function PersonProfileBody({
       </ProfileCover>
 
       <View className="gap-4 px-gutter">
-        {/* The photo sits half on the cover; the actions line up with its
-            foot and drop under it when they do not fit (Større tekst). */}
+        {/* The photo sits half on the cover with the counts beside it, as
+            Instagram lays a profile out (user 2026-12-18, 0870: the same on
+            everyone's page). */}
         <View
-          className="flex-row flex-wrap items-end justify-between gap-3"
+          className="flex-row items-end gap-3"
           style={{ marginTop: -AVATAR_OVERLAP - 16 }}
         >
           <ProfilePhoto
@@ -126,63 +131,27 @@ export function PersonProfileBody({
             onPress={onAvatarPress}
             onAdd={onAddStory}
           />
-          {counts ? <View className="flex-1 pb-2">{counts}</View> : null}
-          {actions ? <View className="flex-row gap-2">{actions}</View> : null}
+          {counts ? <View className="flex-1 pb-1">{counts}</View> : null}
         </View>
 
         <View className="gap-1">
-          <Text variant="h1" weight="bold" accessibilityRole="header">
+          <Text variant="h2" weight="bold" accessibilityRole="header">
             {name}
           </Text>
-          {meta ? (
-            <Text variant="label" weight="regular" tone="muted">
-              {meta}
-            </Text>
-          ) : null}
+          <MetaLine meta={meta} vitals={vitals} />
         </View>
-
-        {vitals && vitals.length > 0 ? (
-          <View className="flex-row flex-wrap gap-2">
-            {vitals.map((v) => (
-              <View
-                key={v.key}
-                accessible
-                accessibilityLabel={v.spoken}
-                className="min-h-8 flex-row items-center gap-1 rounded-full bg-surfaceMuted px-3 py-1"
-              >
-                {v.flag ? (
-                  <Text variant="label" importantForAccessibility="no">
-                    {v.flag}
-                  </Text>
-                ) : v.icon ? (
-                  <Icon name={v.icon} size="sm" />
-                ) : null}
-                <Text variant="label" weight="medium">
-                  {v.label}
-                </Text>
-              </View>
-            ))}
-          </View>
-        ) : null}
 
         {bio ? <Text variant="body">{bio}</Text> : null}
 
+        <SocialLinksRow links={socials} />
+
+        {/* Følg + Melding as one row of equal buttons under the bio (0870:
+            beside the photo they did not fit and dropped under it). */}
+        {actions ? <View className="flex-row gap-2">{actions}</View> : null}
+
         {interests.length > 0 ? (
           <View className="gap-2">
-            <View className="flex-row flex-wrap gap-2">
-              {interests.map((i) =>
-                shared?.has(i) ? (
-                  <Chip
-                    key={i}
-                    label={i}
-                    leading={<InterestDot label={i} />}
-                    selected
-                  />
-                ) : (
-                  <Chip key={i} label={i} leading={<InterestDot label={i} />} />
-                ),
-              )}
-            </View>
+            <InterestsRow interests={interests} shared={shared} />
             {sharedCount > 0 ? (
               <View className="flex-row items-center gap-1">
                 <Icon name="sparkles" size="sm" tone="muted" />
@@ -235,8 +204,116 @@ export function PersonProfileBody({
   );
 }
 
+// The handle, then gender and nationality as icons only (user 2026-12-18:
+// «Gender, nationality only need icons»; each still says its answer to a
+// screen reader), then the part of town with its pin. Wraps on a narrow
+// phone or Større tekst.
+function MetaLine({
+  meta,
+  vitals,
+}: {
+  meta?: string;
+  vitals?: readonly Vital[];
+}) {
+  const icons = (vitals ?? []).filter((v) => v.key !== "area");
+  const area = vitals?.find((v) => v.key === "area");
+  if (!meta && !vitals?.length) return null;
+  return (
+    <View className="flex-row flex-wrap items-center gap-x-3 gap-y-1">
+      {meta ? (
+        <Text variant="label" weight="regular" tone="muted">
+          {meta}
+        </Text>
+      ) : null}
+      {icons.length > 0 ? (
+        <View className="flex-row items-center gap-2">
+          {icons.map((v) => (
+            <View
+              key={v.key}
+              accessible
+              accessibilityLabel={v.spoken}
+              className="items-center justify-center"
+            >
+              {v.flag ? (
+                <Text variant="title" importantForAccessibility="no">
+                  {v.flag}
+                </Text>
+              ) : v.icon ? (
+                <Icon name={v.icon} size="sm" tone="muted" />
+              ) : null}
+            </View>
+          ))}
+        </View>
+      ) : null}
+      {area ? (
+        <View
+          accessible
+          accessibilityLabel={area.spoken}
+          className="flex-row items-center gap-1"
+        >
+          {area.icon ? <Icon name={area.icon} size="sm" tone="muted" /> : null}
+          <Text variant="label" tone="muted">
+            {area.label}
+          </Text>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+// The interests on one line (user 2026-12-18, 0870: «if the interest is more
+// than one row, it must start with numbers»): when they do not fit, the line
+// scrolls sideways and starts with how many there are.
+function InterestsRow({
+  interests,
+  shared,
+}: {
+  interests: readonly string[];
+  shared?: ReadonlySet<string>;
+}) {
+  const [viewW, setViewW] = useState(0);
+  const [contentW, setContentW] = useState(0);
+  const overflow = viewW > 0 && contentW > viewW + 1;
+  return (
+    <ScrollView
+      testID="profile-interests"
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      style={{ marginHorizontal: -gutterPx }}
+      contentContainerStyle={{ paddingHorizontal: gutterPx, gap: 8 }}
+      onLayout={(e) => setViewW(e.nativeEvent.layout.width)}
+      onContentSizeChange={(w) => setContentW(w)}
+    >
+      {overflow ? (
+        <View
+          accessible
+          accessibilityLabel={`${interests.length} interesser`}
+          className="min-h-8 flex-row items-center gap-1 rounded-full bg-ink px-3"
+        >
+          <Text variant="caption" weight="bold" tone="inverse">
+            {interests.length}
+          </Text>
+          <Text variant="caption" tone="inverse">
+            interesser
+          </Text>
+        </View>
+      ) : null}
+      {interests.map((i) => (
+        <Chip
+          key={i}
+          label={i}
+          size="sm"
+          leading={<InterestDot label={i} />}
+          selected={shared?.has(i) ?? false}
+        />
+      ))}
+    </ScrollView>
+  );
+}
+
 const PIN = palette.light as unknown as { ink: string; surface: string };
-const DOT = 22;
+// Small chips (user 2026-12-18, 0870: «Make the interest smaller»).
+const DOT = 18;
 
 // An interest's own pin (its catalogue glyph on its pin group's colour), so
 // the chips read like the map's pins (user 2026-12-18: interests shown "in
@@ -252,7 +329,7 @@ function InterestDot({ label }: { label: string }) {
     >
       <PinGlyph
         name={interest.glyph}
-        size={14}
+        size={11}
         color={PIN_GROUP_TONE[group] === "light" ? PIN.surface : PIN.ink}
       />
     </View>
