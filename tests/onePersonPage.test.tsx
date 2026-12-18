@@ -96,7 +96,7 @@ describe("your own page as others see it", () => {
     const tab = render(<ProfileScreen />, { wrapper });
     expect(texts(tab).every(Boolean)).toBe(true);
     expect(tab.queryByText("Se profilen som andre ser den")).toBeNull();
-    fireEvent.press(tab.getByText("Rediger profil"));
+    fireEvent.press(tab.getByLabelText("Rediger profil"));
     expect(mockPush).toHaveBeenLastCalledWith("/profile/edit");
     tab.unmount();
 

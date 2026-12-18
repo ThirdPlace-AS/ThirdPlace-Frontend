@@ -43,7 +43,7 @@ import { goBackOr } from "@/lib/navigation";
 import { myHostedPublic } from "./myHosted";
 import { PersonProfileBody } from "./PersonProfileBody";
 
-// The body draws its cover edge to edge and keeps the gutter itself (0862).
+// The body draws its cover edge to edge and keeps the gutter itself (0861).
 const PROFILE_PAGE = "grow pb-12";
 
 // Sheets close in 200 ms; the next one opens after that (one Modal at a time).

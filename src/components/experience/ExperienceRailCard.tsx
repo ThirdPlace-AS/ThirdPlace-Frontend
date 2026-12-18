@@ -1,7 +1,7 @@
 // One card of a sideways experience rail: a square photo, the title on up to
 // two lines, then one-line details. The experience page's «Flere opplevelser
 // i området» (150 wide, as in the Airbnb app's rail, 0614) and a profile's
-// «Arrangerer» (0862) share it.
+// «Arrangerer» (0861) share it.
 import type { ImageProps } from "expo-image";
 import { View } from "react-native";
 

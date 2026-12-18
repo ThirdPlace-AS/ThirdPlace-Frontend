@@ -13,11 +13,11 @@ import { ScrollView, View } from "react-native";
 
 import { showToast, showToastAfterSheet } from "@/components/Toast";
 import {
-  LINK_SLOP,
   Avatar,
   Chip,
   ChipGroup,
   FormPage,
+  Icon,
   IconButton,
   Pressable,
   SortableChips,
@@ -32,7 +32,10 @@ import {
 import { moveItem } from "@/lib/reorder";
 import { confirmToast } from "@/copy";
 import { myHostedPublic } from "@/features/people/myHosted";
-import { PersonProfileBody } from "@/features/people/PersonProfileBody";
+import {
+  AVATAR_OVERLAP,
+  PersonProfileBody,
+} from "@/features/people/PersonProfileBody";
 import { pickGalleryPhoto, pickProfilePhoto } from "@/lib/photoPicker";
 import { ProfileCover } from "@/features/people/ProfileCover";
 import { MULTI_SEP } from "@/lib/preferences";
@@ -124,47 +127,42 @@ export default function EditProfileScreen() {
         />
       }
     >
-      {/* The photo across the top of the profile (user 2026-12-18, 0861):
-          the plain band until one is picked. */}
-      <View className="gap-2">
-        <Text variant="label" weight="semibold">
-          Bakgrunnsbilde
-        </Text>
-        <ProfileCover source={photoSource(cover)} compact />
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={
-            cover ? "Bytt bakgrunnsbilde" : "Legg til bakgrunnsbilde"
-          }
-          onPress={() => setCoverOpen(true)}
-          hitSlop={LINK_SLOP}
-          className="self-start"
+      {/* The cover and the photo edited where they show (user 2026-12-18,
+          0862: as X's and Instagram's Rediger profil): the cover across the
+          top with a camera over it, the photo half on it with a badge. */}
+      <View style={{ marginHorizontal: -gutterPx, marginTop: -16 }}>
+        <ProfileCover source={photoSource(cover)}>
+          <IconButton
+            icon="camera-outline"
+            label={cover ? "Bytt bakgrunnsbilde" : "Legg til bakgrunnsbilde"}
+            variant={cover ? "media" : "floating"}
+            onPress={() => setCoverOpen(true)}
+          />
+        </ProfileCover>
+        <View
+          className="items-start px-gutter"
+          style={{ marginTop: -AVATAR_OVERLAP }}
         >
-          <Text variant="label" weight="semibold" tone="ember">
-            {cover ? "Bytt bakgrunnsbilde" : "Legg til bakgrunnsbilde"}
-          </Text>
-        </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={avatar ? "Bytt bilde" : "Legg til bilde"}
+            onPress={() => setPhotoOpen(true)}
+            pressedScale={0.97}
+          >
+            <View className="rounded-full border-4 border-background bg-background">
+              <Avatar
+                name={name || me.name}
+                source={photoSource(avatar)}
+                size="xl"
+                decorative
+              />
+            </View>
+            <View className="absolute bottom-1 right-1 h-8 w-8 items-center justify-center rounded-full border-2 border-background bg-ink">
+              <Icon name="camera-outline" size="sm" tone="onInk" />
+            </View>
+          </Pressable>
+        </View>
       </View>
-
-      <View className="items-start gap-2">
-        <Avatar
-          name={name || me.name}
-          source={photoSource(avatar)}
-          size="xl"
-          decorative
-        />
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Bytt bilde"
-          onPress={() => setPhotoOpen(true)}
-          hitSlop={LINK_SLOP}
-        >
-          <Text variant="label" weight="semibold" tone="ember">
-            Bytt bilde
-          </Text>
-        </Pressable>
-      </View>
-
       <Input label="Navn" value={name} onChangeText={setName} maxLength={60} />
       <Input label="Bio" value={bio} onChangeText={setBio} multiline />
 

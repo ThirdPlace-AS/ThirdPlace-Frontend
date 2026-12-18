@@ -6,7 +6,6 @@ import { Animated, ScrollView, View } from "react-native";
 import { CountdownChip, planCountdown } from "@/components/CountdownChip";
 import {
   LINK_TARGET,
-  Button,
   Header,
   Icon,
   IconButton,
@@ -101,16 +100,16 @@ export default function ProfileScreen() {
         // Plain style: className on an animated component is dropped on a
         // cold start (CLAUDE.md).
         contentContainerStyle={PAGE_CONTENT}
-        // The tab row stays at the top while the lists scroll (0862).
+        // The tab row stays at the top while the lists scroll (0861).
         stickyHeaderIndices={[1]}
         onScroll={onScroll}
         scrollEventThrottle={16}
       >
         <View className="gap-6">
           {/* Your profile exactly as others see it (user 2026-12-18, 0860),
-              laid out «Cover + overlap» (0862): the person page's body,
-              with Rediger profil where someone else's page has Følg and
-              Melding, and the page's three icons over the cover. */}
+              laid out «Cover + overlap» (0861): the person page's body,
+              with Rediger profil and the page's three icons over the
+              cover. */}
           <PersonProfileBody
             name={publicName(me)}
             avatar={photoSource(me.avatar)}
@@ -123,16 +122,18 @@ export default function ProfileScreen() {
             onOpenExperience={(eid) =>
               router.push(`/experience/${eid}` as Href)
             }
-            topRight={
-              <ProfileIcons variant={coverSource ? "media" : "floating"} />
-            }
-            actions={
-              <Button
+            // Rediger profil as a pencil over the cover's top left (user
+            // 2026-12-18, 0862), the page's three icons on its right.
+            topLeft={
+              <IconButton
+                icon="create-outline"
                 label="Rediger profil"
-                variant="secondary"
-                fullWidth={false}
+                variant={coverSource ? "media" : "floating"}
                 onPress={() => router.push("/profile/edit" as Href)}
               />
+            }
+            topRight={
+              <ProfileIcons variant={coverSource ? "media" : "floating"} />
             }
             counts={
               // Only you see these: counted from the follow lists
@@ -184,7 +185,7 @@ export default function ProfileScreen() {
 const PAGE_CONTENT = { flexGrow: 1, paddingBottom: 48 } as const;
 
 // Mine planer, Lagret and Innstillinger: over the cover on your profile
-// (0862; a dark disc over a photo, a raised one over the plain band), in
+// (0861; a dark disc over a photo, a raised one over the plain band), in
 // the header for a guest.
 function ProfileIcons({ variant }: { variant: IconButtonVariant }) {
   return (

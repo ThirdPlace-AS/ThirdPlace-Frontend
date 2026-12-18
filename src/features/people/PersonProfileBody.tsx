@@ -20,10 +20,10 @@ export type PublicExperience = {
 
 /** How far the avatar reaches up into the cover: 40 of its 96 (ring
  *  included), so a 48 high action beside it clears the cover by 8. */
-const AVATAR_OVERLAP = 40;
+export const AVATAR_OVERLAP = 40;
 
 // What others see on a person page (PDF p13 "other user"), laid out as the
-// apps that do profiles best (user 2026-12-18, 0862: «Cover + overlap», as
+// apps that do profiles best (user 2026-12-18, 0861: «Cover + overlap», as
 // X, LinkedIn and Strava): the cover photo across the top, the photo
 // overlapping its lower edge with the page's actions to its right, then
 // name, handle line, bio, the owner's counts, interests and what the person
@@ -44,6 +44,7 @@ export function PersonProfileBody({
   onOpenExperience,
   actions,
   counts,
+  topLeft,
   topRight,
   scrollY,
 }: {
@@ -60,11 +61,13 @@ export function PersonProfileBody({
   hosted: readonly PublicExperience[];
   /** Opens an experience; without it the cards are not links (preview). */
   onOpenExperience?: (id: string) => void;
-  /** Right of the photo: Følg + Melding, or Rediger profil on Profil. */
+  /** Right of the photo: Følg + Melding on someone else's page. */
   actions?: ReactNode;
   /** Følgere · Følger · Venner, on your own Profil only (no invented counts
    *  for anyone else). */
   counts?: ReactNode;
+  /** A button over the cover's top left (Profil's Rediger profil). */
+  topLeft?: ReactNode;
   /** Buttons over the cover's top right (Profil's planer/lagret/innstillinger). */
   topRight?: ReactNode;
   /** The page's scroll offset, for the cover's pull-down stretch. */
@@ -73,7 +76,7 @@ export function PersonProfileBody({
   const sharedCount = shared?.size ?? 0;
   return (
     <View className="gap-4">
-      <ProfileCover source={cover} scrollY={scrollY}>
+      <ProfileCover source={cover} scrollY={scrollY} topLeft={topLeft}>
         {topRight}
       </ProfileCover>
 
