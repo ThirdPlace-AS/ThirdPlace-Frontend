@@ -22,7 +22,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import ProfileScreen from "../app/(tabs)/profile";
 import { useMapSaved } from "@/components/map/hooks/useMapSaved";
-import { groupById } from "@/fixtures";
+import { groupById, profile } from "@/fixtures";
 import EditProfileScreen from "@/features/profile/EditProfileScreen";
 import {
   getMyProfile,
@@ -223,7 +223,11 @@ describe("Rediger profil", () => {
     fireEvent.changeText(screen.getByDisplayValue("Ola Nordmann"), "Ola N.");
     fireEvent.press(screen.getByLabelText("Forhåndsvis"));
     expect(screen.getByText("Slik ser andre profilen din.")).toBeTruthy();
-    expect(screen.getByText("Ola N.")).toBeTruthy();
+    // The same name as Profil and /people/me: with the age when it shows.
+    const me = getMyProfile();
+    expect(
+      screen.getByText(me.showAge ? `Ola N., ${me.age}` : "Ola N."),
+    ).toBeTruthy();
     expect(screen.getByText("Arrangerer")).toBeTruthy();
     // Nothing was saved, and there is no Følg / Melding on your own page.
     expect(getMyProfile().name).toBe("Ola Nordmann");
@@ -287,7 +291,10 @@ describe("Profil head", () => {
     );
     expect(screen.getByText(me.name)).toBeTruthy();
     expect(screen.queryByText(`${me.name}, ${me.age}`)).toBeNull();
-    expect(screen.getByText("Kvinne · Norge, Sverige")).toBeTruthy();
+    // After the handle, as on the page others see (0860).
+    expect(
+      screen.getByText(`${profile.handle} · Kvinne · Norge, Sverige`),
+    ).toBeTruthy();
     // «Vil ikke si» shows no gender.
     act(() => updateMyProfile({ gender: "Vil ikke si", nationalities: [] }));
     expect(screen.queryByText("Vil ikke si")).toBeNull();

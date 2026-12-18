@@ -114,6 +114,23 @@ export function profileSubline(
     .join(" · ");
 }
 
+/** Your name as every profile view shows it (Profil, «Slik ser andre deg»,
+ *  Rediger profil's preview): with the age only when it shows (founder
+ *  2026-12-07). One answer, so you see what others see (user 2026-12-18). */
+export function publicName(
+  p: Pick<MyProfile, "name" | "age" | "showAge">,
+): string {
+  return p.showAge ? `${p.name}, ${p.age}` : p.name;
+}
+
+/** The line under your name in every profile view: handle, then gender and
+ *  nationalities (`profileSubline`). */
+export function publicMeta(
+  p: Pick<MyProfile, "gender" | "nationalities">,
+): string {
+  return [profile.handle, profileSubline(p)].filter(Boolean).join(" · ");
+}
+
 export function getMyProfile(): MyProfile {
   return store.getState().current;
 }

@@ -27,12 +27,17 @@ import {
   Button,
   Sheet,
 } from "@/components/ui";
-import { experiencesHostedBy, people, profile } from "@/fixtures";
+import { experiencesHostedBy, people } from "@/fixtures";
 import { whenLabel } from "@/lib/whenLabel";
 import { directChatFor } from "@/fixtures/created";
 import { libImage } from "@/fixtures/images";
 import { toggleFollow, useFollowing } from "@/lib/following";
-import { photoSource, useMyProfile } from "@/lib/myProfile";
+import {
+  photoSource,
+  publicMeta,
+  publicName,
+  useMyProfile,
+} from "@/lib/myProfile";
 import { viewer } from "@/lib/newAccount";
 import { goBackOr } from "@/lib/navigation";
 
@@ -176,8 +181,9 @@ export default function PersonScreen() {
   );
 }
 
-// Your own page as others see it (review PR-10, 0528), opened from Profil:
-// your saved profile in the visitor layout, nothing to follow or report.
+// Your own page as others see it (review PR-10, 0528): your saved profile in
+// the visitor layout, nothing to follow or report. Profil shows the same
+// body (user 2026-12-18, 0860); this route stays for links to /people/me.
 function OwnPublicPage() {
   const me = useMyProfile();
   return (
@@ -185,9 +191,9 @@ function OwnPublicPage() {
       <Header title="Slik ser andre deg" />
       <ScrollView contentContainerClassName={pageBody.sections}>
         <PersonProfileBody
-          name={me.name}
+          name={publicName(me)}
           avatar={photoSource(me.avatar)}
-          meta={profile.handle}
+          meta={publicMeta(me)}
           bio={me.bio}
           interests={me.interests}
           hosted={myHostedPublic()}

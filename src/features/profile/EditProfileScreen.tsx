@@ -31,7 +31,6 @@ import {
 } from "@/components/ui";
 import { moveItem } from "@/lib/reorder";
 import { confirmToast } from "@/copy";
-import { profile } from "@/fixtures";
 import { myHostedPublic } from "@/features/people/myHosted";
 import { PersonProfileBody } from "@/features/people/PersonProfileBody";
 import { pickProfilePhoto } from "@/lib/photoPicker";
@@ -40,6 +39,8 @@ import {
   GENDER_OPTIONS,
   photoSource,
   profileDraftChanged,
+  publicMeta,
+  publicName,
   updateMyProfile,
   useMyProfile,
 } from "@/lib/myProfile";
@@ -273,9 +274,13 @@ export default function EditProfileScreen() {
             Slik ser andre profilen din.
           </Text>
           <PersonProfileBody
-            name={name.trim() || me.name}
+            name={publicName({
+              name: name.trim() || me.name,
+              age: me.age,
+              showAge,
+            })}
             avatar={photoSource(avatar)}
-            meta={profile.handle}
+            meta={publicMeta({ gender, nationalities })}
             bio={bio.trim()}
             interests={interests}
             hosted={myHostedPublic()}

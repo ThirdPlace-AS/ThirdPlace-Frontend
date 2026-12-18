@@ -6,7 +6,7 @@ import { ScrollView, View } from "react-native";
 import { CountdownChip, planCountdown } from "@/components/CountdownChip";
 import {
   LINK_TARGET,
-  Avatar,
+  Button,
   Header,
   Icon,
   IconButton,
@@ -22,6 +22,9 @@ import { AccountSheet } from "@/components/AccountSwitcher";
 import { useGuestMode } from "@/components/map/hooks/useGuestMode";
 import { tagIcon } from "@/components/swipe/SwipeCard";
 import { experienceById, placeById } from "@/fixtures";
+import { useCreatedVersion } from "@/fixtures/created";
+import { myHostedPublic } from "@/features/people/myHosted";
+import { PersonProfileBody } from "@/features/people/PersonProfileBody";
 import { resetTo } from "@/lib/navigation";
 import { HOSTING_NOTE, useMyPlans } from "@/lib/myPlans";
 import { useViewer } from "@/lib/newAccount";
@@ -29,7 +32,8 @@ import { rememberSignInReturn } from "@/lib/signInReturn";
 import { useProfileCounts } from "@/lib/following";
 import {
   photoSource,
-  profileSubline,
+  publicMeta,
+  publicName,
   useMyProfile,
   type MyProfile,
 } from "@/lib/myProfile";
@@ -54,10 +58,10 @@ const TABS: { key: Tab; label: string }[] = [
 export default function ProfileScreen() {
   const { isGuest } = useGuestMode();
   const me = useMyProfile();
-  // The age only when it shows (founder 2026-12-07); then gender and
-  // nationality, as the onboarding's «Slik ser andre deg» head.
-  const headName = me.showAge ? `${me.name}, ${me.age}` : me.name;
-  const sub = profileSubline(me);
+  // What you host; the subscription re-renders the tab (it stays mounted)
+  // when you publish.
+  useCreatedVersion();
+  const hosted = myHostedPublic();
   const counts = useProfileCounts();
   const [tab, setTab] = useState<Tab>("experiences");
 
@@ -96,40 +100,30 @@ export default function ProfileScreen() {
             {/* Bytt konto: a long press on the Profil tab opens it (PR-08,
                 0526; the chip that also did is gone, user 2026-11-26). */}
             <AccountSheet />
-            {/* Header — tapping it opens Rediger profil (PDF p13). */}
-            <UIPressable
-              accessibilityRole="button"
-              accessibilityLabel="Rediger profil"
-              accessibilityHint={[headName, sub].filter(Boolean).join(". ")}
-              onPress={() => router.push("/profile/edit" as Href)}
-              pressedScale={0.99}
-              contentClassName="flex-row items-center gap-4"
-            >
-              <Avatar
-                name={me.name}
-                source={photoSource(me.avatar)}
-                size="xl"
-                decorative
-              />
-              <View className="flex-1 gap-1">
-                <Text variant="h1" accessibilityRole="text">
-                  {headName}
-                </Text>
-                {sub ? (
-                  <Text variant="label" tone="muted">
-                    {sub}
-                  </Text>
-                ) : null}
-                {me.bio ? (
-                  <Text variant="caption" tone="muted">
-                    {me.bio}
-                  </Text>
-                ) : null}
-              </View>
-            </UIPressable>
+            {/* Your profile exactly as others see it (user 2026-12-18,
+                0860): the person page's body, with Rediger profil where
+                someone else's page has Følg and Melding. */}
+            <PersonProfileBody
+              name={publicName(me)}
+              avatar={photoSource(me.avatar)}
+              meta={publicMeta(me)}
+              bio={me.bio}
+              interests={me.interests}
+              hosted={hosted}
+              onOpenExperience={(eid) =>
+                router.push(`/experience/${eid}` as Href)
+              }
+              actions={
+                <Button
+                  label="Rediger profil"
+                  variant="secondary"
+                  onPress={() => router.push("/profile/edit" as Href)}
+                />
+              }
+            />
 
-            {/* Counted from the follow lists (src/lib/following.ts); each
-                opens its list (PDF p13). */}
+            {/* Only you see these: counted from the follow lists
+                (src/lib/following.ts); each opens its list (PDF p13). */}
             <View className="flex-row items-center gap-6">
               <Stat
                 value={counts.followers}
@@ -151,32 +145,6 @@ export default function ProfileScreen() {
                 onPress={() => router.push("/profile/friends" as Href)}
               />
             </View>
-
-            <View className="flex-row flex-wrap gap-2">
-              {me.interests.map((i) => (
-                <View
-                  key={i}
-                  className="rounded-full border border-line bg-surface px-4 py-2"
-                >
-                  <Text variant="label">{i}</Text>
-                </View>
-              ))}
-            </View>
-
-            {/* Your one person page as others see it (review PR-10,
-                0528). */}
-            <UIPressable
-              accessibilityRole="link"
-              hitSlop={LINK_SLOP}
-              onPress={() => router.push("/people/me" as Href)}
-              className="self-start"
-              contentClassName="flex-row items-center gap-2"
-            >
-              <Icon name="eye-outline" size="sm" tone="ember" />
-              <Text variant="label" weight="semibold" tone="ember">
-                Se profilen som andre ser den
-              </Text>
-            </UIPressable>
 
             <ChecklistCard me={me} />
 
