@@ -26,6 +26,7 @@ import { useA11yPrefs } from "@/lib/a11yPrefs";
 import { setCurrentRoute } from "@/lib/signInReturn";
 import { isSplashHandoff } from "@/lib/splashHandoff";
 import { preloadWelcomePhoto, welcomePhotoRoute } from "@/lib/welcomePhoto";
+import { media } from "@/theme/media";
 import {
   hydrateDeviceSettings,
   useDeviceSettingsReady,
@@ -157,6 +158,19 @@ function RootStack() {
       <Stack.Screen
         name="notifications"
         options={{ animation: "ios_from_right" }}
+      />
+      {/* Stories (user 2026-12-18) play on black and fade in, as Instagram
+          opens them; the composer rises from the bottom like a camera. */}
+      <Stack.Screen
+        name="stories/[id]"
+        options={{
+          animation: "fade",
+          contentStyle: { backgroundColor: media.black },
+        }}
+      />
+      <Stack.Screen
+        name="stories/new"
+        options={{ animation: "slide_from_bottom" }}
       />
       {/* Account switcher link (PDF p27): a guest gets its lock here; signed in, it opens Profil's account sheet (0526). */}
       <Stack.Screen

@@ -129,12 +129,13 @@ export function publicName(
   return p.showAge ? `${p.name}, ${p.age}` : p.name;
 }
 
-/** The line under your name in every profile view: handle, then gender and
- *  nationalities (`profileSubline`). */
+/** The line under your name in every profile view: the handle. Gender and
+ *  nationalities show as pills under it (`profileVitals`, user 2026-12-18),
+ *  as on everyone else's page. */
 export function publicMeta(
-  p: Pick<MyProfile, "gender" | "nationalities">,
+  _p?: Pick<MyProfile, "gender" | "nationalities">,
 ): string {
-  return [profile.handle, profileSubline(p)].filter(Boolean).join(" · ");
+  return profile.handle;
 }
 
 export function getMyProfile(): MyProfile {

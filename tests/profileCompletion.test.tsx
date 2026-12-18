@@ -291,12 +291,16 @@ describe("Profil head", () => {
     );
     expect(screen.getByText(me.name)).toBeTruthy();
     expect(screen.queryByText(`${me.name}, ${me.age}`)).toBeNull();
-    // After the handle, as on the page others see (0860).
-    expect(
-      screen.getByText(`${profile.handle} · Kvinne · Norge, Sverige`),
-    ).toBeTruthy();
+    // As pills under the handle, as on the page others see (0860; user
+    // 2026-12-18): the gender, each nationality with its flag.
+    expect(screen.getByText(profile.handle)).toBeTruthy();
+    expect(screen.getByLabelText("Kjønn: Kvinne")).toBeTruthy();
+    expect(screen.getByLabelText("Nasjonalitet: Norge")).toBeTruthy();
+    expect(screen.getByLabelText("Nasjonalitet: Sverige")).toBeTruthy();
+    expect(screen.getByText("🇸🇪")).toBeTruthy();
     // «Vil ikke si» shows no gender.
     act(() => updateMyProfile({ gender: "Vil ikke si", nationalities: [] }));
     expect(screen.queryByText("Vil ikke si")).toBeNull();
+    expect(screen.queryByLabelText(/^Kjønn:/)).toBeNull();
   });
 });

@@ -40,6 +40,10 @@ import {
 import { viewer } from "@/lib/newAccount";
 import { goBackOr } from "@/lib/navigation";
 
+import { useProfileStories } from "@/components/stories/StoryRows";
+import { profileVitals } from "@/lib/profileVitals";
+import { ME } from "@/lib/stories";
+
 import { myHostedPublic } from "./myHosted";
 import { PersonProfileBody } from "./PersonProfileBody";
 
@@ -60,6 +64,7 @@ export default function PersonScreen() {
   const [menu, setMenu] = useState(false);
   const [sub, setSub] = useState<SubSheet | null>(null);
   const [signIn, setSignIn] = useState<string | null>(null);
+  const stories = useProfileStories(person?.id ?? "");
 
   if (id === "me" && !isGuest) return <OwnPublicPage />;
 
@@ -124,7 +129,9 @@ export default function PersonScreen() {
           name={person.name}
           avatar={libImage(person.avatar)}
           cover={person.cover ? libImage(person.cover) : undefined}
-          meta={`${person.handle} · ${person.area}`}
+          meta={person.handle}
+          vitals={profileVitals(person)}
+          {...stories}
           bio={person.bio}
           interests={person.interests}
           shared={shared}
@@ -190,6 +197,7 @@ export default function PersonScreen() {
 // body (user 2026-12-18, 0860); this route stays for links to /people/me.
 function OwnPublicPage() {
   const me = useMyProfile();
+  const stories = useProfileStories(ME);
   return (
     <Screen edges={["top", "bottom"]}>
       <Header title="Slik ser andre deg" />
@@ -199,6 +207,8 @@ function OwnPublicPage() {
           avatar={photoSource(me.avatar)}
           cover={photoSource(me.cover)}
           meta={publicMeta(me)}
+          vitals={profileVitals(me)}
+          {...stories}
           bio={me.bio}
           interests={me.interests}
           hosted={myHostedPublic()}

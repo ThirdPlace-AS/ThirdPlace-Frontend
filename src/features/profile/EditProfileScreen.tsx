@@ -49,6 +49,9 @@ import {
   useMyProfile,
 } from "@/lib/myProfile";
 import { goBackOr } from "@/lib/navigation";
+import { HighlightsRow } from "@/components/stories/StoryRows";
+import { profileVitals } from "@/lib/profileVitals";
+import { ME } from "@/lib/stories";
 import { gutterPx } from "@/theme";
 import { InterestPicker } from "@/components/pickers/InterestPicker";
 import { useConfirmLeave } from "@/lib/useConfirmLeave";
@@ -347,7 +350,9 @@ export default function EditProfileScreen() {
             })}
             avatar={photoSource(avatar)}
             cover={photoSource(cover)}
-            meta={publicMeta({ gender, nationalities })}
+            meta={publicMeta()}
+            vitals={profileVitals({ gender, nationalities })}
+            highlights={<HighlightsRow ownerId={ME} preview />}
             bio={bio.trim()}
             interests={interests}
             hosted={myHostedPublic()}

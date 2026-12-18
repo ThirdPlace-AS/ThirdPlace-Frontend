@@ -3543,6 +3543,10 @@ export type MockPerson = {
   /** MOCK profile cover (user 2026-12-18, 0861): a few hand-written people
    *  picked one; the others show the plain band. */
   cover?: LibraryKey;
+  /** MOCK Kjønn and Nasjonalitet (user 2026-12-18: hand-written people get
+   *  them, shown like your own). Onboarding's answers; none = not given. */
+  gender?: string;
+  nationalities?: string[];
 };
 
 export const people: MockPerson[] = [
@@ -3552,6 +3556,8 @@ export const people: MockPerson[] = [
     handle: "@maria",
     avatar: "person-maria",
     area: "Grünerløkka",
+    gender: "Kvinne",
+    nationalities: ["Norge"],
     bio: "Kaffeentusiast og vert for morgenkaffen. Elsker å møte nye folk.",
     mutuals: 4,
     interests: ["Kaffe", "Fotografi", "Bakst"],
@@ -3564,6 +3570,8 @@ export const people: MockPerson[] = [
     handle: "@jonasb",
     avatar: "person-jonas",
     area: "Tøyen",
+    gender: "Mann",
+    nationalities: ["Norge", "Sverige"],
     bio: "Løper, syklist og kaffedrikker. Ofte på kafeen på hjørnet.",
     mutuals: 2,
     interests: ["Løping", "Sykkel", "Kaffe"],
@@ -3575,6 +3583,8 @@ export const people: MockPerson[] = [
     handle: "@asek",
     avatar: "person-ase",
     area: "Sofienberg",
+    gender: "Kvinne",
+    nationalities: ["Norge"],
     bio: "Bokorm. Leder lesesirkelen for nordisk krim.",
     mutuals: 1,
     interests: ["Litteratur", "Diskusjon", "Vin"],
@@ -3586,6 +3596,8 @@ export const people: MockPerson[] = [
     handle: "@sofie",
     avatar: "person-sofie",
     area: "Grünerløkka",
+    gender: "Kvinne",
+    nationalities: ["Danmark"],
     bio: "Musikkelsker og konsertgjenger. Alltid klar for en jazzkveld.",
     mutuals: 3,
     interests: ["Konserter", "Jazz", "Vin"],
@@ -3596,6 +3608,8 @@ export const people: MockPerson[] = [
     handle: "@erikh",
     avatar: "person-erik",
     area: "Grønland",
+    gender: "Mann",
+    nationalities: ["Norge", "Pakistan"],
     bio: "Hobbykokk og krydderjeger. Driver et lite sykkelverksted på si.",
     mutuals: 0,
     interests: ["Matlaging", "Sykkel", "Verksted"],
@@ -3606,6 +3620,8 @@ export const people: MockPerson[] = [
     handle: "@ninad",
     avatar: "person-nina",
     area: "Torshov",
+    gender: "Ikke-binær",
+    nationalities: ["Norge"],
     bio: "Naturvin, lange turer og helgeklatring.",
     mutuals: 2,
     interests: ["Vin", "Friluftsliv", "Klatring"],
@@ -3617,6 +3633,8 @@ export const people: MockPerson[] = [
     handle: "@tomt",
     avatar: "person-tom",
     area: "Vulkan",
+    gender: "Mann",
+    nationalities: ["Polen"],
     bio: "Jobber med vin og liker å forklare hvordan den lages. Vert for naturvinkveldene.",
     mutuals: 1,
     interests: ["Vin", "Mat", "Kortreist"],
@@ -3627,6 +3645,8 @@ export const people: MockPerson[] = [
     handle: "@perfoto",
     avatar: "person-per",
     area: "Grünerløkka",
+    gender: "Vil ikke si",
+    nationalities: [],
     bio: "Fotograf som liker gatelivet på Løkka. Viser gjerne enkle grep for bedre bilder.",
     mutuals: 0,
     interests: ["Fotografi", "Byvandring", "Kaffe"],

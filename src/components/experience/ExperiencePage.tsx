@@ -18,6 +18,7 @@ import {
   useWindowDimensions,
   type ImageSourcePropType,
 } from "react-native";
+import { MomentsRow } from "@/components/stories/StoryRows";
 import {
   Gesture,
   GestureDetector,
@@ -449,6 +450,9 @@ export function ExperiencePage({
           come to rest (R3a, 0381, src/components/map/sheetStage.ts). */}
       {ready ? (
         <>
+          {preview ? null : (
+            <MomentsRow tag={{ kind: "experience", id: exp.id }} />
+          )}
           <View className="h-px bg-line" />
 
           <PreviewPart preview={preview} label="stegene" onEdit={edit("plan")}>

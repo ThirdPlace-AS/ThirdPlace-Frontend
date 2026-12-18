@@ -9,6 +9,10 @@ const ok = "checkmark-circle-outline" as const;
 
 export const confirmToast = {
   profileSaved: { title: "Profilen er oppdatert", icon: ok },
+  // Stories (user 2026-12-18): shared for 24 hours, kept when pinned.
+  storyPosted: { title: "Historien er delt", icon: ok },
+  storyDeleted: { title: "Historien er slettet", icon: "trash-outline" },
+  storyPinned: { title: "Festet til høydepunktet", icon: "bookmark-outline" },
   preferencesSaved: { title: "Preferansene er lagret", icon: ok },
   privacyChecked: { title: "Personvernsjekken er ferdig", icon: ok },
   accountSaved: { title: "Kontoinformasjonen er oppdatert", icon: ok },

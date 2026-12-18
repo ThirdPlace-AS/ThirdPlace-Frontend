@@ -1,7 +1,15 @@
 import { Image } from "expo-image";
+import { LinearGradient } from "expo-linear-gradient";
 import { router, type Href } from "expo-router";
 import { useMemo, useState } from "react";
-import { Animated, ScrollView, View } from "react-native";
+import {
+  Animated,
+  ScrollView,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+  type ImageSourcePropType,
+} from "react-native";
 
 import { CountdownChip, planCountdown } from "@/components/CountdownChip";
 import {
@@ -31,6 +39,12 @@ import { useViewer } from "@/lib/newAccount";
 import { rememberSignInReturn } from "@/lib/signInReturn";
 import { useProfileCounts } from "@/lib/following";
 import {
+  openComposer,
+  useProfileStories,
+} from "@/components/stories/StoryRows";
+import { profileVitals } from "@/lib/profileVitals";
+import { ME } from "@/lib/stories";
+import {
   photoSource,
   publicMeta,
   publicName,
@@ -41,12 +55,31 @@ import { openProfileSteps, PROFILE_STEP_COUNT } from "@/lib/profileSteps";
 import { useStarterSteps, type StarterStep } from "@/lib/starterSteps";
 import { whenLabel } from "@/lib/whenLabel";
 import { coverForPlace, libThumb, smallImage } from "@/fixtures/images";
+import { gutterPx } from "@/theme";
+import { media } from "@/theme/media";
 
 type Tab = "experiences" | "places" | "reviews";
-const TABS: { key: Tab; label: string }[] = [
-  { key: "experiences", label: "Opplevelser" },
-  { key: "places", label: "Steder" },
-  { key: "reviews", label: "Anmeldelser" },
+// Icons, as Instagram's profile tabs (user 2026-12-18): outline at rest,
+// filled while open; the name stays for screen readers.
+const TABS: { key: Tab; label: string; icon: IconName; iconOn: IconName }[] = [
+  {
+    key: "experiences",
+    label: "Opplevelser",
+    icon: "grid-outline",
+    iconOn: "grid",
+  },
+  {
+    key: "places",
+    label: "Steder",
+    icon: "location-outline",
+    iconOn: "location",
+  },
+  {
+    key: "reviews",
+    label: "Anmeldelser",
+    icon: "star-outline",
+    iconOn: "star",
+  },
 ];
 
 // Profile, laid out per the design (PDF p12): header with name +
@@ -63,6 +96,7 @@ export default function ProfileScreen() {
   useCreatedVersion();
   const hosted = myHostedPublic();
   const counts = useProfileCounts();
+  const stories = useProfileStories(ME);
   const [tab, setTab] = useState<Tab>("experiences");
   // The page's scroll offset drives the cover's pull-down stretch.
   const [scrollY] = useState(() => new Animated.Value(0));
@@ -115,6 +149,9 @@ export default function ProfileScreen() {
             avatar={photoSource(me.avatar)}
             cover={coverSource}
             meta={publicMeta(me)}
+            vitals={profileVitals(me)}
+            {...stories}
+            onAddStory={openComposer}
             bio={me.bio}
             interests={me.interests}
             hosted={hosted}
@@ -138,7 +175,7 @@ export default function ProfileScreen() {
             counts={
               // Only you see these: counted from the follow lists
               // (src/lib/following.ts); each opens its list (PDF p13).
-              <View className="flex-row flex-wrap items-center gap-4">
+              <View className="flex-row items-end justify-around gap-2">
                 <Stat
                   value={counts.followers}
                   label="følgere"
@@ -247,19 +284,22 @@ function Stat({
   spoken?: string;
   onPress: () => void;
 }) {
-  // Inline, as X and Instagram show them: the number, then its word.
+  // A column beside the photo, as Instagram shows them (user 2026-12-18:
+  // "following and followers in a more interesting way"): the number big,
+  // its word under it.
   return (
     <UIPressable
       accessibilityRole="button"
       accessibilityLabel={spoken ?? `${value} ${label}`}
       onPress={onPress}
       hitSlop={LINK_SLOP}
+      contentClassName="min-h-11 items-center justify-center px-1"
     >
-      <Text variant="label" weight="semibold">
-        {value}{" "}
-        <Text variant="label" weight="regular" tone="muted">
-          {label}
-        </Text>
+      <Text variant="title" weight="bold">
+        {value}
+      </Text>
+      <Text variant="caption" tone="muted" numberOfLines={1}>
+        {label}
       </Text>
     </UIPressable>
   );
@@ -406,23 +446,22 @@ function TabBar({ tab, onChange }: { tab: Tab; onChange: (t: Tab) => void }) {
           <UIPressable
             key={t.key}
             accessibilityRole="tab"
+            accessibilityLabel={t.label}
             accessibilityState={{ selected: active }}
             onPress={() => onChange(t.key)}
             feedback="none"
             className="flex-1"
             // A 44 pt tab with the line at its foot (HIG review, 0836).
             contentStyle={LINK_TARGET}
-            contentClassName={`items-center pb-3 ${
+            contentClassName={`items-center justify-center pb-2 ${
               active ? "border-b-2 border-ink" : ""
             }`}
           >
-            <Text
-              variant="label"
-              weight={active ? "semibold" : "medium"}
+            <Icon
+              name={active ? t.iconOn : t.icon}
+              size="md"
               tone={active ? "ink" : "muted"}
-            >
-              {t.label}
-            </Text>
+            />
           </UIPressable>
         );
       })}
@@ -430,35 +469,7 @@ function TabBar({ tab, onChange }: { tab: Tab; onChange: (t: Tab) => void }) {
   );
 }
 
-// Each row opens its page (HIG review ACCOUNT-30, 0856: they were cards
-// that looked tappable and opened nothing).
-function Row({
-  icon,
-  title,
-  meta,
-  onPress,
-}: {
-  icon: IconName;
-  title: string;
-  meta: string;
-  onPress: () => void;
-}) {
-  return (
-    <ListRow
-      variant="card"
-      title={title}
-      subtitle={meta}
-      onPress={onPress}
-      leading={
-        <View className="h-10 w-10 items-center justify-center rounded-sm bg-surfaceMuted">
-          <Icon name={icon} size="md" tone="ink" />
-        </View>
-      }
-    />
-  );
-}
-
-// The row icon names what the experience is (camera for a photo walk, cup for
+// The tile icon names what the experience is (camera for a photo walk, cup for
 // coffee), not the user's role in it. Broad tags only win when nothing more
 // specific maps.
 const BROAD_TAGS = new Set(["Sosialt", "Kultur", "Diskusjon"]);
@@ -477,6 +488,17 @@ function EmptyLine({ text }: { text: string }) {
   );
 }
 
+type GridItem = {
+  key: string;
+  id: string;
+  title: string;
+  photo?: ImageSourcePropType;
+  /** Shown when there is no photo (an experience you just made). */
+  icon: IconName;
+  meta: string;
+  upcoming: boolean;
+};
+
 function ActivityList() {
   const { activity } = useViewer();
   // What is ahead comes first: published and joined this session or in the
@@ -490,37 +512,111 @@ function ActivityList() {
     return (
       <EmptyLine text="Opplevelser du blir med på eller arrangerer, vises her." />
     );
+  const items: GridItem[] = [
+    ...ahead.flatMap((p) => {
+      const exp = experienceById(p.experienceId);
+      return exp
+        ? [
+            {
+              key: `plan-${exp.id}`,
+              id: exp.id,
+              title: exp.title,
+              photo: exp.photos[0],
+              icon: experienceIcon(exp.tags),
+              meta: `${p.note === HOSTING_NOTE ? "Arrangerer" : "Påmeldt"} · ${exp.when}`,
+              upcoming: true,
+            },
+          ]
+        : [];
+    }),
+    ...activity.flatMap((a) => {
+      const exp = experienceById(a.experienceId);
+      return exp
+        ? [
+            {
+              key: a.experienceId,
+              id: exp.id,
+              title: exp.title,
+              photo: exp.photos[0],
+              icon: experienceIcon(exp.tags),
+              meta: `${a.role} · ${a.meta}`,
+              upcoming: false,
+            },
+          ]
+        : [];
+    }),
+  ];
+  return <PhotoGrid items={items} />;
+}
+
+const GRID_GAP = 4;
+
+// Three photos a row, as Instagram's profile grid (user 2026-12-18): each
+// opens its experience; what is ahead has a clock in its corner, and the
+// title sits on the photo's foot.
+function PhotoGrid({ items }: { items: readonly GridItem[] }) {
+  const { width } = useWindowDimensions();
+  const tile = Math.floor((width - 2 * gutterPx - 2 * GRID_GAP) / 3);
   return (
-    <View className="gap-2">
-      {ahead.map((p) => {
-        const exp = experienceById(p.experienceId);
-        if (!exp) return null;
-        return (
-          <Row
-            key={`plan-${p.experienceId}`}
-            icon={experienceIcon(exp.tags)}
-            title={exp.title}
-            meta={`${p.note === HOSTING_NOTE ? "Arrangerer" : "Påmeldt"} · ${exp.when}`}
-            onPress={() => router.push(`/experience/${exp.id}` as Href)}
+    <View className="flex-row flex-wrap" style={{ gap: GRID_GAP }}>
+      {items.map((it) => (
+        <UIPressable
+          key={it.key}
+          accessibilityRole="button"
+          accessibilityLabel={`${it.title}, ${it.meta}`}
+          onPress={() => router.push(`/experience/${it.id}` as Href)}
+          pressedScale={0.97}
+          contentClassName="overflow-hidden rounded-xs bg-surfaceMuted"
+          contentStyle={{ width: tile, height: Math.round(tile * 1.25) }}
+        >
+          {it.photo ? (
+            <Image
+              source={it.photo}
+              style={StyleSheet.absoluteFill}
+              contentFit="cover"
+              accessible={false}
+            />
+          ) : (
+            <View className="flex-1 items-center justify-center pb-6">
+              <Icon name={it.icon} size="md" tone="muted" />
+            </View>
+          )}
+          <LinearGradient
+            colors={GRID_FADE}
+            style={styles.gridFade}
+            pointerEvents="none"
           />
-        );
-      })}
-      {activity.map((a) => {
-        const exp = experienceById(a.experienceId);
-        if (!exp) return null;
-        return (
-          <Row
-            key={a.experienceId}
-            icon={experienceIcon(exp.tags)}
-            title={exp.title}
-            meta={`${a.role} · ${a.meta}`}
-            onPress={() => router.push(`/experience/${exp.id}` as Href)}
-          />
-        );
-      })}
+          {it.upcoming ? (
+            <View className="absolute right-1 top-1">
+              <Icon name="time" size="sm" tone="onMedia" />
+            </View>
+          ) : null}
+          <Text
+            variant="caption"
+            weight="semibold"
+            tone="onMedia"
+            numberOfLines={2}
+            className="absolute inset-x-0 bottom-0 p-2"
+          >
+            {it.title}
+          </Text>
+        </UIPressable>
+      ))}
     </View>
   );
 }
+
+const GRID_FADE = [media.statusFadeNight[1], media.statusFadeNight[0]] as const;
+
+const styles = StyleSheet.create({
+  gridFade: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: "55%",
+  },
+});
 
 function PlacesList() {
   const { visited } = useViewer();

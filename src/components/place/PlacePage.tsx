@@ -33,6 +33,7 @@ import {
   InfoRow,
 } from "@/components/experience/ExperiencePage";
 import { MenuSection } from "@/components/place/MenuSection";
+import { MomentsRow } from "@/components/stories/StoryRows";
 import { usePageScroll } from "@/components/pageScroll";
 import { ReviewsSection } from "@/components/reviews/ReviewsSection";
 import { sortReviews } from "@/components/reviews/reviewSort";
@@ -389,6 +390,7 @@ export function PlacePage({
           come to rest (R3a, 0381, src/components/map/sheetStage.ts). */}
       {ready ? (
         <>
+          <MomentsRow tag={{ kind: "place", id: place.id }} />
           {isMenuVenue(place) ? (
             <>
               <View className="h-px bg-line" />

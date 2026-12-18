@@ -6,8 +6,25 @@ import {
   ExperienceRailCard,
   RAIL_CARD_STEP,
 } from "@/components/experience/ExperienceRailCard";
-import { Avatar, Chip, Icon, Text } from "@/components/ui";
-import { gutterPx } from "@/theme";
+import {
+  INTEREST_PIN_GROUP,
+  PIN_GROUP_TONE,
+  pinGroupFill,
+} from "@/components/map/services/pinGroup";
+import { StoryRing } from "@/components/stories/StoryRing";
+import {
+  Avatar,
+  Chip,
+  Icon,
+  isPinGlyph,
+  PinGlyph,
+  Pressable,
+  Text,
+} from "@/components/ui";
+import { interestForLabel } from "@/fixtures/catalog/interests";
+import type { Vital } from "@/lib/profileVitals";
+import type { RingState } from "@/lib/stories";
+import { gutterPx, palette } from "@/theme";
 
 import { ProfileCover } from "./ProfileCover";
 
@@ -47,6 +64,11 @@ export function PersonProfileBody({
   topLeft,
   topRight,
   scrollY,
+  ring = "none",
+  onAvatarPress,
+  onAddStory,
+  vitals,
+  highlights,
 }: {
   name: string;
   avatar?: ImageProps["source"];
@@ -72,6 +94,16 @@ export function PersonProfileBody({
   topRight?: ReactNode;
   /** The page's scroll offset, for the cover's pull-down stretch. */
   scrollY?: Animated.Value;
+  /** The story ring on the photo (stories, user 2026-12-18). */
+  ring?: RingState;
+  /** Opens the person's stories; the photo is a button only with it. */
+  onAvatarPress?: () => void;
+  /** Your own photo's + (Ny historie), on Profil. */
+  onAddStory?: () => void;
+  /** Gender, nationalities and area as pills under the name. */
+  vitals?: readonly Vital[];
+  /** The highlights row, under the bio. */
+  highlights?: ReactNode;
 }) {
   const sharedCount = shared?.size ?? 0;
   return (
@@ -87,9 +119,14 @@ export function PersonProfileBody({
           className="flex-row flex-wrap items-end justify-between gap-3"
           style={{ marginTop: -AVATAR_OVERLAP - 16 }}
         >
-          <View className="rounded-full border-4 border-background bg-background">
-            <Avatar name={name} source={avatar} size="xl" decorative />
-          </View>
+          <ProfilePhoto
+            name={name}
+            avatar={avatar}
+            ring={ring}
+            onPress={onAvatarPress}
+            onAdd={onAddStory}
+          />
+          {counts ? <View className="flex-1 pb-2">{counts}</View> : null}
           {actions ? <View className="flex-row gap-2">{actions}</View> : null}
         </View>
 
@@ -104,18 +141,45 @@ export function PersonProfileBody({
           ) : null}
         </View>
 
-        {bio ? <Text variant="body">{bio}</Text> : null}
+        {vitals && vitals.length > 0 ? (
+          <View className="flex-row flex-wrap gap-2">
+            {vitals.map((v) => (
+              <View
+                key={v.key}
+                accessible
+                accessibilityLabel={v.spoken}
+                className="min-h-8 flex-row items-center gap-1 rounded-full bg-surfaceMuted px-3 py-1"
+              >
+                {v.flag ? (
+                  <Text variant="label" importantForAccessibility="no">
+                    {v.flag}
+                  </Text>
+                ) : v.icon ? (
+                  <Icon name={v.icon} size="sm" />
+                ) : null}
+                <Text variant="label" weight="medium">
+                  {v.label}
+                </Text>
+              </View>
+            ))}
+          </View>
+        ) : null}
 
-        {counts}
+        {bio ? <Text variant="body">{bio}</Text> : null}
 
         {interests.length > 0 ? (
           <View className="gap-2">
             <View className="flex-row flex-wrap gap-2">
               {interests.map((i) =>
                 shared?.has(i) ? (
-                  <Chip key={i} label={i} icon="sparkles" selected />
+                  <Chip
+                    key={i}
+                    label={i}
+                    leading={<InterestDot label={i} />}
+                    selected
+                  />
                 ) : (
-                  <Chip key={i} label={i} />
+                  <Chip key={i} label={i} leading={<InterestDot label={i} />} />
                 ),
               )}
             </View>
@@ -130,6 +194,8 @@ export function PersonProfileBody({
           </View>
         ) : null}
       </View>
+
+      {highlights}
 
       {hosted.length > 0 ? (
         <View className="gap-3 pt-2">
@@ -164,6 +230,88 @@ export function PersonProfileBody({
             ))}
           </ScrollView>
         </View>
+      ) : null}
+    </View>
+  );
+}
+
+const PIN = palette.light as unknown as { ink: string; surface: string };
+const DOT = 22;
+
+// An interest's own pin (its catalogue glyph on its pin group's colour), so
+// the chips read like the map's pins (user 2026-12-18: interests shown "in
+// a more interesting way").
+function InterestDot({ label }: { label: string }) {
+  const interest = interestForLabel(label);
+  if (!interest || !isPinGlyph(interest.glyph)) return null;
+  const group = INTEREST_PIN_GROUP[interest.id] ?? "social";
+  return (
+    <View
+      className="items-center justify-center rounded-full"
+      style={{ width: DOT, height: DOT, backgroundColor: pinGroupFill(group) }}
+    >
+      <PinGlyph
+        name={interest.glyph}
+        size={14}
+        color={PIN_GROUP_TONE[group] === "light" ? PIN.surface : PIN.ink}
+      />
+    </View>
+  );
+}
+
+/** The photo, ringed while a story is up; a button that plays them. */
+function ProfilePhoto({
+  name,
+  avatar,
+  ring,
+  onPress,
+  onAdd,
+}: {
+  name: string;
+  avatar?: ImageProps["source"];
+  ring: RingState;
+  onPress?: () => void;
+  onAdd?: () => void;
+}) {
+  const photo =
+    ring === "none" ? (
+      <View className="rounded-full border-4 border-background bg-background">
+        <Avatar name={name} source={avatar} size="xl" decorative />
+      </View>
+    ) : (
+      <View className="rounded-full bg-background p-1">
+        <StoryRing ring={ring} size={88}>
+          <Avatar name={name} source={avatar} size="xl" decorative />
+        </StoryRing>
+      </View>
+    );
+  return (
+    <View>
+      {onPress && ring !== "none" ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={
+            ring === "new" ? `${name}, ny historie` : `${name}, historie`
+          }
+          onPress={onPress}
+          pressedScale={0.97}
+        >
+          {photo}
+        </Pressable>
+      ) : (
+        photo
+      )}
+      {onAdd ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Ny historie"
+          onPress={onAdd}
+          hitSlop={10}
+          className="absolute bottom-1 right-1"
+          contentClassName="h-8 w-8 items-center justify-center rounded-full border-2 border-background bg-ink"
+        >
+          <Icon name="add" size="sm" tone="onInk" />
+        </Pressable>
       ) : null}
     </View>
   );

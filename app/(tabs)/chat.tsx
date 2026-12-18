@@ -29,6 +29,7 @@ import {
 import type { ItemAction } from "@/components/actions/ActionSheets";
 import { ContextMenu } from "@/components/actions/ContextMenu";
 import { ChatFilterPills } from "@/features/chat/ChatFilterPills";
+import { ChatStoryRow } from "@/components/stories/StoryRows";
 import { ChatPeek } from "@/features/chat/ChatPeek";
 import { ChatRow, ChatSwipe } from "@/features/chat/ChatRow";
 import type { SwipeableMethods } from "react-native-gesture-handler/ReanimatedSwipeable";
@@ -283,6 +284,14 @@ function ChatContent() {
         onScroll={onScroll}
         scrollEventThrottle={16}
       >
+        {/* Stories first, as Instagram's inbox and Snapchat show them
+            (user 2026-12-18); they scroll away with the list. Not while
+            searching. */}
+        {q ? null : (
+          <View className="pb-2 pt-1">
+            <ChatStoryRow />
+          </View>
+        )}
         {/* The pills scroll away with the list (user 2026-11-26: they need
             not stay put); title and search stay. */}
         {pills.length > 1 ? (

@@ -1,0 +1,458 @@
+import { Image } from "expo-image";
+import { LinearGradient } from "expo-linear-gradient";
+import {
+  router,
+  useIsFocused,
+  useLocalSearchParams,
+  type Href,
+} from "expo-router";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Animated, Easing, StyleSheet, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+import { ItemActionsSheet } from "@/components/actions/ActionSheets";
+import { StoryVideo } from "@/components/stories/StoryVideo";
+import { showToast } from "@/components/Toast";
+import {
+  Avatar,
+  Icon,
+  IconButton,
+  Pressable,
+  StatusBarStyle,
+  Text,
+} from "@/components/ui";
+import { confirmToast } from "@/copy/confirm";
+import { personById } from "@/fixtures";
+import { libThumb } from "@/fixtures/images";
+import { routeFor } from "@/lib/entityRoutes";
+import { photoSource, publicName, useMyProfile } from "@/lib/myProfile";
+import { goBackOr } from "@/lib/navigation";
+import { canPlayVideo } from "@/lib/photoPicker";
+import {
+  deleteStory,
+  getStoriesState,
+  isPinned,
+  markSeen,
+  ME,
+  postedAgo,
+  startIndex,
+  storiesForKey,
+  tagLabel,
+  timeLeft,
+  useStoriesState,
+  type Story,
+} from "@/lib/stories";
+import { media } from "@/theme/media";
+
+import { HighlightSheet } from "./HighlightSheet";
+
+/** How long a photo story shows. */
+const PHOTO_MS = 5000;
+const HEAD = media.statusFadeNight;
+const FOOT = [media.statusFadeNight[1], media.statusFadeNight[0]] as const;
+
+// The story viewer (user 2026-12-18, as Instagram and Snapchat play them):
+// full screen, a bar per story at the top that fills while it shows, a tap
+// on the right goes on and on the left goes back, holding pauses (and the
+// pause button does the same, so the gesture is never the only way), and ×
+// closes. A story's line sits over the photo; its place or experience is a
+// chip that opens that page. Your own story says how long it still shows
+// and can be pinned to a highlight or deleted. Opened from the Chat tab's
+// row it carries on to the next person's stories (`queue`).
+export default function StoryViewerScreen() {
+  const params = useLocalSearchParams<{
+    id: string;
+    queue?: string;
+    start?: string;
+  }>();
+  const queue = useMemo(
+    () => (params.queue ? params.queue.split(",").filter(Boolean) : []),
+    [params.queue],
+  );
+  const [key, setKey] = useState(params.id);
+
+  const nextOwner = useCallback(() => {
+    const state = getStoriesState();
+    const from = queue.indexOf(key);
+    const next = queue
+      .slice(from + 1)
+      .find((k) => storiesForKey(state, k).length > 0);
+    if (from >= 0 && next) setKey(next);
+    else goBackOr("/chat" as Href);
+  }, [key, queue]);
+
+  return (
+    <View className="flex-1 bg-scrim">
+      <StatusBarStyle style="light" />
+      <Player
+        key={key}
+        ownerKey={key}
+        start={key === params.id ? params.start : undefined}
+        onDone={nextOwner}
+      />
+    </View>
+  );
+}
+
+function Player({
+  ownerKey,
+  start,
+  onDone,
+}: {
+  ownerKey: string;
+  /** A story to start at (a place's row opens at that person's first). */
+  start?: string;
+  onDone: () => void;
+}) {
+  const insets = useSafeAreaInsets();
+  const state = useStoriesState();
+  const focused = useIsFocused();
+  const me = useMyProfile();
+  // The list as it was when the viewer opened: marking stories seen or one
+  // running out of time does not reshuffle it; a deleted one drops out.
+  const [stories, setStories] = useState<Story[]>(() =>
+    storiesForKey(getStoriesState(), ownerKey),
+  );
+  const [index, setIndex] = useState(() => {
+    const at = start ? stories.findIndex((s) => s.id === start) : -1;
+    return at >= 0 ? at : startIndex(stories, getStoriesState().seen, ownerKey);
+  });
+  const [held, setHeld] = useState(false);
+  const [userPaused, setUserPaused] = useState(false);
+  const [sheet, setSheet] = useState<null | "menu" | "delete" | "pin">(null);
+  const story = stories[index];
+  const paused = held || userPaused || sheet !== null || !focused;
+
+  // ── Timing ────────────────────────────────────────────────────────────
+  const [progress] = useState(() => new Animated.Value(0));
+  // A video's bar waits for its length; a build without the player shows
+  // the frame for a photo's time.
+  const [videoMs, setVideoMs] = useState<{ id: string; ms: number } | null>(
+    null,
+  );
+  const waitsForVideo = story?.media.kind === "video" && canPlayVideo();
+  const duration = !waitsForVideo
+    ? PHOTO_MS
+    : videoMs && videoMs.id === story?.id
+      ? videoMs.ms
+      : null;
+  // Bumped when the first story starts over, to run its bar again.
+  const [restart, setRestart] = useState(0);
+  // Each story moves on once, whether its bar or its video ends first.
+  const doneFor = useRef<string | null>(null);
+
+  const next = useCallback(() => {
+    if (!story || doneFor.current === story.id) return;
+    doneFor.current = story.id;
+    if (index < stories.length - 1) setIndex(index + 1);
+    else onDone();
+  }, [index, onDone, stories.length, story]);
+
+  const prev = useCallback(() => {
+    if (index > 0) setIndex(index - 1);
+    else {
+      // The first story starts over.
+      doneFor.current = null;
+      progress.setValue(0);
+      setRestart((n) => n + 1);
+    }
+  }, [index, progress]);
+
+  useEffect(() => {
+    if (!story) return;
+    markSeen(story.id);
+    doneFor.current = null;
+    progress.setValue(0);
+  }, [progress, story]);
+
+  useEffect(() => {
+    if (duration === null || paused) {
+      progress.stopAnimation();
+      return;
+    }
+    let anim: Animated.CompositeAnimation | null = null;
+    progress.stopAnimation((value) => {
+      anim = Animated.timing(progress, {
+        toValue: 1,
+        duration: Math.max(0, duration * (1 - value)),
+        easing: Easing.linear,
+        useNativeDriver: true,
+      });
+      anim.start(({ finished }) => {
+        if (finished) next();
+      });
+    });
+    return () => anim?.stop();
+  }, [duration, next, paused, progress, restart]);
+
+  if (!story) {
+    // Nothing (left) to show: every story ran out or was deleted.
+    return <Empty onClose={onDone} top={insets.top} />;
+  }
+
+  // ── Who posted it ─────────────────────────────────────────────────────
+  const mine = story.ownerId === ME;
+  const person = mine ? undefined : personById(story.ownerId);
+  const ownerName = mine ? publicName(me) : (person?.name ?? "");
+  const ownerPhoto = mine
+    ? photoSource(me.avatar)
+    : person
+      ? libThumb(person.avatar)
+      : undefined;
+  const tag = story.tag ? tagLabel(story.tag) : null;
+  const tagHref = story.tag ? routeFor(story.tag) : null;
+
+  return (
+    <View className="flex-1">
+      {/* The photo or video, edge to edge. */}
+      {story.media.kind === "photo" ? (
+        <Image
+          source={story.media.source}
+          style={StyleSheet.absoluteFill}
+          contentFit="cover"
+          transition={0}
+          accessible={false}
+        />
+      ) : (
+        <StoryVideo
+          key={story.id}
+          uri={story.media.uri}
+          paused={paused}
+          onDuration={(s) => setVideoMs({ id: story.id, ms: s * 1000 })}
+          onEnd={next}
+        />
+      )}
+      <LinearGradient
+        colors={HEAD}
+        style={[styles.band, { top: 0, height: insets.top + 120 }]}
+        pointerEvents="none"
+      />
+      <LinearGradient
+        colors={FOOT}
+        style={[styles.band, { bottom: 0, height: insets.bottom + 200 }]}
+        pointerEvents="none"
+      />
+
+      {/* Tap left = back, right = on, hold = pause. Two plain buttons for a
+          screen reader, which cannot hold. */}
+      <View style={StyleSheet.absoluteFill} className="flex-row">
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Forrige historie"
+          onPress={prev}
+          onLongPress={() => setHeld(true)}
+          onPressOut={() => setHeld(false)}
+          delayLongPress={180}
+          feedback="none"
+          className="w-1/3"
+          contentClassName="flex-1"
+        />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Neste historie"
+          onPress={next}
+          onLongPress={() => setHeld(true)}
+          onPressOut={() => setHeld(false)}
+          delayLongPress={180}
+          feedback="none"
+          className="flex-1"
+          contentClassName="flex-1"
+        />
+      </View>
+
+      {/* Bars, owner and the buttons; hidden while held, as Instagram does. */}
+      <View
+        pointerEvents="box-none"
+        className="gap-3 px-3"
+        style={{ paddingTop: insets.top + 8, opacity: held ? 0 : 1 }}
+      >
+        <View
+          className="flex-row gap-1"
+          accessible
+          accessibilityLabel={`Historie ${index + 1} av ${stories.length}`}
+        >
+          {stories.map((s, i) => (
+            <View
+              key={s.id}
+              className="h-1 flex-1 overflow-hidden rounded-full bg-onMedia/40"
+            >
+              {i < index ? (
+                <View className="h-1 w-full bg-onMedia" />
+              ) : i === index ? (
+                <Animated.View
+                  style={[styles.fill, { transform: [{ scaleX: progress }] }]}
+                />
+              ) : null}
+            </View>
+          ))}
+        </View>
+
+        <View className="flex-row items-center gap-2">
+          <Avatar name={ownerName} source={ownerPhoto} size="sm" decorative />
+          <View className="flex-1 flex-row items-baseline gap-2">
+            <Text
+              variant="label"
+              weight="semibold"
+              tone="onMedia"
+              numberOfLines={1}
+              className="shrink"
+            >
+              {mine ? "Din historie" : ownerName}
+            </Text>
+            <Text variant="caption" tone="onMedia">
+              {postedAgo(story.postedAt)}
+            </Text>
+          </View>
+          <IconButton
+            icon={paused && !held ? "play" : "pause"}
+            label={userPaused ? "Spill av" : "Pause"}
+            variant="media"
+            onPress={() => setUserPaused((p) => !p)}
+          />
+          {mine ? (
+            <IconButton
+              icon="ellipsis-horizontal"
+              label="Mer"
+              variant="media"
+              onPress={() => setSheet("menu")}
+            />
+          ) : null}
+          <IconButton
+            icon="close"
+            label="Lukk"
+            variant="media"
+            onPress={() => goBackOr("/chat" as Href)}
+          />
+        </View>
+      </View>
+
+      {/* The line and the place, over the photo's lower part. */}
+      <View
+        pointerEvents="box-none"
+        className="absolute inset-x-0 items-center gap-4 px-6"
+        style={{ bottom: insets.bottom + 32, opacity: held ? 0 : 1 }}
+      >
+        {story.text ? (
+          <View className="rounded-sm bg-scrim/45 px-3 py-2">
+            <Text
+              variant="title"
+              weight="semibold"
+              tone="onMedia"
+              className="text-center"
+            >
+              {story.text}
+            </Text>
+          </View>
+        ) : null}
+        {tag && tagHref ? (
+          <Pressable
+            accessibilityRole="link"
+            accessibilityLabel={`${tag}, åpne siden`}
+            onPress={() => router.push(tagHref)}
+            pressedScale={0.97}
+            contentClassName="min-h-11 flex-row items-center gap-2 rounded-full bg-onMedia px-4 py-2"
+          >
+            <Icon
+              name={story.tag?.kind === "place" ? "location" : "tp-experience"}
+              size="sm"
+              tone="ink"
+            />
+            <Text
+              variant="label"
+              weight="semibold"
+              tone="ink"
+              numberOfLines={1}
+            >
+              {tag}
+            </Text>
+          </Pressable>
+        ) : null}
+        {mine ? (
+          <View className="flex-row items-center gap-1">
+            <Icon name="time-outline" size="sm" tone="onMedia" />
+            <Text variant="caption" tone="onMedia">
+              {isPinned(state, story.id)
+                ? "Festet til et høydepunkt"
+                : timeLeft(story.postedAt)}
+            </Text>
+          </View>
+        ) : null}
+      </View>
+
+      {sheet === "menu" ? (
+        <ItemActionsSheet
+          title="Din historie"
+          onClose={() => setSheet(null)}
+          actions={[
+            {
+              label: "Fest til høydepunkt",
+              icon: "bookmark-outline",
+              afterClose: true,
+              onPress: () => setSheet("pin"),
+            },
+            {
+              label: "Slett historien",
+              icon: "trash-outline",
+              destructive: true,
+              afterClose: true,
+              onPress: () => setSheet("delete"),
+            },
+          ]}
+        />
+      ) : null}
+      {sheet === "delete" ? (
+        <ItemActionsSheet
+          title="Slette historien?"
+          subtitle="Den forsvinner også fra høydepunktene dine."
+          onClose={() => setSheet(null)}
+          actions={[
+            {
+              label: "Slett historien",
+              icon: "trash-outline",
+              destructive: true,
+              onPress: () => {
+                deleteStory(story.id);
+                showToast(confirmToast.storyDeleted);
+                const rest = stories.filter((s) => s.id !== story.id);
+                setStories(rest);
+                setIndex(Math.min(index, Math.max(0, rest.length - 1)));
+              },
+            },
+          ]}
+        />
+      ) : null}
+      {sheet === "pin" ? (
+        <HighlightSheet storyId={story.id} onClose={() => setSheet(null)} />
+      ) : null}
+    </View>
+  );
+}
+
+function Empty({ onClose, top }: { onClose: () => void; top: number }) {
+  return (
+    <View
+      className="flex-1 items-center justify-center gap-4 px-6"
+      style={{ paddingTop: top }}
+    >
+      <Text
+        variant="title"
+        weight="semibold"
+        tone="onMedia"
+        className="text-center"
+      >
+        Ingen historier å vise nå
+      </Text>
+      <IconButton icon="close" label="Lukk" variant="media" onPress={onClose} />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  band: { position: "absolute", left: 0, right: 0 },
+  fill: {
+    height: 4,
+    width: "100%",
+    backgroundColor: media.onMedia,
+    transformOrigin: "left",
+  },
+});

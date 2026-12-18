@@ -179,7 +179,8 @@ describe("Profil (ACCOUNT-30)", () => {
     const place = v ? placeById(v.placeId) : undefined;
     if (!place) throw new Error("no places");
     render(<ProfileScreen />, { wrapper });
-    fireEvent.press(screen.getByText("Steder"));
+    // The tabs are icons now (user 2026-12-18); their names are spoken.
+    fireEvent.press(screen.getByRole("tab", { name: "Steder" }));
     fireEvent.press(screen.getAllByText(place.name).at(-1)!);
     expect(mockPush).toHaveBeenCalledWith(`/place/${place.id}`);
   });

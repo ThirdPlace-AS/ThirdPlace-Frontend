@@ -1,0 +1,284 @@
+// Stories (user 2026-12-18): Instagram/Snapchat-style stories that show
+// for 24 hours, kept longer when pinned to a highlight; rings on photos, a
+// row on top of Chat, moments on place and experience pages, and the
+// viewer and composer pages. Also the profile's vitals (gender and
+// nationality pills with flags).
+import { afterEach, describe, expect, it, jest } from "@jest/globals";
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { SafeAreaProvider } from "react-native-safe-area-context";
+
+import {
+  ChatStoryRow,
+  HighlightsRow,
+  MomentsRow,
+} from "@/components/stories/StoryRows";
+import StoryComposerScreen from "@/features/stories/StoryComposerScreen";
+import StoryViewerScreen from "@/features/stories/StoryViewerScreen";
+import { people } from "@/fixtures";
+import { COUNTRY_CODES } from "@/lib/countryCodes.generated";
+import { flagOf, profileVitals } from "@/lib/profileVitals";
+import {
+  deleteStory,
+  getStoriesState,
+  highlightsOf,
+  isLive,
+  isPinned,
+  liveStoriesAt,
+  liveStoriesOf,
+  markSeen,
+  ME,
+  pinToHighlight,
+  postedAgo,
+  postStory,
+  resetStories,
+  ringOf,
+  startIndex,
+  storiesForKey,
+  storyRowPeople,
+  timeLeft,
+} from "@/lib/stories";
+import { COUNTRIES } from "@/features/onboarding/data/countries";
+
+const mockPush = jest.fn();
+let mockParams: Record<string, string> = {};
+jest.mock("expo-router", () => ({
+  router: {
+    push: (h: unknown) => mockPush(h),
+    back: jest.fn(),
+    replace: jest.fn(),
+    navigate: jest.fn(),
+    dismissTo: jest.fn(),
+    canGoBack: () => true,
+    canDismiss: () => false,
+    dismissAll: jest.fn(),
+  },
+  useLocalSearchParams: () => mockParams,
+  useIsFocused: () => true,
+  useFocusEffect: () => {},
+  useNavigation: () => ({ dispatch: jest.fn(), addListener: () => () => {} }),
+}));
+
+const METRICS = {
+  frame: { x: 0, y: 0, width: 360, height: 640 },
+  insets: { top: 24, left: 0, right: 0, bottom: 0 },
+};
+function wrapper({ children }: { children: React.ReactNode }) {
+  return (
+    <SafeAreaProvider initialMetrics={METRICS}>{children}</SafeAreaProvider>
+  );
+}
+
+const HOUR = 3_600_000;
+const T0 = Date.UTC(2026, 11, 18, 12);
+
+afterEach(() => {
+  mockPush.mockClear();
+  mockParams = {};
+  act(() => resetStories());
+});
+
+describe("stories store", () => {
+  it("a story shows for 24 hours", () => {
+    expect(isLive({ postedAt: T0 }, T0 + 23 * HOUR)).toBe(true);
+    expect(isLive({ postedAt: T0 }, T0 + 24 * HOUR)).toBe(false);
+    expect(timeLeft(T0, T0 + 20 * HOUR)).toBe("Vises i 4 t til");
+    expect(timeLeft(T0, T0 + 23.5 * HOUR)).toBe("Vises i 30 min til");
+    expect(postedAgo(T0, T0 + 3 * HOUR)).toBe("3 t");
+  });
+
+  it("orders a person's live stories oldest first and drops expired ones", () => {
+    act(() => resetStories(T0));
+    const s = getStoriesState();
+    const maria = liveStoriesOf(s, "u1", T0);
+    expect(maria.length).toBe(2);
+    expect(maria[0]!.postedAt).toBeLessThan(maria[1]!.postedAt);
+    expect(liveStoriesOf(s, "u1", T0 + 30 * HOUR)).toEqual([]);
+  });
+
+  it("rings: new until every story is seen, none without a live one", () => {
+    act(() => resetStories(T0));
+    const maria = liveStoriesOf(getStoriesState(), "u1", T0);
+    expect(ringOf(maria, getStoriesState().seen)).toBe("new");
+    act(() => maria.forEach((m) => markSeen(m.id)));
+    expect(ringOf(maria, getStoriesState().seen)).toBe("seen");
+    expect(ringOf([], getStoriesState().seen)).toBe("none");
+  });
+
+  it("the Chat row lists people you follow with a story, unseen first", () => {
+    act(() => resetStories(T0));
+    const following = new Set(["u3", "u4", "u5", "u8"]);
+    const first = storyRowPeople(getStoriesState(), following, T0);
+    expect(first.map((r) => r.person.id)).toEqual(["u3", "u4", "u5"]);
+    act(() =>
+      liveStoriesOf(getStoriesState(), "u3", T0).forEach((s) => markSeen(s.id)),
+    );
+    const after = storyRowPeople(getStoriesState(), following, T0);
+    expect(after.map((r) => r.person.id)).toEqual(["u4", "u5", "u3"]);
+    expect(after.at(-1)!.ring).toBe("seen");
+  });
+
+  it("starts at the first story not seen yet", () => {
+    act(() => resetStories(T0));
+    const maria = liveStoriesOf(getStoriesState(), "u1", T0);
+    act(() => markSeen(maria[0]!.id));
+    expect(startIndex(maria, getStoriesState().seen, "u1")).toBe(1);
+  });
+
+  it("posting puts your story up, seen by you; deleting removes it everywhere", () => {
+    let id = "";
+    act(() => {
+      id = postStory({
+        media: { kind: "photo", source: { uri: "file:///x.jpg" } },
+        text: "  Hei  ",
+        tag: { kind: "place", id: "p1" },
+      });
+    });
+    const s = getStoriesState();
+    const mine = liveStoriesOf(s, ME);
+    expect(mine.map((x) => x.id)).toContain(id);
+    expect(mine.find((x) => x.id === id)!.text).toBe("Hei");
+    expect(s.seen.has(id)).toBe(true);
+    expect(
+      liveStoriesAt(s, { kind: "place", id: "p1" }).map((x) => x.id),
+    ).toContain(id);
+    act(() => pinToHighlight(id, { title: "Turer" }));
+    expect(isPinned(getStoriesState(), id)).toBe(true);
+    expect(highlightsOf(getStoriesState(), ME).map((h) => h.title)).toEqual([
+      "Turer",
+    ]);
+    act(() => deleteStory(id));
+    expect(liveStoriesOf(getStoriesState(), ME)).toEqual([]);
+    // The emptied highlight goes too.
+    expect(highlightsOf(getStoriesState(), ME)).toEqual([]);
+  });
+
+  it("a pinned story outlives its 24 hours in its highlight", () => {
+    act(() => resetStories(T0));
+    const h = highlightsOf(getStoriesState(), "u1");
+    expect(h.map((x) => x.title)).toEqual(["Kaffe", "Sommer"]);
+    const kaffe = storiesForKey(getStoriesState(), `highlight:${h[0]!.id}`, T0);
+    expect(kaffe.length).toBe(2);
+    expect(kaffe.every((x) => !isLive(x, T0))).toBe(true);
+  });
+
+  it("keys: a person, a place, an experience", () => {
+    act(() => resetStories(T0));
+    const s = getStoriesState();
+    expect(storiesForKey(s, "u4", T0).length).toBe(2);
+    expect(storiesForKey(s, "place:p1", T0).length).toBe(2);
+    expect(storiesForKey(s, "experience:e1", T0).length).toBe(1);
+  });
+});
+
+describe("profile vitals", () => {
+  it("every country Nasjonalitet offers has a code", () => {
+    for (const c of COUNTRIES) expect(COUNTRY_CODES[c]).toMatch(/^[A-Z]{2}$/);
+  });
+
+  it("draws flags from the code", () => {
+    expect(flagOf("Norge")).toBe("🇳🇴");
+    expect(flagOf("Storbritannia")).toBe("🇬🇧");
+    expect(flagOf("Atlantis")).toBeNull();
+  });
+
+  it("gender with its sign, nationalities with flags, «Vil ikke si» hidden", () => {
+    const v = profileVitals({
+      gender: "Mann",
+      nationalities: ["Norge", "Pakistan"],
+      area: "Grønland",
+    });
+    expect(v.map((x) => x.spoken)).toEqual([
+      "Kjønn: Mann",
+      "Nasjonalitet: Norge",
+      "Nasjonalitet: Pakistan",
+      "Område: Grønland",
+    ]);
+    expect(v[0]!.icon).toBe("male");
+    expect(v[1]!.flag).toBe("🇳🇴");
+    expect(profileVitals({ gender: "Vil ikke si", nationalities: [] })).toEqual(
+      [],
+    );
+  });
+
+  it("the hand-written people have a gender and nationalities (MOCK)", () => {
+    for (const p of people.slice(0, 8)) {
+      expect(p.gender).toBeTruthy();
+      expect(Array.isArray(p.nationalities)).toBe(true);
+    }
+  });
+});
+
+describe("story rows", () => {
+  it("Chat's row: your circle first, then people you follow", () => {
+    render(<ChatStoryRow />, { wrapper });
+    expect(screen.getByText("Din historie")).toBeTruthy();
+    fireEvent.press(screen.getByLabelText("Ny historie"));
+    expect(mockPush).toHaveBeenCalledWith("/stories/new");
+    // The fixture viewer follows Åse, Sofie and Erik, who all have one up.
+    fireEvent.press(screen.getByLabelText("Åse, ny historie"));
+    expect(mockPush).toHaveBeenLastCalledWith("/stories/u3?queue=u3%2Cu4%2Cu5");
+  });
+
+  it("highlights open from the start", () => {
+    render(<HighlightsRow ownerId="u1" />, { wrapper });
+    expect(screen.getByText("Høydepunkter")).toBeTruthy();
+    fireEvent.press(screen.getByLabelText("Kaffe, historie"));
+    expect(String(mockPush.mock.calls[0]![0])).toMatch(
+      /^\/stories\/highlight%3A/,
+    );
+  });
+
+  it("a place shows its moments only while there are some", () => {
+    const { unmount } = render(
+      <MomentsRow tag={{ kind: "place", id: "p1" }} />,
+      { wrapper },
+    );
+    expect(screen.getByText("Øyeblikk herfra")).toBeTruthy();
+    unmount();
+    render(<MomentsRow tag={{ kind: "place", id: "p-nowhere" }} />, {
+      wrapper,
+    });
+    expect(screen.queryByText("Øyeblikk herfra")).toBeNull();
+  });
+});
+
+describe("viewer", () => {
+  it("plays a person's stories with bars, the line and the place chip", () => {
+    mockParams = { id: "u1" };
+    render(<StoryViewerScreen />, { wrapper });
+    expect(screen.getByLabelText("Historie 1 av 2")).toBeTruthy();
+    expect(screen.getByText("Første kopp i dag")).toBeTruthy();
+    fireEvent.press(screen.getByLabelText("Oslo Kaffebar, åpne siden"));
+    expect(mockPush).toHaveBeenCalledWith("/place/p1");
+    fireEvent.press(screen.getByLabelText("Neste historie"));
+    expect(screen.getByLabelText("Historie 2 av 2")).toBeTruthy();
+    fireEvent.press(screen.getByLabelText("Forrige historie"));
+    expect(screen.getByLabelText("Historie 1 av 2")).toBeTruthy();
+    // Watching marks it seen.
+    const first = liveStoriesOf(getStoriesState(), "u1")[0]!;
+    expect(getStoriesState().seen.has(first.id)).toBe(true);
+  });
+
+  it("your own story says how long it shows and offers Mer", () => {
+    act(() => {
+      postStory({ media: { kind: "photo", source: { uri: "file:///y.jpg" } } });
+    });
+    mockParams = { id: ME };
+    render(<StoryViewerScreen />, { wrapper });
+    expect(screen.getByText("Din historie")).toBeTruthy();
+    expect(screen.getByText(/^Vises i /)).toBeTruthy();
+    expect(screen.getByLabelText("Mer")).toBeTruthy();
+  });
+});
+
+describe("composer", () => {
+  it("Del waits for a photo; the 24-hour line is shown", () => {
+    render(<StoryComposerScreen />, { wrapper });
+    expect(screen.getByText(/Historien vises i 24 timer/)).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "Del historien" }).props
+        .accessibilityState?.disabled,
+    ).toBe(true);
+    expect(screen.getByLabelText("Velg bilde")).toBeTruthy();
+  });
+});

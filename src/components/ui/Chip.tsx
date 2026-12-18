@@ -3,7 +3,7 @@
 // "outline": selected = 2 px ink ring, optional icon (map "Filtre" type grids,
 // per the PDF video). Replaces <Chip>, <TypeChip> and inline pills.
 // Shell tables: base/toggle.
-import { memo } from "react";
+import { memo, type ReactNode } from "react";
 import { View } from "react-native";
 
 import { Icon, type IconName } from "./Icon";
@@ -27,6 +27,8 @@ export type ChipProps = {
   variant?: ChipVariant;
   size?: ChipSize;
   icon?: IconName;
+  /** Drawn before the label instead of an icon (an interest's pin disc). */
+  leading?: ReactNode;
   disabled?: boolean;
   /** "radio" when the chip is one of a single-choice group. */
   role?: "button" | "radio" | "checkbox";
@@ -46,6 +48,7 @@ export const Chip = memo(function Chip({
   variant = "filled",
   size = "md",
   icon,
+  leading,
   disabled,
   role = "button",
   testID,
@@ -58,6 +61,7 @@ export const Chip = memo(function Chip({
   const shell = toggleClass({ size, shell: toggleShell(variant, selected) });
   const body = (
     <>
+      {leading}
       {icon ? (
         <Icon
           name={icon}
