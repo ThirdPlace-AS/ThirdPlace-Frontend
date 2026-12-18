@@ -91,7 +91,8 @@ describe("your own page as others see it", () => {
       r.getByText(publicName(me)),
       r.getByText(publicMeta(me)),
       ...(me.bio ? [r.getByText(me.bio)] : []),
-      ...me.interests.map((i) => r.getAllByText(i)[0]),
+      // Interests are pins named for screen readers since 0874.
+      ...me.interests.map((i) => r.getAllByLabelText(i)[0]),
     ];
     const tab = render(<ProfileScreen />, { wrapper });
     expect(texts(tab).every(Boolean)).toBe(true);

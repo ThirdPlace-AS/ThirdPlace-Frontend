@@ -3,7 +3,13 @@
 // follow them or they follow you), the person's list page, gender and
 // nationality as icons only, and Profil's one menu button.
 import { afterEach, describe, expect, it, jest } from "@jest/globals";
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react-native";
 import { Linking } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
@@ -182,15 +188,21 @@ describe("other profiles' links", () => {
 });
 
 describe("interests on a profile", () => {
-  it("start with how many there are once they need more than one line", () => {
+  it("show only their pins, with how many there are on the right (0874)", () => {
     mockParams = { id: "u1" };
     render(<PersonScreen />, { wrapper });
-    const n = people.find((p) => p.id === "u1")?.interests.length ?? 0;
-    expect(screen.queryByLabelText(`${n} interesser`)).toBeNull();
+    const list = people.find((p) => p.id === "u1")?.interests ?? [];
     const row = screen.getByTestId("profile-interests");
-    fireEvent(row, "layout", { nativeEvent: { layout: { width: 200 } } });
-    fireEvent(row, "contentSizeChange", 600, 32);
-    expect(screen.getByLabelText(`${n} interesser`)).toBeTruthy();
+    // Each interest is a pin named for screen readers, with no visible name.
+    for (const i of list) {
+      expect(within(row).getByLabelText(i)).toBeTruthy();
+      expect(within(row).queryByText(i)).toBeNull();
+    }
+    // The count sits after the pins, outside the part that scrolls, so it
+    // stays at the line's right end.
+    const count = screen.getByTestId("profile-interest-count");
+    expect(count.props.accessibilityLabel).toBe(`${list.length} interesser`);
+    expect(within(row).queryByTestId("profile-interest-count")).toBeNull();
   });
 });
 

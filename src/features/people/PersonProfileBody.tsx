@@ -1,5 +1,5 @@
 import type { ImageProps } from "expo-image";
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Animated, ScrollView, View } from "react-native";
 
 import {
@@ -275,9 +275,11 @@ function MetaLine({
   );
 }
 
-// The interests on one line (user 2026-12-18, 0870: «if the interest is more
-// than one row, it must start with numbers»): when they do not fit, the line
-// scrolls sideways and starts with how many there are.
+// The interests on one line as their pins alone, with how many there are
+// at the line's right end (user 2026-12-18, 0870 «start with numbers», then
+// 0874: «only show the icons and the amount … on the right»). The pins
+// scroll sideways when they do not fit; the count stays put. A screen reader
+// hears each interest's name; a shared one reads as selected.
 function InterestsRow({
   interests,
   shared,
@@ -285,67 +287,76 @@ function InterestsRow({
   interests: readonly string[];
   shared?: ReadonlySet<string>;
 }) {
-  const [viewW, setViewW] = useState(0);
-  const [contentW, setContentW] = useState(0);
-  const overflow = viewW > 0 && contentW > viewW + 1;
   return (
-    <ScrollView
-      testID="profile-interests"
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      style={{ marginHorizontal: -gutterPx }}
-      contentContainerStyle={{ paddingHorizontal: gutterPx, gap: 8 }}
-      onLayout={(e) => setViewW(e.nativeEvent.layout.width)}
-      onContentSizeChange={(w) => setContentW(w)}
-    >
-      {overflow ? (
-        <View
-          accessible
-          accessibilityLabel={`${interests.length} interesser`}
-          className="min-h-8 flex-row items-center gap-1 rounded-full bg-ink px-3"
-        >
-          <Text variant="caption" weight="bold" tone="inverse">
-            {interests.length}
-          </Text>
-          <Text variant="caption" tone="inverse">
-            interesser
-          </Text>
-        </View>
-      ) : null}
-      {interests.map((i) => (
-        <Chip
-          key={i}
-          label={i}
-          size="sm"
-          leading={<InterestDot label={i} />}
-          selected={shared?.has(i) ?? false}
-        />
-      ))}
-    </ScrollView>
+    <View className="flex-row items-center gap-2">
+      <ScrollView
+        testID="profile-interests"
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        className="flex-1"
+        style={{ marginLeft: -gutterPx }}
+        contentContainerStyle={{ paddingLeft: gutterPx, gap: 8 }}
+      >
+        {interests.map((i) => (
+          <InterestPin key={i} label={i} shared={shared?.has(i) ?? false} />
+        ))}
+      </ScrollView>
+      <View
+        accessible
+        accessibilityLabel={`${interests.length} interesser`}
+        testID="profile-interest-count"
+        className="min-h-8 flex-row items-center gap-1 rounded-full bg-ink px-3"
+      >
+        <Text variant="caption" weight="bold" tone="inverse">
+          {interests.length}
+        </Text>
+        <Text variant="caption" tone="inverse">
+          interesser
+        </Text>
+      </View>
+    </View>
   );
 }
 
 const PIN = palette.light as unknown as { ink: string; surface: string };
-// Small chips (user 2026-12-18, 0870: «Make the interest smaller»).
-const DOT = 18;
+// An interest's pin, alone now that the name is gone (0874): the size of a
+// small chip.
+const DOT = 32;
 
 // An interest's own pin (its catalogue glyph on its pin group's colour), so
-// the chips read like the map's pins (user 2026-12-18: interests shown "in
-// a more interesting way").
-function InterestDot({ label }: { label: string }) {
+// it reads like the map's pins (user 2026-12-18: interests shown "in a more
+// interesting way"); one shared with you gets an ink ring. An old label with
+// no catalogue glyph keeps a small text chip.
+function InterestPin({ label, shared }: { label: string; shared: boolean }) {
   const interest = interestForLabel(label);
-  if (!interest || !isPinGlyph(interest.glyph)) return null;
+  if (!interest || !isPinGlyph(interest.glyph))
+    return <Chip label={label} size="sm" selected={shared} />;
   const group = INTEREST_PIN_GROUP[interest.id] ?? "social";
   return (
     <View
-      className="items-center justify-center rounded-full"
-      style={{ width: DOT, height: DOT, backgroundColor: pinGroupFill(group) }}
+      accessible
+      accessibilityLabel={label}
+      accessibilityState={{ selected: shared }}
+      className={
+        shared
+          ? "rounded-full border-2 border-ink"
+          : "rounded-full border-2 border-transparent"
+      }
     >
-      <PinGlyph
-        name={interest.glyph}
-        size={11}
-        color={PIN_GROUP_TONE[group] === "light" ? PIN.surface : PIN.ink}
-      />
+      <View
+        className="items-center justify-center rounded-full"
+        style={{
+          width: DOT,
+          height: DOT,
+          backgroundColor: pinGroupFill(group),
+        }}
+      >
+        <PinGlyph
+          name={interest.glyph}
+          size={18}
+          color={PIN_GROUP_TONE[group] === "light" ? PIN.surface : PIN.ink}
+        />
+      </View>
     </View>
   );
 }

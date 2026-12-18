@@ -73,8 +73,8 @@ describe("Varsler groups", () => {
   });
 });
 
-describe("Varsler laid out as Innstillinger (0872)", () => {
-  it("puts each time group's rows in one rounded card under a muted heading", () => {
+describe("Varsler laid out as Instagram's activity list (0874)", () => {
+  it("puts each time group's flat rows under a bold heading", () => {
     render(<NotificationsScreen />, { wrapper });
     const groups = screen.getAllByTestId("notification-group");
     const present = NOTIFICATION_GROUPS.filter((t) =>
@@ -83,8 +83,23 @@ describe("Varsler laid out as Innstillinger (0872)", () => {
     expect(groups).toHaveLength(present.length);
     for (const title of present) {
       const heading = screen.getByRole("header", { name: title });
-      expect(String(heading.props.className)).toContain("text-muted");
+      const cls = String(heading.props.className);
+      expect(cls).toContain("text-title");
+      expect(cls).not.toContain("text-muted");
     }
+    // No rounded cards around the rows any more.
+    for (const g of groups) {
+      expect(JSON.stringify(g.props.className ?? "")).not.toContain(
+        "rounded-md",
+      );
+    }
+  });
+
+  it("stacks two photos on a row of several people", () => {
+    render(<NotificationsScreen />, { wrapper });
+    expect(
+      screen.getAllByTestId("notification-avatar-stack").length,
+    ).toBeGreaterThan(0);
   });
 });
 

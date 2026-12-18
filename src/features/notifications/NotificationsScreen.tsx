@@ -22,8 +22,12 @@
 // 0872 (user 2026-12-18, «the notification page need an update like the
 // others»): laid out as Innstillinger since 0865, each time group under a
 // small muted heading with its rows in one rounded card, hairlines between.
+// 0874 (user 2026-12-18, «make the notification page look more like
+// Instagram»): back to Instagram's activity list: flat rows on the page with
+// no cards or lines, each time group under a bold heading, the actor's photo
+// alone (two overlapping photos on a row of several people), square-ish
+// thumbnails and a compact Følg tilbake.
 // BLOCKED_CONTRACT_GAP: no push, inbox or notification feed exists.
-import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { Pressable, View, type ImageSourcePropType } from "react-native";
@@ -59,7 +63,6 @@ import {
   notificationGroup,
   notificationTimeLabel,
   type MockNotification,
-  type NotificationType,
 } from "@/fixtures";
 import { libImage } from "@/fixtures/images";
 import { useNotificationReads } from "@/hooks/useNotificationReads";
@@ -87,14 +90,6 @@ import {
   type NotificationFilter,
 } from "./notificationFilters";
 import { GuestPage } from "@/components/GuestPage";
-
-const TYPE_ICON: Record<NotificationType, keyof typeof Ionicons.glyphMap> = {
-  join: "people-outline",
-  message: "chatbubble-outline",
-  review: "star-outline",
-  follow: "person-add-outline",
-  invite: "mail-outline",
-};
 
 export default function NotificationsScreen() {
   return (
@@ -258,61 +253,51 @@ function NotificationsContent() {
         />
       ) : null}
       {groups.map((g) => (
-        <View key={g.title} className="gap-2" testID="notification-group">
-          <Text
-            variant="label"
-            weight="semibold"
-            tone="muted"
-            accessibilityRole="header"
-            className="px-1"
-          >
+        <View key={g.title} className="gap-1" testID="notification-group">
+          {/* Instagram's bold section title over flat rows (0874). */}
+          <Text variant="title" weight="bold" accessibilityRole="header">
             {g.title}
           </Text>
-          {/* One rounded card per group, as Innstillinger's (0865); each row
-              draws its hairline under it and the card clips the last one. */}
-          <View className="overflow-hidden rounded-md border border-line bg-surface">
-            <View style={{ marginBottom: -1 }}>
-              {g.entries.map((entry) => {
-                const n = entry.items[0];
-                if (!n) return null;
-                // Follow back on a row of one new follower, while they still
-                // follow you (none after Fjern følger, user 2026-11-27).
-                const person =
-                  entry.items.length === 1 &&
-                  n.type === "follow" &&
-                  n.target.kind === "person" &&
-                  isFollower(n.target.id)
-                    ? n.target.id
-                    : null;
-                return (
-                  <SwipeRow
-                    key={entry.key}
-                    onOpen={onRowOpen}
+          <View>
+            {g.entries.map((entry) => {
+              const n = entry.items[0];
+              if (!n) return null;
+              // Follow back on a row of one new follower, while they still
+              // follow you (none after Fjern følger, user 2026-11-27).
+              const person =
+                entry.items.length === 1 &&
+                n.type === "follow" &&
+                n.target.kind === "person" &&
+                isFollower(n.target.id)
+                  ? n.target.id
+                  : null;
+              return (
+                <SwipeRow
+                  key={entry.key}
+                  onOpen={onRowOpen}
+                  onMore={() => setMenuFor(entry)}
+                  onDelete={() => setDeleteFor(entry)}
+                >
+                  <NotificationRow
+                    n={n}
+                    second={entry.items[1]}
+                    actor={entryActor(entry)}
+                    isRead={entry.items.every((x) => readIds.has(x.id))}
+                    onOpen={() => open(entry)}
                     onMore={() => setMenuFor(entry)}
-                    onDelete={() => setDeleteFor(entry)}
-                  >
-                    <NotificationRow
-                      n={n}
-                      actor={entryActor(entry)}
-                      isRead={entry.items.every((x) => readIds.has(x.id))}
-                      onOpen={() => open(entry)}
-                      onMore={() => setMenuFor(entry)}
-                      follow={
-                        person
-                          ? {
-                              following: following.has(person),
-                              onPress: () =>
-                                isGuest
-                                  ? setSignIn(true)
-                                  : toggleFollow(person),
-                            }
-                          : undefined
-                      }
-                    />
-                  </SwipeRow>
-                );
-              })}
-            </View>
+                    follow={
+                      person
+                        ? {
+                            following: following.has(person),
+                            onPress: () =>
+                              isGuest ? setSignIn(true) : toggleFollow(person),
+                          }
+                        : undefined
+                    }
+                  />
+                </SwipeRow>
+              );
+            })}
           </View>
         </View>
       ))}
@@ -435,7 +420,7 @@ function SwipeRow({
       )}
     >
       <View
-        className="border-b border-line bg-surface px-3"
+        className="bg-background"
         accessibilityActions={[
           { name: "more", label: "Flere valg" },
           { name: "delete", label: "Slett" },
@@ -451,8 +436,10 @@ function SwipeRow({
   );
 }
 
-// The type badge on the actor's photo (24 px, an exact size).
-const BADGE = { width: 24, height: 24 };
+// Two people's photos overlapping in a 44 px square, as Instagram draws a
+// row of several people (0874); a single photo sits centred in the same
+// slot so the sentences line up.
+const STACK = { width: 44, height: 44 };
 // The thumbnail of what the notice names (44 px).
 const THUMB = { width: 44, height: 44 };
 
@@ -460,6 +447,7 @@ const THUMB = { width: 44, height: 44 };
 // it (a button in a button is invalid on web).
 function NotificationRow({
   n,
+  second,
   actor,
   isRead,
   onOpen,
@@ -467,6 +455,8 @@ function NotificationRow({
   follow,
 }: {
   n: MockNotification;
+  /** The next person on a collapsed row; their photo sits behind. */
+  second?: MockNotification;
   /** "Erik Haug", or "Erik Haug og 2 andre" for a collapsed row. */
   actor: string;
   isRead: boolean;
@@ -477,6 +467,7 @@ function NotificationRow({
   follow?: { following: boolean; onPress: () => void };
 }) {
   const person = notificationPerson(n);
+  const secondPerson = second ? notificationPerson(second) : undefined;
   const thumb: ImageSourcePropType | undefined = follow
     ? undefined
     : notificationThumb(n);
@@ -489,27 +480,46 @@ function NotificationRow({
         onPress={onOpen}
         onLongPress={onMore}
         className="flex-1"
-        contentClassName="flex-row items-center gap-3 py-3"
+        contentClassName="flex-row items-center gap-3 py-2"
         pressedScale={0.99}
       >
         <View className="w-2 items-center">
           {!isRead ? <View className="h-2 w-2 rounded-full bg-ember" /> : null}
         </View>
-        <View>
-          <Avatar
-            decorative
-            size="md"
-            name={n.actorName}
-            initials={n.actorInitials}
-            source={person ? libImage(person.avatar) : undefined}
-          />
-          <View
-            className="absolute -bottom-1 -right-1 items-center justify-center rounded-full border-2 border-surface bg-surfaceMuted"
-            style={BADGE}
-          >
-            <Icon name={TYPE_ICON[n.type]} size="sm" tone="ink" />
+        {second ? (
+          <View style={STACK} testID="notification-avatar-stack">
+            <View className="absolute right-0 top-0">
+              <Avatar
+                decorative
+                size="sm"
+                name={second.actorName}
+                initials={second.actorInitials}
+                source={
+                  secondPerson ? libImage(secondPerson.avatar) : undefined
+                }
+              />
+            </View>
+            <View className="absolute bottom-0 left-0 rounded-full border-2 border-background">
+              <Avatar
+                decorative
+                size="sm"
+                name={n.actorName}
+                initials={n.actorInitials}
+                source={person ? libImage(person.avatar) : undefined}
+              />
+            </View>
           </View>
-        </View>
+        ) : (
+          <View style={STACK} className="items-center justify-center">
+            <Avatar
+              decorative
+              size="md"
+              name={n.actorName}
+              initials={n.actorInitials}
+              source={person ? libImage(person.avatar) : undefined}
+            />
+          </View>
+        )}
         <Text variant="label" numberOfLines={3} className="flex-1">
           <Text variant="label" weight="semibold">
             {actor}
@@ -523,7 +533,7 @@ function NotificationRow({
         {thumb ? (
           <View
             testID="notification-thumb"
-            className="overflow-hidden rounded-sm bg-surfaceMuted"
+            className="overflow-hidden rounded-xs bg-surfaceMuted"
             style={THUMB}
           >
             <LoadingImage
