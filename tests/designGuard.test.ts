@@ -352,6 +352,8 @@ describe("design-system guard", () => {
       "src/components/ui/HeartToggle.tsx": ["toggleOn"],
       // A long press opens a row's "Flere valg" menu.
       "src/components/ui/ListRow.tsx": ["longPress"],
+      // Holding on a person peeks at their profile (2026-12-19).
+      "src/features/people/profilePeek.ts": ["longPress"],
       // Each step of the Avstand and Varighet sliders (the price slider stays silent).
       "src/components/SteppedSlider.tsx": ["selection"],
       // Joined; published, created or sent in.

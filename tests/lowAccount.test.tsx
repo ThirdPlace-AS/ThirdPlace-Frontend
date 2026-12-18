@@ -12,6 +12,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import ProfileScreen from "../app/(tabs)/profile";
 import { Chart } from "@/components/ui";
 import NotificationsScreen from "@/features/notifications/NotificationsScreen";
+import { notificationPerson } from "@/features/notifications/notificationFilters";
 import { ExportSheet } from "@/features/settings/ExportSheet";
 import {
   AccountScreen,
@@ -19,7 +20,7 @@ import {
 } from "@/features/settings/SettingsPages";
 import { SeeYouRows } from "@/features/settings/privacyRows";
 import { WorkspaceAnalytics } from "@/features/workspace/WorkspaceScreens";
-import { experienceById, placeById } from "@/fixtures";
+import { experienceById, MOCK_NOTIFICATIONS, placeById } from "@/fixtures";
 import { resetNotificationReads } from "@/hooks/useNotificationReads";
 import { viewer } from "@/lib/newAccount";
 import { resetPrivacyPrefs } from "@/lib/privacyPrefs";
@@ -156,7 +157,14 @@ describe("Analyse (ACCOUNT-17)", () => {
 describe("Varsler (ACCOUNT-12)", () => {
   it("a long press on a notice opens Flere valg", () => {
     render(<NotificationsScreen />, { wrapper });
-    const row = screen.getAllByHintText("Åpner det varselet gjelder")[0]!;
+    // A row about one person peeks at their profile instead (2026-12-19,
+    // profilePeek.test.tsx); any other notice keeps the menu.
+    const n = MOCK_NOTIFICATIONS.find(
+      (x) => x.type !== "follow" && !notificationPerson(x),
+    )!;
+    const row = screen
+      .getAllByHintText("Åpner det varselet gjelder")
+      .find((r) => String(r.props.accessibilityLabel).startsWith(n.actorName))!;
     fireEvent(row, "longPress");
     expect(
       screen.getByRole("button", { name: "Ikke interessert" }),

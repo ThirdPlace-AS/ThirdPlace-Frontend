@@ -22,6 +22,8 @@ import { useMyProfile } from "@/lib/myProfile";
 import { libImage } from "@/fixtures/images";
 import { toggleFollow as toggleFollowing, useFollowing } from "@/lib/following";
 
+import { peekProps } from "./profilePeek";
+
 // People discovery. BLOCKED_CONTRACT_GAP: no person entity, social
 // graph, or follow backend. Following is local demo state (reset on reload) and a
 // guest is sent to the demo sign-in prompt instead of a fake follow success.
@@ -199,6 +201,8 @@ function PersonRow({
         accessibilityRole="button"
         accessibilityLabel={`${person.name}, ${person.area}`}
         onPress={onPress}
+        // Hold to peek at the profile (2026-12-19).
+        {...peekProps(person.id)}
         pressedScale={0.99}
         className="flex-1"
         contentClassName="flex-row items-center gap-3"

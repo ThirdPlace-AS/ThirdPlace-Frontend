@@ -14,6 +14,7 @@ import {
   SafeAreaProvider,
 } from "react-native-safe-area-context";
 
+import { PersonPeekHost } from "@/features/people/PersonPeek";
 import { ToastHost } from "@/components/Toast";
 import { KeyboardRoot } from "@/components/ui/KeyboardAvoider";
 import { PIN_GLYPH_FONT } from "@/components/ui/PinGlyph";
@@ -83,6 +84,8 @@ export default function RootLayout() {
               {/* React Native Reusables' portal (popovers, menus, tooltips from
                 src/components/ui/base); above the app, under toasts. */}
               <PortalHost />
+              {/* Hold on a person to peek at their profile (2026-12-19). */}
+              <PersonPeekHost />
               <ToastHost />
               <MotionPreference />
               <RouteTracker />

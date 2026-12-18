@@ -372,6 +372,7 @@ export function PlacePage({
                     title={contact.name}
                     subtitle="Kontaktperson"
                     onPress={() => onNavigate(`/people/${contact.id}` as Href)}
+                    peekId={contact.id}
                   />
                 ) : null}
                 <InfoRow

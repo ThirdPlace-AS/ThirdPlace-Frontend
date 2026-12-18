@@ -37,6 +37,7 @@ import {
   experiences,
   groups,
   people,
+  personById,
   placeById,
   type MockChat,
   type MockPerson,
@@ -55,6 +56,10 @@ import {
   type ProfilePhoto,
 } from "@/lib/myProfile";
 import { isCreatedChat } from "@/fixtures/created";
+import {
+  openPersonPeek,
+  PEEK_ACTION_LABEL,
+} from "@/features/people/profilePeek";
 import { whenLabel } from "@/lib/whenLabel";
 
 const ROLES = ["Vert · Admin", "Deltar", "Venn", "Kun i chatten"];
@@ -405,6 +410,14 @@ function MemberRow({ person, role }: Member) {
       title={person.name}
       subtitle={role}
       onPress={() => router.push(`/people/${person.id}` as Href)}
+      // Hold to peek at the profile (2026-12-19); ListRow gives the tick.
+      // You (and anyone without a page) have no peek.
+      onLongPress={
+        personById(person.id)
+          ? () => openPersonPeek(person.id, { haptic: false })
+          : undefined
+      }
+      longPressLabel={PEEK_ACTION_LABEL}
       leading={
         <Avatar
           name={person.name}

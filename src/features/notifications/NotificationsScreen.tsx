@@ -80,6 +80,7 @@ import {
   useRemovedFollowers,
 } from "@/lib/following";
 
+import { peekProps } from "@/features/people/profilePeek";
 import { NotificationFilterSheet } from "./NotificationFilterSheet";
 import {
   NO_NOTIFICATION_FILTER,
@@ -579,6 +580,10 @@ function NotificationRow({
   const thumb: ImageSourcePropType | undefined = follow
     ? undefined
     : notificationThumb(n);
+  // A row about one person: holding it peeks at their profile, as
+  // Instagram (2026-12-19); Flere valg stays on the swipe and the screen
+  // reader's actions. A row of several people keeps the long press menu.
+  const peek = second ? {} : peekProps(notificationPerson(n)?.id);
   return (
     <View className="flex-row items-center gap-3">
       <UIPressable
@@ -587,6 +592,7 @@ function NotificationRow({
         accessibilityHint="Åpner det varselet gjelder"
         onPress={onOpen}
         onLongPress={onMore}
+        {...peek}
         className="flex-1"
         contentClassName="flex-row items-center gap-3 py-2"
         pressedScale={0.99}

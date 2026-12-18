@@ -59,6 +59,7 @@ export function ListRow({
   chevron,
   onPress,
   onLongPress,
+  longPressLabel = "Flere valg",
   variant = "plain",
   danger = false,
   accessibilityLabel,
@@ -81,6 +82,9 @@ export function ListRow({
   /** Quick actions (Phase 18). Also offered to screen readers as the
    *  "Flere valg" action, since a long press is hard to find there. */
   onLongPress?: () => void;
+  /** The screen reader's name for the long press: "Flere valg" for a menu,
+   *  "Forhåndsvis profilen" for a person's peek (2026-12-19). */
+  longPressLabel?: string;
   variant?: ListRowVariant;
   /** Destructive row (e.g. "Slett konto"). */
   danger?: boolean;
@@ -151,7 +155,7 @@ export function ListRow({
       accessibilityLabel={accessibilityLabel ?? title}
       accessibilityHint={accessibilityHint}
       accessibilityActions={
-        onLongPress ? [{ name: "longpress", label: "Flere valg" }] : undefined
+        onLongPress ? [{ name: "longpress", label: longPressLabel }] : undefined
       }
       onAccessibilityAction={
         onLongPress

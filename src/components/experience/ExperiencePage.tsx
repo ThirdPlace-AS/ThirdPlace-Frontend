@@ -80,6 +80,7 @@ import {
   MeetingSection,
   ThingsToKnowSection,
 } from "./ExperienceSections";
+import { peekProps } from "@/features/people/profilePeek";
 import { ExperienceRailCard, RAIL_CARD_STEP } from "./ExperienceRailCard";
 import { JoinedCard } from "./JoinedCard";
 import { hostPerson, moreExperiences } from "./experienceMeta";
@@ -354,6 +355,7 @@ export function ExperiencePage({
                 />
               }
               title={`Vert: ${hostName}`}
+              peekId={preview ? undefined : host?.id}
               subtitle={
                 host?.area ? `Bor på ${host.area}` : "Arrangerer opplevelsen"
               }
@@ -561,6 +563,7 @@ export function ExperiencePage({
               accessibilityLabel={
                 preview ? `${hostName}, vert` : `${hostName}, vert. Se profilen`
               }
+              {...(preview ? {} : peekProps(host?.id))}
               onPress={
                 host && !preview
                   ? () => onNavigate(`/people/${host.id}` as Href)
@@ -798,6 +801,7 @@ export function InfoRow({
   lines = 1,
   onPress,
   action,
+  peekId,
 }: {
   icon?: IconName;
   leading?: React.ReactNode;
@@ -807,6 +811,8 @@ export function InfoRow({
   onPress?: () => void;
   /** A word in place of the chevron (the Add preview's «Endre»). */
   action?: string;
+  /** A person row: a long press peeks at their profile (profilePeek.ts). */
+  peekId?: string;
 }) {
   const titleWrap = useTitleWrap();
   const body = (
@@ -847,6 +853,7 @@ export function InfoRow({
       accessibilityRole="button"
       accessibilityLabel={action ? `${action}: ${spoken}` : spoken}
       onPress={onPress}
+      {...peekProps(peekId)}
       contentClassName="flex-row items-center gap-4 rounded-sm py-2"
       pressedScale={0.99}
     >
