@@ -33,7 +33,8 @@ import { moveItem } from "@/lib/reorder";
 import { confirmToast } from "@/copy";
 import { myHostedPublic } from "@/features/people/myHosted";
 import { PersonProfileBody } from "@/features/people/PersonProfileBody";
-import { pickProfilePhoto } from "@/lib/photoPicker";
+import { pickGalleryPhoto, pickProfilePhoto } from "@/lib/photoPicker";
+import { ProfileCover } from "@/features/people/ProfileCover";
 import { MULTI_SEP } from "@/lib/preferences";
 import {
   GENDER_OPTIONS,
@@ -45,6 +46,7 @@ import {
   useMyProfile,
 } from "@/lib/myProfile";
 import { goBackOr } from "@/lib/navigation";
+import { gutterPx } from "@/theme";
 import { InterestPicker } from "@/components/pickers/InterestPicker";
 import { useConfirmLeave } from "@/lib/useConfirmLeave";
 import { DiscardChangesSheet } from "@/components/DiscardChangesSheet";
@@ -56,6 +58,8 @@ export default function EditProfileScreen() {
   const [lang, setLang] = useState(me.languages);
   const [interests, setInterests] = useState<readonly string[]>(me.interests);
   const [avatar, setAvatar] = useState(me.avatar);
+  const [cover, setCover] = useState(me.cover);
+  const [coverOpen, setCoverOpen] = useState(false);
   // Kjønn, Nasjonalitet and the age switch as onboarding set them (v69).
   const [gender, setGender] = useState(me.gender);
   const [nats, setNats] = useState(me.nationalities.join(MULTI_SEP));
@@ -74,6 +78,7 @@ export default function EditProfileScreen() {
     languages: lang,
     interests,
     avatar,
+    cover,
     gender,
     nationalities,
     showAge,
@@ -108,6 +113,7 @@ export default function EditProfileScreen() {
               languages: lang.trim(),
               interests,
               avatar,
+              cover,
               gender,
               nationalities,
               showAge,
@@ -118,6 +124,28 @@ export default function EditProfileScreen() {
         />
       }
     >
+      {/* The photo across the top of the profile (user 2026-12-18, 0861):
+          the plain band until one is picked. */}
+      <View className="gap-2">
+        <Text variant="label" weight="semibold">
+          Bakgrunnsbilde
+        </Text>
+        <ProfileCover source={photoSource(cover)} compact />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={
+            cover ? "Bytt bakgrunnsbilde" : "Legg til bakgrunnsbilde"
+          }
+          onPress={() => setCoverOpen(true)}
+          hitSlop={LINK_SLOP}
+          className="self-start"
+        >
+          <Text variant="label" weight="semibold" tone="ember">
+            {cover ? "Bytt bakgrunnsbilde" : "Legg til bakgrunnsbilde"}
+          </Text>
+        </Pressable>
+      </View>
+
       <View className="items-start gap-2">
         <Avatar
           name={name || me.name}
@@ -245,6 +273,43 @@ export default function EditProfileScreen() {
       </Sheet>
 
       <Sheet
+        visible={coverOpen}
+        onClose={() => setCoverOpen(false)}
+        title="Bakgrunnsbilde"
+      >
+        <View className="gap-2">
+          {/* The phone's own photo picker, as the profile photo (0639). */}
+          <Button
+            label={cover ? "Velg et annet bilde" : "Velg bilde"}
+            variant="ink"
+            onPress={() => {
+              setCoverOpen(false);
+              void pickGalleryPhoto().then((r) => {
+                if (r.status === "picked") setCover({ uri: r.uri });
+                else if (r.status === "unavailable")
+                  showToastAfterSheet(confirmToast.photoUnavailable);
+              });
+            }}
+          />
+          {cover ? (
+            <Button
+              label="Fjern bildet"
+              variant="secondary"
+              onPress={() => {
+                setCover(null);
+                setCoverOpen(false);
+              }}
+            />
+          ) : null}
+          <Button
+            label="Avbryt"
+            variant="ghost"
+            onPress={() => setCoverOpen(false)}
+          />
+        </View>
+      </Sheet>
+
+      <Sheet
         visible={interestsOpen}
         onClose={() => setInterestsOpen(false)}
         title="Interesser"
@@ -267,10 +332,13 @@ export default function EditProfileScreen() {
       >
         <ScrollView
           className="flex-1"
-          contentContainerClassName="gap-6 pb-12 pt-2"
+          // Edge to edge like the page itself (the sheet keeps a gutter):
+          // the cover spans the sheet and the body keeps its own gutter.
+          style={{ marginHorizontal: -gutterPx }}
+          contentContainerClassName="gap-4 pb-12 pt-2"
           showsVerticalScrollIndicator={false}
         >
-          <Text variant="caption" tone="muted">
+          <Text variant="caption" tone="muted" className="px-gutter">
             Slik ser andre profilen din.
           </Text>
           <PersonProfileBody
@@ -280,6 +348,7 @@ export default function EditProfileScreen() {
               showAge,
             })}
             avatar={photoSource(avatar)}
+            cover={photoSource(cover)}
             meta={publicMeta({ gender, nationalities })}
             bio={bio.trim()}
             interests={interests}

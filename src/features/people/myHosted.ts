@@ -11,5 +11,6 @@ export function myHostedPublic(): PublicExperience[] {
     id: e.id,
     title: e.title,
     when: whenLabel(e),
+    photo: e.photos[0],
   }));
 }

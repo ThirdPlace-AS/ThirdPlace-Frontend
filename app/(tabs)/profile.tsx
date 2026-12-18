@@ -1,7 +1,7 @@
 import { Image } from "expo-image";
 import { router, type Href } from "expo-router";
-import { useState } from "react";
-import { ScrollView, View } from "react-native";
+import { useMemo, useState } from "react";
+import { Animated, ScrollView, View } from "react-native";
 
 import { CountdownChip, planCountdown } from "@/components/CountdownChip";
 import {
@@ -10,6 +10,7 @@ import {
   Header,
   Icon,
   IconButton,
+  type IconButtonVariant,
   type IconName,
   ListRow,
   Pressable as UIPressable,
@@ -64,113 +65,150 @@ export default function ProfileScreen() {
   const hosted = myHostedPublic();
   const counts = useProfileCounts();
   const [tab, setTab] = useState<Tab>("experiences");
+  // The page's scroll offset drives the cover's pull-down stretch.
+  const [scrollY] = useState(() => new Animated.Value(0));
+  const onScroll = useMemo(
+    () =>
+      Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], {
+        useNativeDriver: true,
+      }),
+    [scrollY],
+  );
 
+  if (isGuest) {
+    return (
+      <Screen edges={["top"]}>
+        <ScrollView contentContainerClassName="grow gap-6 px-gutter pb-12">
+          <Header
+            title="Profil"
+            size="large"
+            inset={false}
+            trailing={<ProfileIcons variant="ghost" />}
+          />
+          <GuestProfile />
+        </ScrollView>
+      </Screen>
+    );
+  }
+
+  const coverSource = photoSource(me.cover);
   return (
     <Screen edges={["top"]}>
-      <ScrollView contentContainerClassName="grow gap-6 px-gutter pb-12">
-        <Header
-          title="Profil"
-          size="large"
-          inset={false}
-          trailing={
-            <>
-              <HeaderIcon
-                icon="calendar-outline"
-                label="Mine planer"
-                onPress={() => router.push("/plans")}
+      {/* Bytt konto: a long press on the Profil tab opens it (PR-08, 0526;
+          the chip that also did is gone, user 2026-11-26). */}
+      <AccountSheet />
+      <Animated.ScrollView
+        // Plain style: className on an animated component is dropped on a
+        // cold start (CLAUDE.md).
+        contentContainerStyle={PAGE_CONTENT}
+        // The tab row stays at the top while the lists scroll (0862).
+        stickyHeaderIndices={[1]}
+        onScroll={onScroll}
+        scrollEventThrottle={16}
+      >
+        <View className="gap-6">
+          {/* Your profile exactly as others see it (user 2026-12-18, 0860),
+              laid out «Cover + overlap» (0862): the person page's body,
+              with Rediger profil where someone else's page has Følg and
+              Melding, and the page's three icons over the cover. */}
+          <PersonProfileBody
+            name={publicName(me)}
+            avatar={photoSource(me.avatar)}
+            cover={coverSource}
+            meta={publicMeta(me)}
+            bio={me.bio}
+            interests={me.interests}
+            hosted={hosted}
+            scrollY={scrollY}
+            onOpenExperience={(eid) =>
+              router.push(`/experience/${eid}` as Href)
+            }
+            topRight={
+              <ProfileIcons variant={coverSource ? "media" : "floating"} />
+            }
+            actions={
+              <Button
+                label="Rediger profil"
+                variant="secondary"
+                fullWidth={false}
+                onPress={() => router.push("/profile/edit" as Href)}
               />
-              <HeaderIcon
-                icon="bookmark-outline"
-                label="Lagret"
-                onPress={() => router.push("/saved")}
-              />
-              <HeaderIcon
-                icon="settings-outline"
-                label="Innstillinger"
-                onPress={() => router.push("/settings" as Href)}
-              />
-            </>
-          }
-        />
-
-        {isGuest ? (
-          <GuestProfile />
-        ) : (
-          <>
-            {/* Bytt konto: a long press on the Profil tab opens it (PR-08,
-                0526; the chip that also did is gone, user 2026-11-26). */}
-            <AccountSheet />
-            {/* Your profile exactly as others see it (user 2026-12-18,
-                0860): the person page's body, with Rediger profil where
-                someone else's page has Følg and Melding. */}
-            <PersonProfileBody
-              name={publicName(me)}
-              avatar={photoSource(me.avatar)}
-              meta={publicMeta(me)}
-              bio={me.bio}
-              interests={me.interests}
-              hosted={hosted}
-              onOpenExperience={(eid) =>
-                router.push(`/experience/${eid}` as Href)
-              }
-              actions={
-                <Button
-                  label="Rediger profil"
-                  variant="secondary"
-                  onPress={() => router.push("/profile/edit" as Href)}
+            }
+            counts={
+              // Only you see these: counted from the follow lists
+              // (src/lib/following.ts); each opens its list (PDF p13).
+              <View className="flex-row flex-wrap items-center gap-4">
+                <Stat
+                  value={counts.followers}
+                  label="følgere"
+                  onPress={() => router.push("/profile/followers" as Href)}
                 />
-              }
-            />
+                <Stat
+                  value={counts.following}
+                  label="følger"
+                  // "3 følger" is ambiguous read aloud (TalkBack pass, 0257).
+                  spoken={`Du følger ${counts.following}`}
+                  onPress={() =>
+                    router.push("/profile/followers?tab=following" as Href)
+                  }
+                />
+                <Stat
+                  value={counts.friends}
+                  label="venner"
+                  onPress={() => router.push("/profile/friends" as Href)}
+                />
+              </View>
+            }
+          />
 
-            {/* Only you see these: counted from the follow lists
-                (src/lib/following.ts); each opens its list (PDF p13). */}
-            <View className="flex-row items-center gap-6">
-              <Stat
-                value={counts.followers}
-                label="Følgere"
-                onPress={() => router.push("/profile/followers" as Href)}
-              />
-              <Stat
-                value={counts.following}
-                label="Følger"
-                // "3 følger" is ambiguous read aloud (TalkBack pass, 0257).
-                spoken={`Du følger ${counts.following}`}
-                onPress={() =>
-                  router.push("/profile/followers?tab=following" as Href)
-                }
-              />
-              <Stat
-                value={counts.friends}
-                label="Venner"
-                onPress={() => router.push("/profile/friends" as Href)}
-              />
-            </View>
-
+          <View className="gap-6 px-gutter">
             <ChecklistCard me={me} />
-
             <NextPlanCard />
+          </View>
+        </View>
 
-            <TabBar tab={tab} onChange={setTab} />
-            {tab === "experiences" ? <ActivityList /> : null}
-            {tab === "places" ? <PlacesList /> : null}
-            {tab === "reviews" ? <ReviewsList /> : null}
-          </>
-        )}
-      </ScrollView>
+        <View className="bg-background px-gutter pt-4">
+          <TabBar tab={tab} onChange={setTab} />
+        </View>
+
+        <View className="px-gutter pt-4">
+          {tab === "experiences" ? <ActivityList /> : null}
+          {tab === "places" ? <PlacesList /> : null}
+          {tab === "reviews" ? <ReviewsList /> : null}
+        </View>
+      </Animated.ScrollView>
     </Screen>
   );
 }
 
-function HeaderIcon({
-  icon,
-  label,
-  onPress,
-}: {
-  icon: IconName;
-  label: string;
-  onPress: () => void;
-}) {
-  return <IconButton icon={icon} label={label} onPress={onPress} />;
+const PAGE_CONTENT = { flexGrow: 1, paddingBottom: 48 } as const;
+
+// Mine planer, Lagret and Innstillinger: over the cover on your profile
+// (0862; a dark disc over a photo, a raised one over the plain band), in
+// the header for a guest.
+function ProfileIcons({ variant }: { variant: IconButtonVariant }) {
+  return (
+    <>
+      <IconButton
+        icon="calendar-outline"
+        label="Mine planer"
+        variant={variant}
+        onPress={() => router.push("/plans")}
+      />
+      <IconButton
+        icon="bookmark-outline"
+        label="Lagret"
+        variant={variant}
+        onPress={() => router.push("/saved")}
+      />
+      <IconButton
+        icon="settings-outline"
+        label="Innstillinger"
+        variant={variant}
+        onPress={() => router.push("/settings" as Href)}
+      />
+    </>
+  );
 }
 
 // Both go straight to their screen and land back on Profil (0641: the note
@@ -208,18 +246,19 @@ function Stat({
   spoken?: string;
   onPress: () => void;
 }) {
+  // Inline, as X and Instagram show them: the number, then its word.
   return (
     <UIPressable
       accessibilityRole="button"
-      accessibilityLabel={spoken ?? `${value} ${label.toLowerCase()}`}
+      accessibilityLabel={spoken ?? `${value} ${label}`}
       onPress={onPress}
-      hitSlop={8}
+      hitSlop={LINK_SLOP}
     >
-      <Text variant="title" weight="bold">
-        {value}
-      </Text>
-      <Text variant="caption" tone="muted">
-        {label}
+      <Text variant="label" weight="semibold">
+        {value}{" "}
+        <Text variant="label" weight="regular" tone="muted">
+          {label}
+        </Text>
       </Text>
     </UIPressable>
   );

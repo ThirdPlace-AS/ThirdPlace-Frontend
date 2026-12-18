@@ -1,0 +1,91 @@
+// One card of a sideways experience rail: a square photo, the title on up to
+// two lines, then one-line details. The experience page's «Flere opplevelser
+// i området» (150 wide, as in the Airbnb app's rail, 0614) and a profile's
+// «Arrangerer» (0862) share it.
+import type { ImageProps } from "expo-image";
+import { View } from "react-native";
+
+import {
+  Icon,
+  LoadingImage,
+  Pressable as UIPressable,
+  Text,
+} from "@/components/ui";
+
+export const RAIL_CARD_WIDTH = 150;
+/** Card width plus the rail's 12 gap, for snapToInterval. */
+export const RAIL_CARD_STEP = RAIL_CARD_WIDTH + 12;
+
+export function ExperienceRailCard({
+  title,
+  photo,
+  lines,
+  label,
+  onPress,
+}: {
+  title: string;
+  photo?: ImageProps["source"];
+  /** Muted one-line details under the title. */
+  lines: readonly string[];
+  /** What a screen reader says for the whole card. */
+  label: string;
+  /** Without it the card is not a link (Rediger profil's Forhåndsvis). */
+  onPress?: () => void;
+}) {
+  const body = (
+    <>
+      {photo ? (
+        <LoadingImage
+          thumb
+          source={photo}
+          contentFit="cover"
+          transition={150}
+          style={{
+            width: RAIL_CARD_WIDTH,
+            height: RAIL_CARD_WIDTH,
+            borderRadius: 14,
+          }}
+        />
+      ) : (
+        <View
+          className="items-center justify-center rounded-md bg-surfaceMuted"
+          style={{ width: RAIL_CARD_WIDTH, height: RAIL_CARD_WIDTH }}
+        >
+          <Icon name="tp-experience" size="lg" tone="muted" />
+        </View>
+      )}
+      <Text variant="label" weight="semibold" numberOfLines={2}>
+        {title}
+      </Text>
+      {lines.map((l) => (
+        <Text key={l} variant="caption" tone="muted" numberOfLines={1}>
+          {l}
+        </Text>
+      ))}
+    </>
+  );
+  if (!onPress) {
+    return (
+      <View
+        accessible
+        accessibilityLabel={label}
+        className="gap-2"
+        style={{ width: RAIL_CARD_WIDTH }}
+      >
+        {body}
+      </View>
+    );
+  }
+  return (
+    <UIPressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={{ width: RAIL_CARD_WIDTH }}
+      contentClassName="gap-2"
+      pressedScale={0.98}
+    >
+      {body}
+    </UIPressable>
+  );
+}

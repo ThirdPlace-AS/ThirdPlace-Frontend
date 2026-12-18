@@ -1,0 +1,129 @@
+// The profile's cover photo (user 2026-12-18, 0861/0862): picked in Rediger
+// profil, a plain band until then, the same on Profil, /people/me and the
+// Forhåndsvis; a person with a cover shows it on their page, Følg and
+// Melding sit beside the photo, and only your own Profil has counts.
+import { afterEach, describe, expect, it, jest } from "@jest/globals";
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { SafeAreaProvider } from "react-native-safe-area-context";
+
+import ProfileScreen from "../app/(tabs)/profile";
+import { people } from "@/fixtures";
+import PersonScreen from "@/features/people/PersonScreen";
+import EditProfileScreen from "@/features/profile/EditProfileScreen";
+import { getMyProfile, resetMyProfile, updateMyProfile } from "@/lib/myProfile";
+
+const mockPush = jest.fn();
+let mockId = "";
+jest.mock("expo-router", () => ({
+  router: {
+    push: (h: unknown) => mockPush(h),
+    back: jest.fn(),
+    replace: jest.fn(),
+    navigate: jest.fn(),
+    canGoBack: () => true,
+  },
+  useLocalSearchParams: () => ({ id: mockId }),
+  useFocusEffect: () => {},
+}));
+jest.mock("@/lib/photoPicker", () => ({
+  pickGalleryPhoto: () =>
+    Promise.resolve({ status: "picked", uri: "file:///cover.jpg" }),
+  pickProfilePhoto: () => Promise.resolve({ status: "cancelled" }),
+}));
+
+const METRICS = {
+  frame: { x: 0, y: 0, width: 360, height: 640 },
+  insets: { top: 24, left: 0, right: 0, bottom: 0 },
+};
+function wrapper({ children }: { children: React.ReactNode }) {
+  return (
+    <SafeAreaProvider initialMetrics={METRICS}>{children}</SafeAreaProvider>
+  );
+}
+
+afterEach(() => {
+  act(() => resetMyProfile());
+  mockPush.mockClear();
+  jest.useRealTimers();
+});
+
+describe("profile cover", () => {
+  it("is a plain band until one is picked, on Profil and /people/me", () => {
+    expect(getMyProfile().cover).toBeNull();
+    const tab = render(<ProfileScreen />, { wrapper });
+    expect(tab.getByTestId("profile-cover-band")).toBeTruthy();
+    expect(tab.queryByTestId("profile-cover-photo")).toBeNull();
+    tab.unmount();
+    mockId = "me";
+    const page = render(<PersonScreen />, { wrapper });
+    expect(page.getByTestId("profile-cover-band")).toBeTruthy();
+  });
+
+  it("is picked in Rediger profil, previewed, saved and removed", async () => {
+    jest.useFakeTimers();
+    render(<EditProfileScreen />, { wrapper });
+    expect(screen.getByTestId("profile-cover-band")).toBeTruthy();
+    fireEvent.press(screen.getByLabelText("Legg til bakgrunnsbilde"));
+    fireEvent.press(screen.getByText("Velg bilde"));
+    await act(async () => {
+      await Promise.resolve();
+    });
+    act(() => jest.advanceTimersByTime(300));
+    expect(screen.getAllByTestId("profile-cover-photo").length).toBe(1);
+    // Nothing saved yet; Forhåndsvis shows the draft's cover.
+    expect(getMyProfile().cover).toBeNull();
+    fireEvent.press(screen.getByLabelText("Forhåndsvis"));
+    expect(screen.getAllByTestId("profile-cover-photo").length).toBe(2);
+    fireEvent.press(screen.getByText("Lagre"));
+    expect(getMyProfile().cover).toEqual({ uri: "file:///cover.jpg" });
+  });
+
+  it("shows the saved cover on Profil and /people/me, and clears", () => {
+    jest.useFakeTimers();
+    act(() => updateMyProfile({ cover: { uri: "file:///cover.jpg" } }));
+    const tab = render(<ProfileScreen />, { wrapper });
+    expect(tab.getByTestId("profile-cover-photo")).toBeTruthy();
+    tab.unmount();
+    mockId = "me";
+    const page = render(<PersonScreen />, { wrapper });
+    expect(page.getByTestId("profile-cover-photo")).toBeTruthy();
+    page.unmount();
+
+    render(<EditProfileScreen />, { wrapper });
+    fireEvent.press(screen.getByLabelText("Bytt bakgrunnsbilde"));
+    fireEvent.press(screen.getByText("Fjern bildet"));
+    act(() => jest.advanceTimersByTime(300));
+    expect(screen.getByTestId("profile-cover-band")).toBeTruthy();
+    fireEvent.press(screen.getByText("Lagre"));
+    expect(getMyProfile().cover).toBeNull();
+  });
+});
+
+describe("someone else's page", () => {
+  it("shows their cover, Følg and Melding, and no counts", () => {
+    const withCover = people.find((p) => p.cover)!;
+    mockId = withCover.id;
+    const page = render(<PersonScreen />, { wrapper });
+    expect(page.getByTestId("profile-cover-photo")).toBeTruthy();
+    expect(page.getByText("Melding")).toBeTruthy();
+    expect(page.queryByLabelText(/følgere$/)).toBeNull();
+    page.unmount();
+
+    const without = people.find((p) => !p.cover)!;
+    mockId = without.id;
+    render(<PersonScreen />, { wrapper });
+    expect(screen.getByTestId("profile-cover-band")).toBeTruthy();
+  });
+
+  it("your Profil has its counts inline, each opening its list", () => {
+    render(<ProfileScreen />, { wrapper });
+    fireEvent.press(screen.getByLabelText(/følgere$/));
+    expect(mockPush).toHaveBeenLastCalledWith("/profile/followers");
+    fireEvent.press(screen.getByLabelText(/^Du følger/));
+    expect(mockPush).toHaveBeenLastCalledWith(
+      "/profile/followers?tab=following",
+    );
+    fireEvent.press(screen.getByLabelText(/venner$/));
+    expect(mockPush).toHaveBeenLastCalledWith("/profile/friends");
+  });
+});

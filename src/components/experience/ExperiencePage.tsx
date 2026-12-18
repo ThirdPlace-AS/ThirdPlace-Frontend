@@ -37,7 +37,6 @@ import { sortReviews } from "@/components/reviews/reviewSort";
 import {
   Avatar,
   Icon,
-  LoadingImage,
   PhotoViewer,
   Text,
   Pressable as UIPressable,
@@ -80,6 +79,7 @@ import {
   MeetingSection,
   ThingsToKnowSection,
 } from "./ExperienceSections";
+import { ExperienceRailCard, RAIL_CARD_STEP } from "./ExperienceRailCard";
 import { JoinedCard } from "./JoinedCard";
 import { hostPerson, moreExperiences } from "./experienceMeta";
 
@@ -521,45 +521,27 @@ export function ExperiencePage({
               <RailScrollView
                 horizontal
                 showsHorizontalScrollIndicator={false}
-                snapToInterval={162}
+                snapToInterval={RAIL_CARD_STEP}
                 decelerationRate="fast"
                 // Plain style: the gap and fixed card width must hold on a
                 // cold start (className on the scroll content was dropped).
                 contentContainerStyle={{ gap: 12 }}
               >
-                {more.map(({ e, r }) => {
-                  return (
-                    <UIPressable
-                      key={e.id}
-                      accessibilityRole="button"
-                      accessibilityLabel={`${e.title}, ${e.category}`}
-                      onPress={() => onNavigate(`/experience/${e.id}` as Href)}
-                      // 150 wide, as in the Airbnb app's rail (0614).
-                      style={{ width: 150 }}
-                      contentClassName="gap-2"
-                      pressedScale={0.98}
-                    >
-                      <LoadingImage
-                        thumb
-                        source={e.photos[0]}
-                        contentFit="cover"
-                        transition={150}
-                        style={{ width: 150, height: 150, borderRadius: 14 }}
-                      />
-                      <Text variant="label" weight="semibold" numberOfLines={2}>
-                        {e.title}
-                      </Text>
-                      <Text variant="caption" tone="muted" numberOfLines={1}>
-                        {`${e.category} · ${e.duration}`}
-                      </Text>
-                      <Text variant="caption" tone="muted" numberOfLines={1}>
-                        {`${e.priceNok ? `${e.priceNok} kr` : "Gratis"}${
-                          r.count ? ` · ★ ${formatRating(r.score)}` : ""
-                        }`}
-                      </Text>
-                    </UIPressable>
-                  );
-                })}
+                {more.map(({ e, r }) => (
+                  <ExperienceRailCard
+                    key={e.id}
+                    title={e.title}
+                    photo={e.photos[0]}
+                    label={`${e.title}, ${e.category}`}
+                    lines={[
+                      `${e.category} · ${e.duration}`,
+                      `${e.priceNok ? `${e.priceNok} kr` : "Gratis"}${
+                        r.count ? ` · ★ ${formatRating(r.score)}` : ""
+                      }`,
+                    ]}
+                    onPress={() => onNavigate(`/experience/${e.id}` as Href)}
+                  />
+                ))}
               </RailScrollView>
             </View>
           ) : null}

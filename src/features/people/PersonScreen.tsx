@@ -11,7 +11,7 @@
 // get the sign-in prompt.
 import { router, useLocalSearchParams, type Href } from "expo-router";
 import { useState } from "react";
-import { ScrollView, View } from "react-native";
+import { ScrollView } from "react-native";
 
 import { BlockSheet, ReportSheet } from "@/components/actions/ActionSheets";
 import { SignInPrompt } from "@/components/SignInPrompt";
@@ -22,7 +22,6 @@ import {
   Header,
   IconButton,
   ListRow,
-  pageBody,
   Screen,
   Button,
   Sheet,
@@ -43,6 +42,9 @@ import { goBackOr } from "@/lib/navigation";
 
 import { myHostedPublic } from "./myHosted";
 import { PersonProfileBody } from "./PersonProfileBody";
+
+// The body draws its cover edge to edge and keeps the gutter itself (0862).
+const PROFILE_PAGE = "grow pb-12";
 
 // Sheets close in 200 ms; the next one opens after that (one Modal at a time).
 const SHEET_SWAP_MS = 260;
@@ -80,6 +82,7 @@ export default function PersonScreen() {
     id: e.id,
     title: e.title,
     when: whenLabel(e),
+    photo: e.photos[0],
   }));
   const isFollowing = following.has(person.id);
   const shared = new Set(
@@ -116,10 +119,11 @@ export default function PersonScreen() {
           />
         }
       />
-      <ScrollView contentContainerClassName={pageBody.sections}>
+      <ScrollView contentContainerClassName={PROFILE_PAGE}>
         <PersonProfileBody
           name={person.name}
           avatar={libImage(person.avatar)}
+          cover={person.cover ? libImage(person.cover) : undefined}
           meta={`${person.handle} · ${person.area}`}
           bio={person.bio}
           interests={person.interests}
@@ -127,27 +131,27 @@ export default function PersonScreen() {
           hosted={hosted}
           onOpenExperience={(eid) => router.push(`/experience/${eid}` as Href)}
           actions={
-            <View className="flex-row gap-3">
-              <View className="flex-1">
-                <FollowButton
-                  following={isFollowing}
-                  onPress={() =>
-                    isGuest ? setSignIn("følge folk") : toggleFollow(person.id)
-                  }
-                  followLabel={
-                    viewer().followerIds.includes(person.id)
-                      ? "Følg tilbake"
-                      : "Følg"
-                  }
-                  name={person.name}
-                  size="md"
-                  fullWidth
-                />
-              </View>
-              <View className="flex-1">
-                <Button label="Melding" variant="secondary" onPress={message} />
-              </View>
-            </View>
+            <>
+              <FollowButton
+                following={isFollowing}
+                onPress={() =>
+                  isGuest ? setSignIn("følge folk") : toggleFollow(person.id)
+                }
+                followLabel={
+                  viewer().followerIds.includes(person.id)
+                    ? "Følg tilbake"
+                    : "Følg"
+                }
+                name={person.name}
+                size="md"
+              />
+              <Button
+                label="Melding"
+                variant="secondary"
+                fullWidth={false}
+                onPress={message}
+              />
+            </>
           }
         />
       </ScrollView>
@@ -189,10 +193,11 @@ function OwnPublicPage() {
   return (
     <Screen edges={["top", "bottom"]}>
       <Header title="Slik ser andre deg" />
-      <ScrollView contentContainerClassName={pageBody.sections}>
+      <ScrollView contentContainerClassName={PROFILE_PAGE}>
         <PersonProfileBody
           name={publicName(me)}
           avatar={photoSource(me.avatar)}
+          cover={photoSource(me.cover)}
           meta={publicMeta(me)}
           bio={me.bio}
           interests={me.interests}

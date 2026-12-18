@@ -41,6 +41,10 @@ export type MyProfile = {
   nationalities: readonly string[];
   /** Whether the age shows with the name (founder 2026-12-07: it can be hidden). */
   showAge: boolean;
+  /** The photo across the top of the profile (user 2026-12-18, 0861): one
+   *  picked in Rediger profil, or none (a plain band). Same kinds as the
+   *  avatar; BLOCKED_CONTRACT_GAP: no media upload, a file on the phone. */
+  cover: ProfilePhoto;
 };
 
 const SEED: MyProfile = {
@@ -53,6 +57,7 @@ const SEED: MyProfile = {
   gender: null,
   nationalities: [],
   showAge: true,
+  cover: null,
 };
 
 const store = createStore(() => ({ current: SEED }));
@@ -85,6 +90,7 @@ export function profileDraftChanged(
     saved.bio !== draft.bio ||
     saved.languages !== draft.languages ||
     saved.avatar !== draft.avatar ||
+    saved.cover !== draft.cover ||
     saved.gender !== draft.gender ||
     saved.showAge !== draft.showAge ||
     !same(saved.nationalities, draft.nationalities) ||

@@ -3540,6 +3540,9 @@ export type MockPerson = {
   /** MOCK verified badge (user 2026-11-27, Varsler's Filtrer "Verifisert");
    *  no verification rule exists (BLOCKED_CONTRACT_GAP). */
   verified?: boolean;
+  /** MOCK profile cover (user 2026-12-18, 0861): a few hand-written people
+   *  picked one; the others show the plain band. */
+  cover?: LibraryKey;
 };
 
 export const people: MockPerson[] = [
@@ -3553,6 +3556,7 @@ export const people: MockPerson[] = [
     mutuals: 4,
     interests: ["Kaffe", "Fotografi", "Bakst"],
     verified: true,
+    cover: "venue-cafe-2",
   },
   {
     id: "u2",
@@ -3563,6 +3567,7 @@ export const people: MockPerson[] = [
     bio: "Løper, syklist og kaffedrikker. Ofte på kafeen på hjørnet.",
     mutuals: 2,
     interests: ["Løping", "Sykkel", "Kaffe"],
+    cover: "river-1",
   },
   {
     id: "u3",
@@ -3573,6 +3578,7 @@ export const people: MockPerson[] = [
     bio: "Bokorm. Leder lesesirkelen for nordisk krim.",
     mutuals: 1,
     interests: ["Litteratur", "Diskusjon", "Vin"],
+    cover: "venue-books-2",
   },
   {
     id: "u4",
