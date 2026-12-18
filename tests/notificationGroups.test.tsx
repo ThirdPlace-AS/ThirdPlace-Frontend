@@ -73,6 +73,21 @@ describe("Varsler groups", () => {
   });
 });
 
+describe("Varsler laid out as Innstillinger (0872)", () => {
+  it("puts each time group's rows in one rounded card under a muted heading", () => {
+    render(<NotificationsScreen />, { wrapper });
+    const groups = screen.getAllByTestId("notification-group");
+    const present = NOTIFICATION_GROUPS.filter((t) =>
+      MOCK_NOTIFICATIONS.some((n) => notificationGroup(n.minutesAgo) === t),
+    );
+    expect(groups).toHaveLength(present.length);
+    for (const title of present) {
+      const heading = screen.getByRole("header", { name: title });
+      expect(String(heading.props.className)).toContain("text-muted");
+    }
+  });
+});
+
 describe("Følg tilbake", () => {
   const follower = MOCK_NOTIFICATIONS.find((n) => n.type === "follow")!;
 

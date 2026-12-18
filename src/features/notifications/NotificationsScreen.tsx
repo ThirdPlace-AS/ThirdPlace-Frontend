@@ -19,6 +19,9 @@
 // keeps chosen kinds of notice or only people you follow.
 // User 2026-11-27: «…» also offers Fjern følger for a follower, Filtrer adds
 // Verifisert, and "Merk alle lest" moved from the header into Filtrer's sheet.
+// 0872 (user 2026-12-18, «the notification page need an update like the
+// others»): laid out as Innstillinger since 0865, each time group under a
+// small muted heading with its rows in one rounded card, hairlines between.
 // BLOCKED_CONTRACT_GAP: no push, inbox or notification feed exists.
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
@@ -255,48 +258,62 @@ function NotificationsContent() {
         />
       ) : null}
       {groups.map((g) => (
-        <View key={g.title}>
-          <Text variant="body" weight="semibold" accessibilityRole="header">
+        <View key={g.title} className="gap-2" testID="notification-group">
+          <Text
+            variant="label"
+            weight="semibold"
+            tone="muted"
+            accessibilityRole="header"
+            className="px-1"
+          >
             {g.title}
           </Text>
-          {g.entries.map((entry) => {
-            const n = entry.items[0];
-            if (!n) return null;
-            // Follow back on a row of one new follower, while they still
-            // follow you (none after Fjern følger, user 2026-11-27).
-            const person =
-              entry.items.length === 1 &&
-              n.type === "follow" &&
-              n.target.kind === "person" &&
-              isFollower(n.target.id)
-                ? n.target.id
-                : null;
-            return (
-              <SwipeRow
-                key={entry.key}
-                onOpen={onRowOpen}
-                onMore={() => setMenuFor(entry)}
-                onDelete={() => setDeleteFor(entry)}
-              >
-                <NotificationRow
-                  n={n}
-                  actor={entryActor(entry)}
-                  isRead={entry.items.every((x) => readIds.has(x.id))}
-                  onOpen={() => open(entry)}
-                  onMore={() => setMenuFor(entry)}
-                  follow={
-                    person
-                      ? {
-                          following: following.has(person),
-                          onPress: () =>
-                            isGuest ? setSignIn(true) : toggleFollow(person),
-                        }
-                      : undefined
-                  }
-                />
-              </SwipeRow>
-            );
-          })}
+          {/* One rounded card per group, as Innstillinger's (0865); each row
+              draws its hairline under it and the card clips the last one. */}
+          <View className="overflow-hidden rounded-md border border-line bg-surface">
+            <View style={{ marginBottom: -1 }}>
+              {g.entries.map((entry) => {
+                const n = entry.items[0];
+                if (!n) return null;
+                // Follow back on a row of one new follower, while they still
+                // follow you (none after Fjern følger, user 2026-11-27).
+                const person =
+                  entry.items.length === 1 &&
+                  n.type === "follow" &&
+                  n.target.kind === "person" &&
+                  isFollower(n.target.id)
+                    ? n.target.id
+                    : null;
+                return (
+                  <SwipeRow
+                    key={entry.key}
+                    onOpen={onRowOpen}
+                    onMore={() => setMenuFor(entry)}
+                    onDelete={() => setDeleteFor(entry)}
+                  >
+                    <NotificationRow
+                      n={n}
+                      actor={entryActor(entry)}
+                      isRead={entry.items.every((x) => readIds.has(x.id))}
+                      onOpen={() => open(entry)}
+                      onMore={() => setMenuFor(entry)}
+                      follow={
+                        person
+                          ? {
+                              following: following.has(person),
+                              onPress: () =>
+                                isGuest
+                                  ? setSignIn(true)
+                                  : toggleFollow(person),
+                            }
+                          : undefined
+                      }
+                    />
+                  </SwipeRow>
+                );
+              })}
+            </View>
+          </View>
         </View>
       ))}
       <SignInPrompt
@@ -418,7 +435,7 @@ function SwipeRow({
       )}
     >
       <View
-        className="bg-background"
+        className="border-b border-line bg-surface px-3"
         accessibilityActions={[
           { name: "more", label: "Flere valg" },
           { name: "delete", label: "Slett" },
@@ -487,7 +504,7 @@ function NotificationRow({
             source={person ? libImage(person.avatar) : undefined}
           />
           <View
-            className="absolute -bottom-1 -right-1 items-center justify-center rounded-full border-2 border-background bg-surfaceMuted"
+            className="absolute -bottom-1 -right-1 items-center justify-center rounded-full border-2 border-surface bg-surfaceMuted"
             style={BADGE}
           >
             <Icon name={TYPE_ICON[n.type]} size="sm" tone="ink" />
