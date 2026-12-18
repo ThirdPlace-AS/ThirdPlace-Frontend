@@ -1,7 +1,7 @@
 import { Pressable } from "react-native";
 
 import { showToast } from "@/components/Toast";
-import { LINK_SLOP, Text } from "@/components/ui";
+import { Button, LINK_SLOP, Text } from "@/components/ui";
 import type { MockExperience, MockSession } from "@/fixtures";
 import { addToCalendar, calendarEventFor } from "@/lib/addToCalendar";
 
@@ -11,28 +11,47 @@ export function AddToCalendarLink({
   exp,
   session,
   tone = "ink",
+  button = false,
 }: {
   exp: Pick<MockExperience, "id" | "title" | "about" | "meetingPoint">;
   session: Pick<MockSession, "start" | "end"> | undefined;
   /** "ember" in plan rows, where the other actions are pink. */
   tone?: "ink" | "ember";
+  /** A small «Kalender» button with an icon (Mine planer's cards, 0863). */
+  button?: boolean;
 }) {
   if (!session) return null;
+  const label = `Legg til ${exp.title} i kalender`;
+  const hint = "Åpner kalenderen med opplevelsen fylt inn";
+  const open = () => {
+    void addToCalendar(calendarEventFor(exp, session)).then((r) => {
+      if (r === "unavailable")
+        showToast({
+          title: "Fikk ikke åpnet kalenderen",
+          icon: "alert-circle-outline",
+        });
+    });
+  };
+  if (button)
+    return (
+      <Button
+        label="Kalender"
+        icon="calendar-outline"
+        variant="secondary"
+        size="sm"
+        fullWidth={false}
+        accessibilityLabel={label}
+        accessibilityHint={hint}
+        onPress={open}
+      />
+    );
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`Legg til ${exp.title} i kalender`}
-      accessibilityHint="Åpner kalenderen med opplevelsen fylt inn"
+      accessibilityLabel={label}
+      accessibilityHint={hint}
       hitSlop={LINK_SLOP}
-      onPress={() => {
-        void addToCalendar(calendarEventFor(exp, session)).then((r) => {
-          if (r === "unavailable")
-            showToast({
-              title: "Fikk ikke åpnet kalenderen",
-              icon: "alert-circle-outline",
-            });
-        });
-      }}
+      onPress={open}
     >
       <Text
         variant="label"
