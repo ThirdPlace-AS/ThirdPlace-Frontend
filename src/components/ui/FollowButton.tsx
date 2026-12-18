@@ -19,7 +19,8 @@ export function FollowButton({
 }: {
   following: boolean;
   onPress: () => void;
-  /** sm = list rows (36), md = profile header (48, same as Button md). */
+  /** sm = list rows (36), md = a person page (40, same as Button sm; user
+   *  2026-12-18: «follow and message button need to be smaller»). */
   size?: "sm" | "md";
   /** Who is followed — makes the label specific for screen readers. */
   name?: string;
@@ -28,7 +29,7 @@ export function FollowButton({
   followLabel?: string;
 }) {
   const reduced = useReducedMotion();
-  const height = size === "md" ? 48 : 36;
+  const height = size === "md" ? 40 : 36;
   return (
     <Pressable
       accessibilityRole="button"
@@ -51,7 +52,7 @@ export function FollowButton({
         entering={reduced ? undefined : FadeIn.duration(duration.fast)}
       >
         <Text
-          variant={size === "md" ? "body" : "label"}
+          variant="label"
           weight="semibold"
           tone={following ? "ink" : "onInk"}
         >

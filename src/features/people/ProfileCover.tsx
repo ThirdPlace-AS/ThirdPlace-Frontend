@@ -19,6 +19,7 @@ export function ProfileCover({
   source,
   scrollY,
   topLeft,
+  bottomRight,
   children,
 }: {
   source?: ImageProps["source"];
@@ -26,6 +27,9 @@ export function ProfileCover({
   scrollY?: Animated.Value;
   /** A button over the cover's top left (Profil's Rediger profil, 0862). */
   topLeft?: ReactNode;
+  /** Small buttons over the cover's bottom right (the person's other
+   *  profiles, 0871). */
+  bottomRight?: ReactNode;
   /** Buttons over the cover's top right (Profil's three icons, Rediger
    *  profil's camera). */
   children?: ReactNode;
@@ -79,6 +83,11 @@ export function ProfileCover({
       {children ? (
         <View className="absolute right-2 top-2 flex-row gap-2">
           {children}
+        </View>
+      ) : null}
+      {bottomRight ? (
+        <View className="absolute bottom-2 right-2 flex-row gap-2">
+          {bottomRight}
         </View>
       ) : null}
     </View>

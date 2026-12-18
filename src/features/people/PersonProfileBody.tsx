@@ -106,13 +106,24 @@ export function PersonProfileBody({
   vitals?: readonly Vital[];
   /** The highlights row, under the bio. */
   highlights?: ReactNode;
-  /** Usernames on other networks, as link pills under the bio (0870). */
+  /** Usernames on other networks, as small logo buttons over the cover's
+   *  bottom right (0870, 0871). */
   socials?: SocialLinks;
 }) {
   const sharedCount = shared?.size ?? 0;
   return (
     <View className="gap-4">
-      <ProfileCover source={cover} scrollY={scrollY} topLeft={topLeft}>
+      <ProfileCover
+        source={cover}
+        scrollY={scrollY}
+        topLeft={topLeft}
+        bottomRight={
+          <SocialLinksRow
+            links={socials}
+            variant={cover ? "media" : "floating"}
+          />
+        }
+      >
         {topRight}
       </ProfileCover>
 
@@ -142,8 +153,6 @@ export function PersonProfileBody({
         </View>
 
         {bio ? <Text variant="body">{bio}</Text> : null}
-
-        <SocialLinksRow links={socials} />
 
         {/* Følg + Melding as one row of equal buttons under the bio (0870:
             beside the photo they did not fit and dropped under it). */}

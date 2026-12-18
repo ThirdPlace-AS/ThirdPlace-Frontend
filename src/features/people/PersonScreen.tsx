@@ -173,7 +173,12 @@ export default function PersonScreen() {
                 />
               </View>
               <View className="flex-1">
-                <Button label="Melding" variant="secondary" onPress={message} />
+                <Button
+                  label="Melding"
+                  variant="secondary"
+                  size="sm"
+                  onPress={message}
+                />
               </View>
             </>
           }
