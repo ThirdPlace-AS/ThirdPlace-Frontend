@@ -24,8 +24,10 @@ import {
   NOTIFICATION_GROUPS,
   notificationGroup,
 } from "@/fixtures";
-import { resetNotificationReads } from "@/hooks/useNotificationReads";
-import { collapseNotifications } from "@/lib/collapseNotifications";
+import {
+  resetNotificationReads,
+  useNotificationReads,
+} from "@/hooks/useNotificationReads";
 import { resetFollowing } from "@/lib/following";
 
 const mockPush = jest.fn();
@@ -74,12 +76,24 @@ describe("Varsler groups", () => {
 });
 
 describe("Varsler laid out as Instagram's activity list (0874)", () => {
-  it("puts each time group's flat rows under a bold heading", () => {
+  it("puts each group's flat rows under a bold heading, «Nye» first", () => {
     render(<NotificationsScreen />, { wrapper });
     const groups = screen.getAllByTestId("notification-group");
-    const present = NOTIFICATION_GROUPS.filter((t) =>
-      MOCK_NOTIFICATIONS.some((n) => notificationGroup(n.minutesAgo) === t),
-    );
+    // New followers sit in «Nye følgere»; the rest go to «Nye» while
+    // unread, else to their time group (2026-12-19).
+    const rest = MOCK_NOTIFICATIONS.filter((n) => n.type !== "follow");
+    const present = [
+      ...(rest.some((n) => !n.read) ? ["Nye"] : []),
+      ...NOTIFICATION_GROUPS.filter((t) =>
+        rest.some((n) => n.read && notificationGroup(n.minutesAgo) === t),
+      ),
+    ];
+    expect(groups).toHaveLength(present.length);
+    const headers = screen
+      .getAllByRole("header")
+      .map((h) => String(h.props.children))
+      .filter((h) => present.includes(h));
+    expect(headers).toEqual(present);
     expect(groups).toHaveLength(present.length);
     for (const title of present) {
       const heading = screen.getByRole("header", { name: title });
@@ -105,8 +119,20 @@ describe("Varsler laid out as Instagram's activity list (0874)", () => {
 
 describe("Følg tilbake", () => {
   const follower = MOCK_NOTIFICATIONS.find((n) => n.type === "follow")!;
+  // One follower notice left: it keeps a row of its own with the button.
+  const leaveOne = () => {
+    const reads = renderHook(() => useNotificationReads());
+    act(() =>
+      reads.result.current.dismiss(
+        MOCK_NOTIFICATIONS.filter(
+          (n) => n.type === "follow" && n.id !== follower.id,
+        ).map((n) => n.id),
+      ),
+    );
+  };
 
   it("follows back on the card without opening the profile", () => {
+    leaveOne();
     render(<NotificationsScreen />, { wrapper });
     fireEvent.press(
       screen.getByLabelText(`Følg tilbake ${follower.actorName}`),
@@ -117,17 +143,10 @@ describe("Følg tilbake", () => {
     expect(mockPush).not.toHaveBeenCalled();
   });
 
-  it("only a card of one new follower gets the button", () => {
+  it("several new followers share «Nye følgere», with no button", () => {
     render(<NotificationsScreen />, { wrapper });
-    // Phase 18: new followers in the same time group share one card (which
-    // opens Følgere), so the button sits on single-follower cards only.
-    const single = NOTIFICATION_GROUPS.flatMap((g) =>
-      collapseNotifications(
-        MOCK_NOTIFICATIONS.filter((n) => notificationGroup(n.minutesAgo) === g),
-      ),
-    ).filter((e) => e.items.length === 1 && e.items[0]?.type === "follow");
-    expect(single.length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Følg tilbake")).toHaveLength(single.length);
+    expect(screen.getByTestId("notification-followers")).toBeTruthy();
+    expect(screen.queryByText("Følg tilbake")).toBeNull();
   });
 
   // Review 2026-11-18 IJ2: a guest has no notices of their own; the page is

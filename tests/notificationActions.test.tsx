@@ -132,7 +132,7 @@ describe("Varsler swipe actions", () => {
   it("«…» Fjern følger removes a follower; others get no such action", () => {
     const before = followerPeople().length;
     render(<NotificationsScreen />, { wrapper });
-    // The newest notice is Jonas Berg's follow (a follower).
+    // The first row is Maria Movik's join under «Nye»; she follows you.
     fireEvent.press(screen.getAllByLabelText("Flere valg")[0]!);
     fireEvent.press(screen.getByRole("button", { name: "Fjern følger" }));
     expect(followerPeople().length).toBe(before - 1);

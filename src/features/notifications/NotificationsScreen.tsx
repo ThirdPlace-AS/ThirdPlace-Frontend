@@ -137,12 +137,26 @@ function NotificationsContent() {
   }, []);
   const filterOn = isNotificationFilterOn(filter);
   const shown = applyNotificationFilter(items, filter, following);
-  const groups = NOTIFICATION_GROUPS.map((title) => ({
-    title,
-    entries: collapseNotifications(
-      shown.filter((n) => notificationGroup(n.minutesAgo) === title),
-    ),
-  })).filter((g) => g.entries.length > 0);
+  // Hierarchy (user 2026-12-19, «Nye first»): several new followers fold
+  // into one «Nye følgere» row at the very top, as Instagram's follow
+  // requests row, opening Følgere (where each has Følg tilbake); one new
+  // follower keeps a row of their own. Then what you have not read, under
+  // «Nye», then the rest by time.
+  const followNotes = shown.filter((n) => n.type === "follow");
+  const followers: NotificationEntry | null =
+    followNotes.length > 1 ? { key: "followers", items: followNotes } : null;
+  const listed = followers ? shown.filter((n) => n.type !== "follow") : shown;
+  const fresh = listed.filter((n) => !readIds.has(n.id));
+  const seen = listed.filter((n) => readIds.has(n.id));
+  const groups = [
+    { title: NEW_GROUP, entries: collapseNotifications(fresh) },
+    ...NOTIFICATION_GROUPS.map((title) => ({
+      title,
+      entries: collapseNotifications(
+        seen.filter((n) => notificationGroup(n.minutesAgo) === title),
+      ),
+    })),
+  ].filter((g) => g.entries.length > 0);
   const idsOf = (entry: NotificationEntry) => entry.items.map((n) => n.id);
   // Slett and Ikke interessert can be taken back from the toast (HIG review
   // DS-06, 0840).
@@ -243,7 +257,14 @@ function NotificationsContent() {
           ) : null}
         </>
       )}
-      {items.length > 0 && filterOn && groups.length === 0 ? (
+      {followers ? (
+        <FollowersRow
+          entry={followers}
+          unread={followers.items.some((n) => !readIds.has(n.id))}
+          onOpen={() => open(followers)}
+        />
+      ) : null}
+      {items.length > 0 && filterOn && groups.length === 0 && !followers ? (
         <EmptyState
           fill={false}
           icon="options-outline"
@@ -370,6 +391,9 @@ function NotificationsContent() {
   );
 }
 
+// What you have not read yet, above the time groups.
+const NEW_GROUP = "Nye";
+
 // Width of each swipe action («…» and Slett).
 const ACTION_W = 72;
 
@@ -443,6 +467,92 @@ const STACK = { width: 44, height: 44 };
 // The thumbnail of what the notice names (44 px).
 const THUMB = { width: 44, height: 44 };
 
+// The actor's photo, or two overlapping on a row of several people, as
+// Instagram draws them (0874), in one 44 px square so the words line up.
+function Faces({
+  n,
+  second,
+}: {
+  n: MockNotification;
+  second?: MockNotification;
+}) {
+  const person = notificationPerson(n);
+  const secondPerson = second ? notificationPerson(second) : undefined;
+  return second ? (
+    <View style={STACK} testID="notification-avatar-stack">
+      <View className="absolute right-0 top-0">
+        <Avatar
+          decorative
+          size="sm"
+          name={second.actorName}
+          initials={second.actorInitials}
+          source={secondPerson ? libImage(secondPerson.avatar) : undefined}
+        />
+      </View>
+      <View className="absolute bottom-0 left-0 rounded-full border-2 border-background">
+        <Avatar
+          decorative
+          size="sm"
+          name={n.actorName}
+          initials={n.actorInitials}
+          source={person ? libImage(person.avatar) : undefined}
+        />
+      </View>
+    </View>
+  ) : (
+    <View style={STACK} className="items-center justify-center">
+      <Avatar
+        decorative
+        size="md"
+        name={n.actorName}
+        initials={n.actorInitials}
+        source={person ? libImage(person.avatar) : undefined}
+      />
+    </View>
+  );
+}
+
+// «Nye følgere» at the top of Varsler: the newest two faces, a bold title,
+// who they are, and a chevron to Følgere.
+function FollowersRow({
+  entry,
+  unread,
+  onOpen,
+}: {
+  entry: NotificationEntry;
+  unread: boolean;
+  onOpen: () => void;
+}) {
+  const first = entry.items[0];
+  if (!first) return null;
+  const who = entryActor(entry);
+  return (
+    <UIPressable
+      testID="notification-followers"
+      accessibilityRole="button"
+      accessibilityLabel={`Nye følgere: ${who}${unread ? ", ulest" : ""}`}
+      accessibilityHint="Åpner Følgere"
+      onPress={onOpen}
+      contentClassName="flex-row items-center gap-3 py-2"
+      pressedScale={0.99}
+    >
+      <View className="w-2 items-center">
+        {unread ? <View className="h-2 w-2 rounded-full bg-ember" /> : null}
+      </View>
+      <Faces n={first} second={entry.items[1]} />
+      <View className="flex-1">
+        <Text variant="label" weight="semibold">
+          Nye følgere
+        </Text>
+        <Text variant="label" tone="muted" numberOfLines={1}>
+          {who}
+        </Text>
+      </View>
+      <Icon name="chevron-forward" size="sm" tone="muted" />
+    </UIPressable>
+  );
+}
+
 // One row. The follow button is a sibling of the row's tap area, never inside
 // it (a button in a button is invalid on web).
 function NotificationRow({
@@ -466,8 +576,6 @@ function NotificationRow({
   onMore?: () => void;
   follow?: { following: boolean; onPress: () => void };
 }) {
-  const person = notificationPerson(n);
-  const secondPerson = second ? notificationPerson(second) : undefined;
   const thumb: ImageSourcePropType | undefined = follow
     ? undefined
     : notificationThumb(n);
@@ -486,40 +594,7 @@ function NotificationRow({
         <View className="w-2 items-center">
           {!isRead ? <View className="h-2 w-2 rounded-full bg-ember" /> : null}
         </View>
-        {second ? (
-          <View style={STACK} testID="notification-avatar-stack">
-            <View className="absolute right-0 top-0">
-              <Avatar
-                decorative
-                size="sm"
-                name={second.actorName}
-                initials={second.actorInitials}
-                source={
-                  secondPerson ? libImage(secondPerson.avatar) : undefined
-                }
-              />
-            </View>
-            <View className="absolute bottom-0 left-0 rounded-full border-2 border-background">
-              <Avatar
-                decorative
-                size="sm"
-                name={n.actorName}
-                initials={n.actorInitials}
-                source={person ? libImage(person.avatar) : undefined}
-              />
-            </View>
-          </View>
-        ) : (
-          <View style={STACK} className="items-center justify-center">
-            <Avatar
-              decorative
-              size="md"
-              name={n.actorName}
-              initials={n.actorInitials}
-              source={person ? libImage(person.avatar) : undefined}
-            />
-          </View>
-        )}
+        <Faces n={n} second={second} />
         <Text variant="label" numberOfLines={3} className="flex-1">
           <Text variant="label" weight="semibold">
             {actor}
