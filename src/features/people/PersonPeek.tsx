@@ -5,8 +5,8 @@
 // a dimmed screen; a tap beside it, Android back or any action closes it.
 // expo-blur is not installed, so the screen dims instead of blurring (a
 // blur would need a native rebuild).
-import { router, type Href } from "expo-router";
-import { useState } from "react";
+import { router, usePathname, type Href } from "expo-router";
+import { useEffect, useState } from "react";
 import { StyleSheet, useWindowDimensions, View } from "react-native";
 
 import { useGuestMode } from "@/components/map/hooks/useGuestMode";
@@ -41,6 +41,12 @@ export function PersonPeekHost() {
   if (id && id !== shown) setShown(id);
   const [signIn, setSignIn] = useState<string | null>(null);
   const person = personById(shown ?? undefined);
+  // A page opened under it (a deep link, a notification) closes the card:
+  // it belongs to the screen it was opened on.
+  const pathname = usePathname();
+  useEffect(() => {
+    closePersonPeek();
+  }, [pathname]);
   const askSignIn = (what: string) => {
     closePersonPeek();
     // One Modal closes before the next opens (CLAUDE.md "Sheets").
@@ -98,7 +104,7 @@ function PeekCard({
   return (
     <View
       testID="person-peek"
-      className="overflow-hidden rounded-lg bg-background"
+      className="overflow-hidden rounded-lg bg-surface"
       style={{ width: cardW }}
     >
       <View style={{ height: COVER_H }} className="bg-ember/10">
@@ -112,7 +118,7 @@ function PeekCard({
       </View>
       <View className="gap-3 px-4 pb-4">
         <View className="flex-row items-end gap-3" style={AVATAR_PULL}>
-          <View className="rounded-full border-4 border-background">
+          <View className="rounded-full border-4 border-surface">
             <Avatar
               name={person.name}
               source={libImage(person.avatar)}

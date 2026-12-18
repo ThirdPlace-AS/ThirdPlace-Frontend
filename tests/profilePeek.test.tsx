@@ -32,6 +32,7 @@ import { resetFollowing, useFollowing } from "@/lib/following";
 
 const mockPush = jest.fn();
 let mockParams: Record<string, string> = {};
+let mockPath = "/";
 jest.mock("expo-router", () => ({
   router: {
     push: (h: unknown) => mockPush(h),
@@ -41,6 +42,7 @@ jest.mock("expo-router", () => ({
     canGoBack: () => true,
   },
   useLocalSearchParams: () => mockParams,
+  usePathname: () => mockPath,
   useFocusEffect: () => {},
 }));
 
@@ -132,6 +134,17 @@ describe("the card", () => {
     expect(following.current.has(maria.id)).toBe(!was);
     fireEvent.press(within(card).getByRole("button", { name: "Melding" }));
     expect(mockPush).toHaveBeenLastCalledWith(`/chat/${directChatFor(maria)}`);
+  });
+
+  it("closes when a page opens under it", () => {
+    const view = render(<></>, { wrapper });
+    act(() => {
+      openPersonPeek(maria.id);
+    });
+    mockPath = "/notifications";
+    view.rerender(<></>);
+    expect(personPeekId()).toBeNull();
+    mockPath = "/";
   });
 
   it("closes from a tap beside it", () => {
