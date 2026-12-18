@@ -14,6 +14,7 @@ import { media } from "@/theme/media";
 import { interestForLabel, type InterestId } from "./catalog/interests";
 import type { LibraryKey } from "./images";
 import {
+  businesses,
   chats,
   experiences,
   groups,
@@ -23,7 +24,6 @@ import {
   AREAS,
   areaNameLabel,
   places,
-  profile,
   type CancellationOption,
   type DurationOption,
   type EnergyLevel,
@@ -39,10 +39,15 @@ import {
   type RepeatOption,
   type TimeWindow,
 } from "./index";
+import { getMyProfile } from "@/lib/myProfile";
+import { isNewAccount, keepWithAccount, viewer } from "@/lib/newAccount";
+
+const viewerActivity = () => viewer().activity;
 
 const store = createStore(() => ({ version: 0 }));
 const selectVersion = (s: { version: number }) => s.version;
 const createdIds = {
+  businesses: new Set<string>(),
   groups: new Set<string>(),
   chats: new Set<string>(),
   experiences: new Set<string>(),
@@ -69,7 +74,7 @@ export function useCreatedVersion(): number {
 export function hostedExperiences(): MockExperience[] {
   const ids = [
     ...[...createdIds.experiences].reverse(),
-    ...profile.activity
+    ...viewerActivity()
       .filter((a) => a.role === "Arrangert")
       .map((a) => a.experienceId),
   ];
@@ -92,6 +97,17 @@ export function isCreatedChat(id: string): boolean {
   return createdIds.chats.has(id);
 }
 
+/** The signed-in person's Marketplace listings and their state. A new
+ *  account has only what it published this session; the demo person's
+ *  listings belong to the returning account (onboarding walk 2026-11-30,
+ *  0642: a new business showed «6 på venteliste»). */
+export function myListingEntries(): [string, string][] {
+  const all = Object.entries(myListingStates) as [string, string][];
+  return isNewAccount()
+    ? all.filter(([id]) => createdIds.listings.has(id))
+    : all;
+}
+
 /** Forget everything created this session (tests, and Logg ut: the next
  *  account starts without the last one's groups and experiences). */
 export function resetCreated() {
@@ -105,10 +121,59 @@ export function resetCreated() {
   for (const id of createdIds.listings) delete myListingStates[id];
   drop(listings, createdIds.listings);
   drop(experiences, createdIds.experiences);
+  drop(businesses, createdIds.businesses);
+  organization = null;
   submittedPlaceNames.length = 0;
   seq = 0;
   bump();
 }
+
+// A new account's groups, experiences, chats and listings come back with it
+// on a later Logg inn (R1, src/lib/newAccount.ts): Logg ut parks them before
+// resetCreated takes them out of the fixture lists.
+keepWithAccount(
+  "created",
+  () => {
+    const pick = <T extends { id: string }>(list: T[], ids: Set<string>) =>
+      list.filter((x) => ids.has(x.id));
+    return {
+      businesses: pick(businesses, createdIds.businesses),
+      groups: pick(groups, createdIds.groups),
+      chats: pick(chats, createdIds.chats),
+      experiences: pick(experiences, createdIds.experiences),
+      listings: pick(listings, createdIds.listings),
+      listingStates: Object.fromEntries(
+        [...createdIds.listings].map((id) => [id, myListingStates[id]]),
+      ),
+      organization,
+      submitted: [...submittedPlaceNames],
+      seq,
+    };
+  },
+  (s) => {
+    resetCreated();
+    const put = <T extends { id: string }>(
+      list: T[],
+      items: T[],
+      ids: Set<string>,
+    ) => {
+      for (const item of items) {
+        list.push(item);
+        ids.add(item.id);
+      }
+    };
+    put(businesses, s.businesses, createdIds.businesses);
+    put(groups, s.groups, createdIds.groups);
+    put(chats, s.chats, createdIds.chats);
+    put(experiences, s.experiences, createdIds.experiences);
+    put(listings, s.listings, createdIds.listings);
+    Object.assign(myListingStates, s.listingStates);
+    organization = s.organization;
+    submittedPlaceNames.push(...s.submitted);
+    seq = s.seq;
+    bump();
+  },
+);
 
 const initialsOf = (name: string) =>
   name
@@ -130,6 +195,58 @@ export function submitPlace(name: string, area: string | null) {
   const title = name.trim();
   submittedPlaceNames.unshift(area ? `${title}, ${area}` : title);
   bump();
+}
+
+// The business (or organisation's locations) set up in business onboarding
+// and Lokasjoner's «Legg til lokasjon» (onboarding review 2026-11-29, 0638).
+// Registered into `businesses` so Arbeidsflate, Lokasjoner and Verifisering
+// find it, but run no place: it is not on the map or in search until a
+// business contract exists (BLOCKED_CONTRACT_GAP). Waiting on verification.
+let organization: string | null = null;
+
+export type NewBusinessInput = {
+  name: string;
+  category: string | null;
+  about: string;
+  street: string;
+  area: string | null;
+};
+
+export function createOwnBusiness(input: NewBusinessInput): string {
+  seq += 1;
+  const id = `b-own-${seq}`;
+  businesses.push({
+    id,
+    name: input.name.trim(),
+    category: input.category ?? "",
+    verified: false,
+    about: input.about.trim(),
+    address: [input.street.trim(), input.area].filter(Boolean).join(", "),
+    hours: "",
+    placeId: "",
+  });
+  createdIds.businesses.add(id);
+  bump();
+  return id;
+}
+
+/** Businesses set up this session, in the order they were added. */
+export function createdBusinessIds(): readonly string[] {
+  return [...createdIds.businesses];
+}
+
+export function isCreatedBusiness(id: string): boolean {
+  return createdIds.businesses.has(id);
+}
+
+/** Enterprise: the organisation's name, set in its onboarding. */
+export function setOrganization(name: string | null) {
+  organization = name?.trim() || null;
+  bump();
+}
+
+export function organizationName(): string | null {
+  return organization;
 }
 
 /** The places sent in this session, newest first. */
@@ -159,7 +276,7 @@ export function createListing(draft: ListingDraft): string {
     terms: "",
     cover: like.cover,
     photos: like.photos,
-    owner: profile.name,
+    owner: getMyProfile().name,
     ownerMeta: "",
     tags: [],
     details: [],
@@ -218,7 +335,7 @@ export function createGroup(input: NewGroupInput): {
     name: input.name.trim(),
     about: input.about.trim() || `En gruppe på ${input.area}.`,
     memberCount: 1,
-    members: [initialsOf(input.hostName ?? profile.name)],
+    members: [initialsOf(input.hostName ?? getMyProfile().name)],
     cover: input.photos[0]!,
     photos: input.photos,
     mine: true,
@@ -326,10 +443,17 @@ export function windowFor(date: Date, now: Date = new Date()): TimeWindow {
   return "Denne uka";
 }
 
-/** Publishes an experience from the Add flow; returns its id. */
-export function createExperience(input: NewExperienceInput): string {
-  seq += 1;
-  const id = `ex${seq}`;
+/** The id Legg til's preview gives the experience it builds (review PR-07,
+ *  0525); never registered, so nothing else can open it. */
+export const PREVIEW_EXPERIENCE_ID = "ex-preview";
+
+/** The experience an Add draft makes, without registering it: Legg til's
+ *  last step shows it as the real page, and publishing saves this same
+ *  object (review PR-07, 0525). */
+export function buildExperience(
+  input: NewExperienceInput,
+  id: string = PREVIEW_EXPERIENCE_ID,
+): MockExperience {
   const [y, mo, d] = input.date.split("-").map(Number);
   const date = new Date(y ?? 2026, (mo ?? 1) - 1, d ?? 1);
   const place = places.find((p) => p.name === input.area);
@@ -338,7 +462,7 @@ export function createExperience(input: NewExperienceInput): string {
   const exp: MockExperience = {
     id,
     title: input.title.trim(),
-    host: hostLabel(input.hostName ?? profile.name),
+    host: hostLabel(input.hostName ?? getMyProfile().name),
     when: `${WEEKDAY_SHORT[date.getDay()]} ${input.startTime}`,
     firstDate: input.date,
     placeId: place?.id,
@@ -380,6 +504,14 @@ export function createExperience(input: NewExperienceInput): string {
         photo: input.photos[i % input.photos.length]!,
       })),
   };
+  return exp;
+}
+
+/** Publishes an experience from the Add flow; returns its id. */
+export function createExperience(input: NewExperienceInput): string {
+  seq += 1;
+  const id = `ex${seq}`;
+  const exp = buildExperience(input, id);
   // Every experience has a chat (founder 2026-11-06); the host is in it.
   const chat: MockChat = {
     id: `cx${seq}`,

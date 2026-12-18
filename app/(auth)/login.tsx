@@ -11,20 +11,44 @@ import {
   Text,
 } from "@/components/ui";
 import { SocialAuthButtons } from "@/components/auth/SocialAuthButtons";
-import { Logo } from "@/components/Logo";
+import { LogoLockup } from "@/components/Logo";
 import { ScreenHeader } from "@/components/ScreenHeader";
+import { restoreParkedAccount } from "@/lib/newAccount";
+import { setSignupEmail } from "@/lib/signupProgress";
 import { startSession } from "@/lib/startSession";
+import { useBackToSignInSpot } from "@/lib/useBackToSignInSpot";
 
 // Sign-in. BLOCKED_CONTRACT_GAP: no auth backend; signing in leaves guest mode.
 export default function Login() {
   // Typed values stay on the device; nothing is checked or sent.
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  // An empty field says so under it once «Logg inn» is pressed (0641).
+  const [tried, setTried] = useState(false);
   // Short phones (< 700 dp): tighter rhythm and a smaller mark, so "Logg
-  // inn" clears the fold without changing the PDF order (social first).
+  // inn" clears the fold. «Logg inn» sits right under the fields, above
+  // Google/Apple, as «Opprett konto» does on Lag kontoen din (0641).
   const short = useWindowDimensions().height < 700;
+  // Opened from a guest's sign-in prompt: back returns to that spot (0582).
+  useBackToSignInSpot();
   // Back where sign-in was asked for, else the map (founder 2026-11-19 Q1).
   const signIn = startSession;
+  const emailError =
+    tried && !email.trim() ? "Skriv inn e-postadressen din." : undefined;
+  const passwordError =
+    tried && !password ? "Skriv inn passordet ditt." : undefined;
+  const submit = () => {
+    if (!email.trim() || !password) {
+      setTried(true);
+      return;
+    }
+    // The e-mail of an account made earlier this session brings that account
+    // back (R1, phone review 2026-12-15); any other e-mail opens the demo
+    // person, as before. Its address stays for Kontoinformasjon and the next
+    // Logg ut.
+    if (restoreParkedAccount(email)) setSignupEmail(email.trim());
+    signIn();
+  };
   return (
     <Screen>
       {/* Edge-to-edge Android does not resize for the keyboard: pad instead,
@@ -38,7 +62,7 @@ export default function Login() {
           keyboardShouldPersistTaps="handled"
         >
           <View className="items-center">
-            <Logo size={short ? 36 : 48} />
+            <LogoLockup height={short ? 24 : 28} />
           </View>
           <ScreenHeader
             title="Velkommen tilbake"
@@ -51,6 +75,7 @@ export default function Login() {
               type="email"
               value={email}
               onChangeText={setEmail}
+              error={emailError}
             />
             <Input
               label="Passord"
@@ -58,6 +83,7 @@ export default function Login() {
               secureTextEntry
               value={password}
               onChangeText={setPassword}
+              error={passwordError}
             />
             <Link href="/forgot-password" asChild>
               <Pressable
@@ -70,8 +96,8 @@ export default function Login() {
                 </Text>
               </Pressable>
             </Link>
+            <Button label="Logg inn" variant="ink" onPress={submit} />
             <SocialAuthButtons verb="Logg inn med" onContinue={signIn} />
-            <Button label="Logg inn" variant="ink" onPress={signIn} />
           </View>
           <View className="flex-row flex-wrap items-center justify-center">
             <Text variant="caption" tone="muted">

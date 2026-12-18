@@ -7,6 +7,7 @@ export default function Route() {
   return (
     <GuestPage
       title="Utbetalinger"
+      illustration="guestWallet"
       message="Logg inn for å se utbetalingene."
       action="se utbetalingene"
     >

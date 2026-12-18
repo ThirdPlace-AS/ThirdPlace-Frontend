@@ -7,6 +7,7 @@ export default function Route() {
   return (
     <GuestPage
       title="Ny listing"
+      illustration="guestShop"
       message="Logg inn for å lage en listing."
       action="lage en listing"
     >

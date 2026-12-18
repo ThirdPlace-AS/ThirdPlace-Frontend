@@ -7,6 +7,7 @@ export default function Route() {
   return (
     <GuestPage
       title="Ny chat"
+      illustration="guestChat"
       message="Logg inn for å starte en chat."
       action="starte en chat"
     >

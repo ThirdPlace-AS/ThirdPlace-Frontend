@@ -10,6 +10,7 @@ export default function Route() {
   return (
     <GuestPage
       title="Legg til"
+      illustration="guestCreate"
       message="Logg inn for å legge til en opplevelse, en gruppe eller et sted."
       action="legge til noe"
       tab

@@ -1,7 +1,7 @@
 // Geometry helpers for the SoftMap fallback (Expo Go / web / no token). These let
 // the placeholder map plot MOCK marker dots and bucket nearby ones into numeric
-// clusters WITHOUT a real map engine. Native clustering uses Mapbox ShapeSource
-// instead (MapboxMap.tsx) — see docs/map/MAP_BLOCKERS.md (NV-3).
+// clusters WITHOUT a real map engine. The native map clusters per zoom level
+// with services/clusterSlide.ts instead — see docs/map/MAP_BLOCKERS.md (NV-3).
 //
 // Phase 19 S4b (county scale): the box follows the markers on screen (8 %
 // padding, matched to the view's shape so the map isn't stretched), clusters

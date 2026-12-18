@@ -28,6 +28,7 @@ import {
 jest.mock("expo-router", () => ({
   router: { push: jest.fn(), back: jest.fn(), canGoBack: () => true },
   useLocalSearchParams: () => ({ id: "c1" }),
+  useFocusEffect: () => {},
 }));
 
 const METRICS = {

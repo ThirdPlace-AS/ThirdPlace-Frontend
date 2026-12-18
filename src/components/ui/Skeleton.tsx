@@ -4,6 +4,8 @@
 import { useEffect } from "react";
 import { View } from "react-native";
 import Animated, {
+  cancelAnimation,
+  type SharedValue,
   useAnimatedStyle,
   useSharedValue,
   withRepeat,
@@ -17,26 +19,45 @@ import { skeletonClass, type SkeletonRadius } from "./base/skeleton";
 
 export type { SkeletonRadius };
 
+const PULSE_LOW = 0.55;
+
+/** Starts a skeleton pulse (UI thread, so it runs while JS is busy). */
+export function startPulse(pulse: SharedValue<number>) {
+  pulse.value = withRepeat(
+    withTiming(1, { duration: duration.shimmer }),
+    -1,
+    true,
+  );
+}
+
+/** Stops it, back at rest. */
+export function stopPulse(pulse: SharedValue<number>) {
+  cancelAnimation(pulse);
+  pulse.value = PULSE_LOW;
+}
+
 export function Skeleton({
   height = 16,
   width,
   rounded: radius = "md",
+  pulse,
 }: {
   height?: number;
   width?: number | `${number}%`;
   rounded?: SkeletonRadius;
+  /** A pulse its owner starts and stops (startPulse / stopPulse), for a
+   *  placeholder that stays mounted while hidden, e.g. the map's waiting
+   *  page sheet (0583). Without it the block pulses while mounted. */
+  pulse?: SharedValue<number>;
 }) {
-  const opacity = useSharedValue(0.55);
+  const own = useSharedValue(PULSE_LOW);
+  const opacity = pulse ?? own;
   const reduced = useReducedMotion();
 
   useEffect(() => {
-    if (reduced) return;
-    opacity.value = withRepeat(
-      withTiming(1, { duration: duration.shimmer }),
-      -1,
-      true,
-    );
-  }, [opacity, reduced]);
+    if (reduced || pulse) return;
+    startPulse(own);
+  }, [own, pulse, reduced]);
 
   const style = useAnimatedStyle(() => ({ opacity: opacity.value }));
 

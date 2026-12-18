@@ -81,6 +81,11 @@ export function rememberSignInReturn(href?: string) {
   pending = href ?? returnHrefFor(current.pathname, current.params, mapTarget);
 }
 
+/** Whether a guest's spot is kept (back from sign-in returns there). */
+export function hasSignInReturn() {
+  return pending !== null;
+}
+
 /** The step that starts the session: where to land (once). */
 export function takeSignInReturn(): Href {
   const href = pending ?? "/map";

@@ -48,6 +48,11 @@ export const media = {
   /** Flash overlays (swipe commit wash). */
   black: "#000000",
   white: "#FFFFFF",
+  /** Behind the status bar on the map, so its clock and icons read over
+   *  streets and labels (0598): a white fade on the day map (dark icons), a
+   *  black one on the night map (light icons). */
+  statusFadeDay: ["rgba(255,255,255,0.85)", "rgba(255,255,255,0)"] as const,
+  statusFadeNight: ["rgba(0,0,0,0.5)", "rgba(0,0,0,0)"] as const,
   /** Swipe card foot: the photo fades into `deck`, which then stays solid
    *  down behind the action row (the shadow is the card's, not a panel's). */
   gradientFoot: [

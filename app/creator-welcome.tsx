@@ -7,6 +7,7 @@ export default function Route() {
   return (
     <GuestPage
       title="Skaper"
+      illustration="guestShop"
       message="Logg inn for å fortsette som Skaper."
       action="fortsette som Skaper"
     >

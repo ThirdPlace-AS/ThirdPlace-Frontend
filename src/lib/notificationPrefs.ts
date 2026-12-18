@@ -1,5 +1,7 @@
 import { createStore, useStore } from "zustand";
 
+import { keepWithAccount } from "@/lib/newAccount";
+
 // Innstillinger → Varsler's switches (PDF p19 Push + Stille timer), kept so
 // the page shows what was chosen when it is opened again and the hub row can
 // say whether push is on (review 2026-11-18 IJ4: every switch came back on).
@@ -51,3 +53,10 @@ export function useNotificationPrefs(): NotificationPrefs {
 export function pushSummary(prefs: NotificationPrefs): "På" | "Av" {
   return NOTIFICATION_PUSH_KEYS.some((k) => prefs[k]) ? "På" : "Av";
 }
+
+// Kept with a new account across Logg ut (R1, src/lib/newAccount.ts).
+keepWithAccount(
+  "notificationPrefs",
+  () => store.getState(),
+  (s) => store.setState(s, true),
+);

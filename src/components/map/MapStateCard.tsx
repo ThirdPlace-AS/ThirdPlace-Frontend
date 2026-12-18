@@ -5,20 +5,18 @@ import type React from "react";
 import { View } from "react-native";
 
 import { EmptyState } from "@/components/ui";
-import { elevation } from "@/theme";
+import { useElevation } from "@/theme";
 
 import type { DiscoveryMode } from "./types/mapPresentation";
 
 export function MapStateCard({ children }: { children: React.ReactNode }) {
+  const elev = useElevation();
   return (
     <View
       pointerEvents="box-none"
       className="absolute inset-0 items-center justify-center p-gutter"
     >
-      <View
-        className="w-full max-w-sm rounded-md bg-surface"
-        style={elevation.e2}
-      >
+      <View className="w-full max-w-sm rounded-md bg-surface" style={elev.e2}>
         {children}
       </View>
     </View>
@@ -32,10 +30,13 @@ export function MapEmptyCard({
   mode,
   message,
   onReset,
+  onTrending,
 }: {
   mode: DiscoveryMode;
   message: string;
   onReset: () => void;
+  /** Live with nothing on now (M5): over to Trending. */
+  onTrending?: () => void;
 }) {
   return (
     <MapStateCard>
@@ -45,6 +46,16 @@ export function MapEmptyCard({
           icon="bookmark-outline"
           title="Ingenting lagret – ennå"
           message="Lagre stedene og opplevelsene du ikke vil gå glipp av."
+        />
+      ) : mode === "live" && onTrending ? (
+        // Nothing on now or in the next hours (M5, phone review 2026-12-15).
+        <EmptyState
+          fill={false}
+          icon="time-outline"
+          title="Ikke noe akkurat nå"
+          message={message}
+          actionLabel="Se Trending"
+          onAction={onTrending}
         />
       ) : (
         <EmptyState

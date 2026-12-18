@@ -19,7 +19,12 @@ export type AddDraft = {
   area: string | null;
   meetingPoint: string;
   // Indexes into the demo photo pool (bundled sample art); first = hovedbilde.
+  // Indexes from the pool's length on are `ownPhotos` (A3).
   photos: number[];
+  // Photos picked from the phone (A3, phone review 2026-12-15): file uris that
+  // stay on the phone and in memory; nothing is uploaded
+  // (BLOCKED_CONTRACT_GAP: no media upload contract).
+  ownPhotos: string[];
   // Place "Detaljer" (p11).
   features: string[];
   season: string;
@@ -56,6 +61,7 @@ export const EMPTY_DRAFT: AddDraft = {
   area: null,
   meetingPoint: "",
   photos: [],
+  ownPhotos: [],
   features: [],
   season: "Hele året",
   date: null,
@@ -119,7 +125,12 @@ export const minPhotos = (kind: AddKind | null) => (kind === "group" ? 2 : 1);
 // empty and Neste stayed disabled on the first step.
 export function draftFromExperience(
   e: Parameters<typeof draftCopyOf>[0],
-  extra: { area: string | null; photos: number[]; next: Date | null },
+  extra: {
+    area: string | null;
+    photos: number[];
+    ownPhotos?: string[];
+    next: Date | null;
+  },
 ): AddDraft {
   return {
     ...draftCopyOf(e, extra),
@@ -152,7 +163,7 @@ export function draftCopyOf(
     | "included"
     | "itinerary"
   >,
-  extra: { area: string | null; photos: number[] },
+  extra: { area: string | null; photos: number[]; ownPhotos?: string[] },
 ): AddDraft {
   return {
     ...EMPTY_DRAFT,
@@ -163,6 +174,7 @@ export function draftCopyOf(
     area: extra.area,
     meetingPoint: e.meetingPoint.name === extra.area ? "" : e.meetingPoint.name,
     photos: extra.photos,
+    ownPhotos: extra.ownPhotos ?? [],
     duration: e.duration,
     repeat: e.repeat,
     capacity: String(e.capacity),

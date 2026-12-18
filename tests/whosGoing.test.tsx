@@ -24,6 +24,7 @@ import {
   goingLine,
   MAX_FACES,
   setShowMeAsAttendee,
+  spotsLeftLabel,
 } from "@/lib/going";
 
 jest.mock("expo-router", () => ({
@@ -97,14 +98,30 @@ describe("goingFor", () => {
       { wrapper },
     );
     expect(
-      screen.getByText(goingLine({ capacity: e1.capacity, going: e1.going })),
+      screen.getByLabelText(
+        goingLine({ capacity: e1.capacity, going: e1.going }),
+      ),
     ).toBeTruthy();
     fireEvent.press(screen.getByLabelText("Bli med"));
     expect(
-      screen.getByText(
+      screen.getByLabelText(
         goingLine({ capacity: e1.capacity, going: e1.going + 1 }),
       ),
     ).toBeTruthy();
+  });
+
+  it("splits into faces (on the photo) and the spoken places left", () => {
+    const e1 = experienceById("e1")!;
+    const spots = { capacity: e1.capacity, going: e1.going };
+    render(<GoingLine id="e1" part="spots" />, { wrapper });
+    // The places left carry the whole spoken line, without faces.
+    expect(screen.getByLabelText(goingLine(spots))).toBeTruthy();
+    expect(screen.getByText(spotsLeftLabel(spots))).toBeTruthy();
+    screen.unmount();
+    render(<GoingLine id="e1" part="faces" onMedia />, { wrapper });
+    // The faces alone: no text, nothing spoken.
+    expect(screen.queryByText(spotsLeftLabel(spots))).toBeNull();
+    expect(screen.queryByLabelText(goingLine(spots))).toBeNull();
   });
 });
 
@@ -135,7 +152,13 @@ describe("Se deltakere", () => {
     );
     fireEvent.press(screen.getByLabelText("Bli med"));
     const total = all.length + 1;
-    expect(screen.getAllByText(new RegExp(goingLabel(total))).length).toBe(2);
+    // The attendee list writes the count; the join card says it in its label.
+    expect(screen.getAllByText(new RegExp(goingLabel(total))).length).toBe(1);
+    expect(
+      // One row since 0614: the count sits in the bar's label among the
+      // price and time.
+      screen.getByLabelText(new RegExp(`, ${goingLabel(total)}(,|$)`)),
+    ).toBeTruthy();
     expect(screen.queryByText("Du")).toBeNull();
     expect(screen.getByText(`og ${total - named} andre`)).toBeTruthy();
     act(() => setShowMeAsAttendee(true));
@@ -154,9 +177,15 @@ describe("join card and Personvern", () => {
   it("the join card counts the viewer once joined", () => {
     const e1 = experienceById("e1")!;
     render(<ExperienceJoinBar id="e1" />, { wrapper });
-    expect(screen.getByText(goingLabel(e1.going))).toBeTruthy();
+    // The count is not written; the bar's label says it (0562; one row
+    // since 0614).
+    expect(
+      screen.getByLabelText(new RegExp(`, ${goingLabel(e1.going)}(,|$)`)),
+    ).toBeTruthy();
     fireEvent.press(screen.getByLabelText("Bli med"));
-    expect(screen.getByText(goingLabel(e1.going + 1))).toBeTruthy();
+    expect(
+      screen.getByLabelText(new RegExp(`, ${goingLabel(e1.going + 1)}(,|$)`)),
+    ).toBeTruthy();
   });
 
   it("Vis meg som deltaker is off until chosen", () => {

@@ -49,6 +49,7 @@ export default function PaymentsScreen() {
   return (
     <GuestPage
       title="Betaling"
+      illustration="guestWallet"
       message="Logg inn for å se betaling."
       action="se betaling"
     >

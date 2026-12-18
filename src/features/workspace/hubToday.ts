@@ -2,12 +2,8 @@
 // Today for hosts, Meetup's organizer home). Read from the same lists as
 // Kalender and Mine listings, so nothing here is a separate number. Pure:
 // `now` is injected.
-import {
-  listingById,
-  myListingStates,
-  sessionsFor,
-  type MockExperience,
-} from "@/fixtures";
+import { listingById, sessionsFor, type MockExperience } from "@/fixtures";
+import { myListingEntries } from "@/fixtures/created";
 
 export type HubToday = {
   /** Today's times, earliest first. */
@@ -39,7 +35,7 @@ export function hubToday(list: readonly MockExperience[], now: Date): HubToday {
       week += 1;
   }
   today.sort((a, b) => a.start.getTime() - b.start.getTime());
-  const waiting = Object.entries(myListingStates)
+  const waiting = myListingEntries()
     .filter(([, state]) => state === "Aktive")
     .reduce((n, [id]) => n + (listingById(id)?.waitlist?.length ?? 0), 0);
   return { today, week, waiting };

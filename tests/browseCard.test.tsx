@@ -132,10 +132,12 @@ describe("browse card", () => {
     const fest = items.find((i) => i.id === "e-klatring-arr")!;
     expect(browseCardLine(fest)).toBe(`Klatring · Festival · ${fest.when}`);
     card({ ...fest, tags: ["Festival", "Klatring", "Ute"] });
-    // "Festival" and "Klatring" are in the line already; "Ute" stays.
-    expect(screen.queryByText("Festival")).toBeNull();
-    expect(screen.queryByText("Klatring")).toBeNull();
-    expect(screen.getByText("Ute")).toBeTruthy();
+    // "Festival" and "Klatring" are in the line already; "Ute" stays. The
+    // pills sit on the photo, which a screen reader skips (the card names it).
+    const hidden = { includeHiddenElements: true };
+    expect(screen.queryByText("Festival", hidden)).toBeNull();
+    expect(screen.queryByText("Klatring", hidden)).toBeNull();
+    expect(screen.getByText("Ute", hidden)).toBeTruthy();
   });
 
   it("a screen reader hears the type, area and distance, and a place's opening", () => {

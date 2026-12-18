@@ -7,6 +7,7 @@ export {
   type ButtonVariant,
 } from "./Button";
 export { Chip, type ChipProps, type ChipSize, type ChipVariant } from "./Chip";
+export { Segmented, type SegmentedProps } from "./Segmented";
 export { CheckboxMark, RadioMark } from "./CheckboxMark";
 export { Divider } from "./Divider";
 export { Icon, type IconName, type IconProps, type IconTone } from "./Icon";
@@ -20,17 +21,28 @@ export {
 } from "./IconButton";
 export {
   LINK_SLOP,
+  LINK_TARGET,
   Pressable,
   type PressableProps,
   type PressFeedback,
 } from "./Pressable";
 export { Switch } from "./Switch";
-export { Text, type TextProps, type TextTone, type TextVariant } from "./Text";
+export {
+  Text,
+  TextScaleCap,
+  type TextProps,
+  type TextTone,
+  type TextVariant,
+} from "./Text";
 export { Header, StepContent, StepHeader, TitleBlock } from "./Header";
 export { ChipGroup, type ChipGroupProps } from "./ChipGroup";
 export { Screen } from "./Screen";
 export { StickyFooter } from "./StickyFooter";
-export { KeyboardAvoider, KeyboardRoot } from "./KeyboardAvoider";
+export {
+  dismissKeyboard,
+  KeyboardAvoider,
+  KeyboardRoot,
+} from "./KeyboardAvoider";
 export { FormPage, Page, pageBody, type PageDensity } from "./Page";
 export { Field, Section } from "./Section";
 export { ScrollRow } from "./ScrollRow";
@@ -58,6 +70,7 @@ export {
   SheetHeader,
   SHEET_RADIUS,
   useSheetChrome,
+  useSheetClose,
   useSheetSettled,
   type SheetProps,
   type SheetTone,
@@ -82,6 +95,8 @@ export {
   SkeletonCard,
   SkeletonList,
   SkeletonRow,
+  startPulse,
+  stopPulse,
   type SkeletonRadius,
 } from "./Skeleton";
 export {

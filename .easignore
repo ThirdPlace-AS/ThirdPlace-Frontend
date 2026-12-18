@@ -1,0 +1,36 @@
+# EAS Build upload. When this file exists EAS reads it instead of
+# .gitignore, so the .gitignore rules are repeated first, then the folders
+# a native build never reads (docs, tests, local agent tooling, worktrees).
+
+# --- from .gitignore ---
+node_modules/
+.expo/
+dist/
+web-build/
+*.orig.*
+android/
+ios/
+*.apk
+*.ipa
+.env
+.env.*
+!.env.example
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+expo-env.d.ts
+.claude/settings.local.json
+graphify-out/
+.agents/
+skills-lock.json
+
+# --- not needed by a build ---
+.claude/
+.github/
+docs/
+tests/

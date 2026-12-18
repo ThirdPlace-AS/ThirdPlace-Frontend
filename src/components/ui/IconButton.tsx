@@ -4,7 +4,7 @@
 // optional badge (dot or count) for unread markers.
 import { ActivityIndicator, View } from "react-native";
 
-import { elevation, useThemeColors } from "@/theme";
+import { useElevation, useThemeColors } from "@/theme";
 
 import { Icon, type IconName, type IconTone } from "./Icon";
 import { PopIcon } from "./PopIcon";
@@ -41,8 +41,9 @@ const MIN_TARGET = 48;
  *  uses"): the ← of the page top bar, with no circle around it (user
  *  2026-11-15: "remove the circle around every back arrows"), so a back
  *  button is always the plain ghost variant. tests/designGuard.test.ts checks
- *  every "Tilbake" button uses it and sets no variant. */
-export const BACK_ICON: IconName = "arrow-back";
+ *  every "Tilbake" button uses it and sets no variant. A light ThirdPlace
+ *  glyph since 2026-11-30 ("the back arrow should not be bold"). */
+export const BACK_ICON: IconName = "tp-back";
 
 export type IconButtonProps = {
   icon: IconName;
@@ -82,6 +83,7 @@ export function IconButton({
   className,
   testID,
 }: IconButtonProps) {
+  const elev = useElevation();
   const c = useThemeColors();
   const px = SIZE_PX[size];
   const slop = Math.max(0, Math.ceil((MIN_TARGET - px) / 2));
@@ -111,7 +113,7 @@ export function IconButton({
         // (user 2026-11-20: the top icons changed shape at random).
         { width: px, height: px, borderRadius: px / 2 },
         variant === "floating" || variant === "ink" || variant === "ember"
-          ? elevation.e2
+          ? elev.e2
           : null,
       ]}
     >

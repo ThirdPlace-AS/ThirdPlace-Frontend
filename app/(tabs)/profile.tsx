@@ -14,27 +14,28 @@ import {
   Pressable as UIPressable,
   Screen,
   Text,
-  Button,
   LINK_SLOP,
 } from "@/components/ui";
-import { GuestLock } from "@/components/GuestLock";
-import { HintBanner } from "@/components/HintBanner";
-import { claimHint, markHintSeen, useHintSeen } from "@/lib/hints";
-import { SignInPrompt } from "@/components/SignInPrompt";
+import { LockedState } from "@/components/GuestPage";
+import { AccountSheet } from "@/components/AccountSwitcher";
 import { useGuestMode } from "@/components/map/hooks/useGuestMode";
 import { tagIcon } from "@/components/swipe/SwipeCard";
-import { businesses, experienceById, placeById, profile } from "@/fixtures";
-import { switchToPersonal, useActiveBusinessId } from "@/lib/activeAccount";
+import { experienceById, placeById } from "@/fixtures";
+import { resetTo } from "@/lib/navigation";
+import { HOSTING_NOTE, useMyPlans } from "@/lib/myPlans";
+import { useViewer } from "@/lib/newAccount";
+import { rememberSignInReturn } from "@/lib/signInReturn";
 import { useProfileCounts } from "@/lib/following";
-import { useMyProfile, type MyProfile } from "@/lib/myProfile";
-import { openProfileSteps, PROFILE_STEP_COUNT } from "@/lib/profileSteps";
-import { whenLabel } from "@/lib/whenLabel";
 import {
-  coverForPlace,
-  libImage,
-  libThumb,
-  smallImage,
-} from "@/fixtures/images";
+  photoSource,
+  profileSubline,
+  useMyProfile,
+  type MyProfile,
+} from "@/lib/myProfile";
+import { openProfileSteps, PROFILE_STEP_COUNT } from "@/lib/profileSteps";
+import { useStarterSteps, type StarterStep } from "@/lib/starterSteps";
+import { whenLabel } from "@/lib/whenLabel";
+import { coverForPlace, libThumb, smallImage } from "@/fixtures/images";
 
 type Tab = "experiences" | "places" | "reviews";
 const TABS: { key: Tab; label: string }[] = [
@@ -52,14 +53,12 @@ const TABS: { key: Tab; label: string }[] = [
 export default function ProfileScreen() {
   const { isGuest } = useGuestMode();
   const me = useMyProfile();
+  // The age only when it shows (founder 2026-12-07); then gender and
+  // nationality, as the onboarding's «Slik ser andre deg» head.
+  const headName = me.showAge ? `${me.name}, ${me.age}` : me.name;
+  const sub = profileSubline(me);
   const counts = useProfileCounts();
   const [tab, setTab] = useState<Tab>("experiences");
-  const [signIn, setSignIn] = useState(false);
-  const switchHintSeen = useHintSeen("profileSwitch");
-  const [switchHintClaimed] = useState(
-    () => !isGuest && claimHint("profileSwitch"),
-  );
-  const showSwitchHint = switchHintClaimed && !switchHintSeen && !isGuest;
 
   return (
     <Screen edges={["top"]}>
@@ -90,38 +89,36 @@ export default function ProfileScreen() {
         />
 
         {isGuest ? (
-          <GuestProfile onSignIn={() => setSignIn(true)} />
+          <GuestProfile />
         ) : (
           <>
-            {/* One-time tip for the hidden long-press on the Profil tab
-                (account switch, PDF p27; Phase 18). */}
-            {showSwitchHint ? (
-              <HintBanner
-                icon="swap-horizontal-outline"
-                text="Hold inne Profil nederst for å bytte konto."
-                onDone={() => markHintSeen("profileSwitch")}
-              />
-            ) : null}
-            <ActiveBusinessCard />
+            {/* Bytt konto: a long press on the Profil tab opens it (PR-08,
+                0526; the chip that also did is gone, user 2026-11-26). */}
+            <AccountSheet />
             {/* Header — tapping it opens Rediger profil (PDF p13). */}
             <UIPressable
               accessibilityRole="button"
               accessibilityLabel="Rediger profil"
-              accessibilityHint={`${me.name}, ${me.age}`}
+              accessibilityHint={[headName, sub].filter(Boolean).join(". ")}
               onPress={() => router.push("/profile/edit" as Href)}
               pressedScale={0.99}
               contentClassName="flex-row items-center gap-4"
             >
               <Avatar
                 name={me.name}
-                source={me.avatar ? libImage(me.avatar) : undefined}
+                source={photoSource(me.avatar)}
                 size="xl"
                 decorative
               />
               <View className="flex-1 gap-1">
                 <Text variant="h1" accessibilityRole="text">
-                  {me.name}, {me.age}
+                  {headName}
                 </Text>
+                {sub ? (
+                  <Text variant="label" tone="muted">
+                    {sub}
+                  </Text>
+                ) : null}
                 {me.bio ? (
                   <Text variant="caption" tone="muted">
                     {me.bio}
@@ -165,11 +162,24 @@ export default function ProfileScreen() {
               ))}
             </View>
 
-            <FinishProfileCard me={me} />
+            {/* Your one person page as others see it (review PR-10,
+                0528). */}
+            <UIPressable
+              accessibilityRole="link"
+              hitSlop={LINK_SLOP}
+              onPress={() => router.push("/people/me" as Href)}
+              className="self-start"
+              contentClassName="flex-row items-center gap-2"
+            >
+              <Icon name="eye-outline" size="sm" tone="ember" />
+              <Text variant="label" weight="semibold" tone="ember">
+                Se profilen som andre ser den
+              </Text>
+            </UIPressable>
+
+            <ChecklistCard me={me} />
 
             <NextPlanCard />
-
-            <CreatorPathCard />
 
             <TabBar tab={tab} onChange={setTab} />
             {tab === "experiences" ? <ActivityList /> : null}
@@ -178,12 +188,6 @@ export default function ProfileScreen() {
           </>
         )}
       </ScrollView>
-
-      <SignInPrompt
-        visible={signIn}
-        onClose={() => setSignIn(false)}
-        action="se profilen din"
-      />
     </Screen>
   );
 }
@@ -200,12 +204,26 @@ function HeaderIcon({
   return <IconButton icon={icon} label={label} onPress={onPress} />;
 }
 
-function GuestProfile({ onSignIn }: { onSignIn: () => void }) {
+// Both go straight to their screen and land back on Profil (0641: the note
+// asks for an account, so «Opprett konto» sits under Logg inn, no sheet in
+// between).
+function goToAuth(href: "/login" | "/register") {
+  rememberSignInReturn();
+  resetTo(href);
+}
+
+function GuestProfile() {
+  // The same locked state as the pages a guest cannot open (0608–0610),
+  // filling the tab below its header. The note is split at its first full
+  // stop into the heading and the line under it (same words).
   return (
-    <View className="gap-4">
-      <GuestLock message="Du utforsker som gjest. Opprett en konto for å få en profil, lagre steder og bli med på opplevelser." />
-      <Button label="Logg inn" variant="ink" onPress={onSignIn} />
-    </View>
+    <LockedState
+      illustration="guestProfile"
+      title="Du utforsker som gjest."
+      message="Opprett en konto for å få en profil, lagre steder og bli med på opplevelser."
+      onSignIn={() => goToAuth("/login")}
+      onCreateAccount={() => goToAuth("/register")}
+    />
   );
 }
 
@@ -238,85 +256,86 @@ function Stat({
   );
 }
 
-// "Fullfør profilen" (Phase 18, screen benchmark): the Rediger profil fields
-// still empty, each opening the page; gone once everything is filled in.
-function FinishProfileCard({ me }: { me: MyProfile }) {
+// One checklist at a time (review PR-06, 0524): «Kom i gang» while any of
+// its three first steps is open, then "Fullfør profilen" (Phase 18) for the
+// Rediger profil fields still empty. Both are gone once everything is done.
+function ChecklistCard({ me }: { me: MyProfile }) {
+  const starter = useStarterSteps();
+  const startOpen = starter.filter((s) => !s.done);
+  if (startOpen.length > 0) {
+    return (
+      <StepsCard
+        title="Kom i gang"
+        done={starter.length - startOpen.length}
+        total={starter.length}
+        rows={startOpen.map((s: StarterStep) => ({
+          key: s.key,
+          icon: s.icon,
+          label: s.label,
+          href: s.href,
+        }))}
+      />
+    );
+  }
   const open = openProfileSteps(me);
   if (open.length === 0) return null;
-  const done = PROFILE_STEP_COUNT - open.length;
+  return (
+    <StepsCard
+      title="Fullfør profilen"
+      done={PROFILE_STEP_COUNT - open.length}
+      total={PROFILE_STEP_COUNT}
+      rows={open.map((s) => ({
+        key: s.key,
+        icon: s.icon,
+        label: s.label,
+        href: "/profile/edit" as Href,
+      }))}
+    />
+  );
+}
+
+function StepsCard({
+  title,
+  done,
+  total,
+  rows,
+}: {
+  title: string;
+  done: number;
+  total: number;
+  rows: { key: string; icon: IconName; label: string; href: Href }[];
+}) {
   return (
     <View className="gap-3 rounded-md border border-line bg-surface p-4">
       <View className="gap-1">
         <Text variant="body" weight="semibold" accessibilityRole="header">
-          Fullfør profilen
+          {title}
         </Text>
         <Text variant="caption" tone="muted">
-          {done} av {PROFILE_STEP_COUNT} er på plass
+          {done} av {total} er på plass
         </Text>
       </View>
       <View
         accessibilityRole="progressbar"
-        accessibilityLabel="Fullfør profilen"
-        accessibilityValue={{ min: 0, max: PROFILE_STEP_COUNT, now: done }}
+        accessibilityLabel={title}
+        accessibilityValue={{ min: 0, max: total, now: done }}
         className="h-1.5 overflow-hidden rounded-full bg-surfaceMuted"
       >
         <View
           className="h-full rounded-full bg-ink"
-          style={{ width: `${(done / PROFILE_STEP_COUNT) * 100}%` }}
+          style={{ width: `${(done / total) * 100}%` }}
         />
       </View>
       <View>
-        {open.map((s) => (
+        {rows.map((r) => (
           <ListRow
-            key={s.key}
-            icon={s.icon}
-            title={s.label}
-            onPress={() => router.push("/profile/edit" as Href)}
+            key={r.key}
+            icon={r.icon}
+            title={r.label}
+            onPress={() => router.push(r.href)}
           />
         ))}
       </View>
-    </View>
-  );
-}
-
-// While a business is the active account (G-Q8, founder: in-memory switch),
-// Profil names it at the top: the card opens its Arbeidsflate, the button
-// switches back to the personal account this page belongs to.
-function ActiveBusinessCard() {
-  const activeId = useActiveBusinessId();
-  const biz = activeId ? businesses.find((b) => b.id === activeId) : undefined;
-  if (!biz) return null;
-  return (
-    <View className="flex-row items-center gap-3 rounded-md bg-surfaceMuted p-4">
-      <UIPressable
-        accessibilityRole="button"
-        accessibilityLabel={`${biz.name}, aktiv konto`}
-        onPress={() => router.push("/workspace" as Href)}
-        pressedScale={0.99}
-        className="flex-1"
-        contentClassName="flex-row items-center gap-3"
-      >
-        <Icon name="tp-business" size="xl" tone="ink" />
-        <View className="flex-1">
-          <Text variant="label" weight="semibold">
-            {biz.name}
-          </Text>
-          <Text variant="caption" tone="muted">
-            Aktiv konto
-          </Text>
-        </View>
-      </UIPressable>
-      <UIPressable
-        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-        accessibilityRole="button"
-        onPress={switchToPersonal}
-        contentClassName="rounded-full border border-line bg-surface px-3 py-2"
-        pressedScale={0.99}
-      >
-        <Text variant="caption" weight="semibold">
-          Bytt til personlig
-        </Text>
-      </UIPressable>
     </View>
   );
 }
@@ -326,7 +345,8 @@ function ActiveBusinessCard() {
 // with its "when" label as written. Phase 16 (founder, after the section
 // benchmark) adds the countdown chip from Mine planer; still no reminder copy.
 function NextPlanCard() {
-  const next = profile.plans.find((p) => p.state === "upcoming");
+  // Mine planer's list, this session's joins included (J1).
+  const next = useMyPlans().find((p) => p.state === "upcoming");
   const exp = next ? experienceById(next.experienceId) : undefined;
   if (!exp) return null;
   const countdown = planCountdown(exp);
@@ -365,28 +385,6 @@ function NextPlanCard() {
         onPress={() => router.push(`/experience/${exp.id}` as Href)}
       />
     </View>
-  );
-}
-
-// "Veien til Skaper" (PDF p12). The real creator criteria are not defined in
-// the contract, so the card shows no progress ("2 av 3", bar, rating): review
-// 2026-11-18 G-01.
-function CreatorPathCard() {
-  return (
-    <UIPressable
-      accessibilityRole="button"
-      accessibilityLabel="Veien til Skaper, se kravene"
-      onPress={() => router.push("/become-creator")}
-      pressedScale={0.99}
-      contentClassName="gap-2 rounded-md bg-surfaceMuted p-4"
-    >
-      <View className="flex-row items-center gap-2">
-        <Icon name="color-palette-outline" size="md" tone="ink" />
-        <Text variant="body" weight="semibold" className="flex-1">
-          Veien til Skaper
-        </Text>
-      </View>
-    </UIPressable>
   );
 }
 
@@ -455,10 +453,43 @@ function experienceIcon(tags: readonly string[]): IconName {
   return pick ? tagIcon(pick) : "tp-experience";
 }
 
+// A new account has nothing here yet (0637): one plain line says so.
+function EmptyLine({ text }: { text: string }) {
+  return (
+    <Text variant="label" tone="muted" className="py-4 text-center">
+      {text}
+    </Text>
+  );
+}
+
 function ActivityList() {
+  const { activity } = useViewer();
+  // What is ahead comes first: published and joined this session or in the
+  // account's plans (J1 + A4), then the history the account already has.
+  const ahead = useMyPlans().filter(
+    (p) =>
+      p.state === "upcoming" &&
+      !activity.some((a) => a.experienceId === p.experienceId),
+  );
+  if (activity.length === 0 && ahead.length === 0)
+    return (
+      <EmptyLine text="Opplevelser du blir med på eller arrangerer, vises her." />
+    );
   return (
     <View className="gap-2">
-      {profile.activity.map((a) => {
+      {ahead.map((p) => {
+        const exp = experienceById(p.experienceId);
+        if (!exp) return null;
+        return (
+          <Row
+            key={`plan-${p.experienceId}`}
+            icon={experienceIcon(exp.tags)}
+            title={exp.title}
+            meta={`${p.note === HOSTING_NOTE ? "Arrangerer" : "Påmeldt"} · ${exp.when}`}
+          />
+        );
+      })}
+      {activity.map((a) => {
         const exp = experienceById(a.experienceId);
         if (!exp) return null;
         return (
@@ -475,9 +506,12 @@ function ActivityList() {
 }
 
 function PlacesList() {
+  const { visited } = useViewer();
+  if (visited.length === 0)
+    return <EmptyLine text="Steder du har vært på, vises her." />;
   return (
     <View className="gap-2">
-      {profile.visited.map((v) => {
+      {visited.map((v) => {
         const place = placeById(v.placeId);
         if (!place) return null;
         return (
@@ -503,9 +537,12 @@ function PlacesList() {
 }
 
 function ReviewsList() {
+  const { reviews } = useViewer();
+  if (reviews.length === 0)
+    return <EmptyLine text="Anmeldelsene dine vises her." />;
   return (
     <View className="gap-2">
-      {profile.reviews.map((r) => {
+      {reviews.map((r) => {
         const place = placeById(r.placeId);
         if (!place) return null;
         return (

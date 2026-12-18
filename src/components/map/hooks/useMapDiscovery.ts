@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import type { MockPlace, TimeWindow } from "@/fixtures";
 import type { MapFilters } from "../services/mapFilters";
 import { useCreatedVersion } from "@/fixtures/created";
+import { useLikedInterests } from "@/lib/likedInterests";
 import { useOrigin } from "@/lib/origin";
 
 import { resultForMode } from "../services/mapFixtureAdapter";
@@ -11,7 +12,8 @@ import type { DiscoveryMode } from "../types/mapPresentation";
 // Owns the active discovery mode and resolves it (over the already-filtered
 // places + saved ids) into the items the map/list render. Default mode is
 // "forYou" per the design (PDF p5). It is a non-personalized DEMO shell
-// (DEMO_MODES), so the map marks it as such — nothing is personalized.
+// (DEMO_MODES), except that it lists picked interests first (D3: a plain
+// sort, nothing scored or hidden).
 export function useMapDiscovery({
   places,
   query,
@@ -36,6 +38,8 @@ export function useMapDiscovery({
   // Distances (and, from S4, the order) follow the person; the origin only
   // moves on a real move, so this doesn't recompute on GPS jitter.
   const origin = useOrigin();
+  // For deg lists what matches a picked interest first (D3).
+  const liked = useLikedInterests();
 
   const result = useMemo(
     () =>
@@ -48,9 +52,21 @@ export function useMapDiscovery({
         hasSpots,
         filters,
         origin,
+        liked,
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- created: the fixture lists grew
-    [mode, places, query, savedIds, time, hasSpots, filters, created, origin],
+    [
+      mode,
+      places,
+      query,
+      savedIds,
+      time,
+      hasSpots,
+      filters,
+      created,
+      origin,
+      liked,
+    ],
   );
 
   return { mode, setMode, ...result };

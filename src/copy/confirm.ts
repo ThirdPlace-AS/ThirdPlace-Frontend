@@ -24,6 +24,8 @@ export const confirmToast = {
   ratingSent: { title: "Takk for vurderingen", icon: "star-outline" },
   feedbackSent: { title: "Takk for tilbakemeldingen", icon: ok },
   reportSent: { title: "Takk, rapporten er sendt", icon: ok },
+  notificationDeleted: { title: "Varselet er slettet", icon: "trash-outline" },
+  notificationHidden: { title: "Varselet er skjult", icon: "eye-off-outline" },
   linkCopied: { title: "Lenken er kopiert", icon: "copy-outline" },
   sharedInMessage: { title: "Delt i en melding", icon: "paper-plane-outline" },
   reminderSent: {
@@ -45,6 +47,11 @@ export const confirmToast = {
   imported: { title: "Importert", icon: ok },
   contactsSynced: { title: "Kontaktene er hentet", icon: "people-outline" },
   photoAdded: { title: "Profilbildet er lagt til", icon: "camera-outline" },
+  photoUnavailable: {
+    title: "Fikk ikke åpnet bildene",
+    icon: "camera-outline",
+  },
+  locationAdded: { title: "Lokasjonen er lagt til", icon: "location-outline" },
   muted: { title: "Chatten er dempet", icon: "notifications-off-outline" },
   unmuted: {
     title: "Chatten er ikke lenger dempet",
@@ -58,4 +65,9 @@ export const confirmToast = {
 
 export function blockedToast(name: string): ToastInput {
   return { title: `${name} er blokkert`, icon: ok };
+}
+
+/** Varsler's «…» Fjern følger (user 2026-11-27). */
+export function followerRemovedToast(name: string): ToastInput {
+  return { title: `${name} er fjernet som følger`, icon: ok };
 }

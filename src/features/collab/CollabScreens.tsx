@@ -473,6 +473,7 @@ export function NewCollabScreen() {
   return (
     <GuestPage
       title="Nytt samarbeid"
+      illustration="guestShop"
       message="Logg inn for å starte et samarbeid."
       action="starte et samarbeid"
     >
@@ -486,6 +487,7 @@ export function CollabDetailScreen() {
   return (
     <GuestPage
       title="Samarbeid"
+      illustration="guestShop"
       message="Logg inn for å se samarbeidet."
       action="se samarbeidet"
     >
@@ -499,6 +501,7 @@ export function CollabOfferScreen() {
   return (
     <GuestPage
       title="Tilbud"
+      illustration="guestShop"
       message="Logg inn for å se tilbudet."
       action="se tilbudet"
     >
@@ -512,6 +515,7 @@ export function CollabContractScreen() {
   return (
     <GuestPage
       title="Kontrakt"
+      illustration="guestShop"
       message="Logg inn for å se kontrakten."
       action="se kontrakten"
     >

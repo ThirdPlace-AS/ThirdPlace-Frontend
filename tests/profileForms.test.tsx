@@ -1,5 +1,5 @@
 // Phase 13 J2: Preferanser (PDF p13) and Rediger profil per PDF p13 write
-// shared in-memory stores, and onboarding answers carry into them.
+// shared in-memory stores (onboarding's writes: onboardingFlow/onboardingWrites).
 import {
   afterEach,
   beforeEach,
@@ -11,7 +11,6 @@ import {
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
-import Onboarding from "../app/onboarding";
 import EditProfileScreen from "@/features/profile/EditProfileScreen";
 import PreferencesScreen from "@/features/settings/PreferencesScreen";
 import { getMyProfile, resetMyProfile } from "@/lib/myProfile";
@@ -66,9 +65,14 @@ describe("preferences store", () => {
     expect(getPreferences()).toEqual({});
   });
 
-  it("Preferanser rows follow PDF p13", () => {
+  it("Preferanser rows: PDF p13's five and the onboarding's five (v69)", () => {
     expect(PREFERENCE_ROWS.map((r) => r.label)).toEqual([
+      "Bruk",
+      "Avstand",
+      "Tid på dagen",
       "Sosial komfort",
+      "Personlighet",
+      "Planleggingsstil",
       "Forbruksstil",
       "Energinivå",
       "Gruppestørrelse",
@@ -146,50 +150,5 @@ describe("Rediger profil", () => {
     fireEvent.press(screen.getByText("Lagre"));
     expect(mockBack).not.toHaveBeenCalled();
     expect(getMyProfile().name).toBe("Ola Nordmann");
-  });
-});
-
-describe("onboarding answers carry over", () => {
-  it("name, interests and preferences reach the profile and Preferanser", () => {
-    render(<Onboarding />, { wrapper });
-    const next = () => fireEvent.press(screen.getByText("Fortsett"));
-    const skip = () => fireEvent.press(screen.getByText("Hopp over"));
-    next(); // role
-    fireEvent.changeText(
-      screen.getByPlaceholderText("Fornavn Etternavn"),
-      "Kari Nordmann",
-    );
-    fireEvent.changeText(
-      screen.getByPlaceholderText("dd.mm.åååå"),
-      "12.05.1990",
-    );
-    next(); // Dette er deg
-    // 0455: the social questions sit together on step 2; an optional step
-    // with nothing picked offers "Hopp over".
-    expect(screen.getByText("Slik er du sosialt")).toBeTruthy();
-    expect(screen.getByText("Hopp over")).toBeTruthy();
-    fireEvent.press(screen.getByText("Stor"));
-    expect(screen.queryByText("Hopp over")).toBeNull();
-    next(); // Slik er du sosialt
-    skip(); // Hva ser du etter?
-    for (const i of ["Kaffe", "Jazz", "Løping", "Fotografi", "Keramikk"])
-      fireEvent.press(screen.getByText(i));
-    next(); // Hva liker du?
-    expect(screen.getByText("Om deg (valgfritt)")).toBeTruthy();
-    expect(screen.getByText("Kjønn")).toBeTruthy();
-    skip(); // Dine preferanser
-    fireEvent.press(screen.getByText("Gi tillatelser"));
-    fireEvent.press(screen.getByText("Utforsk byen din"));
-    expect(getMyProfile().name).toBe("Kari Nordmann");
-    expect(getMyProfile().interests).toEqual([
-      "Kaffe",
-      "Jazz",
-      "Løping",
-      "Fotografi",
-      "Keramikk",
-    ]);
-    expect(getMyProfile().avatar).toBeNull();
-    expect(getPreferences()).toEqual({ "Sosial komfort": "Stor" });
-    expect(mockPush).toHaveBeenLastCalledWith("/register");
   });
 });

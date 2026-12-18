@@ -1,12 +1,8 @@
 import { createStore, useStore } from "zustand";
 
-import {
-  attendeesForExperience,
-  experienceById,
-  people,
-  profile,
-} from "@/fixtures";
+import { attendeesForExperience, experienceById, people } from "@/fixtures";
 import type { LibraryKey } from "@/fixtures/images";
+import { getMyProfile, type ProfilePhoto } from "@/lib/myProfile";
 
 // Who's going (Phase 16, founder 2026-11-07 after the section benchmark:
 // opt-in per person, like Airbnb). A face only for people who chose "Vis meg
@@ -18,7 +14,7 @@ export type GoingFace = {
   key: string;
   name: string;
   initials: string;
-  avatar?: LibraryKey;
+  avatar?: ProfilePhoto;
 };
 export type Going = { faces: GoingFace[]; count: number };
 
@@ -51,7 +47,9 @@ export function goingFor(
             key: "me",
             name: "Du",
             initials: "DU",
-            avatar: profile.avatar as LibraryKey,
+            // Your own photo (0639: a picked photo or none, not the
+            // demo portrait).
+            avatar: getMyProfile().avatar,
           },
         ]
       : [];
@@ -64,12 +62,15 @@ export function goingFor(
 /** "5 skal" (Facebook's Norwegian "Skal" for going). */
 export const goingLabel = (count: number) => `${count} skal`;
 
+/** "3 plasser igjen" or "ingen ledige plasser". */
+export function spotsLeftLabel(e: { capacity: number; going: number }): string {
+  const left = Math.max(0, e.capacity - e.going);
+  return left > 0 ? `${left} plasser igjen` : "ingen ledige plasser";
+}
+
 /** Cards: "5 skal · 3 plasser igjen" or "8 skal · ingen ledige plasser". */
 export function goingLine(e: { capacity: number; going: number }): string {
-  const left = Math.max(0, e.capacity - e.going);
-  return left > 0
-    ? `${goingLabel(e.going)} · ${left} plasser igjen`
-    : `${goingLabel(e.going)} · ingen ledige plasser`;
+  return `${goingLabel(e.going)} · ${spotsLeftLabel(e)}`;
 }
 
 // The viewer's own "Vis meg som deltaker" (Personvern). Off by default and,

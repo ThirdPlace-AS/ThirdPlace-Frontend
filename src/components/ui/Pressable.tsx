@@ -32,6 +32,9 @@ export type PressFeedback = "scale" | "none";
 // Touch slop for a text link (review 2026-11-18 #23, CMP-04): a caption
 // (about 16 px) or label (about 20 px) line grows to 48 dp or more.
 export const LINK_SLOP = { top: 16, bottom: 16, left: 12, right: 12 } as const;
+/** An inline link's own 44 pt tall box (a style: NativeWind's height steps
+ *  use a 14 px rem, and a className under Link asChild can be dropped). */
+export const LINK_TARGET = { minHeight: 44, justifyContent: "center" } as const;
 
 export type PressableProps = Omit<RNPressableProps, "children" | "style"> & {
   children?: ReactNode;
@@ -50,6 +53,8 @@ export type PressableProps = Omit<RNPressableProps, "children" | "style"> & {
   /** Fade to 40 % when disabled (default). Off when the child draws its own
    * disabled look (Button). */
   dimWhenDisabled?: boolean;
+  /** The surface fills the touch target (a tile in a row of equal heights). */
+  fill?: boolean;
 };
 
 // NativeWind turns `active:`/`focus:` classes into press handlers on the
@@ -84,6 +89,7 @@ export const Pressable = forwardRef<View, PressableProps>(function Pressable(
     feedback = "scale",
     pressedScale = 0.97,
     dimWhenDisabled = true,
+    fill = false,
     disabled,
     onPressIn,
     onPressOut,
@@ -163,11 +169,12 @@ export const Pressable = forwardRef<View, PressableProps>(function Pressable(
         style={[
           animated,
           disabled && dimWhenDisabled ? { opacity: 0.4 } : null,
+          fill ? { flexGrow: 1 } : null,
         ]}
       >
         <View
           className={stripInteractive(contentClassName)}
-          style={contentStyle}
+          style={[fill ? { flexGrow: 1 } : null, contentStyle]}
         >
           {children}
         </View>

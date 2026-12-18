@@ -19,7 +19,9 @@
       "package": "com.thirdplace.app",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#FF385C"
+        "backgroundImage": "./assets/adaptive-icon-bg.png",
+        "monochromeImage": "./assets/adaptive-icon-mono.png",
+        "backgroundColor": "#E31C5F"
       },
       "blockedPermissions": [
         "android.permission.READ_CALENDAR",
@@ -40,7 +42,7 @@
         "expo-splash-screen",
         {
           "image": "./assets/splash-icon.png",
-          "imageWidth": 180,
+          "imageWidth": 72,
           "resizeMode": "contain",
           "backgroundColor": "#E31C5F"
         }
@@ -53,6 +55,14 @@
           "writeOnlyAccess": true,
           "writeOnlyCalendarPermission": "ThirdPlace legger opplevelser du velger inn i kalenderen din.",
           "remindersPermission": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "ThirdPlace bruker bildet du velger som profilbilde.",
+          "cameraPermission": false,
+          "microphonePermission": false
         }
       ]
     ],

@@ -26,6 +26,7 @@ export function HeartToggle({
   size = "md",
   label,
   className,
+  selectedTone = "ember",
 }: {
   selected: boolean;
   onToggle: () => void;
@@ -36,6 +37,9 @@ export function HeartToggle({
   label?: string;
   /** Layout-only classes. */
   className?: string;
+  /** The glyph's colour when on: ember by default; ink where a page sets
+   *  its own (the onboarding's «Her er noen steder», audit b12). */
+  selectedTone?: "ember" | "ink";
 }) {
   // Set by a press, read when `selected` next changes.
   const pressed = useRef(false);
@@ -53,7 +57,7 @@ export function HeartToggle({
             : "bookmark-outline"
       }
       label={label ?? (selected ? "Fjern fra lagret" : "Lagre")}
-      tone={selected ? "ember" : undefined}
+      tone={selected ? selectedTone : undefined}
       variant={variant}
       size={size}
       selected={selected}

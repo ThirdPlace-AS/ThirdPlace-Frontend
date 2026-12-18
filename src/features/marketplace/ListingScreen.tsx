@@ -21,7 +21,8 @@ import {
   Text,
   Button,
 } from "@/components/ui";
-import { listingById, myListingStates } from "@/fixtures";
+import { listingById } from "@/fixtures";
+import { myListingEntries } from "@/fixtures/created";
 import { libImage } from "@/fixtures/images";
 import { goBackOr } from "@/lib/navigation";
 
@@ -49,7 +50,7 @@ export default function ListingScreen() {
     ...(listing.terms ? [{ label: "Pris", value: listing.terms }] : []),
     ...listing.details,
   ];
-  const own = !isGuest && listing.id in myListingStates;
+  const own = !isGuest && myListingEntries().some(([id]) => id === listing.id);
   return (
     <FormPage
       title={listing.title}

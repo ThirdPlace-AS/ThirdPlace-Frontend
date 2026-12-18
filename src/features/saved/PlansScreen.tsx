@@ -17,10 +17,11 @@ import { EmptyState } from "@/components/states/StateView";
 import { MonthGrid } from "@/components/MonthGrid";
 import { isoDay } from "@/lib/dates";
 import { myRatingLabel, saveMyRating, useMyRatings } from "@/lib/myRatings";
+import { joinChat } from "@/lib/joinedChats";
+import { useMyPlans } from "@/lib/myPlans";
 import {
   chatForExperience,
   experienceById,
-  profile,
   sessionsFor,
   type MockExperience,
   type MockPlanState,
@@ -50,6 +51,7 @@ export default function PlansScreen() {
   return (
     <GuestPage
       title="Mine planer"
+      illustration="emptyPlans"
       message="Logg inn for å se planene dine."
       action="se planene dine"
     >
@@ -66,9 +68,12 @@ function PlansContent() {
   const [month, setMonth] = useState(() => new Date());
   const [day, setDay] = useState<string | null>(null);
   const [now] = useState(() => new Date());
+  // The account's plans with this session's joins and published experiences
+  // (J1 + A4, phone review 2026-12-15).
+  const plans = useMyPlans();
   const upcomingDays = useMemo(() => {
     const m = new Map<string, number>();
-    for (const p of profile.plans) {
+    for (const p of plans) {
       if (p.state !== "upcoming") continue;
       const exp = experienceById(p.experienceId);
       const start = exp ? nextStart(exp, now) : undefined;
@@ -77,9 +82,9 @@ function PlansContent() {
       m.set(key, (m.get(key) ?? 0) + 1);
     }
     return m;
-  }, [now]);
+  }, [now, plans]);
   const monthView = tab === "upcoming" && view === "month";
-  const rows = profile.plans.filter((p) => {
+  const rows = plans.filter((p) => {
     if (p.state !== tab) return false;
     if (!monthView || day === null) return true;
     const exp = experienceById(p.experienceId);
@@ -253,9 +258,11 @@ function PlansContent() {
                         {chat ? (
                           <PlanAction
                             label="Til samtalen"
-                            onPress={() =>
-                              router.push(`/chat/${chat.id}` as Href)
-                            }
+                            onPress={() => {
+                              // Choosing it joins it (J2, spec §12).
+                              joinChat(chat.id);
+                              router.push(`/chat/${chat.id}` as Href);
+                            }}
                           />
                         ) : null}
                         {/* Phase 16: the plan's next time in the phone's

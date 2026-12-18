@@ -56,9 +56,10 @@ export function ImportContentScreen() {
           variant="ink"
           disabled={!valid}
           onPress={() => {
-            // Replace on purpose (0454): the import is done, so back from
-            // Legg til must not reopen the finished form.
-            router.replace("/add" as Href);
+            // Back to the Legg til it was opened from (0582): the form leaves
+            // the stack, so back from there does not reopen it (0454), and no
+            // second Legg til lands on top of the first.
+            router.dismissTo("/add" as Href);
             showToast(confirmToast.imported);
           }}
         />
@@ -91,9 +92,10 @@ export function InviteContactsScreen() {
           label="Gi tilgang til kontakter"
           variant="ink"
           onPress={() => {
-            // Replace on purpose (0454): access is given, so back from Folk
-            // must not land on the permission step again.
-            router.replace("/people" as Href);
+            // Back to the Folk it was opened from (0582), past Inviter: the
+            // permission step leaves the stack (0454) and Folk is not opened
+            // a second time on top of itself.
+            router.dismissTo("/people" as Href);
             showToast(confirmToast.contactsSynced);
           }}
         />

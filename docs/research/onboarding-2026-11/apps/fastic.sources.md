@@ -1,0 +1,32 @@
+# Fastic: screenshot sources
+
+All paths are relative to `docs/research/onboarding-2026-11/`. A 01 to 05 and B 01 to 02 are stills from the video on screensdesign.com's Fastic showcase (watermarked "screensdesign", iOS, saved at 640x1384; the page shows no recording date; viewed 2026-11-29). B 03 to 07 are App Store listing screenshots (listing version 1.273.0, 2026-11-08, via Apple's public lookup API, saved at 1242x2208).
+
+Screensdesign page: https://screensdesign.com/showcase/fastic-ai-food-calorie-scanner
+App Store listing: https://apps.apple.com/us/app/fastic-ai-food-scan-fasting/id1459260306
+
+| File                                                       | Source URL                                                                                                                       | Source name                                     | Recording/publish date              |
+| ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- | ----------------------------------- |
+| screens/fastic/A-pre-app/01-goals-question.webp            | https://media.screensdesign.com/avs-pp-640/a341784bae4f492fbf34a41309807b14.webp                                                 | screensdesign.com Fastic showcase, screenshot 1 | not shown, viewed 2026-11-29        |
+| screens/fastic/A-pre-app/02-pregnant-nursing-question.webp | https://media.screensdesign.com/avs-pp-640/e6e1b83562744e5ab7fa1e53b16ae9e2.webp                                                 | screensdesign.com, screenshot 3                 | same                                |
+| screens/fastic/A-pre-app/03-goal-affirmation-confetti.webp | https://media.screensdesign.com/avs-pp-640/91b77ab54c3444cba3966f3f4d22c79a.webp                                                 | screensdesign.com, screenshot 2                 | same                                |
+| screens/fastic/A-pre-app/04-plan-ready.webp                | https://media.screensdesign.com/avs-pp-640/be0f360c54e347039d244ed452a339d8.webp                                                 | screensdesign.com, screenshot 4                 | same                                |
+| screens/fastic/A-pre-app/05-code-worked-offer.webp         | https://media.screensdesign.com/avs-pp-640/28e7ed6ff2dd43b399646c2fe848d7c7.webp                                                 | screensdesign.com, screenshot 5                 | same                                |
+| screens/fastic/B-in-app/01-today-consent-modal.webp        | https://media.screensdesign.com/avs-pp-640/c935a58e259d42bebd0a1b7d634d71dc.webp                                                 | screensdesign.com, screenshot 6                 | same                                |
+| screens/fastic/B-in-app/02-snap-your-meal-intro.webp       | https://media.screensdesign.com/avs-pp-640/bd0bcc677a9d428c9298fb703de1a7dc.webp                                                 | screensdesign.com, screenshot 7                 | same                                |
+| screens/fastic/B-in-app/03-store-fasting-timer.jpg         | https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/45/41/27/454127f7-f718-7008-54fb-bfd7edb7d8b0/02.jpg/1242x2208bb.jpg | Apple App Store listing, Fastic, image 2        | listing version 1.273.0, 2026-11-08 |
+| screens/fastic/B-in-app/04-store-meal-scan.jpg             | https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/43/ae/7c/43ae7c80-6be3-4669-486a-debab2a1a21c/03.jpg/1242x2208bb.jpg | Apple App Store listing, image 3                | same                                |
+| screens/fastic/B-in-app/05-store-fastic-score.jpg          | https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/1b/8f/5a/1b8f5ac3-50e1-7e99-6d00-7a76e7767ef5/08.jpg/1242x2208bb.jpg | Apple App Store listing, image 8                | same                                |
+| screens/fastic/B-in-app/06-store-healthy-habits.jpg        | https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/84/e4/da/84e4dabd-33c7-66ad-84e9-e7970a766b69/06.jpg/1242x2208bb.jpg | Apple App Store listing, image 6                | same                                |
+| screens/fastic/B-in-app/07-store-water-tracking.jpg        | https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/fa/e9/c4/fae9c4f5-e815-863b-ec9a-f7d536461f95/09.jpg/1242x2208bb.jpg | Apple App Store listing, image 9                | same                                |
+
+## Skipped sources
+
+| Source                                                                              | Why skipped                                                                                                                                        |
+| ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Mobbin (logged-in Chrome, free tier)                                                | Searched "Fastic" in the iOS apps search: no app found (only "Text in Screenshot" and "Request app"). Android not searched separately. Tab closed. |
+| Reteno gallery Fastic flow (https://gallery.reteno.com/flows/app-screens-fastic-ai) | Screens and e-mail strip gated behind sign-up; not signed up. Only the text and tags on the page were used.                                        |
+| screensdesign.com /showcase/fastic-weight-loss-fasting                              | "App Not Found".                                                                                                                                   |
+| Botsi, Superwall, Pageflows teardowns                                               | Search found no Fastic-specific teardown.                                                                                                          |
+| Fastic help centre first-fast or timer how-to                                       | No such article found; only the reminders article.                                                                                                 |
+| YouTube                                                                             | Not used; the screensdesign page text carries the video timestamps.                                                                                |

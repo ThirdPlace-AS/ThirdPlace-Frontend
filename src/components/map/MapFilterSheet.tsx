@@ -20,7 +20,7 @@ import {
   Sheet,
   useSheetSettled,
 } from "@/components/ui";
-import { elevation } from "@/theme";
+import { gutterPx, useElevation } from "@/theme";
 import { Calendar } from "@/components/Calendar";
 import { CheckboxRow } from "@/components/CheckboxRow";
 import { PriceHistogram } from "./PriceHistogram";
@@ -48,6 +48,7 @@ import {
   VIBES,
 } from "@/fixtures";
 import { formatThreshold } from "@/lib/format";
+import { DIET_GROUPS } from "@/lib/diet";
 
 import { countResults } from "./services/mapFixtureAdapter";
 import {
@@ -414,12 +415,6 @@ const ACCESSIBILITY_GROUPS: { title: string; items: AccessibilityOption[] }[] =
     },
   ];
 
-// Soft card shadow for the Where/When/Who cards (className can't express an
-// arbitrary cross-platform shadow, so it lives in a style object).
-const cardShadow = {
-  ...elevation.e1,
-} as const;
-
 // One card of the top Where/When/Who accordion (single-open). Collapsed shows a
 // muted label (left) + bold value (right); expanded shows a large title and the
 // children beneath — matching the reference Where/When/Who flow.
@@ -438,6 +433,9 @@ function SearchRow({
   onToggle: () => void;
   children: React.ReactNode;
 }) {
+  // Soft card shadow for the Where/When/Who cards (className can't express
+  // an arbitrary cross-platform shadow, so it lives in a style object).
+  const cardShadow = useElevation().card;
   if (open) {
     return (
       <View
@@ -486,6 +484,13 @@ function SearchRow({
     </UIPressable>
   );
 }
+
+const SCROLL_BLEED = { marginHorizontal: -gutterPx } as const;
+const SCROLL_CONTENT = {
+  gap: 16,
+  paddingBottom: 8,
+  paddingHorizontal: gutterPx,
+} as const;
 
 export function MapFilterSheet({
   visible,
@@ -1325,9 +1330,38 @@ function FilterBody({
             </View>
           </Accordion>
         </View>
+        {/* Mat (F28): the onboarding's 24 diet answers, read against each
+            venue's own menu labels. */}
+        <View className="border-t border-line py-2">
+          <Accordion title="Mat" subtitle="Merket av stedet" lazy>
+            <View className="gap-4">
+              {DIET_GROUPS.map((g) => (
+                <View key={g.title}>
+                  <Text variant="label" weight="semibold">
+                    {g.title}
+                  </Text>
+                  {g.items.map((o, i) => (
+                    <CheckboxRow
+                      key={o.label}
+                      label={o.label}
+                      divider={i < g.items.length - 1}
+                      checked={draft.diet.includes(o.label)}
+                      onToggle={() =>
+                        setDraft((d) => ({
+                          ...d,
+                          diet: toggleIn(d.diet, o.label),
+                        }))
+                      }
+                    />
+                  ))}
+                </View>
+              ))}
+            </View>
+          </Accordion>
+        </View>
       </>
     ),
-    [draft.accessibility],
+    [draft.accessibility, draft.diet],
   );
   const availabilitySection = useMemo(
     () => (
@@ -1362,7 +1396,12 @@ function FilterBody({
     <View className="flex-1 gap-4">
       <ScrollView
         className="flex-1"
-        contentContainerStyle={{ gap: 16, paddingBottom: 8 }}
+        // The scroll reaches out over the sheet's gutter and pads it back,
+        // so the cards' shadows keep their round corners: Android clips a
+        // ScrollView's content to its box, which cut them straight at the
+        // card's sides (user 2026-11-28, 0589).
+        style={SCROLL_BLEED}
+        contentContainerStyle={SCROLL_CONTENT}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         scrollEventThrottle={32}

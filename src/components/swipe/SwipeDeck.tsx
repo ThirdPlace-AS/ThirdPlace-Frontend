@@ -33,19 +33,18 @@ import Animated, {
 } from "react-native-reanimated";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 
-import { Icon, Text, type IconName, Button, Sheet } from "@/components/ui";
+import { Icon, Text, type IconName, Button } from "@/components/ui";
 import { useGuestMode } from "@/components/map/hooks/useGuestMode";
 import { SignInPrompt } from "@/components/SignInPrompt";
 import { EmptyState } from "@/components/states/StateView";
-import { showToastAfterSheet } from "@/components/Toast";
-import { confirmToast } from "@/copy";
+import { showToast } from "@/components/Toast";
 import { useNotificationReads } from "@/hooks/useNotificationReads";
 import { markViewed } from "@/components/map/hooks/useRecentlyViewed";
 import { haptics } from "@/lib/haptics";
 import { claimHint, markHintSeen, useHintSeen } from "@/lib/hints";
 import { joinChat } from "@/lib/joinedChats";
 import { getA11yPrefs, useA11yPrefs, withWheelchair } from "@/lib/a11yPrefs";
-import { elevation, motion, useThemeColors, media } from "@/theme";
+import { useElevation, motion, useThemeColors, media } from "@/theme";
 
 import {
   decideCommit,
@@ -77,6 +76,7 @@ import {
 } from "@/components/map/services/mapFilters";
 import { useSwipeDeck } from "./useSwipeDeck";
 import { deckForMode, modeResult, type DeckItem } from "./deckItems";
+import { useLikedInterests } from "@/lib/likedInterests";
 import { useMapSaved } from "@/components/map/hooks/useMapSaved";
 import { Illustration } from "@/components/illustrations/Illustration";
 import { useAfterPaint } from "@/hooks/useAfterPaint";
@@ -144,7 +144,10 @@ export function SwipeDeck() {
   // One deck for every tab (H5d): experiences or places as the same card
   // model, after the same filters as the map. Switching tab or filters resets
   // the deck to its top.
-  const filterKey = `${mode}:${JSON.stringify(filters)}`;
+  // For deg puts what matches a picked interest first (D3); a change in
+  // the picks rebuilds the deck like a filter change.
+  const liked = useLikedInterests();
+  const filterKey = `${mode}:${JSON.stringify(filters)}:${[...liked].join(",")}`;
   // What is saved: Lagret is built from this when the tab is chosen, and not
   // rebuilt by a swipe-save.
   const { savedIds } = useMapSaved();
@@ -156,7 +159,7 @@ export function SwipeDeck() {
   // Nearest first from where the person is when the deck is built (Phase 19);
   // the origin is read, not tracked, so a move never reshuffles the deck.
   const built = useMemo(
-    () => deckForMode(mode, filters, savedIds),
+    () => deckForMode(mode, filters, savedIds, undefined, liked),
     [filterKey], // eslint-disable-line react-hooks/exhaustive-deps
   );
   const items = built.items;
@@ -179,7 +182,6 @@ export function SwipeDeck() {
   // When a guest tries an account-only action (join/save), we show the sign-in
   // prompt instead of committing. `nope` (pass), share and undo stay open.
   const [signInFor, setSignInFor] = useState<string | null>(null);
-  const [joinChatFor, setJoinChatFor] = useState<DeckItem | null>(null);
   // The top card's details, open in place (SwipeDetails), with the card's
   // photo index so both show the same photo.
   const [details, setDetails] = useState<Details | null>(null);
@@ -353,9 +355,12 @@ export function SwipeDeck() {
     if (vx === 0 && vy === 0) grab.value = 1;
     const gone = cardKeyOf(card);
     goneRef.current = gone;
-    // PDF p8: a like (♥ / right swipe) offers "Bli med i samtalen", joining
-    // the item's chat as a separate, explicit step (a place is also saved).
-    if (action === "like") setJoinChatFor(card);
+    // A like is a like (S1, phone review 2026-12-15, as on Tinder): the card
+    // goes and the next one is there, with no sheet in between. Where the
+    // item has a chat, one toast offers it as a separate, optional step
+    // (PDF p8's "Bli med i samtalen"; joining a chat is its own choice,
+    // spec §12). A place is also saved, as before.
+    if (action === "like") offerChat(card);
 
     // Once the card has left: hide it by key and reset the drag values in the
     // same UI frame (the next card, grown to full size, sits underneath), then
@@ -642,7 +647,7 @@ export function SwipeDeck() {
 
   // Web keyboard alternative: ← nope, → like, ↑ save, Backspace undo.
   useEffect(() => {
-    if (Platform.OS !== "web" || deck.done || joinChatFor !== null) return;
+    if (Platform.OS !== "web" || deck.done) return;
     const onKey = (ev: KeyboardEvent) => {
       if (busy.value) return;
       if (ev.key === "ArrowLeft") commit("nope");
@@ -653,7 +658,7 @@ export function SwipeDeck() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [deck.done, deck.index, reduced, busy, mode, joinChatFor]);
+  }, [deck.done, deck.index, reduced, busy, mode]);
 
   // The arrow opens the card's details in place (user 2026-11-18; the
   // /experience and /place routes stay for links). Stable, so the memoised
@@ -867,7 +872,9 @@ export function SwipeDeck() {
             onOpenFilters={openFilters}
             filterActive={activeExtraFilterCount(filters) > 0}
             onOpenNotifications={() => router.push("/notifications" as Href)}
-            unreadCount={unreadNotifs}
+            // A guest has no notifications of their own: no count (as on the
+            // map, phone check 2026-11-26).
+            unreadCount={isGuest ? 0 : unreadNotifs}
             onLight={deck.done}
             onOpenGroup={() => router.push("/group-swipe")}
           />
@@ -884,11 +891,6 @@ export function SwipeDeck() {
         />
 
         {/* Notifications — the same demo sheet the map uses (bell in the top bar). */}
-
-        <JoinChatSheet
-          item={joinChatFor}
-          onClose={() => setJoinChatFor(null)}
-        />
 
         {/* Account gate for guest join/save (also used by the detail's CTAs). */}
         <SignInPrompt
@@ -1093,7 +1095,13 @@ const DeckCard = memo(function DeckCard({
         >
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Vis mer om opplevelsen"
+            // Named by what the card is (phone check 2026-11-26: a place
+            // read «opplevelsen»).
+            accessibilityLabel={
+              item.kind === "place"
+                ? "Vis mer om stedet"
+                : "Vis mer om opplevelsen"
+            }
             onPress={() => onExpand(item, photo, setPhoto)}
             style={{
               position: "absolute",
@@ -1325,52 +1333,28 @@ function Stamps({
   );
 }
 
-// "Bli med i samtalen" (PDF p8): after a like, offer the experience's chat.
-// "Bli med i chatten" opens the experience chat when the fixtures have one,
-// else confirms. The PDF's "N personer snakker …" count is left out (no real
-// social proof). BLOCKED_CONTRACT_GAP: no chat membership contract.
-function JoinChatSheet({
-  item,
-  onClose,
-}: {
-  item: DeckItem | null;
-  onClose: () => void;
-}) {
-  const close = onClose;
-  const join = () => {
-    if (!item) return;
-    onClose();
-    if (item.chatId) {
-      joinChat(item.chatId);
-      const id = item.chatId;
-      setTimeout(() => router.push(`/chat/${id}` as Href), 260);
-    } else {
-      showToastAfterSheet(confirmToast.joinedChat);
-    }
-  };
-  return (
-    <Sheet visible={item !== null} onClose={close} title="Bli med i samtalen">
-      {item ? (
-        <View className="gap-3">
-          <Text variant="body" weight="semibold">
-            {item.title}
-          </Text>
-          <Text variant="caption" tone="muted">
-            {item.subtitle}
-          </Text>
-          {/* PDF p8 line "Chat er gratis — billett kjøper du når du vil." is
-              left out: it states a payment rule (CLAUDE.md governance). */}
-
-          <Button label="Bli med i chatten" variant="ink" onPress={join} />
-          <Button label="Avbryt" variant="secondary" onPress={close} />
-        </View>
-      ) : null}
-    </Sheet>
-  );
+// After a like (S1): «Du likte …» with «Bli med i praten» when the item has
+// a chat. The PDF's "N personer snakker …" count stays out (no real social
+// proof). BLOCKED_CONTRACT_GAP: no chat membership contract.
+function offerChat(item: DeckItem) {
+  const chatId = item.chatId;
+  if (!chatId) return;
+  showToast({
+    title: `Du likte ${item.title}`,
+    icon: "heart",
+    action: {
+      label: "Bli med i praten",
+      onPress: () => {
+        joinChat(chatId);
+        router.push(`/chat/${chatId}` as Href);
+      },
+    },
+  });
 }
 
 // The one-time gesture hint: what a swipe does, then "Skjønner".
 function SwipeHint({ onDone }: { onDone: () => void }) {
+  const elev = useElevation();
   const reduced = useReducedMotion();
   const rows: { icon: IconName; text: string }[] = [
     { icon: "heart", text: "Sveip til høyre hvis du liker det" },
@@ -1388,7 +1372,7 @@ function SwipeHint({ onDone }: { onDone: () => void }) {
         entering={reduced ? undefined : FadeIn.duration(motion.duration.base)}
         style={{ width: "100%", maxWidth: 360 }}
       >
-        <View className="gap-3 rounded-lg bg-surface p-6" style={elevation.e3}>
+        <View className="gap-3 rounded-lg bg-surface p-6" style={elev.e3}>
           <Text variant="title" weight="semibold" accessibilityRole="header">
             Slik sveiper du
           </Text>

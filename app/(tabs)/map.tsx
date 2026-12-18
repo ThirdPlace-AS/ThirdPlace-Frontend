@@ -4,7 +4,14 @@ import {
   useLocalSearchParams,
   type Href,
 } from "expo-router";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  startTransition,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   BackHandler,
   Keyboard,
@@ -12,7 +19,11 @@ import {
   View,
   type LayoutChangeEvent,
 } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
+import { useSharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+import { media } from "@/theme";
 
 import {
   ErrorState,
@@ -36,6 +47,7 @@ import { MapLayerSheet } from "@/components/map/MapLayerSheet";
 import { MapLocationSheet } from "@/components/map/MapLocationSheet";
 import { basemapFor } from "@/components/map/mapStyles";
 import { setMapType, useMapChoice } from "@/lib/mapChoice";
+import { setPageCovers, useSearchCovers } from "@/lib/pageCover";
 import { StatusBarStyle } from "@/components/ui/StatusBarStyle";
 import type {
   DiscoveryItem,
@@ -43,6 +55,8 @@ import type {
 } from "@/components/map/types/mapPresentation";
 import { locateFly, useMapCamera } from "@/components/map/hooks/useMapCamera";
 import { focusPadding } from "@/components/map/services/pinCamera";
+import { preOpenSheet } from "@/components/map/services/sheetPreOpen";
+import { isPageKind } from "@/components/map/pageTarget";
 import { useTimeOfDayStyle } from "@/components/map/hooks/useTimeOfDayStyle";
 import { useMapLocation } from "@/components/map/hooks/useMapLocation";
 import { USER_PUCK } from "@/components/map/userPuck";
@@ -52,10 +66,14 @@ import { useMapFilters } from "@/components/map/hooks/useMapFilters";
 import { useMapSaved } from "@/components/map/hooks/useMapSaved";
 import {
   mapBackAction,
+  SNAP_FULL,
+  SNAP_PEEK,
   useMapSelection,
 } from "@/components/map/hooks/useMapSelection";
 import { SignInPrompt } from "@/components/SignInPrompt";
 import { WhatsNewOnFocus } from "@/components/WhatsNewSheet";
+import { MapPinHint } from "@/components/map/MapPinHint";
+import { markHintSeen } from "@/lib/hints";
 import { useGuestMode } from "@/components/map/hooks/useGuestMode";
 import { MapBrowseSheet } from "@/components/map/MapBrowseSheet";
 import { MOCK_WEATHER, AREAS, places } from "@/fixtures";
@@ -69,6 +87,8 @@ import { setMapTarget } from "@/lib/signInReturn";
 // filters/search, discovery mode, selection (detail sheet), camera, location.
 // One empty list while loading, so the memoised map children keep their props.
 const NO_ITEMS: DiscoveryItem[] = [];
+/** A linked item opens even if the basemap has not loaded by then. */
+const MAP_READY_FALLBACK_MS = 3000;
 
 // Map-only — no list view. All data is MOCK fixtures (no backend).
 export default function MapScreen() {
@@ -130,9 +150,12 @@ export default function MapScreen() {
   // /map?focus=<kind>:<id>&at=<stamp> (e.g. "Vis på kartet" in the Steder
   // deck) opens that item's detail once per request; the stamp tells repeat
   // taps apart because the tab stays mounted.
-  const { focus, at, q, sq } = useLocalSearchParams<{
+  const { focus, at, q, sq, peek } = useLocalSearchParams<{
     focus?: string;
     at?: string;
+    /** Open the focused item at the peek snap, the tab bar in view (the
+     *  first map after onboarding, audit F19). */
+    peek?: string;
     q?: string;
     /** The /search query a focused item was picked with (0469). */
     sq?: string;
@@ -145,15 +168,43 @@ export default function MapScreen() {
   } | null>(null);
   const focusKey = focus ? `${focus}:${at ?? ""}` : undefined;
   const [focusedKey, setFocusedKey] = useState<string | undefined>(undefined);
+  // A linked item opens once the map is up (its first style loaded, or
+  // MAP_READY_FALLBACK_MS without one): opened with the map's first mount,
+  // its page rode the same passes as the native map and the first map after
+  // onboarding froze for seconds on a grey map (emulator 2026-12-11).
+  const [mapReady, setMapReady] = useState(false);
+  const handleMapReady = useCallback(() => setMapReady(true), []);
+  // The browse list and the (closed) page sheet mount one frame after the
+  // screen's first commit (0721): mounted with it, they held that commit, and
+  // with it the tap's move off «Du er inne», for about 0.8 s. Nothing on the
+  // first frame needs them. A linked item opens one commit after they are in
+  // (sheetsReady): opened in the render that mounted the page sheet, the
+  // sheet started with the item already chosen and never slid up (phone
+  // 2026-12-11).
+  const [sheetsMounted, setSheetsMounted] = useState(false);
+  const [sheetsReady, setSheetsReady] = useState(false);
+  useEffect(() => {
+    let id = requestAnimationFrame(() => {
+      setSheetsMounted(true);
+      id = requestAnimationFrame(() => setSheetsReady(true));
+    });
+    return () => cancelAnimationFrame(id);
+  }, []);
+  useEffect(() => {
+    const t = setTimeout(handleMapReady, MAP_READY_FALLBACK_MS);
+    return () => clearTimeout(t);
+  }, [handleMapReady]);
   // A pick from the list or a link zooms the map in until its pin leaves the
   // cluster; a pin tap keeps the zoom (Phase 19 S4b).
   const [zoomToPick, setZoomToPick] = useState(false);
-  if (focusKey && focusKey !== focusedKey) {
+  if (focusKey && focusKey !== focusedKey && mapReady && sheetsReady) {
     setFocusedKey(focusKey);
     setZoomToPick(true);
     const [kind, id] = (focus ?? "").split(":");
     if ((kind === "place" || kind === "experience") && id) {
-      selection.openTarget({ kind, id });
+      // A search pick opens the page at full height too (M5); the first
+      // map after onboarding keeps its peek.
+      selection.openTarget({ kind, id }, peek ? SNAP_PEEK : SNAP_FULL);
       setFromSearch(
         sq !== undefined ? { query: sq, target: `${kind}:${id}` } : null,
       );
@@ -163,10 +214,17 @@ export default function MapScreen() {
   // text as the map's search filter, once per submit.
   const queryKey = q !== undefined ? `${q}:${at ?? ""}` : undefined;
   const [queriedKey, setQueriedKey] = useState<string | undefined>(undefined);
+  // The query submitted on /search: back returns there with it while the
+  // map still shows it (phone sweep 2026-11-26).
+  const [submitted, setSubmitted] = useState<string | null>(null);
   if (queryKey && queryKey !== queriedKey) {
     setQueriedKey(queryKey);
     filters.setQuery(q ?? "");
+    setSubmitted(q ?? "");
   }
+  const searchQuery =
+    submitted && submitted === filters.query ? submitted : null;
+  const { setQuery: setMapQuery } = filters;
   const { setMode: setDiscoveryMode } = discovery;
 
   // Android back key: an open detail sheet steps back / closes first, so back
@@ -185,13 +243,31 @@ export default function MapScreen() {
     setMapTarget(sheetTop ?? null);
   }, [sheetTop]);
   const detailRef = useRef<MapDetailSheetHandle>(null);
+  // The detail sheet's live position, read by the browse sheet on the UI
+  // thread so it can come back while the detail slides out (0574).
+  const detailPosition = useSharedValue(-1);
   // Whether the detail sheet is the full-screen page, read only by the back
   // key: a ref, so reaching the top does not re-render the whole map screen
   // (speed pass 0345; the sheet itself owns the status bar).
   const detailIsPage = useRef(false);
+  // While a place or experience fills the screen as a page, the map under it
+  // is out of TalkBack's way (phone sweep 2026-11-26: the map's search,
+  // pills and buttons were read before the page). The page sheet lives in the
+  // root portal, outside this View, so it stays readable. The View is kept
+  // out of view flattening (collapsable false): when the prop flipped, the
+  // native tree was rebuilt and the map's surface was destroyed and made
+  // again, one black map frame as the page closed (phone log, 0575).
+  const [pageUp, setPageUp] = useState(false);
+  // Søk over the map (0617): its map and buttons leave TalkBack's way once
+  // the fade is done.
+  const searchCovers = useSearchCovers();
   const handlePageChange = useCallback((isPage: boolean) => {
     detailIsPage.current = isPage;
+    setPageUp(isPage);
+    setPageCovers(isPage);
   }, []);
+  // The tab bar stays readable when the map screen goes away under a page.
+  useEffect(() => () => setPageCovers(false), []);
   useFocusEffect(
     useCallback(() => {
       const sub = BackHandler.addEventListener("hardwareBackPress", () => {
@@ -199,6 +275,7 @@ export default function MapScreen() {
           sheetDepth,
           detailIsPage.current,
           fromSearch !== null,
+          searchQuery !== null,
         );
         if (action === "back") sheetBack();
         else if (action === "collapse") detailRef.current?.collapse();
@@ -209,11 +286,26 @@ export default function MapScreen() {
             pathname: "/search",
             params: { q: fromSearch.query, resume: "1" },
           });
+        } else if (action === "search" && searchQuery !== null) {
+          // Undo the submit: the map drops the query, Søk shows it again.
+          setMapQuery("");
+          setSubmitted(null);
+          router.push({
+            pathname: "/search",
+            params: { q: searchQuery, resume: "1" },
+          });
         }
         return action !== "none";
       });
       return () => sub.remove();
-    }, [sheetDepth, fromSearch, sheetBack, sheetClose]),
+    }, [
+      sheetDepth,
+      fromSearch,
+      searchQuery,
+      setMapQuery,
+      sheetBack,
+      sheetClose,
+    ]),
   );
 
   // Mock async load so the surface can show loading/error states (no backend).
@@ -261,6 +353,12 @@ export default function MapScreen() {
     const map = new Map(items.map((i) => [i.markerId, i]));
     return map;
   }, [items]);
+  // A map opened by a link (/map?focus=, the first map after onboarding)
+  // starts its camera at that item, so the basemap loads once there and not
+  // first at the fitted view (0720). Read once, like initialCenter.
+  const [initialFocus] = useState(() =>
+    focus ? (itemByMarker.get(focus)?.coord ?? null) : null,
+  );
 
   // Room around a centred pin (services/pinCamera.ts): the map's own height
   // (it ends at the tab bar, which the page sheet covers) and the bottom of
@@ -276,6 +374,12 @@ export default function MapScreen() {
     const h = Math.round(y + height);
     setTopH((prev) => (prev === h ? prev : h));
   }, []);
+  // The browse list's full snap ends 4 px under the mode chips (user
+  // 2026-11-25). topH includes the top controls' 8 px bottom padding (pb-2)
+  // and the chip row's own 4 px (DiscoveryModeTabs py-1), so the pills end
+  // 12 px above it.
+  const browseFullH =
+    screenH != null && topH != null ? screenH - (topH - 12) - 4 : null;
   const pinPadding = useMemo(
     () =>
       focusPadding({
@@ -301,6 +405,11 @@ export default function MapScreen() {
     (markerId: string): boolean => {
       const item = itemByMarker.get(markerId);
       if (!item) return false;
+      // The first pin tap answers the map's tip (D5).
+      markHintSeen("mapPinTap");
+      // The loading state (0583): the waiting page sheet starts up now, on
+      // the UI thread, before this selection's render holds the JS thread.
+      if (isPageKind(item.kind)) preOpenSheet();
       setZoomToPick(false);
       selectMarker(item);
       return true;
@@ -308,13 +417,16 @@ export default function MapScreen() {
     [itemByMarker, selectMarker],
   );
 
-  // Browse-list rows: opens the detail sheet and zooms to the pin.
+  // Browse-list rows: open the page at full height and zoom to the pin (M5,
+  // phone review 2026-12-15: the list opened the small peek just seen, so
+  // you pulled up again). A pin tap keeps the peek.
+  const { openTarget } = selection;
   const handleSelectItem = useCallback(
     (item: DiscoveryItem) => {
       setZoomToPick(true);
-      selectMarker(item);
+      openTarget({ kind: item.kind, id: item.id }, SNAP_FULL);
     },
-    [selectMarker],
+    [openTarget],
   );
 
   // Saving is an account action everywhere (detail Lagre, Sveip, Steder):
@@ -345,9 +457,17 @@ export default function MapScreen() {
 
   const handleModeChange = useCallback(
     (m: DiscoveryMode) => {
-      setDiscoveryMode(m);
+      // A transition (0585): the pill strip shows the pick on its own first,
+      // then the map, list and pins render the new mode.
+      startTransition(() => setDiscoveryMode(m));
     },
     [setDiscoveryMode],
+  );
+
+  // Live with nothing on: over to Trending (M5).
+  const showTrending = useCallback(
+    () => handleModeChange("trending"),
+    [handleModeChange],
   );
 
   // Posisjon and areas centre between the top controls and the browse
@@ -417,8 +537,21 @@ export default function MapScreen() {
   };
 
   return (
-    <View className="flex-1 bg-background" onLayout={handleScreenLayout}>
-      <StatusBarStyle style={darkBasemap ? "light" : "auto"} />
+    <View
+      className="flex-1 bg-background"
+      onLayout={handleScreenLayout}
+      collapsable={false}
+      importantForAccessibility={
+        pageUp || searchCovers ? "no-hide-descendants" : "auto"
+      }
+      accessibilityElementsHidden={pageUp || searchCovers}
+    >
+      {/* The clock and icons sit on the map, so they follow the basemap,
+          not the app theme: dark theme over the day map drew white icons on
+          a light map (user 2026-11-28, 0598: "hard to see"). */}
+      <StatusBarStyle
+        style={canUseMapbox ? (darkBasemap ? "light" : "dark") : "auto"}
+      />
       <MapCanvas
         fill
         focusPadding={pinPadding}
@@ -436,6 +569,21 @@ export default function MapScreen() {
         darkBasemap={darkBasemap}
         cameraTarget={camera.target}
         center={initialCenter}
+        onReady={handleMapReady}
+        initialFocus={initialFocus}
+      />
+      {/* A soft fade behind the status bar, as Google Maps has, so the clock
+          and icons read over streets, labels and pins (0598). */}
+      <LinearGradient
+        pointerEvents="none"
+        colors={darkBasemap ? media.statusFadeNight : media.statusFadeDay}
+        style={{
+          position: "absolute",
+          top: 0,
+          left: 0,
+          right: 0,
+          height: insets.top + 16,
+        }}
       />
 
       {/* Floating top controls: search + notifications, then discovery modes.
@@ -467,7 +615,13 @@ export default function MapScreen() {
                 } as Href)
               }
               className="flex-1"
-              contentClassName="flex-row items-center h-full gap-2 pl-3"
+              // No press effect (user 2026-11-29, 0607: "Remove the tap
+              // effect on the map search"): Søk opens in the same frame.
+              feedback="none"
+              // Text starts where Søk's field starts it, and the magnifier
+              // sits where its back arrow does, so the bar stays still as
+              // the page fades in (Google Maps' search, user 2026-11-28, 0595).
+              contentClassName="flex-row items-center h-full gap-4 pl-3"
             >
               <Icon name="search" size="md" tone="muted" />
               <Text
@@ -479,28 +633,51 @@ export default function MapScreen() {
                 {filters.query || "Søk steder, opplevelser …"}
               </Text>
             </UIPressable>
-            <View className="w-px h-6 bg-line" />
-            {/* Applied filters show only as this number (founder
+            {/* No divider between search and Filtre (user 2026-11-28,
+                0593). Applied filters show only as this number (founder
                 2026-11-08: no filter chips on the map). */}
             <MapFilterButton
               filters={filters.filters}
               count={filters.extraCount}
               onPress={() => setFilterOpen(true)}
             />
+            {/* Varsler sits inside the search bar, after Filtre (user
+                2026-11-28, 0591: "Put the notification bell in the map page
+                inside the search"). A divider stays between Filtre and
+                Varsler only (user 2026-11-28, 0594). Back inside after 0600 (user
+                2026-11-29, 0602: "Put the bell inside the search again"). */}
+            <View className="w-px h-6 bg-line" />
+            <IconButton
+              icon="notifications-outline"
+              label="Varsler"
+              size="sm"
+              tone="ink"
+              className="mx-1"
+              // A guest has no notices of their own (IJ2).
+              badge={isGuest ? 0 : unreadNotifs}
+              onPress={() => router.push("/notifications" as Href)}
+            />
           </View>
-          <IconButton
-            icon="notifications-outline"
-            label="Varsler"
-            variant="outline"
-            size="lg"
-            // A guest has no notices of their own (IJ2).
-            badge={isGuest ? 0 : unreadNotifs}
-            onPress={() => router.push("/notifications" as Href)}
-          />
         </View>
 
         <DiscoveryModeTabs mode={discovery.mode} onChange={handleModeChange} />
       </View>
+
+      {/* First visit: tap a pin (D5, once per phone). Below the measured top
+          controls, not inside them: topH sizes the camera padding and the
+          browse list's full snap, and must not change when the tip shows. */}
+      {/* Hidden while a detail sheet is open: the sheet's layer takes the
+          tip's taps there (phone and emulator, 0636), and the tip is about
+          tapping a pin anyway; it comes back when the sheet closes. */}
+      {topH != null && selection.selectedMarkerId == null ? (
+        <View
+          pointerEvents="box-none"
+          className="absolute left-0 right-0"
+          style={{ top: topH }}
+        >
+          <MapPinHint />
+        </View>
+      ) : null}
 
       {/* Map tools (layer + location) docked bottom-right. Historically these
           lived in the top cluster because floating buttons over the BOTTOM of
@@ -515,13 +692,8 @@ export default function MapScreen() {
           zIndex: 0,
         }}
       >
-        {location.areaLabel ? (
-          <View className="px-2 py-1 border rounded-full border-line bg-surface">
-            <Text variant="caption" tone="muted">
-              {location.areaLabel}
-            </Text>
-          </View>
-        ) : null}
+        {/* No position label above Kartlag (user 2026-11-29, 0603: "Remove
+            the my position text above the map layer icon"). */}
         <IconButton
           icon="layers-outline"
           label="Kartlag"
@@ -570,6 +742,7 @@ export default function MapScreen() {
           mode={discovery.mode}
           message={discovery.emptyMessage}
           onReset={filters.reset}
+          onTrending={showTrending}
         />
       ) : null}
 
@@ -612,8 +785,9 @@ export default function MapScreen() {
           the Airbnb list of the active mode. Rendered BEFORE the detail sheet so
           it sits behind it — while a marker detail is open the sheet collapses
           to its peek (never below) and the detail, on top, covers it. */}
-      {!errored ? (
+      {sheetsMounted && !errored ? (
         <MapBrowseSheet
+          detailPosition={detailPosition}
           items={loading ? NO_ITEMS : items}
           loading={loading}
           loadingSlow={loadPhase === "loader"}
@@ -627,22 +801,27 @@ export default function MapScreen() {
           hidden={selection.sheetStack.length > 0}
           expandSignal={browseExpand}
           onPeekHeight={setPeekH}
+          fullHeight={browseFullH}
+          screenHeight={screenH}
         />
       ) : null}
 
       {/* Always mounted (0384): closed, the page sheet waits at the app root,
           so a marker tap only slides it up. Its closed body sits below the
           screen in box-none containers: taps reach the map's buttons. */}
-      <MapDetailSheet
-        ref={detailRef}
-        onPageChange={handlePageChange}
-        stack={selection.sheetStack}
-        openIndex={selection.openIndex}
-        openNonce={selection.openNonce}
-        push={selection.push}
-        onBack={selection.back}
-        onClose={selection.close}
-      />
+      {sheetsMounted ? (
+        <MapDetailSheet
+          ref={detailRef}
+          position={detailPosition}
+          onPageChange={handlePageChange}
+          stack={selection.sheetStack}
+          openIndex={selection.openIndex}
+          openNonce={selection.openNonce}
+          push={selection.push}
+          onBack={selection.back}
+          onClose={selection.close}
+        />
+      ) : null}
     </View>
   );
 }

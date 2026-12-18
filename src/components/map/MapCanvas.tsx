@@ -1,10 +1,10 @@
 import Constants, { ExecutionEnvironment } from "expo-constants";
-import { memo, useMemo, useState, type ComponentType } from "react";
+import { memo, useEffect, useMemo, useState, type ComponentType } from "react";
 import { Platform, Pressable, View } from "react-native";
 
 import { env } from "@/lib/env";
 import { useUserLocation } from "@/lib/userLocation";
-import { elevation, palette } from "@/theme";
+import { useElevation, palette } from "@/theme";
 
 import type { MapStylePeriod } from "./mapStyles";
 import {
@@ -18,6 +18,7 @@ import type { DiscoveryItem } from "./types/mapPresentation";
 import type { FocusPadding } from "./services/pinCamera";
 import type { CameraTarget } from "./hooks/useMapCamera";
 import { markerPaint } from "./pinStyle";
+import { basemapPlaceholder } from "./mapStyles";
 import { USER_PUCK } from "./userPuck";
 import { markerIcon } from "./services/markerIcon";
 import { PinGlyph, Text } from "@/components/ui";
@@ -71,6 +72,13 @@ type MapProps = {
   // Room around a centred pin, below the top controls and above the detail
   // sheet's peek (services/pinCamera.ts). SoftMap ignores it.
   focusPadding?: FocusPadding;
+  // The map is up: the native map's first style has loaded (SoftMap: on
+  // mount). The screen opens a linked item only then (first map after
+  // onboarding).
+  onReady?: () => void;
+  // A linked item the native map opens on (read once): its first view starts
+  // there, zoomed in. SoftMap ignores it.
+  initialFocus?: [number, number] | null;
 };
 
 // User-location puck for the SoftMap fallback: an ember dot with a white ring
@@ -178,6 +186,7 @@ function SoftMap({
   onMapPress,
   onClusterPress,
 }: MapProps) {
+  const elev = useElevation();
   // The app's own fix only (the native map's engine position does not exist
   // here); the fallback frames it with the markers.
   const { coord: userCoord, heading } = useUserLocation();
@@ -310,7 +319,7 @@ function SoftMap({
             <View
               className="rounded-full"
               style={[
-                elevation.e1,
+                elev.e1,
                 look.edge ? { padding: 1.5, backgroundColor: look.edge } : null,
               ]}
             >
@@ -340,7 +349,7 @@ function SoftMap({
               style={{ top: selected ? 38 : 34, left: -40, width: 124 }}
             >
               <View
-                style={elevation.e1}
+                style={elev.e1}
                 className="max-w-full rounded-md border border-line bg-surface px-2 py-1"
               >
                 <Text numberOfLines={1} variant="caption" weight="semibold">
@@ -379,9 +388,15 @@ export const MapCanvas = memo(function MapCanvas({
   ornamentBottom,
   darkBasemap = false,
   focusPadding,
+  onReady,
+  initialFocus,
   height = 160,
   fill = false,
 }: MapProps & { height?: number; fill?: boolean }) {
+  const soft = !RealMap;
+  useEffect(() => {
+    if (soft) onReady?.();
+  }, [soft, onReady]);
   return (
     <View
       className={
@@ -389,7 +404,12 @@ export const MapCanvas = memo(function MapCanvas({
           ? "flex-1 bg-surfaceMuted"
           : "overflow-hidden rounded-lg border border-line bg-surfaceMuted"
       }
-      style={fill ? undefined : { height }}
+      style={[
+        // Under Mapbox the placeholder takes the basemap's tone, not the app
+        // theme's (walk 2026-12-12 S12); the soft map keeps the theme.
+        soft ? null : { backgroundColor: basemapPlaceholder(darkBasemap) },
+        fill ? null : { height },
+      ]}
     >
       {RealMap ? (
         <RealMap
@@ -407,6 +427,8 @@ export const MapCanvas = memo(function MapCanvas({
           ornamentBottom={ornamentBottom}
           darkBasemap={darkBasemap}
           focusPadding={focusPadding}
+          onReady={onReady}
+          initialFocus={initialFocus}
         />
       ) : (
         <SoftMap

@@ -1,53 +1,80 @@
 import { Image } from "expo-image";
 import { Link, router } from "expo-router";
+import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import Animated, { Keyframe } from "react-native-reanimated";
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
 
 import { StatusBarStyle } from "@/components/ui/StatusBarStyle";
-import { LogoMark } from "@/components/Logo";
+import { LogoLockup } from "@/components/Logo";
 import { useGuestMode } from "@/components/map/hooks/useGuestMode";
-import { imagePreview, swipeImage } from "@/fixtures/images";
+import { imagePreview } from "@/fixtures/images";
 import { resetTo } from "@/lib/navigation";
 import { forgetSignInReturn } from "@/lib/signInReturn";
-import { Button, LINK_SLOP, Text } from "@/components/ui";
+import { endSplashHandoff } from "@/lib/splashHandoff";
+import { dropDraft } from "@/features/onboarding/draft";
+import {
+  forgetWelcomePhoto,
+  WELCOME_PHOTO_SOURCE,
+  welcomePhoto,
+} from "@/lib/welcomePhoto";
+import { Button, LINK_SLOP, LINK_TARGET, Text } from "@/components/ui";
+import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { media } from "@/theme";
 
 // Welcome (PDF p1): a full-bleed café photo with the ThirdPlace mark, and a
-// bottom card — "Velkommen hjem", the pitch, "Kom i gang" (→ register),
+// bottom sheet — «Møt folk» with «på kafé → i parken → på tur» cycling once
+// (prototype Gate 1 B, round 30 R-25 [F]), the pitch, "Kom i gang" (→ register),
 // "Fortsett som gjest" and "Allerede medlem? Logg inn". The photo is bundled
 // sample art (no media contract).
 export default function Welcome() {
   const { setGuest } = useGuestMode();
+  const insets = useSafeAreaInsets();
+  // Up: the splash's fade is done with (src/lib/splashHandoff.ts). Gone: the
+  // decoded photo is not needed any more (src/lib/welcomePhoto.ts).
+  useEffect(() => {
+    endSplashHandoff();
+    // A1: Welcome drops an onboarding left halfway; «Kom i gang» starts over.
+    void dropDraft();
+    return forgetWelcomePhoto;
+  }, []);
   return (
     <View className="flex-1" style={{ backgroundColor: media.base }}>
       <StatusBarStyle style="light" />
       <Image
         // A portrait photo: the landscape venue shot was stretched ~3× to
-        // fill the screen and looked soft.
-        source={swipeImage("e1-1")}
-        placeholder={imagePreview(swipeImage("e1-1"))}
+        // fill the screen and looked soft. Decoded ahead while the app
+        // starts (src/lib/welcomePhoto.ts, 0648, 0649).
+        source={welcomePhoto()}
+        placeholder={imagePreview(WELCOME_PHOTO_SOURCE)}
         placeholderContentFit="cover"
         contentFit="cover"
         style={{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0 }}
         accessibilityIgnoresInvertColors
       />
-      <SafeAreaView
-        className="flex-1 justify-between"
-        edges={["top", "bottom"]}
-      >
-        <View className="flex-row items-center justify-center gap-2 pt-4">
-          <LogoMark size={32} />
-          <Text variant="title" tone="onMedia" style={{ letterSpacing: -0.3 }}>
-            ThirdPlace
-          </Text>
+      <SafeAreaView className="flex-1 justify-between" edges={["top"]}>
+        <View className="items-center pt-4">
+          {/* The logo's pink i-dot must never match what is under it (user
+              2026-12-03, 0650): on this photo's dark top it measures at
+              least 5.3:1 at 360–430 dp wide. Check again if the photo
+              changes. */}
+          <LogoLockup height={22} surface="photo" />
         </View>
 
-        <View className="mx-3 mb-2 gap-4 rounded-lg bg-background p-6">
-          <View className="h-1 w-10 self-center rounded-full bg-line" />
-          <Text variant="h1" className="text-center">
-            Velkommen hjem
-          </Text>
-          <Text variant="body" tone="muted" className="text-center">
+        {/* The sheet sits flush on the bottom edge with xl top corners
+            (prototype .card; audit 0680). */}
+        <View
+          className="items-stretch gap-2 rounded-t-xl bg-background px-6 pt-6"
+          // A floor under the inset: a Huawei phone (VOG-L29, Android 10)
+          // reports 0 while its 25 dp nav bar covers the window's bottom, and
+          // «Logg inn» lost 1 dp of its 44 under it (walk 2026-12-12).
+          style={{ paddingBottom: Math.max(insets.bottom, NAV_FLOOR) + 24 }}
+        >
+          <Headline />
+          <Text variant="body" tone="muted" className="mb-3 text-center">
             Finn ditt neste stamsted i nabolaget.
           </Text>
           <Button
@@ -57,21 +84,36 @@ export default function Welcome() {
             // its verification come at the end (src/lib/signupProgress.ts).
             onPress={() => router.push("/onboarding")}
           />
-          <Button
-            label="Fortsett som gjest"
-            variant="secondary"
+          {/* Guest is the secondary path (founder 2026-11-29, D6): a text
+              link, not a second button. */}
+          <Pressable
+            accessibilityRole="link"
+            hitSlop={LINK_SLOP}
+            className="self-center py-1"
             onPress={() => {
               setGuest(true);
               forgetSignInReturn();
               resetTo("/map");
             }}
-          />
+          >
+            <Text variant="label" weight="semibold">
+              Fortsett som gjest
+            </Text>
+          </Pressable>
           <View className="flex-row flex-wrap items-center justify-center">
             <Text variant="caption" tone="muted">
               Allerede medlem?{" "}
             </Text>
             <Link href="/login" asChild>
-              <Pressable accessibilityRole="link" hitSlop={LINK_SLOP}>
+              <Pressable
+                accessibilityRole="link"
+                hitSlop={LINK_SLOP}
+                // A 44 pt tall target of its own, not only the slop (walk
+                // 2026-12-12 S7). A style, not min-h-11: NativeWind's height
+                // steps use a 14 px rem (38.5 pt), and under Link asChild the
+                // className was dropped (emulator check 0743).
+                style={LINK_TARGET}
+              >
                 <Text variant="caption" weight="semibold" tone="ember">
                   Logg inn
                 </Text>
@@ -80,6 +122,71 @@ export default function Welcome() {
           </View>
         </View>
       </SafeAreaView>
+    </View>
+  );
+}
+
+// Room for a nav bar the inset misses (that phone: 25 dp), on the 8 pt grid.
+const NAV_FLOOR = 32;
+
+// The line under «Møt folk» (prototype WORDS): three swaps at 1.5, 2.7 and
+// 3.9 s, ending where it began, on the word the photo shows (under 5 s, WCAG
+// 2.2.2). Reduce motion keeps «på kafé». A screen reader hears all three.
+const WORDS = ["på kafé", "i parken", "på tur", "på kafé"] as const; // [F]
+const SWAPS = [1500, 2700, 3900];
+const wordIn = new Keyframe({
+  0: { opacity: 0, transform: [{ translateY: 10 }] },
+  100: { opacity: 1, transform: [{ translateY: 0 }] },
+}).duration(260);
+const wordOut = new Keyframe({
+  0: { opacity: 1, transform: [{ translateY: 0 }] },
+  100: { opacity: 0, transform: [{ translateY: -10 }] },
+}).duration(200);
+
+function Headline() {
+  const reduced = useReducedMotion();
+  const [i, setI] = useState(0);
+  useEffect(() => {
+    if (reduced) return;
+    const ts = SWAPS.map((ms, k) => setTimeout(() => setI(k + 1), ms));
+    return () => ts.forEach(clearTimeout);
+  }, [reduced]);
+  const at = reduced ? 0 : i;
+  return (
+    <View
+      accessible
+      accessibilityRole="header"
+      accessibilityLabel="Møt folk på kafé, i parken og på tur" // [F]
+    >
+      <Text variant="display" weight="bold" className="text-center">
+        Møt folk
+      </Text>
+      <View>
+        {/* Holds the line's height; the words sit over it. */}
+        <Text
+          variant="display"
+          weight="bold"
+          className="text-center opacity-0"
+          importantForAccessibility="no"
+        >
+          {WORDS[0]}
+        </Text>
+        <Animated.View
+          key={at}
+          entering={at === 0 ? undefined : wordIn}
+          exiting={wordOut}
+          style={{ position: "absolute", left: 0, right: 0, top: 0 }}
+        >
+          <Text
+            variant="display"
+            weight="bold"
+            tone="ember"
+            className="text-center"
+          >
+            {WORDS[at]}
+          </Text>
+        </Animated.View>
+      </View>
     </View>
   );
 }

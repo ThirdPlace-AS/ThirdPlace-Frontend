@@ -76,25 +76,42 @@ export function MapSearch({
           paddingBottom: insets.bottom,
         }}
       >
-        {/* Header: back + search field */}
-        <View className="flex-row items-center gap-2 px-gutter pb-2">
-          <IconButton
-            icon={BACK_ICON}
-            label="Tilbake"
-            onPress={() => {
-              Keyboard.dismiss();
-              onBack();
-            }}
+        {/* Header: the search field, with the back arrow in place of its
+            magnifier (user 2026-11-28, 0592: "When the search is active the
+            back arrow should replace the search icon inside the search"). */}
+        <View className="px-gutter pb-2">
+          <SearchBar
+            placeholder="Søk steder, opplevelser, grupper"
+            value={query}
+            onChangeText={setQuery}
+            onSubmit={submit}
+            autoFocus={autoFocus}
+            // No fill of its own (user 2026-11-28, 0601: "Fix the flickering
+            // color change of the search"): while the map is drawn under
+            // this transparent modal, Android dropped the field's fill as
+            // soon as the page redrew (the keyboard, the cursor), so in dark
+            // mode the field flicked between #1E1E1E and the page's #121212
+            // as the map was hidden and shown again. With a border only, the
+            // field is the page's colour in every frame.
+            outline
+            left={
+              // Søk opens as a transparent modal (app/_layout.tsx, 0590):
+              // a plain back button drew its arrow there only on a painted
+              // layer, which the field's own background now is.
+              <IconButton
+                icon={BACK_ICON}
+                label="Tilbake"
+                size="sm"
+                tone="ink"
+                // Centred where the map bar's magnifier is (0595).
+                className="-ml-3"
+                onPress={() => {
+                  Keyboard.dismiss();
+                  onBack();
+                }}
+              />
+            }
           />
-          <View className="flex-1">
-            <SearchBar
-              placeholder="Søk steder, opplevelser, grupper"
-              value={query}
-              onChangeText={setQuery}
-              onSubmit={submit}
-              autoFocus={autoFocus}
-            />
-          </View>
         </View>
 
         <ScrollView

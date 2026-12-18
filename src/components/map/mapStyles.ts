@@ -14,6 +14,8 @@
 // Time-of-day period a style represents. Drives the auto (follow-the-clock)
 // base-map switch. Tagged explicitly on each entry below — do NOT infer it from
 // the label or array order.
+import { palette } from "@/theme";
+
 export type MapStylePeriod = "dawn" | "day" | "dusk" | "night";
 
 export const MAP_STYLES = [
@@ -76,10 +78,12 @@ export function styleKeyForHour(hour: number): MapStyleKey {
   return (MAP_STYLES.find((s) => s.period === period) ?? MAP_STYLES[0]).key;
 }
 
-// The auto basemap: the night style whenever the app is in dark mode (a bright
-// day map under dark chrome looks broken), the time of day otherwise.
+// The auto basemap: the time of day while the app is light. Under dark chrome a
+// bright day map looks broken, so a dark app gets the night style, except
+// at Skumring, which is already dark (Auto turns dark from Skumring, user
+// 2026-11-26, and the map should still show it).
 export function autoStyleKey(hour: number, dark: boolean): MapStyleKey {
-  if (!dark) return styleKeyForHour(hour);
+  if (!dark || periodForHour(hour) === "dusk") return styleKeyForHour(hour);
   return (MAP_STYLES.find((s) => s.period === "night") ?? MAP_STYLES[0]).key;
 }
 
@@ -121,4 +125,12 @@ export function basemapFor(type: MapType, key: MapStyleKey): Basemap {
     dark: period === "dusk" || period === "night",
     terrain: type === "terrain",
   };
+}
+
+/** The colour shown where the map will be until its first style has loaded:
+ *  the basemap's own tone (light or dark), not the app theme's, so a dusk or
+ *  night map does not open on a near-white frame (walk 2026-12-12 S12). */
+export function basemapPlaceholder(dark: boolean): string {
+  const p = dark ? palette.dark : palette.light;
+  return p.surfaceMuted ?? p.background ?? "transparent";
 }

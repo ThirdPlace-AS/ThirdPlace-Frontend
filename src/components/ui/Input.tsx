@@ -1,13 +1,14 @@
 // Input (docs/design/DESIGN_SYSTEM.md §4) — labelled text field with focus,
 // error and helper states. Inert unless `onChangeText` is passed (Phase 0
 // shell: no backend behaviour is implied either way).
-import { useState } from "react";
+import { useId, useState, type ReactNode, type Ref } from "react";
 import { TextInput, View, type TextInputProps } from "react-native";
 
 import { fontFamilyFor } from "@/theme/fonts";
 import { useThemeColors } from "@/theme";
 
 import { inputClass } from "./base/input";
+import { Icon } from "./Icon";
 import { Text } from "./Text";
 
 /** What the field holds; it picks the keyboard and turns off the capital
@@ -79,6 +80,18 @@ export type InputProps = {
   error?: string;
   /** Helper text under the field (hidden while an error shows). */
   helper?: string;
+  /** `success` turns the helper green with a tick (a rule now met). */
+  helperTone?: "muted" | "success";
+  /** The alert mark before the error line. */
+  errorIcon?: boolean;
+  onFocus?: () => void;
+  onBlur?: () => void;
+  onSubmitEditing?: () => void;
+  returnKeyType?: TextInputProps["returnKeyType"];
+  editableOverride?: boolean;
+  inputRef?: Ref<TextInput>;
+  /** Something inside the field at its right edge (e.g. «Vis»). */
+  trailing?: ReactNode;
 };
 
 export function Input({
@@ -96,11 +109,25 @@ export function Input({
   autoFocus = false,
   error,
   helper,
+  helperTone = "muted",
+  errorIcon = false,
+  onFocus,
+  onBlur,
+  onSubmitEditing,
+  returnKeyType,
+  editableOverride,
+  inputRef,
+  trailing,
 }: InputProps) {
   const c = useThemeColors();
+  // Android TalkBack reads an edit field's hint (the placeholder) before
+  // its content description, so the visible label is also linked as the
+  // field's label (labelFor).
+  const labelId = useId();
   const typed = TYPE_DEFAULTS[type];
   const [focused, setFocused] = useState(false);
-  const editable = typeof onChangeText === "function";
+  const editable =
+    typeof onChangeText === "function" && editableOverride !== false;
   // Border colour per state: base/input. The 2 px emphasis border is
   // compensated in padding so the text never shifts on focus/error.
   const emphasized = !!error || focused;
@@ -109,51 +136,83 @@ export function Input({
   return (
     <View className="w-full gap-2">
       {label ? (
-        <Text variant="label" weight="medium">
+        <Text variant="label" weight="medium" nativeID={labelId}>
           {label}
         </Text>
       ) : null}
-      <TextInput
-        className={inputClass({ state })}
-        style={[
-          {
-            fontFamily: fontFamilyFor("regular"),
-            fontSize: 16,
-            borderWidth: bw,
-            paddingHorizontal: 16 - (bw - 1),
-            paddingVertical: (multiline ? 12 : 14) - (bw - 1),
-          },
-          // The design system's 56 px field; multiline grows from 96.
-          { minHeight: multiline ? 96 : 56 },
-        ]}
-        placeholder={placeholder}
-        placeholderTextColor={c.muted}
-        value={value}
-        onChangeText={onChangeText}
-        onFocus={() => setFocused(true)}
-        onBlur={() => setFocused(false)}
-        editable={editable}
-        secureTextEntry={secureTextEntry}
-        keyboardType={keyboardType ?? typed.keyboardType}
-        autoComplete={autoComplete ?? typed.autoComplete}
-        autoCapitalize={autoCapitalize ?? typed.autoCapitalize}
-        autoCorrect={typed.autoCorrect}
-        multiline={multiline}
-        maxLength={maxLength}
-        autoFocus={autoFocus}
-        textAlignVertical={multiline ? "top" : "center"}
-        accessibilityLabel={label ?? placeholder}
-        accessibilityHint={error ?? helper}
-        accessibilityState={{ disabled: !editable }}
-      />
+      <View>
+        <TextInput
+          ref={inputRef}
+          className={inputClass({ state })}
+          style={[
+            {
+              fontFamily: fontFamilyFor("regular"),
+              fontSize: 16,
+              borderWidth: bw,
+              paddingHorizontal: 16 - (bw - 1),
+              paddingRight: trailing ? 72 : 16 - (bw - 1),
+              paddingVertical: (multiline ? 12 : 14) - (bw - 1),
+            },
+            // The design system's 56 px field; multiline grows from 96.
+            { minHeight: multiline ? 96 : 56 },
+          ]}
+          placeholder={placeholder}
+          placeholderTextColor={c.muted}
+          value={value}
+          onChangeText={onChangeText}
+          onFocus={() => {
+            setFocused(true);
+            onFocus?.();
+          }}
+          onBlur={() => {
+            setFocused(false);
+            onBlur?.();
+          }}
+          onSubmitEditing={onSubmitEditing}
+          returnKeyType={returnKeyType}
+          submitBehavior={onSubmitEditing ? "submit" : undefined}
+          editable={editable}
+          secureTextEntry={secureTextEntry}
+          keyboardType={keyboardType ?? typed.keyboardType}
+          autoComplete={autoComplete ?? typed.autoComplete}
+          autoCapitalize={autoCapitalize ?? typed.autoCapitalize}
+          autoCorrect={typed.autoCorrect}
+          multiline={multiline}
+          maxLength={maxLength}
+          autoFocus={autoFocus}
+          textAlignVertical={multiline ? "top" : "center"}
+          accessibilityLabel={label ?? placeholder}
+          accessibilityLabelledBy={label ? labelId : undefined}
+          accessibilityHint={error ?? helper}
+          accessibilityState={{ disabled: !editable }}
+        />
+        {trailing ? (
+          <View className="absolute bottom-0 right-0 top-0 justify-center">
+            {trailing}
+          </View>
+        ) : null}
+      </View>
       {error ? (
-        <Text variant="caption" tone="danger" accessibilityLiveRegion="polite">
-          {error}
-        </Text>
+        <View
+          className="flex-row items-start gap-2"
+          accessibilityLiveRegion="polite"
+        >
+          {errorIcon ? (
+            <Icon name="alert-circle-outline" size="sm" tone="danger" />
+          ) : null}
+          <Text variant="caption" tone="danger" className="flex-1">
+            {error}
+          </Text>
+        </View>
       ) : helper ? (
-        <Text variant="caption" tone="muted">
-          {helper}
-        </Text>
+        <View className="flex-row items-center gap-2">
+          {helperTone === "success" ? (
+            <Icon name="checkmark" size="sm" tone="success" />
+          ) : null}
+          <Text variant="caption" tone={helperTone}>
+            {helper}
+          </Text>
+        </View>
       ) : null}
     </View>
   );

@@ -7,6 +7,7 @@ export default function Route() {
   return (
     <GuestPage
       title="Arkiverte chatter"
+      illustration="guestChat"
       message="Logg inn for å se chattene dine."
       action="se chattene dine"
     >

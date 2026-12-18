@@ -1,13 +1,30 @@
 import { createStore, useStore } from "zustand";
 
+import { keepWithAccount } from "@/lib/newAccount";
+
 import { profile } from "@/fixtures";
-import type { LibraryKey } from "@/fixtures/images";
+import type { ImageSourcePropType } from "react-native";
+
+import { libImage, type LibraryKey } from "@/fixtures/images";
 
 // The signed-in user's own profile (PDF p12–p13): onboarding fills it,
 // Rediger profil edits it, and Profil, Kontoinformasjon, the account switcher
 // and the business hub show it. In memory like the other demo stores: a
 // reload or logout brings back the fixture profile. BLOCKED_CONTRACT_GAP: no
-// profile backend and no media upload, so a photo is the bundled portrait.
+// profile backend and no media upload: the demo person's photo is a bundled
+// portrait, a photo the person picks is a file on the phone (0639).
+
+/** A bundled portrait (the demo person), a photo picked on the phone, or
+ *  none (initials). */
+export type ProfilePhoto = LibraryKey | { uri: string } | null;
+
+/** The image source for a profile photo, or undefined for initials. */
+export function photoSource(
+  photo: ProfilePhoto | undefined,
+): ImageSourcePropType | undefined {
+  if (!photo) return undefined;
+  return typeof photo === "string" ? libImage(photo) : { uri: photo.uri };
+}
 
 export type MyProfile = {
   name: string;
@@ -15,12 +32,16 @@ export type MyProfile = {
   bio: string;
   languages: string;
   interests: readonly string[];
-  /** Bundled portrait, or null for the initials avatar. */
-  avatar: LibraryKey | null;
+  avatar: ProfilePhoto;
+  /** Kjønn from onboarding (v69): «Kvinne», «Mann», «Ikke-binær», «Vil ikke
+   *  si»; null when skipped. Profil shows it under the name (not «Vil ikke
+   *  si»), as the onboarding's «Slik ser andre deg» does. */
+  gender: string | null;
+  /** Nasjonalitet from onboarding (v69), as picked; empty when skipped. */
+  nationalities: readonly string[];
+  /** Whether the age shows with the name (founder 2026-12-07: it can be hidden). */
+  showAge: boolean;
 };
-
-/** The one portrait the app can set as "your" photo (no upload contract). */
-export const OWN_PORTRAIT: LibraryKey = profile.avatar;
 
 const SEED: MyProfile = {
   name: profile.name,
@@ -29,6 +50,9 @@ const SEED: MyProfile = {
   languages: "Norsk, Engelsk",
   interests: profile.interests,
   avatar: profile.avatar,
+  gender: null,
+  nationalities: [],
+  showAge: true,
 };
 
 const store = createStore(() => ({ current: SEED }));
@@ -43,6 +67,8 @@ export function resetMyProfile() {
   store.setState({ current: SEED });
 }
 
+// Rediger profil edits everything but the age, which comes from the
+// birthday (onboarding); whether it shows is the draft's showAge.
 export type MyProfileDraft = Omit<MyProfile, "age">;
 
 /** Rediger profil: does the draft differ from what is saved? Interests
@@ -59,8 +85,33 @@ export function profileDraftChanged(
     saved.bio !== draft.bio ||
     saved.languages !== draft.languages ||
     saved.avatar !== draft.avatar ||
+    saved.gender !== draft.gender ||
+    saved.showAge !== draft.showAge ||
+    !same(saved.nationalities, draft.nationalities) ||
     !same(saved.interests, draft.interests)
   );
+}
+
+/** Kjønn's answers, as onboarding asks them (v69 question 20). */
+export const GENDER_OPTIONS: readonly string[] = [
+  "Kvinne",
+  "Mann",
+  "Ikke-binær",
+  "Vil ikke si",
+];
+const GENDER_UNSAID = "Vil ikke si";
+
+/** The line under the name (Profil, «Slik ser andre deg»): gender, not «Vil
+ *  ikke si», then nationalities; "" when neither was answered. */
+export function profileSubline(
+  p: Pick<MyProfile, "gender" | "nationalities">,
+): string {
+  return [
+    p.gender && p.gender !== GENDER_UNSAID ? p.gender : "",
+    p.nationalities.join(", "),
+  ]
+    .filter(Boolean)
+    .join(" · ");
 }
 
 export function getMyProfile(): MyProfile {
@@ -70,3 +121,10 @@ export function getMyProfile(): MyProfile {
 export function useMyProfile(): MyProfile {
   return useStore(store, selectCurrent);
 }
+
+// Kept with a new account across Logg ut (R1, src/lib/newAccount.ts).
+keepWithAccount(
+  "myProfile",
+  () => store.getState(),
+  (s) => store.setState(s, true),
+);

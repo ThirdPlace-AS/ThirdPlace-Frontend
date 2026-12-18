@@ -1,7 +1,8 @@
 import { useCallback } from "react";
 import { createStore, useStore } from "zustand";
 
-import type { MockMessage } from "@/fixtures";
+import { generatedNames, messagesForChat, type MockMessage } from "@/fixtures";
+import { isNewAccount, keepWithAccount } from "@/lib/newAccount";
 
 // What the viewer adds to a chat this session (Phase 16): messages they send,
 // replies that quote a message, and reactions (one per message, tapping the
@@ -15,11 +16,16 @@ export type Thread = {
   sent: ThreadMessage[];
   /** messageId → the viewer's reaction. */
   reactions: Readonly<Record<string, string>>;
+  /** Order of the viewer's last send across chats (higher is newer). */
+  sentAt?: number;
 };
 
 const EMPTY: Thread = { sent: [], reactions: {} };
 type State = { threads: Readonly<Record<string, Thread>> };
 const store = createStore<State>(() => ({ threads: {} }));
+// Counts sends this session, so the Chat list can put the chat you wrote in
+// last on top without a clock.
+let sends = 0;
 
 function update(chatId: string, fn: (t: Thread) => Thread) {
   store.setState(({ threads }) => ({
@@ -28,8 +34,11 @@ function update(chatId: string, fn: (t: Thread) => Thread) {
 }
 
 export function sendMessage(chatId: string, text: string, replyTo?: Reply) {
+  sends += 1;
+  const sentAt = sends;
   update(chatId, (t) => ({
     ...t,
+    sentAt,
     sent: [
       ...t.sent,
       {
@@ -58,9 +67,62 @@ export function toggleReaction(
   });
 }
 
+// A chat's written history as the viewer sees it (C2, phone review
+// 2026-12-15). The fixtures' «mine» lines are the demo person's: a new
+// account never wrote them, so for it they come from one more member, a
+// made-up name (never a `people` name, never one already in the chat).
+const asOthers = new Map<string, MockMessage[]>();
+export function chatMessagesFor(chatId: string): MockMessage[] {
+  const base = messagesForChat(chatId);
+  if (!isNewAccount() || !base.some((m) => m.mine)) return base;
+  const hit = asOthers.get(chatId);
+  if (hit) return hit;
+  const taken = new Set(base.filter((m) => !m.mine).map((m) => m.author));
+  const name = (generatedNames(chatId, 1, taken)[0] ?? "Kim").split(" ")[0]!;
+  const initials = name.slice(0, 2).toUpperCase();
+  const out = base.map((m) =>
+    m.mine ? { ...m, mine: false, author: name, initials } : m,
+  );
+  asOthers.set(chatId, out);
+  return out;
+}
+
 /** Tests and logout. */
 export function resetThreads() {
   store.setState({ threads: {} });
+  sends = 0;
+}
+
+const selectThreads = (s: State) => s.threads;
+
+/** Every chat's session additions, for lists that show a last message. */
+export function useThreads(): Readonly<Record<string, Thread>> {
+  return useStore(store, selectThreads);
+}
+
+/** A chat as a list shows it once the viewer has written in it this session:
+ *  their last message as the preview, time «Nå» (phone check 2026-11-26: the
+ *  Chat list kept the fixture's last line after a send). */
+export function withLastSent<
+  C extends { id: string; last: string; time: string },
+>(chat: C, threads: Readonly<Record<string, Thread>>): C {
+  const sent = threads[chat.id]?.sent;
+  const last = sent?.[sent.length - 1];
+  return last ? { ...chat, last: `Du: ${last.text}`, time: last.time } : chat;
+}
+
+/** Chats you wrote in this session first, the latest send on top; the rest
+ *  keep their order (phone sweep 2026-11-26: a chat stayed where it was in
+ *  the Chat list after a send). */
+export function byLastSent<C extends { id: string }>(
+  list: readonly C[],
+  threads: Readonly<Record<string, Thread>>,
+): C[] {
+  const at = (c: C) => threads[c.id]?.sentAt ?? 0;
+  return list
+    .map((c, i) => ({ c, i }))
+    .sort((a, b) => at(b.c) - at(a.c) || a.i - b.i)
+    .map(({ c }) => c);
 }
 
 export function useThread(chatId: string): Thread {
@@ -70,3 +132,10 @@ export function useThread(chatId: string): Thread {
   );
   return useStore(store, select);
 }
+
+// Kept with a new account across Logg ut (R1, src/lib/newAccount.ts).
+keepWithAccount(
+  "chatThreads",
+  () => store.getState(),
+  (s) => store.setState(s, true),
+);

@@ -24,7 +24,7 @@ import {
   Input,
 } from "@/components/ui";
 import { confirmToast } from "@/copy";
-import { businesses } from "@/fixtures";
+import { useBusinessAccount } from "@/lib/ownedBusinesses";
 import { gutterPx } from "@/theme";
 import {
   switchToBusiness,
@@ -312,7 +312,10 @@ export function LinkedAccountsScreen() {
   const me = useMyProfile();
   // "aktiv nå" follows the account switch (G-Q8), not always Utforsker.
   const activeBiz = useActiveBusinessId();
-  const biz = businesses[0];
+  // The business this person runs, if any (0638: a new account runs only
+  // what it set up; one without a business has no row for it).
+  const acct = useBusinessAccount();
+  const biz = acct?.business;
   const bizActive = !!biz && activeBiz === biz.id;
   return (
     <Page title="Koblede kontoer">
@@ -340,29 +343,31 @@ export function LinkedAccountsScreen() {
           </Text>
         ) : null}
       </UIPressable>
-      <UIPressable
-        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-        accessibilityRole="button"
-        onPress={() => {
-          if (biz) switchToBusiness(biz.id);
-          router.push("/workspace" as Href);
-        }}
-        contentClassName="flex-row items-center gap-3 rounded-md border border-line bg-surface p-3"
-        pressedScale={0.99}
-      >
-        <Icon name="tp-business" size="md" tone="ink" />
-        <View className="flex-1">
-          <Text variant="label" weight="semibold">
-            {biz?.name ?? "Bedrift"}
+      {acct && biz ? (
+        <UIPressable
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          accessibilityRole="button"
+          onPress={() => {
+            switchToBusiness(biz.id);
+            router.push("/workspace" as Href);
+          }}
+          contentClassName="flex-row items-center gap-3 rounded-md border border-line bg-surface p-3"
+          pressedScale={0.99}
+        >
+          <Icon name="tp-business" size="md" tone="ink" />
+          <View className="flex-1">
+            <Text variant="label" weight="semibold">
+              {acct.title}
+            </Text>
+            <Text variant="caption" tone="muted">
+              {bizActive ? `${acct.kind} · aktiv nå` : acct.kind}
+            </Text>
+          </View>
+          <Text variant="caption" weight="semibold">
+            {bizActive ? "Åpne" : "Bytt til"}
           </Text>
-          <Text variant="caption" tone="muted">
-            {bizActive ? "Bedrift · aktiv nå" : "Bedrift"}
-          </Text>
-        </View>
-        <Text variant="caption" weight="semibold">
-          {bizActive ? "Åpne" : "Bytt til"}
-        </Text>
-      </UIPressable>
+        </UIPressable>
+      ) : null}
       <Text variant="caption" tone="muted">
         Har du en bedrift eller er Skaper, kan du koble kontoene her. Hold inne
         Profil-fanen for å bytte.

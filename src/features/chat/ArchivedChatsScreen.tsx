@@ -5,11 +5,16 @@ import { View } from "react-native";
 
 import { EmptyState, Page, Text } from "@/components/ui";
 import { chats } from "@/fixtures";
+import { isMember, useJoinedChats } from "@/lib/joinedChats";
 
 import { ChatRow } from "./ChatRow";
 
 export default function ArchivedChatsScreen() {
-  const archived = chats.filter((c) => c.status === "archived");
+  const joined = useJoinedChats();
+  // Only chats you were in: a new account has none of the demo's (0643).
+  const archived = chats.filter(
+    (c) => c.status === "archived" && isMember(c, joined),
+  );
   return (
     <Page title="Arkiverte chatter">
       <Text variant="caption" tone="muted">

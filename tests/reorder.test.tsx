@@ -70,6 +70,9 @@ describe("profileDraftChanged", () => {
       languages: "",
       avatar: undefined,
       interests: ["Kaffe", "Klatring"],
+      gender: null,
+      nationalities: [],
+      showAge: true,
     } as unknown as MyProfile;
     expect(profileDraftChanged(me, { ...me })).toBe(false);
     expect(

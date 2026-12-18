@@ -2,6 +2,8 @@ import { createStore, useStore } from "zustand";
 
 import type { Href } from "expo-router";
 
+import { markNewAccount } from "@/lib/newAccount";
+
 // Where a new user is in sign-up (Phase 12 H5e, founder 2026-11-06: "Kom i
 // gang" goes straight to onboarding; verification comes last). Two flags in
 // memory: onboarding answered, account created (registered + verified, or a
@@ -29,6 +31,18 @@ export function getSignupEmail(): string {
   return store.getState().email;
 }
 
+// «Endre e-postadresse» on the code page: the account page puts the caret
+// back in the address once, when it is in front again.
+let emailFocus = false;
+export function requestEmailFocus() {
+  emailFocus = true;
+}
+export function takeEmailFocus(): boolean {
+  const f = emailFocus;
+  emailFocus = false;
+  return f;
+}
+
 export function getSignupProgress(): SignupProgress {
   return store.getState().progress;
 }
@@ -48,6 +62,9 @@ export function markOnboarded(): Href {
 export function markAccountCreated(): Href {
   const progress = getSignupProgress();
   set({ ...progress, accountCreated: true });
+  // A sign-up, not Logg inn: the account starts with nothing of its own
+  // (0637).
+  markNewAccount();
   return progress.onboarded ? "/map" : "/onboarding";
 }
 

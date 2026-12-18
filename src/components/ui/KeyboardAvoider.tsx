@@ -11,6 +11,7 @@
 // and in Jest, React Native's own KeyboardAvoidingView pads instead.
 import type { ReactNode } from "react";
 import {
+  Keyboard,
   KeyboardAvoidingView as CoreKeyboardAvoidingView,
   Platform,
   TurboModuleRegistry,
@@ -38,6 +39,18 @@ export function KeyboardRoot({ children }: { children: ReactNode }) {
       {children}
     </library.KeyboardProvider>
   );
+}
+
+/**
+ * Closes the keyboard. React Native's Keyboard.dismiss() only blurs the
+ * focused input, so once a step or screen has unmounted that input the
+ * keyboard stayed up (phone walk 2026-11-30, 0645: after «Bekreft» on the
+ * code screen and between the business wizard's steps). The library hides
+ * it natively, focused input or not.
+ */
+export function dismissKeyboard() {
+  if (library) void library.KeyboardController.dismiss();
+  else Keyboard.dismiss();
 }
 
 const FILL = { flex: 1 } as const;

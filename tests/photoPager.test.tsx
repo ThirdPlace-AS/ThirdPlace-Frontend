@@ -8,7 +8,11 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { Image } from "expo-image";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
-import { PhotoPager } from "@/components/map/PhotoPager";
+import {
+  PAGE_TURN_SPEED,
+  pageAfterDrag,
+  PhotoPager,
+} from "@/components/map/PhotoPager";
 import { LoadingImage } from "@/components/ui/LoadingImage";
 import { PhotoViewer } from "@/components/ui/PhotoViewer";
 import { imagePreview, libImage } from "@/fixtures/images";
@@ -131,5 +135,21 @@ describe("PhotoViewer", () => {
     } finally {
       jest.useRealTimers();
     }
+  });
+});
+
+// User 2026-11-29: "Make it easier to slide the images": a short drag or a
+// light flick turns the page (Android paging wanted half the width).
+describe("pageAfterDrag", () => {
+  it("turns on a sixth of the width, either way, and stays on less", () => {
+    expect(pageAfterDrag(0, 60, 0, 320, 3)).toBe(1);
+    expect(pageAfterDrag(1, -60, 0, 320, 3)).toBe(0);
+    expect(pageAfterDrag(1, 30, 0, 320, 3)).toBe(1);
+  });
+  it("turns on a light flick however short, never past the ends", () => {
+    expect(pageAfterDrag(0, 10, PAGE_TURN_SPEED, 320, 3)).toBe(1);
+    expect(pageAfterDrag(2, 200, 0, 320, 3)).toBe(2);
+    expect(pageAfterDrag(0, -200, 0, 320, 3)).toBe(0);
+    expect(pageAfterDrag(1, 0, 2, 320, 3)).toBe(1);
   });
 });

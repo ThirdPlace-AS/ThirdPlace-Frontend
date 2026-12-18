@@ -1,26 +1,70 @@
-import { router, useLocalSearchParams } from "expo-router";
-import { useEffect, useState } from "react";
-import { ScrollView, View } from "react-native";
+import {
+  router,
+  useLocalSearchParams,
+  useNavigation,
+  type Href,
+} from "expo-router";
+import { useEffect, useRef, useState } from "react";
+import { AccessibilityInfo, Pressable, ScrollView, View } from "react-native";
 
-import { pageBody, Screen, Text as UIText, Button } from "@/components/ui";
+import {
+  BACK_ICON,
+  Button,
+  dismissKeyboard,
+  Icon,
+  KeyboardAvoider,
+  LINK_SLOP,
+  Screen,
+  StickyFooter,
+  Text,
+} from "@/components/ui";
 import { CodeInput } from "@/components/auth/CodeInput";
-import { ScreenHeader } from "@/components/ScreenHeader";
 import { showToast } from "@/components/Toast";
+import { setGuestMode } from "@/components/map/hooks/useGuestMode";
+import { completeOnboarding } from "@/features/onboarding/receipt";
+import { SignupBar } from "@/features/onboarding/SignupBar";
+import { goBackOr, resetTo } from "@/lib/navigation";
+import { canOpenMail, openMail } from "@/lib/openMail";
 import { startSession } from "@/lib/startSession";
-import { markAccountCreated } from "@/lib/signupProgress";
+import {
+  getSignupEmail,
+  markAccountCreated,
+  requestEmailFocus,
+  useSignupProgress,
+} from "@/lib/signupProgress";
+import { useThemeColors } from "@/theme";
 
 const RESEND_SECONDS = 60;
+const LEN = 6;
+const MISSING = "Skriv inn alle 6 sifrene."; // [F]
 
-// One-time-code screens (PDF p2). mode=email: "Sjekk innboksen" after
-// register; it completes the account, then onboarding (or, when onboarding
-// came first, the session) follows. mode=identity: "Bekreft identiteten"
-// after turning on 2FA, returns to settings. BLOCKED_CONTRACT_GAP: no code is
-// sent; any 6 digits are accepted.
+const waitLine = (n: number) =>
+  n === 1
+    ? "Du kan sende en ny kode om 1 sekund." // [F]
+    : `Du kan sende en ny kode om ${n} sekunder.`; // [F]
+
+// One-time-code screens (PDF p2). mode=email: «Sjekk innboksen» after
+// register (spec §2.24 round 26); it completes the account, then onboarding
+// (or, when onboarding came first, «Du er inne») follows. mode=identity:
+// «Bekreft identiteten» after turning on 2FA, returns to settings.
+// BLOCKED_CONTRACT_GAP: no code is sent; any 6 digits are accepted, and a
+// wrong or expired code, no network or a wait cannot happen yet.
 export default function VerifyCode() {
   const { mode } = useLocalSearchParams<{ mode?: string }>();
   const identity = mode === "identity";
+  const navigation = useNavigation();
+  const c = useThemeColors();
+  const { onboarded } = useSignupProgress();
+  const sentTo = getSignupEmail();
   const [code, setCode] = useState("");
+  // A new key empties the boxes (the field keeps its own state).
+  const [round, setRound] = useState(0);
+  const [missing, setMissing] = useState(false);
   const [left, setLeft] = useState(RESEND_SECONDS);
+  const [mail, setMail] = useState(false);
+  // The sixth digit confirms once per set of boxes (walk 2026-12-12 S2);
+  // «Bekreft» stays for a paste, a retry or an edited code.
+  const autoSent = useRef(false);
 
   useEffect(() => {
     if (left <= 0) return;
@@ -28,77 +72,234 @@ export default function VerifyCode() {
     return () => clearTimeout(t);
   }, [left]);
 
-  const confirm = () => {
+  useEffect(() => {
+    if (identity) return;
+    let live = true;
+    void canOpenMail().then((ok) => live && setMail(ok));
+    return () => {
+      live = false;
+    };
+  }, [identity]);
+
+  const confirm = (typed: string = code) => {
+    if (typed.length < LEN) {
+      // The button takes the tap and says what is missing (the Navn rule).
+      setMissing(true);
+      AccessibilityInfo.announceForAccessibility(MISSING);
+      return;
+    }
+    // The code keyboard must not stay over the next screen (0645).
+    dismissKeyboard();
     if (identity) return router.back();
     // The code completes the account: onboarding next, or (after it) the
     // session starts with a clean stack (session boundary).
     const nextHref = markAccountCreated();
-    if (nextHref === "/map") startSession();
+    // After onboarding: the answers are written and «Du er inne» lists
+    // them before the map (v69). Its button lands like startSession.
+    if (nextHref === "/map" && completeOnboarding()) {
+      setGuestMode(false);
+      // One reset of the root stack, not dismissAll then replace: between
+      // the two, one frame showed this page unpadded over «Du er inne»
+      // (parity audit 2026-12-13 M4). The same session boundary: nothing
+      // to go back to.
+      try {
+        navigation.reset({
+          index: 0,
+          routes: [{ name: "onboarding-done" as never }],
+        });
+      } catch {
+        resetTo("/onboarding-done" as Href);
+      }
+    } else if (nextHref === "/map") startSession();
     else router.replace(nextHref);
   };
 
+  const resend = () => {
+    setCode("");
+    setMissing(false);
+    autoSent.current = false;
+    setRound((r) => r + 1);
+    setLeft(RESEND_SECONDS);
+    showToast({ title: "Ny kode er sendt", icon: "mail-outline" });
+  };
+
+  const changeAddress = () => {
+    requestEmailFocus();
+    goBackOr("/register" as Href);
+  };
+
+  const locked = left > 0;
   return (
-    <Screen>
-      <ScrollView
-        contentContainerClassName={pageBody.sections}
-        keyboardShouldPersistTaps="handled"
-      >
-        <ScreenHeader
-          title={identity ? "Bekreft identiteten" : "Sjekk innboksen"}
-          subtitle={
-            identity
-              ? "Skriv inn 6-sifret kode fra SMS eller appen din."
-              : "Vi har sendt en 6-sifret kode til e-posten din. Skriv den inn her."
-          }
-          showBack
-        />
-        <CodeInput value={code} onChange={setCode} />
-        <Button
-          label="Bekreft"
-          variant="ink"
-          disabled={code.length < 6}
-          onPress={confirm}
-        />
-        <View className="items-center gap-1">
-          <UIText variant="caption" tone="muted">
-            Fikk du ikke koden?{" "}
-            <UIText
-              variant="caption"
-              weight="semibold"
-              onPress={
-                left <= 0
-                  ? () => {
-                      setLeft(RESEND_SECONDS);
-                      showToast({
-                        title: "Ny kode er sendt",
-                        icon: "mail-outline",
-                      });
-                    }
-                  : undefined
-              }
-              className={left <= 0 ? "text-emberText" : "text-muted"}
-            >
-              Send på nytt
-            </UIText>
-          </UIText>
-          {left > 0 ? (
-            <UIText variant="caption" tone="muted">
-              Du kan sende ny kode om {left} sekunder
-            </UIText>
-          ) : null}
+    <Screen edges={["top"]}>
+      <KeyboardAvoider>
+        <View className="flex-row items-center px-2">
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Tilbake"
+            onPress={() => goBackOr("/welcome")}
+            hitSlop={8}
+            className="h-11 w-11 items-center justify-center"
+          >
+            <Icon name={BACK_ICON} />
+          </Pressable>
         </View>
-        {identity ? (
-          <View className="gap-1 rounded-md border border-line bg-surface p-3">
-            <UIText variant="label" weight="semibold">
-              Mistet tilgang?
-            </UIText>
-            <UIText variant="caption" tone="muted">
-              Bruk en av backupkodene du lagret da du skrudde på
-              totrinnsbekreftelse.
-            </UIText>
+        {!identity && onboarded ? (
+          <View className="pb-2 pt-1">
+            <SignupBar at="code" />
           </View>
         ) : null}
-      </ScrollView>
+        <ScrollView
+          className="flex-1"
+          contentContainerClassName="gap-6 px-6 pb-6 pt-4"
+          keyboardShouldPersistTaps="handled"
+        >
+          <View className="gap-2">
+            <Text variant="display" accessibilityRole="header">
+              {identity ? "Bekreft identiteten" : "Sjekk innboksen"}
+            </Text>
+            {identity ? (
+              <Text variant="body" tone="muted">
+                Skriv inn 6-sifret kode fra SMS eller appen din.
+              </Text>
+            ) : sentTo ? (
+              // The address on a line of its own, never broken inside
+              // (walk 2026-12-12 S3); a very long one is cut in the middle.
+              <View>
+                <Text variant="body" tone="muted">
+                  Skriv inn den 6-sifrede koden vi sendte til
+                  {/* [F] */}
+                </Text>
+                <Text
+                  variant="body"
+                  weight="semibold"
+                  numberOfLines={1}
+                  ellipsizeMode="middle"
+                >
+                  {sentTo}
+                </Text>
+              </View>
+            ) : (
+              <Text variant="body" tone="muted">
+                Vi har sendt en 6-sifret kode til e-posten din. Skriv den inn
+                her.
+              </Text>
+            )}
+            {!identity ? (
+              <Pressable
+                accessibilityRole="link"
+                onPress={changeAddress}
+                hitSlop={LINK_SLOP}
+                className="min-h-11 justify-center self-start"
+              >
+                <Text
+                  variant="label"
+                  weight="semibold"
+                  tone="ember"
+                  className="underline"
+                >
+                  Endre e-postadresse
+                  {/* [F] */}
+                </Text>
+              </Pressable>
+            ) : null}
+          </View>
+          <View className="gap-2">
+            <CodeInput
+              key={round}
+              value={code}
+              onChange={(v) => {
+                setCode(v);
+                if (missing) setMissing(false);
+                if (v.length === LEN && !autoSent.current) {
+                  autoSent.current = true;
+                  confirm(v);
+                }
+              }}
+              marked={missing ? "empty" : null}
+            />
+            {missing ? (
+              <View
+                className="flex-row items-start gap-2"
+                accessibilityLiveRegion="polite"
+              >
+                {/* The error text's red (salmon in dark), as the onboarding
+                    footer's line (parity audit 2026-12-13 M7). */}
+                <Icon
+                  name="alert-circle-outline"
+                  size="sm"
+                  color={c.dangerText}
+                />
+                <Text variant="caption" tone="danger" className="flex-1">
+                  {MISSING}
+                </Text>
+              </View>
+            ) : null}
+          </View>
+          {mail ? (
+            <Button
+              label="Åpne e-post" // [F]
+              icon="mail-outline"
+              variant="outline"
+              rounded="full"
+              onPress={() => {
+                // Where no mail app answers, the button goes.
+                void openMail().then((ok) => {
+                  if (!ok) setMail(false);
+                });
+              }}
+            />
+          ) : null}
+          {/* One line that switches (walk 2026-12-12 S4): the wait while
+              locked, then the «Send på nytt» link. */}
+          {locked ? (
+            <View
+              className="min-h-11 items-center justify-center"
+              accessibilityLiveRegion="none"
+            >
+              <Text variant="caption" tone="muted">
+                {waitLine(left)}
+              </Text>
+            </View>
+          ) : (
+            <View className="flex-row flex-wrap items-center justify-center">
+              <Text variant="caption" tone="muted">
+                Fikk du ikke koden?{" "}
+              </Text>
+              <Pressable
+                accessibilityRole="button"
+                onPress={resend}
+                hitSlop={LINK_SLOP}
+                className="min-h-11 justify-center"
+              >
+                <Text variant="caption" weight="semibold" tone="ember">
+                  Send på nytt
+                </Text>
+              </Pressable>
+            </View>
+          )}
+          {identity ? (
+            <View className="gap-1 rounded-md border border-line bg-surface p-3">
+              <Text variant="label" weight="semibold">
+                Mistet tilgang?
+              </Text>
+              <Text variant="caption" tone="muted">
+                Bruk en av backupkodene du lagret da du skrudde på
+                totrinnsbekreftelse.
+              </Text>
+            </View>
+          ) : null}
+        </ScrollView>
+        <StickyFooter safeBottom surface border={false}>
+          <Button
+            label="Bekreft"
+            // The disabled look (muted label) while digits are missing; the
+            // press still says which (parity audit 2026-12-13 M8).
+            variant="ink"
+            softDisabled={code.length < LEN}
+            onPress={() => confirm()}
+          />
+        </StickyFooter>
+      </KeyboardAvoider>
     </Screen>
   );
 }

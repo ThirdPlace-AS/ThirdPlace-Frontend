@@ -1,7 +1,8 @@
 // Adapts MOCK fixtures into DiscoveryItems per discovery mode. Pure + deterministic
 // so it is unit-testable and safe. NO backend, NO ranking contract: "trending" is
 // a demo sort by mock review count, "For You" / "Friends" are non-personalized
-// demo shells (flagged `demo`). See docs/map/MAP_BLOCKERS.md.
+// demo shells (flagged `demo`); For You only lists picked interests first
+// (D3, 2026-11-29: a plain sort). See docs/map/MAP_BLOCKERS.md.
 //
 // Founder (2026-11-06): every place and experience shows on the map. For deg,
 // Utforsk, Trending and Lagret list places AND experiences; Live stays
@@ -38,10 +39,13 @@ import {
 } from "./mapFilters";
 import { experienceMatchesQuery } from "./mapSearch";
 import { goingLine } from "@/lib/going";
+import { interestById } from "@/fixtures/catalog/interests";
 import { distanceMeters, formatDistance } from "@/lib/distance";
 import { isPlaceOpen } from "@/lib/openingHours";
 import { getOrigin, type Origin } from "@/lib/origin";
 import { whenLabel } from "@/lib/whenLabel";
+
+import { liveLabel, liveMoment } from "./liveNow";
 
 import {
   experienceType,
@@ -76,6 +80,7 @@ function placeToItem(
     type: p.kind,
     typeLabel,
     area,
+    interestId: p.interestId,
     meta: `${"kr".repeat(p.priceLevel)} · ${open ? "Åpent" : "Stengt"}`,
     openNow: open,
     rating: rating.score,
@@ -84,10 +89,20 @@ function placeToItem(
   };
 }
 
-function experienceToItem(e: MockExperience, origin: Origin): DiscoveryItem {
+function experienceToItem(
+  e: MockExperience,
+  origin: Origin,
+  now: Date = new Date(),
+  // Live's own wording («Pågår til 11:30», «Om 40 min»), M5.
+  live?: string,
+): DiscoveryItem {
   const reviews = reviewsForExperience(e.id);
   const kindLabel = experienceKindLabel(e);
   const area = areaFor(e.meetingPoint.coord).name;
+  // One date wording on the card and in its label (M2, phone review
+  // 2026-12-15: the card said the fixture's «Ons 09:00», its label
+  // «I morgen 09:00»).
+  const when = live ?? whenLabel(e, now);
   return {
     markerId: markerId("experience", e.id),
     kind: "experience",
@@ -101,12 +116,13 @@ function experienceToItem(e: MockExperience, origin: Origin): DiscoveryItem {
     category: "Opplevelse",
     title: e.title,
     // "Klatring · Lillestrøm · Lør 12:00": its activity (2026-11-09).
-    subtitle: `${kindLabel} · ${area} · ${whenLabel(e)}`,
-    when: e.when,
+    subtitle: `${kindLabel} · ${area} · ${when}`,
+    when,
     price: e.priceNok ? `${e.priceNok} kr` : "Gratis",
     type: experienceType(e),
     typeLabel: kindLabel,
     area,
+    interestId: e.interestId,
     // Who is going (Phase 16): "5 skal · 3 plasser igjen"; the browse card
     // draws it live with the faces (GoingLine).
     meta: goingLine(e),
@@ -114,8 +130,13 @@ function experienceToItem(e: MockExperience, origin: Origin): DiscoveryItem {
   };
 }
 
-const isLive = (e: MockExperience) =>
+// Open to join (Venner lists these).
+const isOpen = (e: MockExperience) =>
   e.status === "open" || e.status === "waitlist";
+// Live (M5): open, and running now or starting within the next hours
+// (liveNow.ts), not every open experience whatever its day.
+const isLive = (e: MockExperience, now: Date) =>
+  isOpen(e) && liveMoment(e, now) !== null;
 const isBookable = (e: MockExperience) => e.status !== "cancelled";
 
 // Matches an experience against free text using the SAME matcher as the overlay
@@ -145,26 +166,43 @@ export type AdapterInput = {
   // Where distances are measured from (Phase 19); defaults to the current
   // origin (the phone, a picked area or Grünerløkka).
   origin?: Origin;
+  // The interests the person picked (catalogue ids): For deg lists what
+  // matches one first (founder 2026-11-29, D3). Empty for a guest.
+  liked?: ReadonlySet<string>;
+  // The moment Live and the opening hours are worked out for; tests pin it.
+  now?: Date;
 };
 
 /** The list's order (Phase 19, founder 2026-11-08), set once after places
  *  and experiences are mixed: a chosen rating sort (Sorter) wins, then
- *  Trending's most-reviewed first, else nearest first. Ties go to the nearer
- *  item, then keep the fixture order. Returns a new array. */
+ *  Trending's most-reviewed first, else nearest first. For deg without a
+ *  rating sort lists what matches a picked interest first, then the rest,
+ *  each group nearest first (founder 2026-11-29, D3: a plain sort, nothing
+ *  hidden or scored). Ties go to the nearer item, then keep the fixture
+ *  order. Returns a new array. */
 export function orderItems(
   items: readonly DiscoveryItem[],
   mode: DiscoveryMode,
   ratingSort: RatingSort | null,
+  liked?: ReadonlySet<string>,
 ): DiscoveryItem[] {
   const dist = (i: DiscoveryItem) => i.distanceM ?? Infinity;
-  const nearer = (a: DiscoveryItem, b: DiscoveryItem) => dist(a) - dist(b);
+  const nearest = (a: DiscoveryItem, b: DiscoveryItem) => dist(a) - dist(b);
+  const byInterest =
+    mode === "forYou" && !ratingSort && liked && liked.size > 0;
+  const unmatched = (i: DiscoveryItem) =>
+    i.interestId && liked?.has(i.interestId) ? 0 : 1;
+  const nearer = byInterest
+    ? (a: DiscoveryItem, b: DiscoveryItem) =>
+        unmatched(a) - unmatched(b) || nearest(a, b)
+    : nearest;
   const by =
     ratingSort === "best"
       ? (a: DiscoveryItem, b: DiscoveryItem) =>
-          (b.rating ?? 0) - (a.rating ?? 0) || nearer(a, b)
+          (b.rating ?? 0) - (a.rating ?? 0) || nearest(a, b)
       : ratingSort === "most" || mode === "trending"
         ? (a: DiscoveryItem, b: DiscoveryItem) =>
-            (b.reviewCount ?? 0) - (a.reviewCount ?? 0) || nearer(a, b)
+            (b.reviewCount ?? 0) - (a.reviewCount ?? 0) || nearest(a, b)
         : nearer;
   return items
     .map((item, i) => ({ item, i }))
@@ -176,14 +214,30 @@ export function orderItems(
 // in list order (orderItems).
 export function resultForMode(input: AdapterInput): ModeResult {
   const result = resolveMode(input);
+  const ratingSort = input.filters?.ratingSort ?? null;
+  const ordered = orderItems(result.items, input.mode, ratingSort, input.liked);
   return {
     ...result,
-    items: orderItems(
-      result.items,
-      input.mode,
-      input.filters?.ratingSort ?? null,
-    ),
+    items:
+      input.mode === "forYou" && !ratingSort
+        ? withReasons(ordered, input.liked)
+        : ordered,
   };
+}
+
+/** For deg: «Du valgte Klatring» on what matches a picked interest (D3). */
+function withReasons(
+  items: DiscoveryItem[],
+  liked: ReadonlySet<string> | undefined,
+): DiscoveryItem[] {
+  if (!liked || liked.size === 0) return items;
+  return items.map((item) => {
+    const label =
+      item.interestId && liked.has(item.interestId)
+        ? interestById(item.interestId)?.label
+        : undefined;
+    return label ? { ...item, reason: `Du valgte ${label}` } : item;
+  });
 }
 
 function resolveMode({
@@ -195,8 +249,8 @@ function resolveMode({
   hasSpots = false,
   filters,
   origin = getOrigin(),
+  now = new Date(),
 }: AdapterInput): ModeResult {
-  const now = new Date();
   // Saved shows everything saved, whatever the filters (below).
   if (mode === "saved") return savedResult(savedIds, origin, now);
   const placeItems = places.map((p) => placeToItem(p, origin, now));
@@ -211,10 +265,20 @@ function resolveMode({
     origin,
   );
   // Every bookable experience (not cancelled) for the modes that show all,
-  // the live ones for Live and Venner; each item built once.
+  // the open ones for Venner, the ones on now or soon for Live; each item
+  // built once.
   const bookable = filteredExperiences.filter(isBookable);
-  const allExperienceItems = bookable.map((e) => experienceToItem(e, origin));
-  const liveItems = allExperienceItems.filter((_, i) => isLive(bookable[i]!));
+  const allExperienceItems = bookable.map((e) =>
+    experienceToItem(e, origin, now),
+  );
+  const openItems = allExperienceItems.filter((_, i) => isOpen(bookable[i]!));
+  const liveItems =
+    mode === "live"
+      ? bookable.flatMap((e) => {
+          const m = isOpen(e) ? liveMoment(e, now) : null;
+          return m ? [experienceToItem(e, origin, now, liveLabel(m, now))] : [];
+        })
+      : [];
 
   switch (mode) {
     case "explore":
@@ -238,7 +302,7 @@ function resolveMode({
       return {
         items: liveItems,
         demo: false,
-        emptyMessage: "Ingen opplevelser akkurat nå eller snart.",
+        emptyMessage: "Ingenting på gang akkurat nå eller de neste timene.",
       };
 
     case "forYou":
@@ -250,7 +314,7 @@ function resolveMode({
 
     case "friends":
       return {
-        items: liveItems,
+        items: openItems,
         demo: true,
         emptyMessage: "Ingen venneaktivitet å vise.",
       };
@@ -318,6 +382,7 @@ export function countResults({
   filters,
   savedIds,
   origin = getOrigin(),
+  now,
 }: {
   mode: DiscoveryMode;
   allPlaces: MockPlace[];
@@ -325,6 +390,7 @@ export function countResults({
   filters: MapFilters;
   savedIds: readonly string[];
   origin?: Origin;
+  now?: Date;
 }): number {
   // Counted without building or sorting the items (speed pass 0347: the
   // footer recounts on every change in Filtre), by the same rules as
@@ -340,7 +406,11 @@ export function countResults({
     filters,
     origin,
   );
-  if (mode === "live" || mode === "friends") return exps.filter(isLive).length;
+  if (mode === "live") {
+    const at = now ?? new Date();
+    return exps.filter((e) => isLive(e, at)).length;
+  }
+  if (mode === "friends") return exps.filter(isOpen).length;
   return (
     applyFilters(allPlaces, query, filters, origin).length +
     exps.filter(isBookable).length

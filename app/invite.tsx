@@ -7,6 +7,7 @@ export default function Route() {
   return (
     <GuestPage
       title="Inviter venner"
+      illustration="guestInvite"
       message="Logg inn for å invitere venner."
       action="invitere venner"
     >
