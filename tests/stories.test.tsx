@@ -141,15 +141,17 @@ describe("stories store", () => {
     expect(
       liveStoriesAt(s, { kind: "place", id: "p1" }).map((x) => x.id),
     ).toContain(id);
+    // The fixture account starts with two highlights of its own (MOCK).
+    const titles = () =>
+      highlightsOf(getStoriesState(), ME).map((h) => h.title);
+    expect(titles()).toEqual(["Fotowalk", "Kaffe"]);
     act(() => pinToHighlight(id, { title: "Turer" }));
     expect(isPinned(getStoriesState(), id)).toBe(true);
-    expect(highlightsOf(getStoriesState(), ME).map((h) => h.title)).toEqual([
-      "Turer",
-    ]);
+    expect(titles()).toEqual(["Fotowalk", "Kaffe", "Turer"]);
     act(() => deleteStory(id));
     expect(liveStoriesOf(getStoriesState(), ME)).toEqual([]);
     // The emptied highlight goes too.
-    expect(highlightsOf(getStoriesState(), ME)).toEqual([]);
+    expect(titles()).toEqual(["Fotowalk", "Kaffe"]);
   });
 
   it("a pinned story outlives its 24 hours in its highlight", () => {

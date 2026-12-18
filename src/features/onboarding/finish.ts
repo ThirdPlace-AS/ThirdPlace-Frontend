@@ -54,6 +54,8 @@ export function onboardingWrites(
     gender: a.gender,
     nationalities: a.nats,
     showAge: opts.showAge ?? true,
+    // A new account has no links yet; the fixture account's go.
+    socials: {},
   };
   if (age.status === "ok") profile.age = age.age;
   const p = presetFilters(a, 39);

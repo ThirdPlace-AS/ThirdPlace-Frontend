@@ -53,6 +53,9 @@ export const media = {
    *  black one on the night map (light icons). */
   statusFadeDay: ["rgba(255,255,255,0.85)", "rgba(255,255,255,0)"] as const,
   statusFadeNight: ["rgba(0,0,0,0.5)", "rgba(0,0,0,0)"] as const,
+  /** A photo card's foot, so white text reads over any photo (Profil's
+   *  Neste plan, 2026-12-19): clear at the top, dark under the words. */
+  photoFoot: ["rgba(0,0,0,0)", "rgba(0,0,0,0.2)", "rgba(0,0,0,0.7)"] as const,
   /** Swipe card foot: the photo fades into `deck`, which then stays solid
    *  down behind the action row (the shadow is the card's, not a panel's). */
   gradientFoot: [

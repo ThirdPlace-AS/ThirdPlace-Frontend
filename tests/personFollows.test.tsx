@@ -17,6 +17,7 @@ import ProfileScreen from "../app/(tabs)/profile";
 import { experiencesHostedBy, people } from "@/fixtures";
 import { interestForLabel } from "@/fixtures/catalog/interests";
 import PersonFollowsScreen from "@/features/people/PersonFollowsScreen";
+import { fitCount } from "@/features/people/PersonProfileBody";
 import PersonScreen from "@/features/people/PersonScreen";
 import SettingsScreen from "@/features/settings/SettingsScreen";
 import { cleanHandle, socialEntries } from "@/lib/socialLinks";
@@ -188,21 +189,45 @@ describe("other profiles' links", () => {
 });
 
 describe("interests on a profile", () => {
-  it("show only their pins, with how many there are on the right (0874)", () => {
+  it("show only their pins, on one line, with «+N» for the ones past it", () => {
     mockParams = { id: "u1" };
     render(<PersonScreen />, { wrapper });
     const list = people.find((p) => p.id === "u1")?.interests ?? [];
+    expect(list.length).toBe(3);
     const row = screen.getByTestId("profile-interests");
     // Each interest is a pin named for screen readers, with no visible name.
     for (const i of list) {
       expect(within(row).getByLabelText(i)).toBeTruthy();
       expect(within(row).queryByText(i)).toBeNull();
     }
-    // The count sits after the pins, outside the part that scrolls, so it
-    // stays at the line's right end.
-    const count = screen.getByTestId("profile-interest-count");
-    expect(count.props.accessibilityLabel).toBe(`${list.length} interesser`);
-    expect(within(row).queryByTestId("profile-interest-count")).toBeNull();
+    // All fit: no «+N».
+    const layout = (id: string, width: number) =>
+      fireEvent(screen.getByTestId(id), "layout", {
+        nativeEvent: { layout: { width, height: 36 } },
+      });
+    list.forEach((_, k) => layout(`profile-interest-${k}`, 36));
+    layout("profile-interests", 300);
+    expect(screen.queryByTestId("profile-interest-more")).toBeNull();
+    // A line room for 36 + 8 + 36 only: one pin, then «+2».
+    layout("profile-interests", 100);
+    const more = screen.getByTestId("profile-interest-more");
+    expect(within(more).getByText("+2")).toBeTruthy();
+    expect(more.props.accessibilityLabel).toBe("2 interesser til");
+    expect(within(row).getByLabelText(list[0]!)).toBeTruthy();
+    expect(within(row).queryByLabelText(list[1]!)).toBeNull();
+    // Tapping it shows them all.
+    fireEvent.press(more);
+    expect(screen.queryByTestId("profile-interest-more")).toBeNull();
+    expect(within(row).getByLabelText(list[2]!)).toBeTruthy();
+  });
+});
+
+describe("fitCount", () => {
+  it("keeps room for «+N» only when the pins overflow", () => {
+    expect(fitCount(3, [36, 36, 36], 124)).toBe(3);
+    expect(fitCount(4, [36, 36, 36, 36], 124)).toBe(1);
+    expect(fitCount(4, [36, 36, 36, 36], 0)).toBe(4);
+    expect(fitCount(2, [36], 50)).toBe(2);
   });
 });
 

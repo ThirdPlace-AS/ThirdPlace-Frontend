@@ -1,5 +1,5 @@
 import type { ImageProps } from "expo-image";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Animated, ScrollView, View } from "react-native";
 
 import {
@@ -105,7 +105,7 @@ export function PersonProfileBody({
   onAddStory?: () => void;
   /** Gender and nationalities as icons, and the area, under the name. */
   vitals?: readonly Vital[];
-  /** The highlights row, under the bio. */
+  /** The highlights row, above the bio (2026-12-19). */
   highlights?: ReactNode;
   /** Usernames on other networks, as small logo buttons over the cover's
    *  bottom right (0870, 0871). */
@@ -156,7 +156,13 @@ export function PersonProfileBody({
           </Text>
           <MetaLine meta={meta} vitals={vitals} />
         </View>
+      </View>
 
+      {/* Høydepunkter above the bio (user 2026-12-19), edge to edge as
+          the row scrolls; was under the interests. */}
+      {highlights}
+
+      <View className="gap-4 px-gutter">
         {bio ? <Text variant="body">{bio}</Text> : null}
 
         {/* Følg + Melding as one row of equal buttons under the bio (0870:
@@ -177,8 +183,6 @@ export function PersonProfileBody({
           </View>
         ) : null}
       </View>
-
-      {highlights}
 
       {hosted.length > 0 ? (
         <View className="gap-3 pt-2">
@@ -280,6 +284,17 @@ function MetaLine({
 // 0874: «only show the icons and the amount … on the right»). The pins
 // scroll sideways when they do not fit; the count stays put. A screen reader
 // hears each interest's name; a shared one reads as selected.
+// One line of interest pins (user 2026-12-19: «only show + and number of
+// interest that don't fit within that one row»): as many as fit, then «+N»
+// for the rest at the line's right end; tapping it shows them all. Every
+// pin stays mounted so its width is known; the ones past the line are lifted
+// out of the row and hidden.
+const PIN_GAP = 8;
+// «+N»'s width, kept free at the line's end: a 36 px pill, as wide as a pin
+// with its ring, a little wider past nine.
+const MORE_W = 44;
+const HIDDEN = { position: "absolute", left: 0, opacity: 0 } as const;
+
 function InterestsRow({
   interests,
   shared,
@@ -287,35 +302,79 @@ function InterestsRow({
   interests: readonly string[];
   shared?: ReadonlySet<string>;
 }) {
+  const [rowW, setRowW] = useState(0);
+  const [widths, setWidths] = useState<readonly number[]>([]);
+  const [all, setAll] = useState(false);
+  const shown = all
+    ? interests.length
+    : fitCount(interests.length, widths, rowW);
+  const rest = interests.length - shown;
   return (
-    <View className="flex-row items-center gap-2">
-      <ScrollView
-        testID="profile-interests"
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        className="flex-1"
-        style={{ marginLeft: -gutterPx }}
-        contentContainerStyle={{ paddingLeft: gutterPx, gap: 8 }}
-      >
-        {interests.map((i) => (
-          <InterestPin key={i} label={i} shared={shared?.has(i) ?? false} />
-        ))}
-      </ScrollView>
-      <View
-        accessible
-        accessibilityLabel={`${interests.length} interesser`}
-        testID="profile-interest-count"
-        className="min-h-8 flex-row items-center gap-1 rounded-full bg-ink px-3"
-      >
-        <Text variant="caption" weight="bold" tone="inverse">
-          {interests.length}
-        </Text>
-        <Text variant="caption" tone="inverse">
-          interesser
-        </Text>
-      </View>
+    <View
+      testID="profile-interests"
+      className={
+        all ? "flex-row flex-wrap items-center" : "flex-row items-center"
+      }
+      style={{ gap: PIN_GAP }}
+      onLayout={(e) => setRowW(Math.round(e.nativeEvent.layout.width))}
+    >
+      {interests.map((i, k) => (
+        <View
+          key={i}
+          testID={`profile-interest-${k}`}
+          style={k < shown ? undefined : HIDDEN}
+          importantForAccessibility={k < shown ? "auto" : "no-hide-descendants"}
+          accessibilityElementsHidden={k >= shown}
+          onLayout={(e) => {
+            const w = Math.round(e.nativeEvent.layout.width);
+            setWidths((old) => {
+              if (old[k] === w) return old;
+              const next = [...old];
+              next[k] = w;
+              return next;
+            });
+          }}
+        >
+          <InterestPin label={i} shared={shared?.has(i) ?? false} />
+        </View>
+      ))}
+      {rest > 0 ? (
+        <Pressable
+          testID="profile-interest-more"
+          accessibilityRole="button"
+          accessibilityLabel={`${rest} interesser til`}
+          accessibilityHint="Viser alle interessene"
+          onPress={() => setAll(true)}
+          hitSlop={8}
+          className="ml-auto h-9 items-center justify-center rounded-full bg-surface px-3"
+          style={{ minWidth: MORE_W - 8 }}
+        >
+          <Text variant="caption" weight="bold">
+            +{rest}
+          </Text>
+        </Pressable>
+      ) : null}
     </View>
   );
+}
+
+/** How many pins fit on one line of `rowW`: all of them when they do, else
+ *  as many as leave room for «+N». Until every width is known, all show
+ *  (the row clips nothing for a frame). */
+export function fitCount(
+  n: number,
+  widths: readonly number[],
+  rowW: number,
+): number {
+  if (rowW <= 0 || widths.length < n || widths.some((w) => w == null)) return n;
+  const right = (k: number) =>
+    widths.slice(0, k).reduce((a, w) => a + w, 0) +
+    PIN_GAP * Math.max(0, k - 1);
+  if (right(n) <= rowW) return n;
+  const room = rowW - MORE_W - PIN_GAP;
+  let k = 0;
+  while (k < n && right(k + 1) <= room) k++;
+  return k;
 }
 
 const PIN = palette.light as unknown as { ink: string; surface: string };

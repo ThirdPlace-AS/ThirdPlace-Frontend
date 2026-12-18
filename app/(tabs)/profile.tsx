@@ -12,6 +12,7 @@ import {
 } from "react-native";
 
 import { CountdownChip, planCountdown } from "@/components/CountdownChip";
+import { GoingLine } from "@/components/GoingLine";
 import {
   LINK_TARGET,
   Header,
@@ -33,7 +34,10 @@ import { experienceById, placeById } from "@/fixtures";
 import { useCreatedVersion } from "@/fixtures/created";
 import { myHostedPublic } from "@/features/people/myHosted";
 import { CoverTopBar, useCoverInset } from "@/features/people/CoverTopBar";
-import { PersonProfileBody } from "@/features/people/PersonProfileBody";
+import {
+  PersonProfileBody,
+  type PublicExperience,
+} from "@/features/people/PersonProfileBody";
 import { ownFollowsHref, ProfileCounts } from "@/features/people/ProfileCounts";
 import { resetTo } from "@/lib/navigation";
 import { HOSTING_NOTE, useMyPlans } from "@/lib/myPlans";
@@ -56,11 +60,11 @@ import {
 import { openProfileSteps, PROFILE_STEP_COUNT } from "@/lib/profileSteps";
 import { useStarterSteps, type StarterStep } from "@/lib/starterSteps";
 import { whenLabel } from "@/lib/whenLabel";
-import { coverForPlace, libThumb, smallImage } from "@/fixtures/images";
+import { coverForPlace, libThumb } from "@/fixtures/images";
 import { gutterPx } from "@/theme";
 import { media } from "@/theme/media";
 
-type Tab = "experiences" | "places" | "reviews";
+type Tab = "experiences" | "hosting" | "places" | "reviews";
 // Icons, as Instagram's profile tabs (user 2026-12-18): outline at rest,
 // filled while open; the name stays for screen readers.
 const TABS: { key: Tab; label: string; icon: IconName; iconOn: IconName }[] = [
@@ -69,6 +73,15 @@ const TABS: { key: Tab; label: string; icon: IconName; iconOn: IconName }[] = [
     label: "Opplevelser",
     icon: "grid-outline",
     iconOn: "grid",
+  },
+  // What you host (user 2026-12-19: «The arranger section in the profile
+  // should be moved into the tabs section»); was a photo rail under the
+  // bio. A person page keeps its rail: it has no tabs.
+  {
+    key: "hosting",
+    label: "Arrangerer",
+    icon: "megaphone-outline",
+    iconOn: "megaphone",
   },
   {
     key: "places",
@@ -160,7 +173,8 @@ export default function ProfileScreen() {
             onAddStory={openComposer}
             bio={me.bio}
             interests={me.interests}
-            hosted={hosted}
+            // «Arrangerer» is a tab below (2026-12-19), not a rail here.
+            hosted={NO_HOSTED}
             scrollY={scrollY}
             coverInset={coverInset}
             onOpenExperience={(eid) =>
@@ -198,6 +212,7 @@ export default function ProfileScreen() {
 
         <View className="px-gutter pt-4">
           {tab === "experiences" ? <ActivityList /> : null}
+          {tab === "hosting" ? <HostingList hosted={hosted} /> : null}
           {tab === "places" ? <PlacesList /> : null}
           {tab === "reviews" ? <ReviewsList /> : null}
         </View>
@@ -364,6 +379,8 @@ function NextPlanCard() {
   const exp = next ? experienceById(next.experienceId) : undefined;
   if (!exp) return null;
   const countdown = planCountdown(exp);
+  const place = placeById(exp.placeId)?.name;
+  const when = place ? `${whenLabel(exp)} · ${place}` : whenLabel(exp);
   return (
     <View className="gap-2">
       <View className="flex-row items-center justify-between">
@@ -380,27 +397,56 @@ function NextPlanCard() {
           </Text>
         </UIPressable>
       </View>
-      <ListRow
-        variant="card"
-        title={exp.title}
-        subtitle={whenLabel(exp)}
-        accessibilityLabel={`Neste plan: ${exp.title}, ${whenLabel(exp)}${
+      {/* A photo card (user 2026-12-19: «Display the neste plan in a more
+          interesting way»): the experience's photo, the countdown on its
+          top left, and over a dark foot the title, when and where, and the
+          faces of who's going (the opted-in ones, src/lib/going.ts). */}
+      <UIPressable
+        testID="next-plan-card"
+        accessibilityRole="button"
+        accessibilityLabel={`Neste plan: ${exp.title}, ${when}${
           countdown ? `, ${countdown.toLowerCase()}` : ""
         }`}
-        leading={
-          <Image
-            source={smallImage(exp.photos[0])}
-            contentFit="cover"
-            style={{ height: 44, width: 44, borderRadius: 8 }}
-            accessible={false}
-          />
-        }
-        trailing={<CountdownChip exp={exp} />}
         onPress={() => router.push(`/experience/${exp.id}` as Href)}
-      />
+        contentClassName="overflow-hidden rounded-md bg-surfaceMuted"
+      >
+        <Image
+          source={exp.photos[0]}
+          contentFit="cover"
+          style={NEXT_PLAN_PHOTO}
+          accessible={false}
+        />
+        <LinearGradient
+          pointerEvents="none"
+          colors={media.photoFoot}
+          style={StyleSheet.absoluteFill}
+        />
+        <View className="absolute left-4 top-4">
+          <CountdownChip exp={exp} />
+        </View>
+        <View className="absolute bottom-0 left-0 right-0 gap-1 p-4">
+          <Text variant="title" weight="bold" tone="onMedia" numberOfLines={2}>
+            {exp.title}
+          </Text>
+          <View className="flex-row items-center gap-2">
+            <Text
+              variant="label"
+              tone="onMedia"
+              numberOfLines={1}
+              className="flex-1"
+            >
+              {when}
+            </Text>
+            <GoingLine id={exp.id} onMedia part="faces" />
+          </View>
+        </View>
+      </UIPressable>
     </View>
   );
 }
+
+// Neste plan's photo: wide, as the cover above it.
+const NEXT_PLAN_PHOTO = { width: "100%", height: 176 } as const;
 
 function TabBar({ tab, onChange }: { tab: Tab; onChange: (t: Tab) => void }) {
   return (
@@ -512,6 +558,28 @@ function ActivityList() {
     }),
   ];
   return <PhotoGrid items={items} />;
+}
+
+const NO_HOSTED: PublicExperience[] = [];
+
+// «Arrangerer»: everything you host, in the same grid, newest plans first as
+// `myHostedPublic` lists them.
+function HostingList({ hosted }: { hosted: readonly PublicExperience[] }) {
+  if (hosted.length === 0)
+    return <EmptyLine text="Opplevelser du arrangerer, vises her." />;
+  return (
+    <PhotoGrid
+      items={hosted.map((h) => ({
+        key: `host-${h.id}`,
+        id: h.id,
+        title: h.title,
+        photo: h.photo as ImageSourcePropType | undefined,
+        icon: "tp-experience",
+        meta: `Arrangerer · ${h.when}`,
+        upcoming: false,
+      }))}
+    />
+  );
 }
 
 const GRID_GAP = 4;

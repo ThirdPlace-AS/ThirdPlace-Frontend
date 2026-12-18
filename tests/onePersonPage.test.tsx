@@ -12,6 +12,7 @@ import ProfileScreen from "../app/(tabs)/profile";
 import { ExperiencePage } from "@/components/experience/ExperiencePage";
 import { experiences, experiencesHostedBy, people } from "@/fixtures";
 import PersonScreen from "@/features/people/PersonScreen";
+import { myHostedPublic } from "@/features/people/myHosted";
 import { getMyProfile, publicMeta, publicName } from "@/lib/myProfile";
 
 const mockPush = jest.fn();
@@ -96,6 +97,11 @@ describe("your own page as others see it", () => {
     ];
     const tab = render(<ProfileScreen />, { wrapper });
     expect(texts(tab).every(Boolean)).toBe(true);
+    // Your links and highlights show on Profil as on a person page
+    // (user 2026-12-19).
+    expect(tab.getByLabelText("Instagram: @ola.nordmann.tp")).toBeTruthy();
+    expect(tab.getByText("Høydepunkter")).toBeTruthy();
+    expect(tab.getByText("Fotowalk")).toBeTruthy();
     expect(tab.queryByText("Se profilen som andre ser den")).toBeNull();
     // Rediger profil lives in Innstillinger since 0870; Profil's one top
     // button opens it.
@@ -118,5 +124,35 @@ describe("your own page as others see it", () => {
     expect(screen.queryByText("Melding")).toBeNull();
     expect(screen.queryByText("Følg")).toBeNull();
     expect(screen.queryByLabelText("Mer")).toBeNull();
+  });
+
+  it("Neste plan is a photo card that opens the experience (2026-12-19)", () => {
+    render(<ProfileScreen />, { wrapper });
+    const card = screen.getByTestId("next-plan-card");
+    const label = String(card.props.accessibilityLabel);
+    expect(label.startsWith("Neste plan: ")).toBe(true);
+    const exp = experiences.find((e) => label.includes(e.title))!;
+    expect(exp).toBeTruthy();
+    fireEvent.press(card);
+    expect(mockPush).toHaveBeenLastCalledWith(`/experience/${exp.id}`);
+  });
+
+  it("Profil keeps what you host in an «Arrangerer» tab, not a rail (2026-12-19)", () => {
+    render(<ProfileScreen />, { wrapper });
+    expect(screen.queryByRole("header", { name: "Arrangerer" })).toBeNull();
+    fireEvent.press(screen.getByRole("tab", { name: "Arrangerer" }));
+    const hosted = myHostedPublic();
+    if (hosted.length === 0) {
+      expect(
+        screen.getByText("Opplevelser du arrangerer, vises her."),
+      ).toBeTruthy();
+    } else {
+      fireEvent.press(
+        screen.getByLabelText(
+          `${hosted[0]!.title}, Arrangerer · ${hosted[0]!.when}`,
+        ),
+      );
+      expect(mockPush).toHaveBeenLastCalledWith(`/experience/${hosted[0]!.id}`);
+    }
   });
 });

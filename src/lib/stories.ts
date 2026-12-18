@@ -133,6 +133,22 @@ const OLD: readonly (OldSeed & { highlight: string })[] = [
     daysAgo: 30,
     highlight: "Spillkvelder",
   },
+  // The fixture account's own (user 2026-12-19: Profil shows its
+  // highlights too); a new account starts without them (onNewAccount).
+  {
+    ownerId: ME,
+    media: photo("fotografi-1"),
+    text: "Fotowalk",
+    daysAgo: 9,
+    highlight: "Fotowalk",
+  },
+  {
+    ownerId: ME,
+    media: photo("fotografi-5"),
+    daysAgo: 16,
+    highlight: "Fotowalk",
+  },
+  { ownerId: ME, media: photo("kaffe-5"), daysAgo: 25, highlight: "Kaffe" },
 ];
 
 let counter = 0;

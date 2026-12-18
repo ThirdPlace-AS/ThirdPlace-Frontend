@@ -61,7 +61,10 @@ const SEED: MyProfile = {
   nationalities: [],
   showAge: true,
   cover: null,
-  socials: {},
+  // MOCK: the fixture account's own links, so Profil shows them as a person
+  // page does (user 2026-12-19). A new account starts without any
+  // (onboarding's writes).
+  socials: { instagram: "ola.nordmann.tp", tiktok: "ola.nordmann.tp" },
 };
 
 const store = createStore(() => ({ current: SEED }));
