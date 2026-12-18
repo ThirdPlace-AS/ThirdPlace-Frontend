@@ -17,7 +17,8 @@ composing hooks and components under `src/components/map/`.
   deg, Venner) must stay non-personalised demo shells. One exception (D3,
   2026-11-29): For deg lists what matches an interest the person picked
   first, then the rest, each group nearest first; the adapter sets `reason`
-  («Du valgte Klatring») on those items for the browse card and Sveip. A
+  («Du valgte Klatring») on those items, which no card shows (user
+  2026-12-18, 0859: the browse card, Sveip and onboarding say no why). A
   plain sort, not a score: nothing is hidden, a rating sort wins, a guest
   has no picks (`src/lib/likedInterests.ts`).
 - Live (0787) lists open experiences running now or starting within

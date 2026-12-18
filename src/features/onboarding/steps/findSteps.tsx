@@ -52,7 +52,7 @@ import {
 import { StackDeck } from "../find/StackDeck";
 import { OnbPage, OnbTitle } from "./OnbPage";
 import type { StepDefs } from "./types";
-import { BoldTick, WhyChip } from "./marks";
+import { BoldTick } from "./marks";
 
 const MIN_PICKS = 5;
 
@@ -374,7 +374,7 @@ function HerErPage() {
               }
             />
             <View className="gap-4">
-              {rows.map(({ place, interest }) => {
+              {rows.map(({ place }) => {
                 const on = saved.includes(place.id);
                 const meta = [
                   placeTypeLabel(place),
@@ -382,12 +382,11 @@ function HerErPage() {
                 ]
                   .filter(Boolean)
                   .join(" · ");
-                const why = `Du valgte ${interest.label}`;
                 return (
                   <View key={place.id} className="flex-row items-center gap-3">
                     <View
                       accessible
-                      accessibilityLabel={`${place.name}, ${meta}, ${why}`}
+                      accessibilityLabel={`${place.name}, ${meta}`}
                       className="flex-1 flex-row items-center gap-3"
                     >
                       <View className="overflow-hidden rounded-sm bg-surfaceMuted">
@@ -408,7 +407,6 @@ function HerErPage() {
                         <Text variant="caption" tone="muted" numberOfLines={1}>
                           {meta}
                         </Text>
-                        <WhyChip text={why} />
                       </View>
                     </View>
                     <HeartToggle

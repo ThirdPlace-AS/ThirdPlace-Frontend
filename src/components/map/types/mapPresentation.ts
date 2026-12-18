@@ -57,7 +57,8 @@ export type DiscoveryItem = {
   // deg lists what matches a picked interest first (src/lib/likedInterests.ts).
   interestId?: string;
   // Why For deg lists it early: «Du valgte Klatring» when it matches an
-  // interest the person picked (D3). Set only in For deg.
+  // interest the person picked (D3). Set only in For deg. Never shown on a
+  // card (user 2026-12-18, 0859): the order says it.
   reason?: string;
   // Metres from the person (src/lib/origin.ts) to the place or the meeting
   // point; the lists are nearest first (Phase 19). A Bedrift's or Byrom's

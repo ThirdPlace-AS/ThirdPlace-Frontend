@@ -1,4 +1,6 @@
 import { describe, expect, it } from "@jest/globals";
+import fs from "fs";
+import path from "path";
 
 import { deckForMode } from "@/components/swipe/deckItems";
 import { DEFAULT_FILTERS } from "@/components/map/services/mapFilters";
@@ -88,24 +90,27 @@ describe("interest-first order (D3)", () => {
     expect(base.items.some((i) => i.reason)).toBe(false);
   });
 
-  it("puts the reason first on Sveip's For deg cards only", () => {
-    const deck = deckForMode(
-      "forYou",
-      DEFAULT_FILTERS,
-      [],
-      undefined,
-      new Set(["kaffe"]),
-    );
-    expect(deck.items[0]!.lines[0]!.text).toBe("Du valgte Kaffe");
-    const explore = deckForMode(
-      "explore",
-      DEFAULT_FILTERS,
-      [],
-      undefined,
-      new Set(["kaffe"]),
-    );
-    expect(
-      explore.items.some((c) => c.lines[0]!.text.startsWith("Du valgte")),
-    ).toBe(false);
+  it("never says why on a card (user 2026-12-18, 0859)", () => {
+    for (const mode of ["forYou", "explore"] as const) {
+      const deck = deckForMode(
+        mode,
+        DEFAULT_FILTERS,
+        [],
+        undefined,
+        new Set(["kaffe"]),
+      );
+      expect(deck.items.length).toBeGreaterThan(0);
+      expect(
+        deck.items.some((c) => c.lines.some((l) => /Du valgte/.test(l.text))),
+      ).toBe(false);
+    }
+    const root = path.join(__dirname, "..");
+    for (const f of [
+      "src/components/map/MapBrowseSheet.tsx",
+      "src/features/onboarding/steps/findSteps.tsx",
+    ]) {
+      const src = fs.readFileSync(path.join(root, f), "utf8");
+      expect(src).not.toMatch(/item\.reason|Du valgte/);
+    }
   });
 });
