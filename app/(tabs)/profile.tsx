@@ -596,6 +596,8 @@ function PhotoGrid({ items }: { items: readonly GridItem[] }) {
             weight="semibold"
             tone="onMedia"
             numberOfLines={2}
+            // Break at a written hyphen, not mid-letter (0844).
+            android_hyphenationFrequency="normal"
             className="absolute inset-x-0 bottom-0 p-2"
           >
             {it.title}

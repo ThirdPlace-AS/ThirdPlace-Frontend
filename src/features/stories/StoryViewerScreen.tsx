@@ -350,17 +350,19 @@ function Player({
             accessibilityLabel={`${tag}, åpne siden`}
             onPress={() => router.push(tagHref)}
             pressedScale={0.97}
-            contentClassName="min-h-11 flex-row items-center gap-2 rounded-full bg-onMedia px-4 py-2"
+            // Dark glass over the photo, the same in light and dark mode
+            // (a white chip took the theme's light ink in dark mode).
+            contentClassName="min-h-11 flex-row items-center gap-2 rounded-full border border-onMedia/25 bg-scrim/40 px-4 py-2"
           >
             <Icon
               name={story.tag?.kind === "place" ? "location" : "tp-experience"}
               size="sm"
-              tone="ink"
+              tone="onMedia"
             />
             <Text
               variant="label"
               weight="semibold"
-              tone="ink"
+              tone="onMedia"
               numberOfLines={1}
             >
               {tag}

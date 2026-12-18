@@ -83,7 +83,10 @@ export function StoryCircle({
   /** The +'s own action; without it the circle's press covers it. */
   onAdd?: () => void;
 }) {
-  const size = 64;
+  // Avatar "lg" (56); every circle takes the ringed size, ring or not,
+  // so the row's photos and names line up.
+  const size = 56;
+  const outer = ringedSize(size);
   const spoken =
     ring === "new"
       ? `${label}, ny historie`
@@ -91,10 +94,7 @@ export function StoryCircle({
         ? `${label}, historie`
         : label;
   return (
-    <View
-      style={{ width: ringedSize(size) + 8 }}
-      className="items-center gap-1"
-    >
+    <View style={{ width: outer + 8 }} className="items-center gap-1">
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={spoken}
@@ -102,9 +102,14 @@ export function StoryCircle({
         onPress={onPress}
         pressedScale={0.95}
       >
-        <StoryRing ring={ring} size={size}>
-          <Avatar name={name} source={source} size="lg" decorative />
-        </StoryRing>
+        <View
+          style={{ width: outer, height: outer }}
+          className="items-center justify-center"
+        >
+          <StoryRing ring={ring} size={size}>
+            <Avatar name={name} source={source} size="lg" decorative />
+          </StoryRing>
+        </View>
       </Pressable>
       {add ? (
         <Pressable
@@ -113,7 +118,7 @@ export function StoryCircle({
           onPress={onAdd ?? onPress}
           hitSlop={8}
           className="absolute"
-          style={{ top: ringedSize(size) - 24, right: 4 }}
+          style={{ top: outer - 24, right: 4 }}
           contentClassName="h-6 w-6 items-center justify-center rounded-full border-2 border-background bg-ink"
         >
           <Icon name="add" size="sm" tone="onInk" />

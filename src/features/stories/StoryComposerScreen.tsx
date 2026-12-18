@@ -42,7 +42,9 @@ export default function StoryComposerScreen() {
   const [tag, setTag] = useState<StoryTag | null>(null);
   const [picking, setPicking] = useState(false);
   const [failed, setFailed] = useState(false);
-  const leave = useConfirmLeave(picked !== null || text.trim().length > 0);
+  const leave = useConfirmLeave(
+    picked !== null || text.trim().length > 0 || tag !== null,
+  );
 
   async function choose() {
     setFailed(false);
@@ -116,16 +118,16 @@ export default function StoryComposerScreen() {
                 </View>
               ) : null}
               {tagName ? (
-                <View className="flex-row items-center gap-1 rounded-full bg-onMedia px-3 py-1">
+                <View className="flex-row items-center gap-1 rounded-full border border-onMedia/25 bg-scrim/40 px-3 py-1">
                   <Icon
                     name={tag?.kind === "place" ? "location" : "tp-experience"}
                     size="sm"
-                    tone="ink"
+                    tone="onMedia"
                   />
                   <Text
                     variant="caption"
                     weight="semibold"
-                    tone="ink"
+                    tone="onMedia"
                     numberOfLines={1}
                   >
                     {tagName}
@@ -203,6 +205,7 @@ export default function StoryComposerScreen() {
             label="Fjern"
             variant="ghost"
             size="sm"
+            fullWidth={false}
             onPress={() => setTag(null)}
           />
         </View>
