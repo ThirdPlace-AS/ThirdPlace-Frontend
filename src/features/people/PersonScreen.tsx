@@ -10,8 +10,8 @@
 // with this person or starts an empty one (src/fixtures/created.ts); guests
 // get the sign-in prompt.
 import { router, useLocalSearchParams, type Href } from "expo-router";
-import { useState } from "react";
-import { ScrollView, View } from "react-native";
+import { useMemo, useState } from "react";
+import { Animated, ScrollView, View } from "react-native";
 
 import { BlockSheet, ReportSheet } from "@/components/actions/ActionSheets";
 import { SignInPrompt } from "@/components/SignInPrompt";
@@ -19,8 +19,10 @@ import { useGuestMode } from "@/components/map/hooks/useGuestMode";
 import {
   EmptyState,
   FollowButton,
+  BACK_ICON,
   Header,
   IconButton,
+  Text,
   ListRow,
   Screen,
   Button,
@@ -50,11 +52,13 @@ import { profileVitals } from "@/lib/profileVitals";
 import { ME } from "@/lib/stories";
 
 import { myHostedPublic } from "./myHosted";
+import { CoverTopBar, useCoverInset } from "./CoverTopBar";
 import { PersonProfileBody } from "./PersonProfileBody";
 import { ownFollowsHref, ProfileCounts, type FollowTab } from "./ProfileCounts";
 
 // The body draws its cover edge to edge and keeps the gutter itself (0861).
 const PROFILE_PAGE = "grow pb-12";
+const PROFILE_PAGE_STYLE = { flexGrow: 1, paddingBottom: 48 } as const;
 
 // Sheets close in 200 ms; the next one opens after that (one Modal at a time).
 const SHEET_SWAP_MS = 260;
@@ -70,6 +74,17 @@ export default function PersonScreen() {
   const [menu, setMenu] = useState(false);
   const [sub, setSub] = useState<SubSheet | null>(null);
   const [signIn, setSignIn] = useState<string | null>(null);
+  // The page's scroll offset: the cover stretches by it and the bar over
+  // the cover turns solid once it has scrolled away (0873).
+  const [scrollY] = useState(() => new Animated.Value(0));
+  const onScroll = useMemo(
+    () =>
+      Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], {
+        useNativeDriver: true,
+      }),
+    [scrollY],
+  );
+  const coverInset = useCoverInset(true);
   const stories = useProfileStories(person?.id ?? "");
   const counts = usePersonCounts(person?.id ?? "");
 
@@ -119,21 +134,19 @@ export default function PersonScreen() {
     router.push(`/chat/${directChatFor(person)}` as Href);
   };
 
+  const photo = person.cover != null;
   return (
-    <Screen edges={["top", "bottom"]}>
-      {/* The handle on top, the name once in the page (0870), as Instagram. */}
-      <Header
-        title={person.handle}
-        trailing={
-          <IconButton
-            icon="ellipsis-horizontal"
-            label="Mer"
-            onPress={() => setMenu(true)}
-          />
-        }
-      />
-      <ScrollView contentContainerClassName={PROFILE_PAGE}>
+    <Screen edges={["bottom"]}>
+      <Animated.ScrollView
+        // Plain style: className on an animated component is dropped on a
+        // cold start (CLAUDE.md).
+        contentContainerStyle={PROFILE_PAGE_STYLE}
+        onScroll={onScroll}
+        scrollEventThrottle={16}
+      >
         <PersonProfileBody
+          scrollY={scrollY}
+          coverInset={coverInset}
           name={person.name}
           avatar={libImage(person.avatar)}
           cover={person.cover ? libImage(person.cover) : undefined}
@@ -183,7 +196,39 @@ export default function PersonScreen() {
             </>
           }
         />
-      </ScrollView>
+      </Animated.ScrollView>
+      {/* The handle on top, the name once in the page (0870), as Instagram;
+          over the cover, which runs up to the screen's top (0873). */}
+      <CoverTopBar
+        scrollY={scrollY}
+        photo={photo}
+        bar={(tone) => (
+          <>
+            <IconButton
+              icon={BACK_ICON}
+              label="Tilbake"
+              tone={tone}
+              onPress={() => goBackOr("/map")}
+            />
+            <Text
+              variant="title"
+              weight="semibold"
+              tone={tone}
+              numberOfLines={1}
+              accessibilityRole="header"
+              className="flex-1"
+            >
+              {person.handle}
+            </Text>
+            <IconButton
+              icon="ellipsis-horizontal"
+              label="Mer"
+              tone={tone}
+              onPress={() => setMenu(true)}
+            />
+          </>
+        )}
+      />
 
       <Sheet visible={menu} onClose={() => setMenu(false)} title={person.name}>
         <ListRow

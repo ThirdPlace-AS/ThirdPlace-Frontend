@@ -32,6 +32,7 @@ import { tagIcon } from "@/components/swipe/SwipeCard";
 import { experienceById, placeById } from "@/fixtures";
 import { useCreatedVersion } from "@/fixtures/created";
 import { myHostedPublic } from "@/features/people/myHosted";
+import { CoverTopBar, useCoverInset } from "@/features/people/CoverTopBar";
 import { PersonProfileBody } from "@/features/people/PersonProfileBody";
 import { ownFollowsHref, ProfileCounts } from "@/features/people/ProfileCounts";
 import { resetTo } from "@/lib/navigation";
@@ -108,6 +109,9 @@ export default function ProfileScreen() {
       }),
     [scrollY],
   );
+  // The cover runs up behind the status bar (0873); the tab row sticks
+  // under the status bar, so it keeps that much room above it.
+  const coverInset = useCoverInset(false);
 
   if (isGuest) {
     return (
@@ -127,7 +131,7 @@ export default function ProfileScreen() {
 
   const coverSource = photoSource(me.cover);
   return (
-    <Screen edges={["top"]}>
+    <Screen edges={[]}>
       {/* Bytt konto: a long press on the Profil tab opens it (PR-08, 0526;
           the chip that also did is gone, user 2026-11-26). */}
       <AccountSheet />
@@ -158,6 +162,7 @@ export default function ProfileScreen() {
             interests={me.interests}
             hosted={hosted}
             scrollY={scrollY}
+            coverInset={coverInset}
             onOpenExperience={(eid) =>
               router.push(`/experience/${eid}` as Href)
             }
@@ -184,7 +189,10 @@ export default function ProfileScreen() {
           </View>
         </View>
 
-        <View className="bg-background px-gutter pt-4">
+        <View
+          className="bg-background px-gutter"
+          style={{ paddingTop: coverInset }}
+        >
           <TabBar tab={tab} onChange={setTab} />
         </View>
 
@@ -194,6 +202,8 @@ export default function ProfileScreen() {
           {tab === "reviews" ? <ReviewsList /> : null}
         </View>
       </Animated.ScrollView>
+      {/* The status bar's backdrop once the cover has scrolled away. */}
+      <CoverTopBar scrollY={scrollY} photo={coverSource != null} />
     </Screen>
   );
 }

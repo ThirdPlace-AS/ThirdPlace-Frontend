@@ -15,6 +15,7 @@ import {
   render,
   renderHook,
   screen,
+  within,
 } from "@testing-library/react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
@@ -34,6 +35,8 @@ jest.mock("expo-router", () => ({
     canGoBack: () => true,
   },
   useLocalSearchParams: () => mockParams,
+  // The bar over the cover sets the status bar's style on focus (0873).
+  useFocusEffect: () => {},
 }));
 
 const METRICS = {
@@ -76,6 +79,17 @@ describe("person page (PDF p13)", () => {
     expect(chat?.name).toBe("Jonas B.");
     fireEvent.press(screen.getByText("Melding"));
     expect(mockPush).toHaveBeenLastCalledWith(href);
+  });
+
+  it("runs the cover up to the top with back, handle and Mer over it (0873)", () => {
+    render(<PersonScreen />, { wrapper });
+    const bar = screen.getByTestId("cover-top-bar");
+    expect(within(bar).getByLabelText("Tilbake")).toBeTruthy();
+    expect(within(bar).getByRole("header", { name: "@maria" })).toBeTruthy();
+    expect(within(bar).getByLabelText("Mer")).toBeTruthy();
+    // The photo grows by the status bar and the bar (24 + 56 in this test).
+    const cover = screen.getByTestId("profile-cover-photo");
+    expect(cover.props.style).toMatchObject({ height: 150 + 24 + 56 });
   });
 
   it("marks shared interests", () => {

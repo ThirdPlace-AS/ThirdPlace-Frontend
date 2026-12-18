@@ -72,6 +72,7 @@ export function PersonProfileBody({
   vitals,
   highlights,
   socials,
+  coverInset = 0,
 }: {
   name: string;
   avatar?: ImageProps["source"];
@@ -109,6 +110,9 @@ export function PersonProfileBody({
   /** Usernames on other networks, as small logo buttons over the cover's
    *  bottom right (0870, 0871). */
   socials?: SocialLinks;
+  /** How far the cover reaches up behind the status bar and the page's bar
+   *  (0873); 0 where the page keeps its own header. */
+  coverInset?: number;
 }) {
   const sharedCount = shared?.size ?? 0;
   return (
@@ -116,6 +120,7 @@ export function PersonProfileBody({
       <ProfileCover
         source={cover}
         scrollY={scrollY}
+        topInset={coverInset}
         topLeft={topLeft}
         bottomRight={
           <SocialLinksRow

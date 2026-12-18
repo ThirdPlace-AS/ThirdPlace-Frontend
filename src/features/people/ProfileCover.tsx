@@ -5,11 +5,13 @@
 // others see (0860). Pulling the page down past its top stretches the photo
 // (iOS bounce; Android has no negative scroll), not with Reduser bevegelse.
 import type { ImageProps } from "expo-image";
+import { LinearGradient } from "expo-linear-gradient";
 import type { ReactNode } from "react";
 import { Animated, View } from "react-native";
 
 import { LoadingImage } from "@/components/ui";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
+import { media } from "@/theme";
 
 /** Full-width height; about 2.4 : 1 on a 360 dp phone. */
 export const COVER_HEIGHT = 150;
@@ -20,6 +22,7 @@ export function ProfileCover({
   scrollY,
   topLeft,
   bottomRight,
+  topInset = 0,
   children,
 }: {
   source?: ImageProps["source"];
@@ -30,12 +33,17 @@ export function ProfileCover({
   /** Small buttons over the cover's bottom right (the person's other
    *  profiles, 0871). */
   bottomRight?: ReactNode;
+  /** How far the cover reaches up behind the status bar and the page's bar
+   *  (0873: «cover all the top section»); the photo grows by it and fades
+   *  dark at its top so white over it reads. */
+  topInset?: number;
   /** Buttons over the cover's top right (Profil's three icons, Rediger
    *  profil's camera). */
   children?: ReactNode;
 }) {
   const reduced = useReducedMotion();
-  const height = COVER_HEIGHT;
+  const height = COVER_HEIGHT + topInset;
+  const corner = { top: topInset + 8 };
   // Scaled about its centre by 1 − y/H and moved by y/2, the cover's top
   // stays at the screen's top while the page is pulled down (y < 0).
   const stretch =
@@ -77,11 +85,26 @@ export function ProfileCover({
           <View className="bg-ember/10" style={{ height }} />
         )}
       </Animated.View>
+      {source && topInset > 0 ? (
+        <LinearGradient
+          pointerEvents="none"
+          colors={media.statusFadeNight}
+          style={{
+            position: "absolute",
+            top: 0,
+            left: 0,
+            right: 0,
+            height: topInset + 24,
+          }}
+        />
+      ) : null}
       {topLeft ? (
-        <View className="absolute left-2 top-2">{topLeft}</View>
+        <View className="absolute left-2" style={corner}>
+          {topLeft}
+        </View>
       ) : null}
       {children ? (
-        <View className="absolute right-2 top-2 flex-row gap-2">
+        <View className="absolute right-2 flex-row gap-2" style={corner}>
           {children}
         </View>
       ) : null}
