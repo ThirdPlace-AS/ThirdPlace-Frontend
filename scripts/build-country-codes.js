@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+/* global __dirname */
 // Builds src/lib/countryCodes.generated.ts: each Norwegian country name in
 // the onboarding's Nasjonalitet list (src/features/onboarding/data/countries.ts)
 // with its ISO 3166-1 alpha-2 code, so a nationality can show its flag
