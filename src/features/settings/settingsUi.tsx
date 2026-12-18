@@ -8,7 +8,6 @@ import {
   Pressable as UIPressable,
 } from "@/components/ui";
 import { Switch } from "@/components/ui/Switch";
-import { gutterPx } from "@/theme";
 
 // Shared building blocks for the Settings + Privacy routes. All inert/demo:
 // toggles keep local state only and persist nothing (BLOCKED_CONTRACT_GAP — no
@@ -22,14 +21,30 @@ export function SettingsSection({
   children: ReactNode;
 }) {
   return (
-    <View>
+    <View className="gap-2">
       {title ? (
-        <Text variant="title" accessibilityRole="header">
+        <Text
+          variant="label"
+          weight="semibold"
+          tone="muted"
+          accessibilityRole="header"
+          className="px-1"
+        >
           {title}
         </Text>
       ) : null}
-      {/* Rows run edge to edge (hairlines full width), text on the gutter. */}
-      <View style={{ marginHorizontal: -gutterPx }}>{children}</View>
+      <SettingsCard>{children}</SettingsCard>
+    </View>
+  );
+}
+
+/** Rows in one rounded card (user 2026-12-18, 0865: grouped as iOS
+ *  Settings and Airbnb's account page do). Each row draws its own hairline
+ *  under it; the card clips the last one. */
+export function SettingsCard({ children }: { children: ReactNode }) {
+  return (
+    <View className="overflow-hidden rounded-md border border-line bg-surface">
+      <View style={{ marginBottom: -1 }}>{children}</View>
     </View>
   );
 }
@@ -113,7 +128,7 @@ export function ToggleList({
   const [local, setLocal] = useState(initial);
   const state = values ?? local;
   return (
-    <View style={{ marginHorizontal: -gutterPx }}>
+    <SettingsCard>
       {items.map((i) => (
         <ToggleRow
           key={i.label}
@@ -128,6 +143,6 @@ export function ToggleList({
           }
         />
       ))}
-    </View>
+    </SettingsCard>
   );
 }

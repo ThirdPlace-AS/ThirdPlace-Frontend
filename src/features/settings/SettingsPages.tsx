@@ -26,7 +26,6 @@ import {
 } from "@/components/ui";
 import { confirmToast } from "@/copy";
 import { useBusinessAccount } from "@/lib/ownedBusinesses";
-import { gutterPx } from "@/theme";
 import {
   switchToBusiness,
   switchToPersonal,
@@ -46,7 +45,7 @@ import {
 } from "@/lib/notificationPrefs";
 import { signOut } from "@/lib/signOut";
 
-import { NavRow, ToggleList, ToggleRow } from "./settingsUi";
+import { NavRow, SettingsCard, ToggleList, ToggleRow } from "./settingsUi";
 
 function Session({
   icon,
@@ -531,7 +530,7 @@ export function AccessibilitySettingsScreen() {
   const prefs = useA11yPrefs();
   return (
     <Page title="Tilgjengelighet" density="sections">
-      <View style={{ marginHorizontal: -gutterPx }}>
+      <SettingsCard>
         {/* HIG review DS-09 (0857): the switch is one step; the phone's
             own text size applies on top, with no cap. */}
         <ToggleRow
@@ -557,9 +556,9 @@ export function AccessibilitySettingsScreen() {
           value={prefs.vibration}
           onValueChange={(v) => setA11yPrefs({ vibration: v })}
         />
-      </View>
+      </SettingsCard>
       <Section title="Kart" rows>
-        <View style={{ marginHorizontal: -gutterPx }}>
+        <SettingsCard>
           <ToggleRow
             icon="accessibility-outline"
             label="Vis kun rullestolvennlige"
@@ -567,7 +566,7 @@ export function AccessibilitySettingsScreen() {
             value={prefs.wheelchairOnly}
             onValueChange={(v) => setA11yPrefs({ wheelchairOnly: v })}
           />
-        </View>
+        </SettingsCard>
       </Section>
     </Page>
   );
@@ -585,12 +584,12 @@ export function HelpScreen() {
   return (
     <Page title="Hjelp og støtte">
       <Section title="Vanlige spørsmål">
-        <View className="overflow-hidden rounded-md border border-line bg-surface">
+        <SettingsCard>
           {faq.map((q) => (
             // Topics only: no answers exist yet, so the rows are not links.
             <NavRow key={q} icon="help-circle-outline" label={q} />
           ))}
-        </View>
+        </SettingsCard>
       </Section>
       <Button
         label="Opprett supportsak"

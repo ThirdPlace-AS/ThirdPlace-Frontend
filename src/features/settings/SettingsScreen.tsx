@@ -3,6 +3,7 @@ import { useState } from "react";
 import { ScrollView, View } from "react-native";
 
 import {
+  Avatar,
   type IconName,
   ListRow,
   pageBody,
@@ -15,6 +16,7 @@ import {
 import { RouteHeader } from "@/components/RouteHeader";
 import { SignInPrompt } from "@/components/SignInPrompt";
 import { useGuestMode } from "@/components/map/hooks/useGuestMode";
+import { photoSource, useMyProfile } from "@/lib/myProfile";
 import { useViewer } from "@/lib/newAccount";
 import { pushSummary, useNotificationPrefs } from "@/lib/notificationPrefs";
 import { signOut } from "@/lib/signOut";
@@ -49,6 +51,7 @@ type Row = {
 export default function SettingsScreen() {
   const guest = useGuestMode();
   const { memberSince } = useViewer();
+  const me = useMyProfile();
   const notificationPrefs = useNotificationPrefs();
   const scheme = useSchemePreference();
   const [exportOpen, setExportOpen] = useState(false);
@@ -200,17 +203,40 @@ export default function SettingsScreen() {
           )
         ) : (
           <>
+            {/* Who is signed in, on top (user 2026-12-18, 0865: as iOS
+                Settings' Apple Account card and Airbnb's account page);
+                it opens Kontoinformasjon, so that row leaves the list. */}
+            {guest.isGuest ? null : (
+              <ListRow
+                variant="card"
+                leading={
+                  <Avatar
+                    name={me.name}
+                    source={photoSource(me.avatar)}
+                    size="lg"
+                    decorative
+                  />
+                }
+                title={me.name}
+                subtitle="Kontoinformasjon"
+                onPress={go("/settings/account")}
+              />
+            )}
             {sections.map((s) => (
               <SettingsSection key={s.title} title={s.title}>
-                {s.rows.map((r) => (
-                  <NavRow
-                    key={r.label}
-                    icon={r.icon}
-                    label={r.label}
-                    value={r.value}
-                    onPress={r.onPress}
-                  />
-                ))}
+                {s.rows
+                  .filter(
+                    (r) => guest.isGuest || r.label !== "Kontoinformasjon",
+                  )
+                  .map((r) => (
+                    <NavRow
+                      key={r.label}
+                      icon={r.icon}
+                      label={r.label}
+                      value={r.value}
+                      onPress={r.onPress}
+                    />
+                  ))}
               </SettingsSection>
             ))}
 
