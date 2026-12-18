@@ -4,7 +4,6 @@ import { FlatList, Pressable, ScrollView, View } from "react-native";
 
 import { RateSheet, SpotOfferSheet } from "@/components/actions/ActionSheets";
 import {
-  Button,
   Chip,
   Header,
   IconButton,
@@ -16,6 +15,7 @@ import {
   Text,
 } from "@/components/ui";
 import { AddToCalendarLink } from "@/components/AddToCalendarLink";
+import { QuickAction } from "@/components/QuickAction";
 import { CountdownChip, planCountdown } from "@/components/CountdownChip";
 import { EmptyState } from "@/components/states/StateView";
 import { MonthGrid } from "@/components/MonthGrid";
@@ -258,7 +258,10 @@ function PlansContent() {
                   </>
                 )}
               </UIPressable>
-              <View className={upcoming ? "px-4 pb-4 pt-3" : "px-3 pb-3 pl-20"}>
+              <View
+                className={upcoming ? "px-4 pb-4 pt-3" : "px-3 pb-3"}
+                style={upcoming ? undefined : ROW_ACTIONS}
+              >
                 {item.state === "past" ? (
                   <View className="flex-row flex-wrap items-center gap-x-6">
                     {myRatings[exp.id] ? (
@@ -305,16 +308,14 @@ function PlansContent() {
                         (s) => s.start.getTime() > now.getTime(),
                       );
                       return (
-                        // Small buttons with icons (0863), as Airbnb's trip
-                        // card: the plan's next steps in one row.
-                        <View className="flex-row flex-wrap gap-2">
+                        // Three equal tiles, icon over a word (0863, as
+                        // Airbnb's trip card); the labels say the whole action.
+                        <View className="flex-row gap-2">
                           {chat ? (
-                            <Button
-                              label="Til samtalen"
+                            <QuickAction
                               icon="chatbubble-outline"
-                              variant="secondary"
-                              size="sm"
-                              fullWidth={false}
+                              label="Samtale"
+                              accessibilityLabel="Til samtalen"
                               onPress={() => {
                                 // Choosing it joins it (J2, spec §12).
                                 joinChat(chat.id);
@@ -325,12 +326,10 @@ function PlansContent() {
                           {/* Phase 16: the plan's next time in the phone's
                             calendar app. */}
                           <AddToCalendarLink exp={exp} session={next} button />
-                          <Button
-                            label="Få hjelp"
+                          <QuickAction
                             icon="help-buoy-outline"
-                            variant="secondary"
-                            size="sm"
-                            fullWidth={false}
+                            label="Hjelp"
+                            accessibilityLabel="Få hjelp"
                             onPress={() => openHelp(exp.id)}
                           />
                         </View>
@@ -355,6 +354,9 @@ function PlansContent() {
     </Screen>
   );
 }
+
+/** A row's links start under its text: the 56 px photo, 12 gap, 12 padding. */
+const ROW_ACTIONS = { paddingLeft: 80 };
 
 function PlanAction({
   label,

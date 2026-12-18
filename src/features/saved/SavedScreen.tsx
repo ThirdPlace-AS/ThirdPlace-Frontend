@@ -1,6 +1,10 @@
 import { router, type Href } from "expo-router";
 import { useMemo, useState } from "react";
-import { type ImageSourcePropType, View } from "react-native";
+import {
+  type ImageSourcePropType,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 
 import {
@@ -45,9 +49,8 @@ const LIST_CONTENT = {
   flexGrow: 1,
 };
 
-const COLUMNS = { gap: 12 };
-/** Half the row each; the last odd tile keeps half, not the whole row. */
-const TILE = { flex: 1, maxWidth: "50%" } as const;
+const GAP = 12;
+const COLUMNS = { gap: GAP };
 
 type Kind = "place" | "experience" | "business";
 type Row = {
@@ -80,6 +83,13 @@ export default function SavedScreen() {
   const { savedIds, toggle } = useMapSaved();
   const { isGuest } = useGuestMode();
   const reduced = useReducedMotion();
+  // Half the row each, gap taken out, so a last odd tile is as wide as the
+  // others (a 50 % share ignores the gap).
+  const { width } = useWindowDimensions();
+  const tile = useMemo(
+    () => ({ width: (width - gutterPx * 2 - GAP) / 2 }),
+    [width],
+  );
   const savedExperienceCount = savedIds.filter((k) =>
     k.startsWith("experience:"),
   ).length;
@@ -237,7 +247,7 @@ export default function SavedScreen() {
             // The animated wrapper carries no className (dropped on a cold
             // start, CLAUDE.md); the tile inside keeps its own.
             <Animated.View
-              style={TILE}
+              style={tile}
               entering={
                 reduced || item.key !== restoredKey
                   ? undefined

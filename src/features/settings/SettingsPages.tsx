@@ -45,7 +45,13 @@ import {
 } from "@/lib/notificationPrefs";
 import { signOut } from "@/lib/signOut";
 
-import { NavRow, SettingsCard, ToggleList, ToggleRow } from "./settingsUi";
+import {
+  NavRow,
+  SettingsCard,
+  SettingsSection,
+  ToggleList,
+  ToggleRow,
+} from "./settingsUi";
 
 function Session({
   icon,
@@ -557,17 +563,16 @@ export function AccessibilitySettingsScreen() {
           onValueChange={(v) => setA11yPrefs({ vibration: v })}
         />
       </SettingsCard>
-      <Section title="Kart" rows>
-        <SettingsCard>
-          <ToggleRow
-            icon="accessibility-outline"
-            label="Vis kun rullestolvennlige"
-            hint="Filtrerer steder automatisk"
-            value={prefs.wheelchairOnly}
-            onValueChange={(v) => setA11yPrefs({ wheelchairOnly: v })}
-          />
-        </SettingsCard>
-      </Section>
+      {/* Innstillinger's heading look (0865). */}
+      <SettingsSection title="Kart">
+        <ToggleRow
+          icon="accessibility-outline"
+          label="Vis kun rullestolvennlige"
+          hint="Filtrerer steder automatisk"
+          value={prefs.wheelchairOnly}
+          onValueChange={(v) => setA11yPrefs({ wheelchairOnly: v })}
+        />
+      </SettingsSection>
     </Page>
   );
 }
@@ -583,14 +588,12 @@ export function HelpScreen() {
   ];
   return (
     <Page title="Hjelp og støtte">
-      <Section title="Vanlige spørsmål">
-        <SettingsCard>
-          {faq.map((q) => (
-            // Topics only: no answers exist yet, so the rows are not links.
-            <NavRow key={q} icon="help-circle-outline" label={q} />
-          ))}
-        </SettingsCard>
-      </Section>
+      <SettingsSection title="Vanlige spørsmål">
+        {faq.map((q) => (
+          // Topics only: no answers exist yet, so the rows are not links.
+          <NavRow key={q} icon="help-circle-outline" label={q} />
+        ))}
+      </SettingsSection>
       <Button
         label="Opprett supportsak"
         variant="ink"

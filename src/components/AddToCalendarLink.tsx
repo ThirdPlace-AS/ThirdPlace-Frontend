@@ -1,7 +1,8 @@
 import { Pressable } from "react-native";
 
 import { showToast } from "@/components/Toast";
-import { Button, LINK_SLOP, Text } from "@/components/ui";
+import { QuickAction } from "@/components/QuickAction";
+import { LINK_SLOP, Text } from "@/components/ui";
 import type { MockExperience, MockSession } from "@/fixtures";
 import { addToCalendar, calendarEventFor } from "@/lib/addToCalendar";
 
@@ -17,7 +18,7 @@ export function AddToCalendarLink({
   session: Pick<MockSession, "start" | "end"> | undefined;
   /** "ember" in plan rows, where the other actions are pink. */
   tone?: "ink" | "ember";
-  /** A small «Kalender» button with an icon (Mine planer's cards, 0863). */
+  /** A «Kalender» tile, icon over the word (Mine planer's cards, 0863). */
   button?: boolean;
 }) {
   if (!session) return null;
@@ -34,12 +35,9 @@ export function AddToCalendarLink({
   };
   if (button)
     return (
-      <Button
-        label="Kalender"
+      <QuickAction
         icon="calendar-outline"
-        variant="secondary"
-        size="sm"
-        fullWidth={false}
+        label="Kalender"
         accessibilityLabel={label}
         accessibilityHint={hint}
         onPress={open}
