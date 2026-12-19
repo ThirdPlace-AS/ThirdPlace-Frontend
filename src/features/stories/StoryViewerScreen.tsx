@@ -26,7 +26,7 @@ import { confirmToast } from "@/copy/confirm";
 import { routeFor } from "@/lib/entityRoutes";
 import { photoSource, publicName, useMyProfile } from "@/lib/myProfile";
 import { goBackOr } from "@/lib/navigation";
-import { useCanPostAs } from "@/lib/storyAccounts";
+import { useCanDeleteStory } from "@/lib/storyAccounts";
 import { canPlayVideo } from "@/lib/photoPicker";
 import {
   deleteStory,
@@ -186,9 +186,10 @@ function Player({
     return () => anim?.stop();
   }, [duration, next, paused, progress, restart]);
 
-  // A page you run (a business's place or a group you made, 2026-12-19):
-  // you see its time left and can delete it; highlights stay personal.
-  const runs = useCanPostAs(story?.ownerId);
+  // A page story you may delete (2026-12-19: one you posted, or any of a
+  // business you run or a group you made): you see its time left and Mer;
+  // highlights stay personal.
+  const runs = useCanDeleteStory(story);
 
   if (!story) {
     // Nothing (left) to show: every story ran out or was deleted.

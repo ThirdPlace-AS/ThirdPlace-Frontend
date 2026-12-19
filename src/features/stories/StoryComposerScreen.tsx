@@ -44,8 +44,8 @@ const TEXT_MAX = 80;
 // place or experience it is from. The preview shows it as others will see
 // it. Del puts it up for 24 hours. BLOCKED_CONTRACT_GAP: no media upload;
 // the file stays on the phone and in this session (src/lib/stories.ts).
-// «Del som» (2026-12-19): a business you run or a group you made posts its
-// own story; the list shows only when you run one (src/lib/storyAccounts.ts).
+// «Del som» (2026-12-19): a business you run or a group you are in posts
+// its own story; the list shows only when there is one (src/lib/storyAccounts.ts).
 export default function StoryComposerScreen() {
   const { as } = useLocalSearchParams<{ as?: string }>();
   const accounts = useStoryAccounts();
@@ -288,7 +288,7 @@ export default function StoryComposerScreen() {
   );
 }
 
-/** «Del som»: you, the businesses you run and the groups you made, one
+/** «Del som»: you, the businesses you run and the groups you are in, one
  *  pick, each with its photo and what it is. */
 function PostAs({
   accounts,

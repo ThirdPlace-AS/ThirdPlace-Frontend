@@ -16,8 +16,12 @@ import StoryComposerScreen from "@/features/stories/StoryComposerScreen";
 import StoryViewerScreen from "@/features/stories/StoryViewerScreen";
 import { people } from "@/fixtures";
 import { createGroup, resetCreated } from "@/fixtures/created";
-import { joinGroup, resetGroupMembership } from "@/lib/groupMembership";
-import { canPostAs } from "@/lib/storyAccounts";
+import {
+  joinGroup,
+  leaveGroup,
+  resetGroupMembership,
+} from "@/lib/groupMembership";
+import { canDeleteStory, canPostAs } from "@/lib/storyAccounts";
 import { COUNTRY_CODES } from "@/lib/countryCodes.generated";
 import { flagOf, profileVitals } from "@/lib/profileVitals";
 import {
@@ -387,13 +391,17 @@ describe("viewer", () => {
 });
 
 describe("posting as a page (2026-12-19)", () => {
-  it("you post as the businesses you run and the groups you made, nothing else", () => {
+  it("you post as the businesses you run and the groups you are in, nothing else", () => {
     expect(canPostAs(ME)).toBe(true);
     // The demo person runs Oslo Kaffebar (b1 → p1).
     expect(canPostAs(placeOwner("p1"))).toBe(true);
-    // An organisation and a group you are only in: no role says you may.
+    // An organisation: no membership exists for it in the app.
     expect(canPostAs(placeOwner("p5"))).toBe(false);
+    // A group: its members post as it (user «Let members post»).
+    expect(canPostAs(groupOwner("g1"))).toBe(false);
     act(() => joinGroup("g1"));
+    expect(canPostAs(groupOwner("g1"))).toBe(true);
+    act(() => leaveGroup("g1"));
     expect(canPostAs(groupOwner("g1"))).toBe(false);
     expect(canPostAs("u1")).toBe(false);
     const id = makeGroup();
@@ -463,6 +471,37 @@ describe("posting as a page (2026-12-19)", () => {
     fireEvent.press(screen.getByLabelText("Mer"));
     expect(screen.queryByText("Fest til høydepunkt")).toBeNull();
     expect(screen.getByText("Slett historien")).toBeTruthy();
+  });
+
+  it("a member deletes only what they posted as the group", async () => {
+    act(() => joinGroup("g1"));
+    const theirs = liveStoriesOf(getStoriesState(), groupOwner("g1"))[0]!;
+    expect(canDeleteStory(theirs)).toBe(false);
+    let id = "";
+    act(() => {
+      id = postStory({
+        media: { kind: "photo", source: { uri: "file:///x.jpg" } },
+        ownerId: groupOwner("g1"),
+      });
+    });
+    const mine = getStoriesState().stories.find((s) => s.id === id)!;
+    expect(mine.postedBy).toBe(ME);
+    expect(canDeleteStory(mine)).toBe(true);
+    // The viewer: Mer on yours, none on the group's other stories.
+    mockParams = { id: groupOwner("g1") };
+    render(<StoryViewerScreen />, { wrapper });
+    expect(screen.queryByLabelText("Mer")).toBeNull();
+    fireEvent.press(screen.getByLabelText("Neste historie"));
+    expect(screen.getByLabelText("Mer")).toBeTruthy();
+  });
+
+  it("the «Del som» list adds a group once you join it", () => {
+    act(() => joinGroup("g2"));
+    mockParams = {};
+    render(<StoryComposerScreen />, { wrapper });
+    expect(
+      screen.getByRole("radio", { name: "Løkka Lesesirkel, Gruppe" }),
+    ).toBeTruthy();
   });
 
   it("someone else's page story has no Mer", () => {

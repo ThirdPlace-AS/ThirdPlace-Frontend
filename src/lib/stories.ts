@@ -54,6 +54,9 @@ export type Story = {
   text?: string;
   tag?: StoryTag;
   postedAt: number;
+  /** Set when you posted it as a page (a business you run or a group
+   *  you are in), so you can delete what you put up and nothing else. */
+  postedBy?: typeof ME;
 };
 
 export type Highlight = {
@@ -437,6 +440,7 @@ export function postStory(input: {
   const story: Story = {
     id: nextId("s"),
     ownerId: input.ownerId ?? ME,
+    ...(input.ownerId && input.ownerId !== ME ? { postedBy: ME } : {}),
     media: input.media,
     text: text ? text : undefined,
     tag: input.tag,
