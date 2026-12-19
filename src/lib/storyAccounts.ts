@@ -1,7 +1,9 @@
 import type { ImageSourcePropType } from "react-native";
 
 import {
+  OWNED_ENTERPRISE_IDS,
   OWNED_ORGANIZATION_IDS,
+  enterprises,
   groupById,
   organizations,
   placeById,
@@ -13,6 +15,7 @@ import { photoSource, useMyProfile } from "@/lib/myProfile";
 import { isNewAccount } from "@/lib/newAccount";
 import { ownedBusinesses, useOwnedBusinesses } from "@/lib/ownedBusinesses";
 import {
+  enterpriseOwner,
   groupOwner,
   ME,
   placeOwner,
@@ -24,7 +27,8 @@ import {
 // post stories too»): yourself, each business you run (it posts as its
 // place page, the same businesses the account switcher and Arbeidsflate
 // list), each organisation you run (2026-12-19: «Let organisations post
-// stories too»; posts as its place, `OWNED_ORGANIZATION_IDS`, MOCK) and
+// stories too»; posts as its place, `OWNED_ORGANIZATION_IDS`, MOCK),
+// the enterprise you run (its own page, `OWNED_ENTERPRISE_IDS`, MOCK) and
 // each group you are in (user 2026-12-19: «Let members post»;
 // joined, or made in Legg til and not left). BLOCKED_CONTRACT_GAP: no role
 // or entitlement contract says who may post for a page; this uses only the
@@ -38,7 +42,7 @@ export type StoryAccount = {
   name: string;
   photo?: ImageSourcePropType;
   /** What the account is, under its name in «Del som». */
-  kind: "Deg" | "Bedrift" | "Organisasjon" | "Gruppe";
+  kind: "Deg" | "Bedrift" | "Organisasjon" | "Enterprise" | "Gruppe";
 };
 
 function pageAccounts(): StoryAccount[] {
@@ -65,6 +69,21 @@ function pageAccounts(): StoryAccount[] {
           name: info.name,
           photo: info.photo,
           kind: "Organisasjon",
+        });
+    }
+  // The enterprise you run posts as its own page (2026-12-19, MOCK
+  // `OWNED_ENTERPRISE_IDS`, none for a new account).
+  if (!isNewAccount())
+    for (const e of enterprises) {
+      if (!OWNED_ENTERPRISE_IDS.includes(e.id)) continue;
+      const id = enterpriseOwner(e.id);
+      const info = storyOwner(id);
+      if (info)
+        accounts.push({
+          ownerId: id,
+          name: info.name,
+          photo: info.photo,
+          kind: "Enterprise",
         });
     }
   for (const g of myGroups()) {

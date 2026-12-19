@@ -52,6 +52,7 @@ import {
   experiences,
   groups,
   organizationForPlace,
+  enterpriseForPlace,
   personById,
   places,
   priceBandFor,
@@ -231,6 +232,8 @@ export function PlacePage({
   const org =
     place.kind === "organisasjon" ? organizationForPlace(place.id) : undefined;
   const contact = org ? personById(org.contactPersonId) : undefined;
+  // The company it is part of (2026-12-19, MOCK `enterprises`).
+  const enterprise = enterpriseForPlace(place.id);
   const happening = useMemo(
     () =>
       ready
@@ -352,6 +355,16 @@ export function PlacePage({
                 title={`Drives av ${business.name}`}
                 subtitle={business.about}
                 lines={2}
+              />
+            ) : null}
+            {enterprise ? (
+              <InfoRow
+                icon="business-outline"
+                title={`Del av ${enterprise.name}`}
+                subtitle={`Enterprise · ${enterprise.placeIds.length} steder`}
+                onPress={() =>
+                  onNavigate(`/enterprise/${enterprise.id}` as Href)
+                }
               />
             ) : null}
             {org ? (

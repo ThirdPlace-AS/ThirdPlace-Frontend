@@ -135,6 +135,16 @@ describe("place pages by kind", () => {
     expect(screen.queryByText(/^Drives av /)).toBeNull();
   });
 
+  it("a place that is part of an enterprise links to its page (2026-12-19)", () => {
+    const nav = jest.fn();
+    render(<PlacePage place={placeById("p1")!} onNavigate={nav} />, {
+      wrapper,
+    });
+    fireEvent.press(screen.getByText("Del av Løkka-gruppen AS"));
+    expect(nav).toHaveBeenCalledWith("/enterprise/en1");
+    expect(screen.getByText("Enterprise · 4 steder")).toBeTruthy();
+  });
+
   it("a Byrom lists its facilities under Ting å vite", () => {
     const crag = placeById("p-klatring-r")!;
     const know = placeThingsToKnow(crag);

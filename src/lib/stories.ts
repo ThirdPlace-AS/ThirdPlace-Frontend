@@ -3,6 +3,7 @@ import { createStore, useStore } from "zustand";
 
 import {
   experienceById,
+  enterpriseById,
   groupById,
   people,
   personById,
@@ -21,8 +22,8 @@ import { onNewAccount, keepWithAccount } from "@/lib/newAccount";
 // Not only people (user 2026-12-19: «also businesses, organizations,
 // communities, groups, enterprises»): a business or an organisation (a
 // Forening, Klubb, Lag or Frivillig gruppe, the app's communities) posts as
-// its place page, `place.<id>`, and a group as itself, `group.<id>`. An
-// enterprise has no page of its own in the app yet, so it has no ring.
+// its place page, `place.<id>`, a group as itself, `group.<id>`, and an
+// enterprise as its own page, `enterprise.<id>` (2026-12-19).
 // BLOCKED_CONTRACT_GAP: the spec has no stories entity, no media upload and
 // no story feed. Everything here is MOCK and in memory: a story you post is a
 // file on your phone that stays on the phone, the fixture stories below are
@@ -34,6 +35,8 @@ import { onNewAccount, keepWithAccount } from "@/lib/newAccount";
 export const ME = "me";
 export const placeOwner = (placeId: string) => `place.${placeId}`;
 export const groupOwner = (groupId: string) => `group.${groupId}`;
+export const enterpriseOwner = (enterpriseId: string) =>
+  `enterprise.${enterpriseId}`;
 
 /** Hours a story shows for (the user's rule, 2026-12-18). */
 export const STORY_HOURS = 24;
@@ -136,6 +139,12 @@ const SEEDS: readonly Seed[] = [
     text: "Søndagstur langs elva",
     tag: { kind: "place", id: "p5" },
     hoursAgo: 7,
+  },
+  {
+    ownerId: enterpriseOwner("en1"),
+    media: photo("kaffe-3"),
+    text: "Fire steder, én gjeng",
+    hoursAgo: 5,
   },
   {
     ownerId: groupOwner("g1"),
@@ -355,7 +364,7 @@ export function tagLabel(tag: StoryTag): string | null {
  *  (a business or an organisation) or a group, with its name, small photo
  *  and page. ME is resolved by the caller from the profile store. */
 export type StoryOwnerInfo = {
-  kind: "person" | "place" | "group";
+  kind: "person" | "place" | "group" | "enterprise";
   id: string;
   name: string;
   photo?: ImageSourcePropType;
@@ -384,6 +393,19 @@ export function storyOwner(ownerId: string): StoryOwnerInfo | undefined {
           name: group.name,
           photo: libThumb(group.cover),
           href: `/group/${group.id}`,
+        }
+      : undefined;
+  }
+  if (ownerId.startsWith("enterprise.")) {
+    const ent = enterpriseById(ownerId.slice(11));
+    const first = ent ? placeById(ent.placeIds[0] ?? "") : undefined;
+    return ent
+      ? {
+          kind: "enterprise",
+          id: ent.id,
+          name: ent.name,
+          photo: first ? libThumb(coverForPlace(first)) : undefined,
+          href: `/enterprise/${ent.id}`,
         }
       : undefined;
   }

@@ -12,6 +12,7 @@ import {
   HighlightsRow,
   MomentsRow,
 } from "@/components/stories/StoryRows";
+import EnterpriseScreen from "@/features/enterprise/EnterpriseScreen";
 import StoryComposerScreen from "@/features/stories/StoryComposerScreen";
 import StoryViewerScreen from "@/features/stories/StoryViewerScreen";
 import { people } from "@/fixtures";
@@ -27,6 +28,7 @@ import { COUNTRY_CODES } from "@/lib/countryCodes.generated";
 import { flagOf, profileVitals } from "@/lib/profileVitals";
 import {
   deleteStory,
+  enterpriseOwner,
   getStoriesState,
   groupOwner,
   highlightsOf,
@@ -527,6 +529,60 @@ describe("posting as a page (2026-12-19)", () => {
     mockParams = { id: groupOwner("g1") };
     render(<StoryViewerScreen />, { wrapper });
     expect(screen.queryByLabelText("Mer")).toBeNull();
+  });
+});
+
+describe("enterprise page (2026-12-19)", () => {
+  it("an enterprise is a story owner with its own page", () => {
+    const info = storyOwner(enterpriseOwner("en1"))!;
+    expect(info.kind).toBe("enterprise");
+    expect(info.name).toBe("Løkka-gruppen AS");
+    expect(info.href).toBe("/enterprise/en1");
+    expect(
+      liveStoriesOf(getStoriesState(), enterpriseOwner("en1")).length,
+    ).toBe(1);
+  });
+
+  it("the enterprise you run posts as itself; a new account runs none", () => {
+    expect(canPostAs(enterpriseOwner("en1"))).toBe(true);
+    act(() => markNewAccount());
+    expect(canPostAs(enterpriseOwner("en1"))).toBe(false);
+    act(() => resetNewAccount());
+  });
+
+  it("its page shows its stories with a +, then its locations", () => {
+    mockParams = { id: "en1" };
+    render(<EnterpriseScreen />, { wrapper });
+    expect(
+      screen.getByText("Selskapet bak fire steder på Grünerløkka."),
+    ).toBeTruthy();
+    expect(screen.getByText("Enterprise · 4 steder")).toBeTruthy();
+    expect(screen.getByText("Historier")).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "Løkka-gruppen AS, ny historie" }),
+    ).toBeTruthy();
+    fireEvent.press(screen.getByRole("button", { name: "Ny historie" }));
+    expect(mockPush).toHaveBeenLastCalledWith(
+      `/stories/new?as=${encodeURIComponent(enterpriseOwner("en1"))}`,
+    );
+    expect(screen.getByText("Steder")).toBeTruthy();
+    fireEvent.press(screen.getByText("Oslo Kaffebar"));
+    expect(mockPush).toHaveBeenLastCalledWith("/place/p1");
+  });
+
+  it("an unknown id says so", () => {
+    mockParams = { id: "nope" };
+    render(<EnterpriseScreen />, { wrapper });
+    expect(screen.getByText("Fant ikke selskapet")).toBeTruthy();
+  });
+
+  it("«Del som» lists it as Enterprise", () => {
+    mockParams = { as: enterpriseOwner("en1") };
+    render(<StoryComposerScreen />, { wrapper });
+    expect(
+      screen.getByRole("radio", { name: "Løkka-gruppen AS, Enterprise" }).props
+        .accessibilityState?.checked,
+    ).toBe(true);
   });
 });
 

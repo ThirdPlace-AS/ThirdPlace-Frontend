@@ -1446,6 +1446,44 @@ export const OWNED_BUSINESS_IDS: readonly string[] = ["b1", "b2", "b3", "b4"];
  *  organisation role or membership contract; a new account runs none. */
 export const OWNED_ORGANIZATION_IDS: readonly string[] = ["o1"];
 
+/** An enterprise (TP-D-004's fourth role): a company over several of the
+ *  places on the map. MOCK (2026-12-19, «Let enterprises post stories too»,
+ *  the user's pick «Make an enterprise page first»): one, the company behind
+ *  the returning demo person's four businesses. BLOCKED_CONTRACT_GAP: no
+ *  enterprise entity or role contract; founder question 10 (an Enterprise
+ *  account in Bytt konto) is still open. */
+export type MockEnterprise = {
+  id: string;
+  name: string;
+  about: string;
+  /** Its locations, in the order its page lists them. */
+  placeIds: readonly string[];
+};
+
+export const enterprises: MockEnterprise[] = [
+  {
+    id: "en1",
+    name: "Løkka-gruppen AS",
+    about: "Selskapet bak fire steder på Grünerløkka.",
+    placeIds: ["p1", "p2", "p3", "p4"],
+  },
+];
+
+/** MOCK: the enterprise the returning demo person runs (none for a new
+ *  account), so it can post stories as its page. */
+export const OWNED_ENTERPRISE_IDS: readonly string[] = ["en1"];
+
+export function enterpriseById(id: string): MockEnterprise | undefined {
+  return enterprises.find((e) => e.id === id);
+}
+
+/** The enterprise a place belongs to, if any. */
+export function enterpriseForPlace(
+  placeId: string,
+): MockEnterprise | undefined {
+  return enterprises.find((e) => e.placeIds.includes(placeId));
+}
+
 // ── Lookups (Phase 19). With hundreds of items, a `find` or `filter` over a
 // whole array for every pin, card and rating adds up, so lookups go through
 // lazy indexes. An index is rebuilt when its array changes length or after
