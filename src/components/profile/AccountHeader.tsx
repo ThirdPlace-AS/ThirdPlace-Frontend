@@ -14,7 +14,7 @@ import { View } from "react-native";
 
 import { Avatar } from "@/components/Avatar";
 import { openStories } from "@/components/stories/StoryRows";
-import { StoryRing } from "@/components/stories/StoryRing";
+import { StoryRing, ringedSize } from "@/components/stories/StoryRing";
 import { Pressable, Text } from "@/components/ui";
 import { liveStoriesOf, ringOf, useStoriesState } from "@/lib/stories";
 
@@ -52,9 +52,20 @@ export function AccountHeader({
     ? ringOf(liveStoriesOf(state, ownerId), state.seen)
     : "none";
   const photo = <Avatar name={name} source={logo} size={size} decorative />;
+  // Without a story the photo keeps the ring's box, so the name sits in the
+  // same place either way (and, on Android, an 88 px logo straight in the
+  // row never painted: seen on the phone 2026-12-19).
   const circle =
     ring === "none" ? (
-      photo
+      <View
+        className="items-center justify-center"
+        style={{
+          width: ringedSize(PHOTO_PX[size]),
+          height: ringedSize(PHOTO_PX[size]),
+        }}
+      >
+        {photo}
+      </View>
     ) : (
       <StoryRing ring={ring} size={PHOTO_PX[size]}>
         {photo}
