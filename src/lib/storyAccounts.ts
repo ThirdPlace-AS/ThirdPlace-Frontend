@@ -1,10 +1,16 @@
 import type { ImageSourcePropType } from "react-native";
 
-import { groupById, placeById } from "@/fixtures";
+import {
+  OWNED_ORGANIZATION_IDS,
+  groupById,
+  organizations,
+  placeById,
+} from "@/fixtures";
 import { useCreatedVersion } from "@/fixtures/created";
 import { useActiveBusinessId } from "@/lib/activeAccount";
 import { myGroups, useMyGroupIds } from "@/lib/groupMembership";
 import { photoSource, useMyProfile } from "@/lib/myProfile";
+import { isNewAccount } from "@/lib/newAccount";
 import { ownedBusinesses, useOwnedBusinesses } from "@/lib/ownedBusinesses";
 import {
   groupOwner,
@@ -17,12 +23,14 @@ import {
 // Who you can post a story as (user 2026-12-19: «Let businesses and groups
 // post stories too»): yourself, each business you run (it posts as its
 // place page, the same businesses the account switcher and Arbeidsflate
-// list) and each group you are in (user 2026-12-19: «Let members post»;
+// list), each organisation you run (2026-12-19: «Let organisations post
+// stories too»; posts as its place, `OWNED_ORGANIZATION_IDS`, MOCK) and
+// each group you are in (user 2026-12-19: «Let members post»;
 // joined, or made in Legg til and not left). BLOCKED_CONTRACT_GAP: no role
 // or entitlement contract says who may post for a page; this uses only the
-// ownership and membership the fixtures already know. Organisations you
-// belong to are not offered (no such membership exists in the app).
-// Deleting: a business's runner and a group's creator delete any of its
+// ownership and membership the fixtures already know (an organisation's
+// members are not offered: the app has no organisation membership).
+// Deleting: a business's or an organisation's runner and a group's creator delete any of its
 // stories; a member deletes only what they posted (`postedBy`).
 
 export type StoryAccount = {
@@ -30,7 +38,7 @@ export type StoryAccount = {
   name: string;
   photo?: ImageSourcePropType;
   /** What the account is, under its name in «Del som». */
-  kind: "Deg" | "Bedrift" | "Gruppe";
+  kind: "Deg" | "Bedrift" | "Organisasjon" | "Gruppe";
 };
 
 function pageAccounts(): StoryAccount[] {
@@ -46,6 +54,19 @@ function pageAccounts(): StoryAccount[] {
         kind: "Bedrift",
       });
   }
+  if (!isNewAccount())
+    for (const o of organizations) {
+      if (!OWNED_ORGANIZATION_IDS.includes(o.id)) continue;
+      const id = placeOwner(o.placeId);
+      const info = storyOwner(id);
+      if (info && !accounts.some((a) => a.ownerId === id))
+        accounts.push({
+          ownerId: id,
+          name: info.name,
+          photo: info.photo,
+          kind: "Organisasjon",
+        });
+    }
   for (const g of myGroups()) {
     const info = storyOwner(groupOwner(g.id));
     if (info)

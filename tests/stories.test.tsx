@@ -21,6 +21,7 @@ import {
   leaveGroup,
   resetGroupMembership,
 } from "@/lib/groupMembership";
+import { markNewAccount, resetNewAccount } from "@/lib/newAccount";
 import { canDeleteStory, canPostAs } from "@/lib/storyAccounts";
 import { COUNTRY_CODES } from "@/lib/countryCodes.generated";
 import { flagOf, profileVitals } from "@/lib/profileVitals";
@@ -395,8 +396,10 @@ describe("posting as a page (2026-12-19)", () => {
     expect(canPostAs(ME)).toBe(true);
     // The demo person runs Oslo Kaffebar (b1 → p1).
     expect(canPostAs(placeOwner("p1"))).toBe(true);
-    // An organisation: no membership exists for it in the app.
-    expect(canPostAs(placeOwner("p5"))).toBe(false);
+    // The organisation they run (MOCK o1 → p5, «Let organisations post
+    // stories too»); a business they do not run (b5 → p6) stays theirs.
+    expect(canPostAs(placeOwner("p5"))).toBe(true);
+    expect(canPostAs(placeOwner("p6"))).toBe(false);
     // A group: its members post as it (user «Let members post»).
     expect(canPostAs(groupOwner("g1"))).toBe(false);
     act(() => joinGroup("g1"));
@@ -457,8 +460,8 @@ describe("posting as a page (2026-12-19)", () => {
   it("no + on a page you do not run", () => {
     render(
       <MomentsRow
-        tag={{ kind: "place", id: "p5" }}
-        ownerId={placeOwner("p5")}
+        tag={{ kind: "place", id: "p6" }}
+        ownerId={placeOwner("p6")}
       />,
       { wrapper },
     );
@@ -504,8 +507,24 @@ describe("posting as a page (2026-12-19)", () => {
     ).toBeTruthy();
   });
 
+  it("the organisation's runner posts as it from «Del som»", () => {
+    mockParams = { as: placeOwner("p5") };
+    render(<StoryComposerScreen />, { wrapper });
+    expect(
+      screen.getByRole("radio", {
+        name: "Akerselva Vandring, Organisasjon",
+      }).props.accessibilityState?.checked,
+    ).toBe(true);
+  });
+
+  it("a new account runs no organisation", () => {
+    act(() => markNewAccount());
+    expect(canPostAs(placeOwner("p5"))).toBe(false);
+    act(() => resetNewAccount());
+  });
+
   it("someone else's page story has no Mer", () => {
-    mockParams = { id: placeOwner("p5") };
+    mockParams = { id: groupOwner("g1") };
     render(<StoryViewerScreen />, { wrapper });
     expect(screen.queryByLabelText("Mer")).toBeNull();
   });

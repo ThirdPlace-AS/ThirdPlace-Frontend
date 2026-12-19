@@ -1440,6 +1440,12 @@ export function isCatalogueId(id: string): boolean {
  *  every other business on the map belongs to someone else. */
 export const OWNED_BUSINESS_IDS: readonly string[] = ["b1", "b2", "b3", "b4"];
 
+/** MOCK (2026-12-19, «Let organisations post stories too»): the
+ *  organisation the returning demo person runs, so it can post stories as
+ *  its place, as the businesses above do. BLOCKED_CONTRACT_GAP: no
+ *  organisation role or membership contract; a new account runs none. */
+export const OWNED_ORGANIZATION_IDS: readonly string[] = ["o1"];
+
 // ── Lookups (Phase 19). With hundreds of items, a `find` or `filter` over a
 // whole array for every pin, card and rating adds up, so lookups go through
 // lazy indexes. An index is rebuilt when its array changes length or after
