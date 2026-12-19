@@ -147,14 +147,31 @@ export function PersonProfileBody({
             onPress={onAvatarPress}
             onAdd={onAddStory}
           />
-          {counts ? <View className="flex-1 pb-1">{counts}</View> : null}
+          {/* The @handle sits over the counts, beside the photo, as
+              Instagram (user 2026-12-19: «Move the profile @ to the left of
+              the followers row»). */}
+          {meta || counts ? (
+            <View className="flex-1 gap-1 pb-1">
+              {meta ? (
+                <Text
+                  variant="label"
+                  weight="semibold"
+                  numberOfLines={1}
+                  testID="profile-handle"
+                >
+                  {meta}
+                </Text>
+              ) : null}
+              {counts}
+            </View>
+          ) : null}
         </View>
 
         <View className="gap-1">
           <Text variant="h2" weight="bold" accessibilityRole="header">
             {name}
           </Text>
-          <MetaLine meta={meta} vitals={vitals} />
+          <MetaLine vitals={vitals} />
         </View>
       </View>
 
@@ -222,27 +239,16 @@ export function PersonProfileBody({
   );
 }
 
-// The handle, then gender and nationality as icons only (user 2026-12-18:
+// Under the name: gender and nationality as icons only (user 2026-12-18:
 // «Gender, nationality only need icons»; each still says its answer to a
 // screen reader), then the part of town with its pin. Wraps on a narrow
 // phone or Større tekst.
-function MetaLine({
-  meta,
-  vitals,
-}: {
-  meta?: string;
-  vitals?: readonly Vital[];
-}) {
+function MetaLine({ vitals }: { vitals?: readonly Vital[] }) {
   const icons = (vitals ?? []).filter((v) => v.key !== "area");
   const area = vitals?.find((v) => v.key === "area");
-  if (!meta && !vitals?.length) return null;
+  if (!vitals?.length) return null;
   return (
     <View className="flex-row flex-wrap items-center gap-x-3 gap-y-1">
-      {meta ? (
-        <Text variant="label" weight="regular" tone="muted">
-          {meta}
-        </Text>
-      ) : null}
       {icons.length > 0 ? (
         <View className="flex-row items-center gap-2">
           {icons.map((v) => (
