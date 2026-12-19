@@ -14,7 +14,6 @@ import {
 import { CountdownChip, planCountdown } from "@/components/CountdownChip";
 import { GoingLine } from "@/components/GoingLine";
 import {
-  LINK_TARGET,
   Header,
   Icon,
   IconButton,
@@ -60,7 +59,12 @@ import {
 import { openProfileSteps, PROFILE_STEP_COUNT } from "@/lib/profileSteps";
 import { useStarterSteps, type StarterStep } from "@/lib/starterSteps";
 import { whenLabel } from "@/lib/whenLabel";
-import { coverForPlace, libThumb } from "@/fixtures/images";
+import { coverForPlace, libImage } from "@/fixtures/images";
+import {
+  PagerPages,
+  PagerTabBar,
+  useTabPager,
+} from "@/features/profile/ProfileTabPager";
 import { gutterPx } from "@/theme";
 import { media } from "@/theme/media";
 
@@ -112,7 +116,7 @@ export default function ProfileScreen() {
   const hosted = myHostedPublic();
   const counts = useProfileCounts();
   const stories = useProfileStories(ME);
-  const [tab, setTab] = useState<Tab>("experiences");
+  const pager = useTabPager(TABS.length);
   // The page's scroll offset drives the cover's pull-down stretch.
   const [scrollY] = useState(() => new Animated.Value(0));
   const onScroll = useMemo(
@@ -207,15 +211,18 @@ export default function ProfileScreen() {
           className="bg-background px-gutter"
           style={{ paddingTop: coverInset }}
         >
-          <TabBar tab={tab} onChange={setTab} />
+          <PagerTabBar tabs={TABS} pager={pager} />
         </View>
 
-        <View className="px-gutter pt-4">
-          {tab === "experiences" ? <ActivityList /> : null}
-          {tab === "hosting" ? <HostingList hosted={hosted} /> : null}
-          {tab === "places" ? <PlacesList /> : null}
-          {tab === "reviews" ? <ReviewsList /> : null}
-        </View>
+        {/* The four lists side by side, swiped or tapped to (2026-12-19). */}
+        <PagerPages pager={pager}>
+          {[
+            <ActivityList key="experiences" />,
+            <HostingList key="hosting" hosted={hosted} />,
+            <PlacesList key="places" />,
+            <ReviewsList key="reviews" />,
+          ]}
+        </PagerPages>
       </Animated.ScrollView>
       {/* The status bar's backdrop once the cover has scrolled away. */}
       <CoverTopBar scrollY={scrollY} photo={coverSource != null} />
@@ -448,38 +455,6 @@ function NextPlanCard() {
 // Neste plan's photo: wide, as the cover above it.
 const NEXT_PLAN_PHOTO = { width: "100%", height: 176 } as const;
 
-function TabBar({ tab, onChange }: { tab: Tab; onChange: (t: Tab) => void }) {
-  return (
-    <View accessibilityRole="tablist" className="flex-row border-b border-line">
-      {TABS.map((t) => {
-        const active = t.key === tab;
-        return (
-          <UIPressable
-            key={t.key}
-            accessibilityRole="tab"
-            accessibilityLabel={t.label}
-            accessibilityState={{ selected: active }}
-            onPress={() => onChange(t.key)}
-            feedback="none"
-            className="flex-1"
-            // A 44 pt tab with the line at its foot (HIG review, 0836).
-            contentStyle={LINK_TARGET}
-            contentClassName={`items-center justify-center pb-2 ${
-              active ? "border-b-2 border-ink" : ""
-            }`}
-          >
-            <Icon
-              name={active ? t.iconOn : t.icon}
-              size="md"
-              tone={active ? "ink" : "muted"}
-            />
-          </UIPressable>
-        );
-      })}
-    </View>
-  );
-}
-
 // The tile icon names what the experience is (camera for a photo walk, cup for
 // coffee), not the user's role in it. Broad tags only win when nothing more
 // specific maps.
@@ -501,8 +476,13 @@ function EmptyLine({ text }: { text: string }) {
 
 type GridItem = {
   key: string;
-  id: string;
+  /** Where a tap goes. */
+  href: Href;
   title: string;
+  /** A second line on the photo's foot (a review's stars). */
+  foot?: string;
+  /** Read out in place of «title, meta» when set. */
+  spoken?: string;
   photo?: ImageSourcePropType;
   /** Shown when there is no photo (an experience you just made). */
   icon: IconName;
@@ -530,7 +510,7 @@ function ActivityList() {
         ? [
             {
               key: `plan-${exp.id}`,
-              id: exp.id,
+              href: `/experience/${exp.id}` as Href,
               title: exp.title,
               photo: exp.photos[0],
               icon: experienceIcon(exp.tags),
@@ -546,7 +526,7 @@ function ActivityList() {
         ? [
             {
               key: a.experienceId,
-              id: exp.id,
+              href: `/experience/${exp.id}` as Href,
               title: exp.title,
               photo: exp.photos[0],
               icon: experienceIcon(exp.tags),
@@ -571,7 +551,7 @@ function HostingList({ hosted }: { hosted: readonly PublicExperience[] }) {
     <PhotoGrid
       items={hosted.map((h) => ({
         key: `host-${h.id}`,
-        id: h.id,
+        href: `/experience/${h.id}` as Href,
         title: h.title,
         photo: h.photo as ImageSourcePropType | undefined,
         icon: "tp-experience",
@@ -584,9 +564,10 @@ function HostingList({ hosted }: { hosted: readonly PublicExperience[] }) {
 
 const GRID_GAP = 4;
 
-// Three photos a row, as Instagram's profile grid (user 2026-12-18): each
-// opens its experience; what is ahead has a clock in its corner, and the
-// title sits on the photo's foot.
+// Three photos a row, as Instagram's profile grid (user 2026-12-18), the same
+// tile on all four tabs (user 2026-12-19: «the content of the profile tab
+// must have consistent size»): each opens what it shows; what is ahead has a
+// clock in its corner, and the title sits on the photo's foot.
 function PhotoGrid({ items }: { items: readonly GridItem[] }) {
   const { width } = useWindowDimensions();
   const tile = Math.floor((width - 2 * gutterPx - 2 * GRID_GAP) / 3);
@@ -596,8 +577,8 @@ function PhotoGrid({ items }: { items: readonly GridItem[] }) {
         <UIPressable
           key={it.key}
           accessibilityRole="button"
-          accessibilityLabel={`${it.title}, ${it.meta}`}
-          onPress={() => router.push(`/experience/${it.id}` as Href)}
+          accessibilityLabel={it.spoken ?? `${it.title}, ${it.meta}`}
+          onPress={() => router.push(it.href)}
           pressedScale={0.97}
           contentClassName="overflow-hidden rounded-xs bg-surfaceMuted"
           contentStyle={{ width: tile, height: Math.round(tile * 1.25) }}
@@ -624,17 +605,23 @@ function PhotoGrid({ items }: { items: readonly GridItem[] }) {
               <Icon name="time" size="sm" tone="onMedia" />
             </View>
           ) : null}
-          <Text
-            variant="caption"
-            weight="semibold"
-            tone="onMedia"
-            numberOfLines={2}
-            // Break at a written hyphen, not mid-letter (0844).
-            android_hyphenationFrequency="normal"
-            className="absolute inset-x-0 bottom-0 p-2"
-          >
-            {it.title}
-          </Text>
+          <View className="absolute inset-x-0 bottom-0 p-2">
+            <Text
+              variant="caption"
+              weight="semibold"
+              tone="onMedia"
+              numberOfLines={2}
+              // Break at a written hyphen, not mid-letter (0844).
+              android_hyphenationFrequency="normal"
+            >
+              {it.title}
+            </Text>
+            {it.foot ? (
+              <Text variant="caption" tone="onMedia" numberOfLines={1}>
+                {it.foot}
+              </Text>
+            ) : null}
+          </View>
         </UIPressable>
       ))}
     </View>
@@ -658,69 +645,53 @@ function PlacesList() {
   if (visited.length === 0)
     return <EmptyLine text="Steder du har vært på, vises her." />;
   return (
-    <View className="gap-2">
-      {visited.map((v) => {
+    <PhotoGrid
+      items={visited.flatMap((v) => {
         const place = placeById(v.placeId);
-        if (!place) return null;
-        return (
-          <ListRow
-            key={v.placeId}
-            variant="card"
-            title={place.name}
-            subtitle={`${place.category} · ${v.when}`}
-            onPress={() => router.push(`/place/${place.id}` as Href)}
-            leading={
-              <Image
-                source={libThumb(coverForPlace(place))}
-                contentFit="cover"
-                transition={150}
-                style={{ height: 40, width: 40, borderRadius: 8 }}
-                accessible={false}
-              />
-            }
-          />
-        );
+        return place
+          ? [
+              {
+                key: `place-${v.placeId}`,
+                href: `/place/${place.id}` as Href,
+                title: place.name,
+                photo: libImage(coverForPlace(place)),
+                icon: "location-outline" as IconName,
+                meta: `${place.category} · ${v.when}`,
+                upcoming: false,
+              },
+            ]
+          : [];
       })}
-    </View>
+    />
   );
 }
 
+// Each review as the same tile: the place's photo, its name and your stars
+// on the foot; a tap opens the place's reviews. The text is read out.
 function ReviewsList() {
   const { reviews } = useViewer();
   if (reviews.length === 0)
     return <EmptyLine text="Anmeldelsene dine vises her." />;
   return (
-    <View className="gap-2">
-      {reviews.map((r) => {
+    <PhotoGrid
+      items={reviews.flatMap((r) => {
         const place = placeById(r.placeId);
-        if (!place) return null;
-        return (
-          <View
-            key={r.placeId}
-            className="gap-1 rounded-md border border-line bg-surface p-3"
-          >
-            <View className="flex-row items-center justify-between">
-              <Text variant="body" weight="semibold">
-                {place.name}
-              </Text>
-              <Text variant="caption" tone="muted">
-                {r.when}
-              </Text>
-            </View>
-            <Text
-              variant="caption"
-              tone="ink"
-              accessibilityLabel={`${r.stars} av 5 stjerner`}
-            >
-              {"★".repeat(r.stars)}
-              {"☆".repeat(5 - r.stars)}
-            </Text>
-            <Text variant="label" weight="regular">
-              {r.text}
-            </Text>
-          </View>
-        );
+        return place
+          ? [
+              {
+                key: `review-${r.placeId}`,
+                href: `/place/${place.id}/reviews` as Href,
+                title: place.name,
+                foot: `${"★".repeat(r.stars)}${"☆".repeat(5 - r.stars)}`,
+                spoken: `${place.name}, ${r.stars} av 5 stjerner, ${r.when}: ${r.text}`,
+                photo: libImage(coverForPlace(place)),
+                icon: "star-outline" as IconName,
+                meta: r.when,
+                upcoming: false,
+              },
+            ]
+          : [];
       })}
-    </View>
+    />
   );
 }
