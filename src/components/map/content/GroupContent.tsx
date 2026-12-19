@@ -3,6 +3,7 @@ import { useState } from "react";
 import { View } from "react-native";
 
 import { Avatar } from "@/components/Avatar";
+import { FaceStack } from "@/components/FaceStack";
 import { GuestLock } from "@/components/GuestLock";
 import { SignInPrompt } from "@/components/SignInPrompt";
 import { showToastAfterSheet } from "@/components/Toast";
@@ -26,7 +27,16 @@ import { membersLabel } from "@/lib/format";
 import { joinGroup, leaveGroup, useIsGroupMember } from "@/lib/groupMembership";
 import { groupOwner } from "@/lib/stories";
 import { MomentsRow } from "@/components/stories/StoryRows";
-import { Chip, ListRow, Text, Button } from "@/components/ui";
+import {
+  Button,
+  Chip,
+  initialsOf,
+  LINK_SLOP,
+  ListRow,
+  Pressable,
+  Text,
+} from "@/components/ui";
+import type { GoingFace } from "@/lib/going";
 
 import { Gallery } from "../Gallery";
 import { useGuestMode } from "../hooks/useGuestMode";
@@ -111,6 +121,16 @@ export function GroupContent({ id }: { id: string }) {
   const chatVisible =
     !isGuest && (member || chat === undefined || chat.access === "open");
 
+  // The line under the photos (2026-12-19, after Meetup, Facebook Groups,
+  // Strava clubs): what it is about, where it meets, how many are in it.
+  const meta = [topics[0], home ? areaLabel(home.coord) : undefined]
+    .filter(Boolean)
+    .join(" · ");
+  const pile: GoingFace[] = faces.map((f) => {
+    const name = f.name ?? f.initials ?? "";
+    return { key: f.key, name, initials: f.initials ?? initialsOf(name) };
+  });
+
   return (
     <View className="gap-6">
       <View className="gap-3">
@@ -119,9 +139,48 @@ export function GroupContent({ id }: { id: string }) {
           height={200}
           label={group.name}
         />
-        <Text variant="caption" tone="muted">
-          {group.about}
+        {/* Who is in it, then the one action, at the top as on Meetup and
+            Facebook Groups (it sat under every section). */}
+        <View
+          className="flex-row items-center gap-3"
+          accessible
+          accessibilityLabel={[meta, membersLabel(group.memberCount)]
+            .filter(Boolean)
+            .join(", ")}
+        >
+          <FaceStack faces={pile} count={group.memberCount} />
+          <View className="flex-1">
+            {meta ? (
+              <Text variant="label" weight="semibold" numberOfLines={1}>
+                {meta}
+              </Text>
+            ) : null}
+            <Text variant="caption" tone="muted">
+              {membersLabel(group.memberCount)}
+            </Text>
+          </View>
+        </View>
+        {isGuest ? (
+          <GuestLock message="Logg inn for å bli medlem og se gruppechatten." />
+        ) : null}
+        <Button
+          label={member ? "Medlem" : "Bli medlem"}
+          icon={member ? "checkmark" : undefined}
+          variant={member ? "secondary" : "ember"}
+          accessibilityHint={
+            member ? "Åpner valget om å forlate gruppen" : undefined
+          }
+          onPress={toggle}
+        />
+      </View>
+
+      <NextMeeting groupId={group.id} />
+
+      <View className="gap-3">
+        <Text variant="h1" accessibilityRole="header">
+          Om gruppen
         </Text>
+        <AboutText text={group.about} />
         {topics.length > 0 ? (
           <View className="flex-row flex-wrap gap-2">
             {topics.map((t) => (
@@ -129,9 +188,6 @@ export function GroupContent({ id }: { id: string }) {
             ))}
           </View>
         ) : null}
-        <Text variant="caption" tone="muted">
-          {membersLabel(group.memberCount)}
-        </Text>
       </View>
 
       {/* The group's own stories (2026-12-19: groups post stories too). */}
@@ -140,8 +196,6 @@ export function GroupContent({ id }: { id: string }) {
         title="Historier"
         divider={false}
       />
-
-      <NextMeeting groupId={group.id} />
 
       {home ? (
         <View className="gap-3">
@@ -197,17 +251,6 @@ export function GroupContent({ id }: { id: string }) {
 
       {chatVisible ? <ChatSection chat={chat} onNavigate={open} /> : null}
 
-      <View className="gap-3">
-        {isGuest ? (
-          <GuestLock message="Logg inn for å bli medlem og se gruppechatten." />
-        ) : null}
-        <Button
-          label={member ? "Forlat gruppen" : "Bli medlem"}
-          variant={member ? "secondary" : "ember"}
-          onPress={toggle}
-        />
-      </View>
-
       <SignInPrompt
         visible={promptOpen}
         onClose={() => setPromptOpen(false)}
@@ -225,6 +268,35 @@ export function GroupContent({ id }: { id: string }) {
             });
           }}
         />
+      ) : null}
+    </View>
+  );
+}
+
+/** Longer than this, the group's own words fold to three lines. */
+export const ABOUT_FOLD = 160;
+
+/** What the group says about itself; a long text folds with «Les mer». */
+function AboutText({ text }: { text: string }) {
+  const [open, setOpen] = useState(false);
+  const long = text.length > ABOUT_FOLD;
+  return (
+    <View className="gap-1">
+      <Text variant="body" numberOfLines={long && !open ? 3 : undefined}>
+        {text}
+      </Text>
+      {long && !open ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Les mer om gruppen"
+          onPress={() => setOpen(true)}
+          hitSlop={LINK_SLOP}
+          className="self-start"
+        >
+          <Text variant="label" weight="semibold">
+            Les mer
+          </Text>
+        </Pressable>
       ) : null}
     </View>
   );

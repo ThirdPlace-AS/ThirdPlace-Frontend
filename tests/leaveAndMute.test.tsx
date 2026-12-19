@@ -48,13 +48,19 @@ describe("Forlat gruppen", () => {
   it("asks before leaving, and Bli værende keeps you in", () => {
     render(<GroupContent id="g1" />, { wrapper });
     fireEvent.press(screen.getByText("Bli medlem"));
-    fireEvent.press(screen.getByText("Forlat gruppen"));
+    // A member sees «Medlem» at the top (2026-12-19, as Facebook Groups'
+    // Joined); pressing it offers to leave.
+    const joined = screen.getByRole("button", { name: "Medlem" });
+    expect(joined.props.accessibilityHint).toBe(
+      "Åpner valget om å forlate gruppen",
+    );
+    fireEvent.press(joined);
     // The confirm names the group (review 2026-11-18 CMP-09).
     expect(screen.getByText(`Forlate ${groupById("g1")!.name}?`)).toBeTruthy();
     fireEvent.press(screen.getByText("Bli værende"));
-    expect(screen.getByText("Forlat gruppen")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Medlem" })).toBeTruthy();
 
-    fireEvent.press(screen.getByText("Forlat gruppen"));
+    fireEvent.press(screen.getByRole("button", { name: "Medlem" }));
     fireEvent.press(screen.getByText("Forlat"));
     expect(screen.getByText("Bli medlem")).toBeTruthy();
   });
