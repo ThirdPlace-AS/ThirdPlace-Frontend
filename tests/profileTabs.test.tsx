@@ -1,9 +1,16 @@
 // Profil's tabs as Instagram's (user 2026-12-19): the four lists sit side by
 // side in a pager, a tab tap shows its list and only that list is read out;
-// every tab draws the same photo tile (Steder and Anmeldelser were rows and
-// cards); the @handle sits over the counts beside the photo.
+// the two experience tabs draw photo tiles, Steder rows and Anmeldelser the
+// reviews themselves (2026-12-19: «fits their content»); the @handle leads
+// the counts row; Neste plan is a ticket; Høydepunkter come after the
+// interests.
 import { afterEach, describe, expect, it, jest } from "@jest/globals";
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import {
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import ProfileScreen from "../app/(tabs)/profile";
@@ -62,17 +69,30 @@ describe("Profil's tab pager", () => {
   });
 });
 
-describe("one tile on every tab", () => {
-  it("draws Steder as photo tiles that open the place", () => {
-    const place = placeById(viewer().visited[0]?.placeId ?? "");
-    if (!place) throw new Error("no visited place");
+describe("each tab fits its content", () => {
+  it("draws Steder as rows with the kind and when, that open the place", () => {
+    const v = viewer().visited[0];
+    const place = placeById(v?.placeId ?? "");
+    if (!v || !place) throw new Error("no visited place");
     render(<ProfileScreen />, { wrapper });
     fireEvent.press(screen.getByRole("tab", { name: "Steder" }));
+    expect(screen.getByTestId("profile-places")).toBeTruthy();
+    expect(
+      screen.getAllByText(`${place.category} · ${v.when}`).length,
+    ).toBeGreaterThan(0);
     fireEvent.press(screen.getByLabelText(new RegExp(`^${place.name},`)));
     expect(mockPush).toHaveBeenCalledWith(`/place/${place.id}`);
   });
 
-  it("draws a review as a tile with its stars, read out in full", () => {
+  it("shows what a review says, and reads it out in full", () => {
+    const r = viewer().reviews[0];
+    if (!r) throw new Error("no review");
+    render(<ProfileScreen />, { wrapper });
+    fireEvent.press(screen.getByRole("tab", { name: "Anmeldelser" }));
+    expect(screen.getByText(r.text)).toBeTruthy();
+  });
+
+  it("opens a review's place reviews, read out in full", () => {
     const r = viewer().reviews[0];
     const place = r ? placeById(r.placeId) : undefined;
     if (!r || !place) throw new Error("no review");
@@ -87,9 +107,36 @@ describe("one tile on every tab", () => {
 });
 
 describe("the @handle", () => {
-  it("sits over the counts beside the photo", () => {
+  it("leads the counts row, level with the numbers", () => {
     render(<ProfileScreen />, { wrapper });
     const handle = screen.getByTestId("profile-handle");
     expect(String(handle.props.children)).toMatch(/^@/);
+    // The handle's column and the counts share one row.
+    const row = screen.getByTestId("profile-counts-row");
+    expect(within(row).getByTestId("profile-handle")).toBe(handle);
+    expect(within(row).getByLabelText(/følgere$/)).toBeTruthy();
+  });
+});
+
+describe("Profil's order", () => {
+  it("puts Høydepunkter after the interests", () => {
+    render(<ProfileScreen />, { wrapper });
+    const tree = JSON.stringify(screen.toJSON());
+    const interests = tree.indexOf("profile-interests");
+    const highlights = tree.indexOf('"Høydepunkter"');
+    expect(interests).toBeGreaterThan(-1);
+    expect(highlights).toBeGreaterThan(interests);
+  });
+});
+
+describe("Neste plan", () => {
+  it("is a ticket: the day on a stub, time and place beside it", () => {
+    render(<ProfileScreen />, { wrapper });
+    const card = screen.queryByTestId("next-plan-card");
+    if (!card) return; // no upcoming plan in this account
+    expect(
+      screen.getByTestId("next-plan-stub", { includeHiddenElements: true }),
+    ).toBeTruthy();
+    expect(card.props.accessibilityLabel).toMatch(/^Neste plan: /);
   });
 });

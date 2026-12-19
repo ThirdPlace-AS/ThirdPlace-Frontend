@@ -11,7 +11,8 @@ import {
   type ImageSourcePropType,
 } from "react-native";
 
-import { CountdownChip, planCountdown } from "@/components/CountdownChip";
+import { planCountdown } from "@/components/CountdownChip";
+import { Stars } from "@/components/reviews/ReviewCard";
 import { GoingLine } from "@/components/GoingLine";
 import {
   Header,
@@ -29,7 +30,7 @@ import { LockedState } from "@/components/GuestPage";
 import { AccountSheet } from "@/components/AccountSwitcher";
 import { useGuestMode } from "@/components/map/hooks/useGuestMode";
 import { tagIcon } from "@/components/swipe/SwipeCard";
-import { experienceById, placeById } from "@/fixtures";
+import { experienceById, placeById, sessionsFor } from "@/fixtures";
 import { useCreatedVersion } from "@/fixtures/created";
 import { myHostedPublic } from "@/features/people/myHosted";
 import { CoverTopBar, useCoverInset } from "@/features/people/CoverTopBar";
@@ -58,8 +59,9 @@ import {
 } from "@/lib/myProfile";
 import { openProfileSteps, PROFILE_STEP_COUNT } from "@/lib/profileSteps";
 import { useStarterSteps, type StarterStep } from "@/lib/starterSteps";
+import { clock, dayLabel, monthShort, weekdayShort } from "@/lib/dates";
 import { whenLabel } from "@/lib/whenLabel";
-import { coverForPlace, libImage } from "@/fixtures/images";
+import { coverForPlace, libThumb } from "@/fixtures/images";
 import {
   PagerPages,
   PagerTabBar,
@@ -386,9 +388,22 @@ function NextPlanCard() {
   const next = useMyPlans().find((p) => p.state === "upcoming");
   const exp = next ? experienceById(next.experienceId) : undefined;
   if (!exp) return null;
-  const countdown = planCountdown(exp);
+  const now = new Date();
+  const start = sessionsFor(exp, now).find(
+    (s) => s.start.getTime() > now.getTime(),
+  )?.start;
+  const countdown = planCountdown(exp, now);
   const place = placeById(exp.placeId)?.name;
-  const when = place ? `${whenLabel(exp)} · ${place}` : whenLabel(exp);
+  // The stub carries the day, so the line says the time and the place.
+  const time = start ? clock(start) : whenLabel(exp);
+  const line = place ? `${time} · ${place}` : time;
+  const spoken = [
+    start ? `${dayLabel(start, now)} ${clock(start)}` : whenLabel(exp),
+    place,
+    countdown?.toLowerCase(),
+  ]
+    .filter(Boolean)
+    .join(", ");
   return (
     <View className="gap-2">
       <View className="flex-row items-center justify-between">
@@ -405,47 +420,34 @@ function NextPlanCard() {
           </Text>
         </UIPressable>
       </View>
-      {/* A photo card (user 2026-12-19: «Display the neste plan in a more
-          interesting way»): the experience's photo, the countdown on its
-          top left, and over a dark foot the title, when and where, and the
+      {/* A ticket (user 2026-12-19: «the other ticket style option»): the
+          day on a stub at the left, a perforated edge with a notch top and
+          bottom, then the title, time and place, the countdown and the
           faces of who's going (the opted-in ones, src/lib/going.ts). */}
       <UIPressable
         testID="next-plan-card"
         accessibilityRole="button"
-        accessibilityLabel={`Neste plan: ${exp.title}, ${when}${
-          countdown ? `, ${countdown.toLowerCase()}` : ""
-        }`}
+        accessibilityLabel={`Neste plan: ${exp.title}, ${spoken}`}
         onPress={() => router.push(`/experience/${exp.id}` as Href)}
-        contentClassName="overflow-hidden rounded-md bg-surfaceMuted"
+        contentClassName="flex-row overflow-hidden rounded-md bg-surfaceMuted"
       >
-        <Image
-          source={exp.photos[0]}
-          contentFit="cover"
-          style={NEXT_PLAN_PHOTO}
-          accessible={false}
-        />
-        <LinearGradient
-          pointerEvents="none"
-          colors={media.photoFoot}
-          style={StyleSheet.absoluteFill}
-        />
-        <View className="absolute left-4 top-4">
-          <CountdownChip exp={exp} />
-        </View>
-        <View className="absolute bottom-0 left-0 right-0 gap-1 p-4">
-          <Text variant="title" weight="bold" tone="onMedia" numberOfLines={2}>
+        {start ? <TicketStub start={start} /> : null}
+        <View className="flex-1 justify-center gap-1 p-4">
+          <Text variant="title" weight="bold" numberOfLines={2}>
             {exp.title}
           </Text>
-          <View className="flex-row items-center gap-2">
-            <Text
-              variant="label"
-              tone="onMedia"
-              numberOfLines={1}
-              className="flex-1"
-            >
-              {when}
-            </Text>
-            <GoingLine id={exp.id} onMedia part="faces" />
+          <Text variant="label" tone="muted" numberOfLines={1}>
+            {line}
+          </Text>
+          <View className="min-h-8 flex-row items-center justify-between gap-2 pt-1">
+            {countdown ? (
+              <Text variant="caption" weight="semibold" tone="ember">
+                {countdown}
+              </Text>
+            ) : (
+              <View />
+            )}
+            <GoingLine id={exp.id} part="faces" />
           </View>
         </View>
       </UIPressable>
@@ -453,8 +455,51 @@ function NextPlanCard() {
   );
 }
 
-// Neste plan's photo: wide, as the cover above it.
-const NEXT_PLAN_PHOTO = { width: "100%", height: 176 } as const;
+// The ticket's stub: weekday, the day's number big, the month. Its right
+// edge is the perforation: a dotted line with a notch cut top and bottom in
+// the page's colour. Decorative for screen readers (the card says the day).
+const STUB_W = 80;
+const NOTCH = 16;
+const PERF_DOTS = 9;
+function TicketStub({ start }: { start: Date }) {
+  return (
+    <View
+      testID="next-plan-stub"
+      importantForAccessibility="no-hide-descendants"
+      accessibilityElementsHidden
+      className="items-center justify-center py-4"
+      style={{ width: STUB_W }}
+    >
+      <Text variant="caption" tone="muted">
+        {weekdayShort(start)}
+      </Text>
+      <Text variant="h1" weight="bold">
+        {start.getDate()}
+      </Text>
+      <Text variant="caption" tone="muted">
+        {monthShort(start)}
+      </Text>
+      <View
+        pointerEvents="none"
+        className="absolute bottom-4 right-0 top-4 justify-between"
+      >
+        {Array.from({ length: PERF_DOTS }, (_, i) => (
+          <View key={i} className="bg-line" style={styles.perfDot} />
+        ))}
+      </View>
+      <View
+        pointerEvents="none"
+        className="absolute rounded-full bg-background"
+        style={[styles.notch, { top: -NOTCH / 2 }]}
+      />
+      <View
+        pointerEvents="none"
+        className="absolute rounded-full bg-background"
+        style={[styles.notch, { bottom: -NOTCH / 2 }]}
+      />
+    </View>
+  );
+}
 
 // The tile icon names what the experience is (camera for a photo walk, cup for
 // coffee), not the user's role in it. Broad tags only win when nothing more
@@ -480,10 +525,6 @@ type GridItem = {
   /** Where a tap goes. */
   href: Href;
   title: string;
-  /** A second line on the photo's foot (a review's stars). */
-  foot?: string;
-  /** Read out in place of «title, meta» when set. */
-  spoken?: string;
   photo?: ImageSourcePropType;
   /** Shown when there is no photo (an experience you just made). */
   icon: IconName;
@@ -568,10 +609,10 @@ function HostingList({ hosted }: { hosted: readonly PublicExperience[] }) {
 // 3:4 portrait tiles.
 const GRID_GAP = 2;
 
-// Three photos a row, as Instagram's profile grid (user 2026-12-18), the same
-// tile on all four tabs (user 2026-12-19: «the content of the profile tab
-// must have consistent size»): each opens what it shows; what is ahead has a
-// clock in its corner, and the title sits on the photo's foot.
+// Three photos a row, as Instagram's profile grid (user 2026-12-18), for the
+// two experience tabs; Steder and Anmeldelser have their own layout since
+// 2026-12-19 («fits their content»). Each tile opens what it shows; what is
+// ahead has a clock in its corner, and the title sits on the photo's foot.
 function PhotoGrid({ items }: { items: readonly GridItem[] }) {
   const { width } = useWindowDimensions();
   // A hair under a third, so rounding never wraps the third tile.
@@ -582,7 +623,7 @@ function PhotoGrid({ items }: { items: readonly GridItem[] }) {
         <UIPressable
           key={it.key}
           accessibilityRole="button"
-          accessibilityLabel={it.spoken ?? `${it.title}, ${it.meta}`}
+          accessibilityLabel={`${it.title}, ${it.meta}`}
           onPress={() => router.push(it.href)}
           pressedScale={0.97}
           contentClassName="overflow-hidden bg-surfaceMuted"
@@ -621,11 +662,6 @@ function PhotoGrid({ items }: { items: readonly GridItem[] }) {
             >
               {it.title}
             </Text>
-            {it.foot ? (
-              <Text variant="caption" tone="onMedia" numberOfLines={1}>
-                {it.foot}
-              </Text>
-            ) : null}
           </View>
         </UIPressable>
       ))}
@@ -636,6 +672,10 @@ function PhotoGrid({ items }: { items: readonly GridItem[] }) {
 const GRID_FADE = [media.statusFadeNight[1], media.statusFadeNight[0]] as const;
 
 const styles = StyleSheet.create({
+  notch: { width: NOTCH, height: NOTCH, right: -NOTCH / 2 },
+  perfDot: { width: 2, height: 4 },
+  thumb: { width: 56, height: 56 },
+  thumbSmall: { width: 44, height: 44 },
   gridFade: {
     position: "absolute",
     left: 0,
@@ -645,58 +685,101 @@ const styles = StyleSheet.create({
   },
 });
 
+// Steder as rows (user 2026-12-19: «displayed in a way that fits their
+// content»): a place is its name, kind and when you were there, so each row
+// shows the photo small with those two lines and opens the place.
 function PlacesList() {
   const { visited } = useViewer();
   if (visited.length === 0)
     return <EmptyLine text="Steder du har vært på, vises her." />;
   return (
-    <PhotoGrid
-      items={visited.flatMap((v) => {
+    <View testID="profile-places">
+      {visited.flatMap((v) => {
         const place = placeById(v.placeId);
         return place
           ? [
-              {
-                key: `place-${v.placeId}`,
-                href: `/place/${place.id}` as Href,
-                title: place.name,
-                photo: libImage(coverForPlace(place)),
-                icon: "location-outline" as IconName,
-                meta: `${place.category} · ${v.when}`,
-                upcoming: false,
-              },
+              <ListRow
+                key={`place-${v.placeId}`}
+                title={place.name}
+                subtitle={`${place.category} · ${v.when}`}
+                subtitleTone="muted"
+                accessibilityLabel={`${place.name}, ${place.category}, ${v.when}`}
+                leading={
+                  <Thumb source={libThumb(coverForPlace(place))} size="md" />
+                }
+                onPress={() => router.push(`/place/${place.id}` as Href)}
+              />,
             ]
           : [];
       })}
-    />
+    </View>
   );
 }
 
-// Each review as the same tile: the place's photo, its name and your stars
-// on the foot; a tap opens the place's reviews. The text is read out.
+// Anmeldelser as the reviews themselves (2026-12-19): the place small with
+// its name, your stars and when, then what you wrote; a tap opens the
+// place's reviews. One stop for a screen reader per review.
 function ReviewsList() {
   const { reviews } = useViewer();
   if (reviews.length === 0)
     return <EmptyLine text="Anmeldelsene dine vises her." />;
   return (
-    <PhotoGrid
-      items={reviews.flatMap((r) => {
+    <View testID="profile-reviews" className="gap-6 px-gutter py-2">
+      {reviews.flatMap((r) => {
         const place = placeById(r.placeId);
         return place
           ? [
-              {
-                key: `review-${r.placeId}`,
-                href: `/place/${place.id}/reviews` as Href,
-                title: place.name,
-                foot: `${"★".repeat(r.stars)}${"☆".repeat(5 - r.stars)}`,
-                spoken: `${place.name}, ${r.stars} av 5 stjerner, ${r.when}: ${r.text}`,
-                photo: libImage(coverForPlace(place)),
-                icon: "star-outline" as IconName,
-                meta: r.when,
-                upcoming: false,
-              },
+              <UIPressable
+                key={`review-${r.placeId}`}
+                accessibilityRole="button"
+                accessibilityLabel={`${place.name}, ${r.stars} av 5 stjerner, ${r.when}: ${r.text}`}
+                onPress={() =>
+                  router.push(`/place/${place.id}/reviews` as Href)
+                }
+                pressedScale={0.98}
+                contentClassName="gap-2"
+              >
+                <View className="flex-row items-center gap-3">
+                  <Thumb source={libThumb(coverForPlace(place))} size="sm" />
+                  <View className="flex-1 gap-1">
+                    <Text variant="label" weight="semibold" numberOfLines={1}>
+                      {place.name}
+                    </Text>
+                    <View className="flex-row items-center gap-2">
+                      <Stars rating={r.stars} decorative />
+                      <Text variant="caption" tone="muted">
+                        {r.when}
+                      </Text>
+                    </View>
+                  </View>
+                </View>
+                <Text variant="body" numberOfLines={4}>
+                  {r.text}
+                </Text>
+              </UIPressable>,
             ]
           : [];
       })}
-    />
+    </View>
+  );
+}
+
+// A place's photo, small and square with the inputs' corner.
+function Thumb({
+  source,
+  size,
+}: {
+  source: ImageSourcePropType;
+  size: "sm" | "md";
+}) {
+  return (
+    <View className="overflow-hidden rounded-sm bg-surfaceMuted">
+      <Image
+        source={source}
+        style={size === "md" ? styles.thumb : styles.thumbSmall}
+        contentFit="cover"
+        accessible={false}
+      />
+    </View>
   );
 }

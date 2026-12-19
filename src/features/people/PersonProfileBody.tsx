@@ -151,20 +151,34 @@ export function PersonProfileBody({
             onPress={onAvatarPress}
             onAdd={onAddStory}
           />
-          {/* The @handle sits over the counts, beside the photo, as
-              Instagram (user 2026-12-19: «Move the profile @ to the left of
-              the followers row»). */}
+          {/* The @handle leads the counts row, on the numbers' line (user
+              2026-12-19: «The @ need to be on line with the following»).
+              A long handle or Større tekst wraps the counts under it. */}
           {meta || counts ? (
-            <View className="flex-1 gap-1 pb-1">
+            <View
+              testID="profile-counts-row"
+              className="flex-1 flex-row flex-wrap items-start gap-x-4 pb-1"
+            >
               {meta ? (
-                <Text
-                  variant="label"
-                  weight="semibold"
-                  numberOfLines={1}
-                  testID="profile-handle"
-                >
-                  {meta}
-                </Text>
+                <View className="min-h-11 max-w-full justify-center">
+                  <Text
+                    variant="title"
+                    weight="semibold"
+                    numberOfLines={1}
+                    testID="profile-handle"
+                  >
+                    {meta}
+                  </Text>
+                  {/* Holds the labels' line so the handle sits level with
+                      the numbers. */}
+                  <Text
+                    variant="caption"
+                    importantForAccessibility="no"
+                    accessibilityElementsHidden
+                  >
+                    {" "}
+                  </Text>
+                </View>
               ) : null}
               {counts}
             </View>
@@ -178,10 +192,6 @@ export function PersonProfileBody({
           <MetaLine vitals={vitals} />
         </View>
       </View>
-
-      {/* Høydepunkter above the bio (user 2026-12-19), edge to edge as
-          the row scrolls; was under the interests. */}
-      {highlights}
 
       <View className="gap-4 px-gutter">
         {bio ? <Text variant="body">{bio}</Text> : null}
@@ -204,6 +214,10 @@ export function PersonProfileBody({
           </View>
         ) : null}
       </View>
+
+      {/* Høydepunkter under the interests (user 2026-12-19: «Put
+          highlights under interest»), edge to edge as the row scrolls. */}
+      {highlights}
 
       {hosted.length > 0 ? (
         <View className="gap-3 pt-2">

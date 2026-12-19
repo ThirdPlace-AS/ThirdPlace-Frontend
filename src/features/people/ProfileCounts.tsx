@@ -36,7 +36,7 @@ export function ProfileCounts({
   onOpen?: (tab: FollowTab) => void;
 }) {
   return (
-    <View className="flex-row items-end gap-6">
+    <View className="flex-row items-end gap-4">
       <Stat
         value={followers}
         label="følgere"
