@@ -21,7 +21,6 @@ import {
 
 import { Icon, type IconName, LINK_TARGET, Pressable } from "@/components/ui";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
-import { gutterPx } from "@/theme";
 
 export type PagerTab = {
   key: string;
@@ -60,7 +59,8 @@ export function PagerTabBar({
   pager: TabPager;
 }) {
   const { width, x, index, select } = pager;
-  const tabW = (width - 2 * gutterPx) / tabs.length;
+  // Full width, as Instagram's tab row (2026-12-19).
+  const tabW = width / tabs.length;
   const last = Math.max(1, tabs.length - 1);
   const translateX = useMemo(
     () =>
@@ -179,8 +179,8 @@ export function PagerPages({
       {children.map((child, i) => (
         <View
           key={i}
-          style={{ width }}
-          className="px-gutter pt-4"
+          // Edge to edge, as Instagram's grid; an empty line pads itself.
+          style={{ width, paddingTop: PAGE_TOP }}
           onLayout={measure(i)}
           // Only the list in view is read out.
           importantForAccessibility={
@@ -196,6 +196,7 @@ export function PagerPages({
 }
 
 const PAGES_CONTENT = { alignItems: "flex-start" } as const;
+const PAGE_TOP = 2;
 
 // The status bar, the tab row and the tab bar, roughly: what is left of the
 // screen once the tabs stick to the top.

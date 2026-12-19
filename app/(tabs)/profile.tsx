@@ -65,7 +65,6 @@ import {
   PagerTabBar,
   useTabPager,
 } from "@/features/profile/ProfileTabPager";
-import { gutterPx } from "@/theme";
 import { media } from "@/theme/media";
 
 type Tab = "experiences" | "hosting" | "places" | "reviews";
@@ -208,7 +207,8 @@ export default function ProfileScreen() {
         </View>
 
         <View
-          className="bg-background px-gutter"
+          // Full width, as Instagram's tab row.
+          className="bg-background"
           style={{ paddingTop: coverInset }}
         >
           <PagerTabBar tabs={TABS} pager={pager} />
@@ -468,7 +468,7 @@ function experienceIcon(tags: readonly string[]): IconName {
 // A new account has nothing here yet (0637): one plain line says so.
 function EmptyLine({ text }: { text: string }) {
   return (
-    <Text variant="label" tone="muted" className="py-4 text-center">
+    <Text variant="label" tone="muted" className="px-gutter py-4 text-center">
       {text}
     </Text>
   );
@@ -562,7 +562,10 @@ function HostingList({ hosted }: { hosted: readonly PublicExperience[] }) {
   );
 }
 
-const GRID_GAP = 4;
+// Instagram's profile grid (user 2026-12-19: «Make the tabs content the same
+// size as Instagram»): edge to edge, 2 px between tiles, square corners,
+// 3:4 portrait tiles.
+const GRID_GAP = 2;
 
 // Three photos a row, as Instagram's profile grid (user 2026-12-18), the same
 // tile on all four tabs (user 2026-12-19: «the content of the profile tab
@@ -570,7 +573,8 @@ const GRID_GAP = 4;
 // clock in its corner, and the title sits on the photo's foot.
 function PhotoGrid({ items }: { items: readonly GridItem[] }) {
   const { width } = useWindowDimensions();
-  const tile = Math.floor((width - 2 * gutterPx - 2 * GRID_GAP) / 3);
+  // A hair under a third, so rounding never wraps the third tile.
+  const tile = (width - 2 * GRID_GAP) / 3 - 0.1;
   return (
     <View className="flex-row flex-wrap" style={{ gap: GRID_GAP }}>
       {items.map((it) => (
@@ -580,8 +584,8 @@ function PhotoGrid({ items }: { items: readonly GridItem[] }) {
           accessibilityLabel={it.spoken ?? `${it.title}, ${it.meta}`}
           onPress={() => router.push(it.href)}
           pressedScale={0.97}
-          contentClassName="overflow-hidden rounded-xs bg-surfaceMuted"
-          contentStyle={{ width: tile, height: Math.round(tile * 1.25) }}
+          contentClassName="overflow-hidden bg-surfaceMuted"
+          contentStyle={{ width: tile, height: Math.round((tile * 4) / 3) }}
         >
           {it.photo ? (
             <Image
