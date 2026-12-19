@@ -53,6 +53,17 @@ export const media = {
    *  black one on the night map (light icons). */
   statusFadeDay: ["rgba(255,255,255,0.85)", "rgba(255,255,255,0)"] as const,
   statusFadeNight: ["rgba(0,0,0,0.5)", "rgba(0,0,0,0)"] as const,
+  /** A profile cover's top, under the status bar and the page's white bar
+   *  (← @handle •••), so they read over a bright photo (design review
+   *  2026-12-19, 0885): dark through the bar, clear below it. */
+  coverTopFade: [
+    "rgba(0,0,0,0.6)",
+    "rgba(0,0,0,0.45)",
+    "rgba(0,0,0,0)",
+  ] as const,
+  /** Where coverTopFade's stops sit: dark down to the bar's foot (white
+   *  over a white photo still reaches 3 : 1 at 0.45), then clear. */
+  coverTopFadeAt: [0, 0.75, 1] as const,
   /** A photo card's foot, so white text reads over any photo (Profil's
    *  Neste plan, 2026-12-19): clear at the top, dark under the words. */
   photoFoot: ["rgba(0,0,0,0)", "rgba(0,0,0,0.2)", "rgba(0,0,0,0.7)"] as const,

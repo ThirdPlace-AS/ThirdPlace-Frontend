@@ -116,9 +116,10 @@ describe("Varsler laid out as Instagram's activity list (0874)", () => {
 
   it("stacks two photos on a row of several people", () => {
     render(<NotificationsScreen />, { wrapper });
-    expect(
-      screen.getAllByTestId("notification-avatar-stack").length,
-    ).toBeGreaterThan(0);
+    const stacks = screen.getAllByTestId("notification-avatar-stack");
+    expect(stacks.length).toBeGreaterThan(0);
+    // Wide enough that the face behind shows its middle (0885).
+    expect(stacks[0]!.props.style).toMatchObject({ width: 52 });
   });
 });
 

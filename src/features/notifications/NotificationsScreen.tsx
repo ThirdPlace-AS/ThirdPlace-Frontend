@@ -469,7 +469,9 @@ function SwipeRow({
 // Two people's photos overlapping in a 44 px square, as Instagram draws a
 // row of several people (0874); a single photo sits centred in the same
 // slot so the sentences line up.
-const STACK = { width: 44, height: 44 };
+// 52 wide (design review 2026-12-19, 0885): two 32 px faces overlap by 12 px
+// across, so the one behind shows its middle, not only a corner.
+const STACK = { width: 52, height: 44 };
 // The thumbnail of what the notice names (44 px).
 const THUMB = { width: 44, height: 44 };
 

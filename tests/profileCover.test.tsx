@@ -3,12 +3,20 @@
 // Forhåndsvis; a person with a cover shows it on their page, Følg and
 // Melding sit under the bio, and every page has its counts (0870).
 import { afterEach, describe, expect, it, jest } from "@jest/globals";
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import ProfileScreen from "../app/(tabs)/profile";
 import { people } from "@/fixtures";
 import PersonScreen from "@/features/people/PersonScreen";
+import { FollowButton } from "@/components/ui";
+import { BAND_HEIGHT, COVER_HEIGHT } from "@/features/people/ProfileCover";
 import EditProfileScreen from "@/features/profile/EditProfileScreen";
 import { getMyProfile, resetMyProfile, updateMyProfile } from "@/lib/myProfile";
 
@@ -128,5 +136,52 @@ describe("someone else's page", () => {
     );
     fireEvent.press(screen.getByLabelText(/venner$/));
     expect(mockPush).toHaveBeenLastCalledWith("/profile/friends");
+  });
+});
+
+// The name under the row is hidden from screen readers (the pin says it).
+const HIDDEN = { includeHiddenElements: true };
+
+describe("design review fixes (0885)", () => {
+  it("draws the empty band shorter, and your own opens Rediger profil", () => {
+    expect(BAND_HEIGHT).toBeLessThan(COVER_HEIGHT);
+    const tab = render(<ProfileScreen />, { wrapper });
+    // Profil's cover runs up behind the status bar (24 in these metrics).
+    expect(tab.getByTestId("profile-cover-band").props.style).toEqual({
+      height: BAND_HEIGHT + 24,
+    });
+    fireEvent.press(
+      tab.getByRole("button", { name: "Legg til bakgrunnsbilde" }),
+    );
+    expect(mockPush).toHaveBeenLastCalledWith("/profile/edit");
+    tab.unmount();
+    // Nobody else's band is a button, not even your own page as others see it.
+    mockId = "me";
+    const page = render(<PersonScreen />, { wrapper });
+    expect(page.queryByTestId("profile-cover-add")).toBeNull();
+  });
+
+  it("names an interest pin for a moment when it is tapped", () => {
+    jest.useFakeTimers();
+    const label = getMyProfile().interests[0];
+    if (!label) throw new Error("the fixture account has no interests");
+    render(<ProfileScreen />, { wrapper });
+    expect(screen.queryByTestId("profile-interest-name", HIDDEN)).toBeNull();
+    // Høydepunkter can share a name with an interest: look in the row.
+    const row = screen.getByTestId("profile-interests");
+    fireEvent.press(within(row).getByRole("button", { name: label }));
+    expect(
+      screen.getByTestId("profile-interest-name", HIDDEN),
+    ).toHaveTextContent(label);
+    act(() => jest.advanceTimersByTime(3000));
+    expect(screen.queryByTestId("profile-interest-name", HIDDEN)).toBeNull();
+  });
+
+  it("tops the 40 pt Følg up to a 44 pt target", () => {
+    render(<FollowButton size="md" following={false} onPress={() => {}} />);
+    expect(screen.getByRole("button", { name: "Følg" }).props.hitSlop).toEqual({
+      top: 2,
+      bottom: 2,
+    });
   });
 });

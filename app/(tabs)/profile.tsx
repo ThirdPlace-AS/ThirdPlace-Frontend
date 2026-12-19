@@ -180,6 +180,7 @@ export default function ProfileScreen() {
             hosted={NO_HOSTED}
             scrollY={scrollY}
             coverInset={coverInset}
+            onPressCover={() => router.push("/profile/edit" as Href)}
             onOpenExperience={(eid) =>
               router.push(`/experience/${eid}` as Href)
             }

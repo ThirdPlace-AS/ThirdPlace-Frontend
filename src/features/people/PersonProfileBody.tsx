@@ -1,5 +1,5 @@
 import type { ImageProps } from "expo-image";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Animated, ScrollView, View } from "react-native";
 
 import {
@@ -73,6 +73,7 @@ export function PersonProfileBody({
   highlights,
   socials,
   coverInset = 0,
+  onPressCover,
 }: {
   name: string;
   avatar?: ImageProps["source"];
@@ -113,6 +114,8 @@ export function PersonProfileBody({
   /** How far the cover reaches up behind the status bar and the page's bar
    *  (0873); 0 where the page keeps its own header. */
   coverInset?: number;
+  /** Your own Profil: the empty band opens Rediger profil (0885). */
+  onPressCover?: () => void;
 }) {
   const sharedCount = shared?.size ?? 0;
   return (
@@ -121,6 +124,7 @@ export function PersonProfileBody({
         source={cover}
         scrollY={scrollY}
         topInset={coverInset}
+        onPressBand={onPressCover}
         topLeft={topLeft}
         bottomRight={
           <SocialLinksRow
@@ -203,9 +207,11 @@ export function PersonProfileBody({
 
       {hosted.length > 0 ? (
         <View className="gap-3 pt-2">
+          {/* The same small section title as Høydepunkter and Neste plan
+              (design review 2026-12-19, 0885). */}
           <Text
-            variant="h2"
-            weight="bold"
+            variant="label"
+            weight="semibold"
             accessibilityRole="header"
             className="px-gutter"
           >
@@ -311,58 +317,89 @@ function InterestsRow({
   const [rowW, setRowW] = useState(0);
   const [widths, setWidths] = useState<readonly number[]>([]);
   const [all, setAll] = useState(false);
+  // A tapped pin's name, shown under the row for a moment (design review
+  // 2026-12-19, 0885): the pins stay icons only, as the user asked (0874),
+  // and a screen reader already hears each name.
+  const [named, setNamed] = useState<string | null>(null);
+  useEffect(() => {
+    if (!named) return;
+    const t = setTimeout(() => setNamed(null), NAME_MS);
+    return () => clearTimeout(t);
+  }, [named]);
   const shown = all
     ? interests.length
     : fitCount(interests.length, widths, rowW);
   const rest = interests.length - shown;
   return (
-    <View
-      testID="profile-interests"
-      className={
-        all ? "flex-row flex-wrap items-center" : "flex-row items-center"
-      }
-      style={{ gap: PIN_GAP }}
-      onLayout={(e) => setRowW(Math.round(e.nativeEvent.layout.width))}
-    >
-      {interests.map((i, k) => (
-        <View
-          key={i}
-          testID={`profile-interest-${k}`}
-          style={k < shown ? undefined : HIDDEN}
-          importantForAccessibility={k < shown ? "auto" : "no-hide-descendants"}
-          accessibilityElementsHidden={k >= shown}
-          onLayout={(e) => {
-            const w = Math.round(e.nativeEvent.layout.width);
-            setWidths((old) => {
-              if (old[k] === w) return old;
-              const next = [...old];
-              next[k] = w;
-              return next;
-            });
-          }}
+    <View className="gap-2">
+      <View
+        testID="profile-interests"
+        className={
+          all ? "flex-row flex-wrap items-center" : "flex-row items-center"
+        }
+        style={{ gap: PIN_GAP }}
+        onLayout={(e) => setRowW(Math.round(e.nativeEvent.layout.width))}
+      >
+        {interests.map((i, k) => (
+          <View
+            key={i}
+            testID={`profile-interest-${k}`}
+            style={k < shown ? undefined : HIDDEN}
+            importantForAccessibility={
+              k < shown ? "auto" : "no-hide-descendants"
+            }
+            accessibilityElementsHidden={k >= shown}
+            onLayout={(e) => {
+              const w = Math.round(e.nativeEvent.layout.width);
+              setWidths((old) => {
+                if (old[k] === w) return old;
+                const next = [...old];
+                next[k] = w;
+                return next;
+              });
+            }}
+          >
+            <InterestPin
+              label={i}
+              shared={shared?.has(i) ?? false}
+              onPress={() => setNamed((was) => (was === i ? null : i))}
+            />
+          </View>
+        ))}
+        {rest > 0 ? (
+          <Pressable
+            testID="profile-interest-more"
+            accessibilityRole="button"
+            accessibilityLabel={`${rest} interesser til`}
+            accessibilityHint="Viser alle interessene"
+            onPress={() => setAll(true)}
+            hitSlop={8}
+            className="ml-auto h-9 items-center justify-center rounded-full bg-surface px-3"
+            style={{ minWidth: MORE_W - 8 }}
+          >
+            <Text variant="caption" weight="bold">
+              +{rest}
+            </Text>
+          </Pressable>
+        ) : null}
+      </View>
+      {named ? (
+        <Text
+          variant="caption"
+          tone="muted"
+          testID="profile-interest-name"
+          importantForAccessibility="no"
+          accessibilityElementsHidden
         >
-          <InterestPin label={i} shared={shared?.has(i) ?? false} />
-        </View>
-      ))}
-      {rest > 0 ? (
-        <Pressable
-          testID="profile-interest-more"
-          accessibilityRole="button"
-          accessibilityLabel={`${rest} interesser til`}
-          accessibilityHint="Viser alle interessene"
-          onPress={() => setAll(true)}
-          hitSlop={8}
-          className="ml-auto h-9 items-center justify-center rounded-full bg-surface px-3"
-          style={{ minWidth: MORE_W - 8 }}
-        >
-          <Text variant="caption" weight="bold">
-            +{rest}
-          </Text>
-        </Pressable>
+          {shared?.has(named) ? `${named} · felles` : named}
+        </Text>
       ) : null}
     </View>
   );
 }
+
+/** How long a tapped pin's name stays. */
+const NAME_MS = 2500;
 
 /** How many pins fit on one line of `rowW`: all of them when they do, else
  *  as many as leave room for «+N». Until every width is known, all show
@@ -392,17 +429,31 @@ const DOT = 32;
 // it reads like the map's pins (user 2026-12-18: interests shown "in a more
 // interesting way"); one shared with you gets an ink ring. An old label with
 // no catalogue glyph keeps a small text chip.
-function InterestPin({ label, shared }: { label: string; shared: boolean }) {
+function InterestPin({
+  label,
+  shared,
+  onPress,
+}: {
+  label: string;
+  shared: boolean;
+  /** Shows the name under the row (0885). */
+  onPress: () => void;
+}) {
   const interest = interestForLabel(label);
   if (!interest || !isPinGlyph(interest.glyph))
     return <Chip label={label} size="sm" selected={shared} />;
   const group = INTEREST_PIN_GROUP[interest.id] ?? "social";
   return (
-    <View
-      accessible
+    <Pressable
+      accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ selected: shared }}
-      className={
+      accessibilityHint="Viser navnet"
+      onPress={onPress}
+      feedback="none"
+      // 36 px with its ring: up to the 44 px target.
+      hitSlop={4}
+      contentClassName={
         shared
           ? "rounded-full border-2 border-ink"
           : "rounded-full border-2 border-transparent"
@@ -422,7 +473,7 @@ function InterestPin({ label, shared }: { label: string; shared: boolean }) {
           color={PIN_GROUP_TONE[group] === "light" ? PIN.surface : PIN.ink}
         />
       </View>
-    </View>
+    </Pressable>
   );
 }
 

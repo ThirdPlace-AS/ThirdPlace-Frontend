@@ -12,7 +12,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { StatusBarStyle } from "@/components/ui";
 
-import { COVER_HEIGHT } from "./ProfileCover";
+import { coverHeight } from "./ProfileCover";
 
 /** The page bar's height over the cover (the stack Header's row). */
 export const COVER_BAR_H = 56;
@@ -39,9 +39,9 @@ export function CoverTopBar({
 }) {
   const insets = useSafeAreaInsets();
   const barTotal = insets.top + (bar ? COVER_BAR_H : 0);
-  // The cover is COVER_HEIGHT tall below the inset; the bar turns solid
-  // when what is left of it under the bar is gone.
-  const solidAt = COVER_HEIGHT;
+  // The cover is coverHeight tall below the inset (shorter as a plain band);
+  // the bar turns solid when what is left of it under the bar is gone.
+  const solidAt = coverHeight(photo);
   const [solid, setSolid] = useState(false);
   useEffect(() => {
     const id = scrollY.addListener(({ value }) => {

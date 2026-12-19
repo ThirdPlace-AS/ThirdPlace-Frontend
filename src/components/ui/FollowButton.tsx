@@ -33,8 +33,9 @@ export function FollowButton({
   return (
     <Pressable
       accessibilityRole="button"
-      // sm is 36 dp tall: top up to the 44 dp target.
-      hitSlop={size === "md" ? undefined : { top: 4, bottom: 4 }}
+      // 36 or 40 dp tall: topped up to the 44 dp target (md since the
+      // design review of 2026-12-19, 0885).
+      hitSlop={size === "md" ? { top: 2, bottom: 2 } : { top: 4, bottom: 4 }}
       accessibilityLabel={
         following
           ? `Slutt å følge${name ? ` ${name}` : ""}`

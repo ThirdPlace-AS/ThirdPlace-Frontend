@@ -9,12 +9,21 @@ import { LinearGradient } from "expo-linear-gradient";
 import type { ReactNode } from "react";
 import { Animated, View } from "react-native";
 
-import { LoadingImage } from "@/components/ui";
+import { LoadingImage, Pressable } from "@/components/ui";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { media } from "@/theme";
 
 /** Full-width height; about 2.4 : 1 on a 360 dp phone. */
 export const COVER_HEIGHT = 150;
+/** The plain band while no photo is picked: shorter, so the page starts
+ *  sooner (design review 2026-12-19, 0885); still room for the top button
+ *  and the small network buttons at its foot. */
+export const BAND_HEIGHT = 104;
+
+/** The cover's height below its inset. */
+export function coverHeight(hasPhoto: boolean): number {
+  return hasPhoto ? COVER_HEIGHT : BAND_HEIGHT;
+}
 /** Rediger profil's small preview. */
 
 export function ProfileCover({
@@ -23,6 +32,7 @@ export function ProfileCover({
   topLeft,
   bottomRight,
   topInset = 0,
+  onPressBand,
   children,
 }: {
   source?: ImageProps["source"];
@@ -37,12 +47,14 @@ export function ProfileCover({
    *  (0873: «cover all the top section»); the photo grows by it and fades
    *  dark at its top so white over it reads. */
   topInset?: number;
+  /** Your own empty band opens Rediger profil to pick a photo (0885). */
+  onPressBand?: () => void;
   /** Buttons over the cover's top right (Profil's three icons, Rediger
    *  profil's camera). */
   children?: ReactNode;
 }) {
   const reduced = useReducedMotion();
-  const height = COVER_HEIGHT + topInset;
+  const height = coverHeight(!!source) + topInset;
   const corner = { top: topInset + 8 };
   // Scaled about its centre by 1 − y/H and moved by y/2, the cover's top
   // stays at the screen's top while the page is pulled down (y < 0).
@@ -85,16 +97,30 @@ export function ProfileCover({
           <View className="bg-ember/10" style={{ height }} />
         )}
       </Animated.View>
+      {!source && onPressBand ? (
+        <Pressable
+          testID="profile-cover-add"
+          accessibilityRole="button"
+          accessibilityLabel="Legg til bakgrunnsbilde"
+          accessibilityHint="Åpner Rediger profil"
+          onPress={onPressBand}
+          feedback="none"
+          className="absolute inset-0"
+          contentClassName="flex-1"
+        />
+      ) : null}
       {source && topInset > 0 ? (
         <LinearGradient
           pointerEvents="none"
-          colors={media.statusFadeNight}
+          colors={media.coverTopFade}
+          locations={media.coverTopFadeAt}
           style={{
             position: "absolute",
             top: 0,
             left: 0,
             right: 0,
-            height: topInset + 24,
+            // Past the page's bar, which sits in the inset (0885).
+            height: topInset + 32,
           }}
         />
       ) : null}
