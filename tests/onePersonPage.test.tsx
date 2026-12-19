@@ -147,10 +147,9 @@ describe("your own page as others see it", () => {
         screen.getByText("Opplevelser du arrangerer, vises her."),
       ).toBeTruthy();
     } else {
+      // A poster per experience (2026-12-19), named by its title first.
       fireEvent.press(
-        screen.getByLabelText(
-          `${hosted[0]!.title}, Arrangerer · ${hosted[0]!.when}`,
-        ),
+        screen.getByLabelText(new RegExp(`^${hosted[0]!.title}, `)),
       );
       expect(mockPush).toHaveBeenLastCalledWith(`/experience/${hosted[0]!.id}`);
     }

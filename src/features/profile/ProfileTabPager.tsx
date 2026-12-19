@@ -1,14 +1,31 @@
 // Profil's tabs as Instagram's (user 2026-12-19: «make profile tabs as
-// smooth as Instagram»): the line under the icons slides with the finger,
-// the lists sit side by side and swipe left and right, and a tap glides to
-// its list. The pager is as tall as the list in view (the taller of the
-// two while a swipe is between them) and never shorter than the screen under
-// the tabs, so switching to a short list does not pull the page up. Lists off screen are hidden from screen readers. With «Reduser
+// smooth as Instagram», «make the switching between tabs work perfectly»):
+// the line under the icons slides with the finger, the lists sit side by side
+// and swipe left and right, and a tap glides to its list. The open icon fills
+// as soon as a swipe passes halfway; a tap's glide does not light up the tabs
+// it passes. Lists off screen are hidden from screen readers. With «Reduser
 // bevegelse» a tap jumps instead of gliding.
 //
+// The page scrolls as one: the tab row sticks under the top bar while the
+// lists scroll under it. When the tabs are stuck and you switch, the other
+// list shows from its own top (it rides down with the page during the swipe),
+// and once the switch settles the page is set back to where the tabs first
+// stick, so nothing jumps (`stickAt`, `pageScrollY`, `onSettle`). The pager is
+// as tall as the list in view (the taller of the two while a swipe is between
+// them) and never shorter than the room under the stuck tabs, so a short list
+// never pulls the page up.
+//
 // Core Animated with the native driver (as `Pressable`'s press scale): the
-// scroll offset drives the line, no React render per frame.
-import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
+// scroll offsets drive the line and the riding list, no React render per
+// frame.
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import {
   Animated,
   type LayoutChangeEvent,
@@ -29,22 +46,97 @@ export type PagerTab = {
   iconOn: IconName;
 };
 
+// A tap's glide on a 400 px phone is ~300 ms; settle a little after it.
+const GLIDE_MS = 360;
+
 /** The state both halves share: the tab row sticks to the top of the page
- *  while the pager scrolls with it, so they render apart. */
-export function useTabPager(count: number) {
+ *  while the pager scrolls with it, so they render apart. `onSettle` runs
+ *  once a switch has come to rest on a list (after a swipe or a tap). */
+export function useTabPager(
+  count: number,
+  opts: { onSettle?: (index: number) => void } = {},
+) {
   const { width } = useWindowDimensions();
   const reduced = useReducedMotion();
   const [index, setIndex] = useState(0);
+  // The list the page rests on; the others ride with the page's scroll.
+  const [settled, setSettled] = useState(0);
   const [x] = useState(() => new Animated.Value(0));
   const ref = useRef<ScrollView>(null);
+  // While a tap glides, the tab it is going to (the swipe listener leaves
+  // the icons alone until it lands).
+  const target = useRef<number | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const settledRef = useRef(0);
+  const onSettleRef = useRef(opts.onSettle);
+  useEffect(() => {
+    onSettleRef.current = opts.onSettle;
+  }, [opts.onSettle]);
+
+  const settle = useCallback((i: number) => {
+    target.current = null;
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+    setIndex(i);
+    if (settledRef.current === i) return;
+    settledRef.current = i;
+    // First the page goes back to where the tabs stick (the list in view
+    // rides there already), then the list stops riding: no frame shows it
+    // mid-list.
+    onSettleRef.current?.(i);
+    requestAnimationFrame(() => setSettled(i));
+  }, []);
+
   const select = useCallback(
     (i: number) => {
+      if (i === settledRef.current && target.current == null) return;
+      target.current = i;
       setIndex(i);
       ref.current?.scrollTo({ x: i * width, animated: !reduced });
+      if (timer.current) clearTimeout(timer.current);
+      // Android sends no momentum end for a scroll made in code.
+      timer.current = setTimeout(() => settle(i), reduced ? 0 : GLIDE_MS);
     },
-    [width, reduced],
+    [width, reduced, settle],
   );
-  return { index, setIndex, select, x, ref, width, count };
+
+  useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current);
+    },
+    [],
+  );
+
+  // The pages' scroll: the icon fills once a swipe passes halfway (not
+  // during a tap's glide; same index, no render).
+  const scrolled = useCallback((pos: number) => {
+    if (target.current == null) setIndex(Math.round(pos));
+  }, []);
+  // A finger takes over from a tap's glide.
+  const dragStarted = useCallback(() => {
+    target.current = null;
+  }, []);
+  // A swipe came to rest (a tap's glide settles on its own timer).
+  const landed = useCallback(
+    (i: number) => {
+      if (target.current == null) settle(i);
+    },
+    [settle],
+  );
+
+  return {
+    index,
+    setIndex,
+    settled,
+    select,
+    scrolled,
+    dragStarted,
+    landed,
+    x,
+    ref,
+    width,
+    count,
+  };
 }
 
 export type TabPager = ReturnType<typeof useTabPager>;
@@ -115,15 +207,29 @@ export function PagerTabBar({
   );
 }
 
+// Far enough that a list rides with any page.
+const RIDE_MAX = 100_000;
+
 export function PagerPages({
   pager,
   children,
+  pageScrollY,
+  stickAt,
+  minHeight,
 }: {
   pager: TabPager;
   /** One node per tab, in the tabs' order. */
   children: readonly ReactNode[];
+  /** The page's vertical scroll offset (native-driven). */
+  pageScrollY?: Animated.Value;
+  /** The page offset at which the tab row sticks; past it the lists not
+   *  in view ride down with the page, so they show from their top. */
+  stickAt?: number;
+  /** The room under the stuck tab row; the pager is never shorter. */
+  minHeight?: number;
 }) {
-  const { width, x, index, setIndex, ref } = pager;
+  const { width, x, index, settled, scrolled, dragStarted, landed, ref } =
+    pager;
   const { height: windowH } = useWindowDimensions();
   const [heights, setHeights] = useState<readonly number[]>(() =>
     children.map(() => 0),
@@ -140,14 +246,15 @@ export function PagerPages({
           const b = Math.ceil(pos);
           // Same pair: keep the old array, so React skips the render.
           setSpan((old) => (old[0] === a && old[1] === b ? old : [a, b]));
+          scrolled(pos);
         },
       }),
-    [x, width],
+    [x, width, scrolled],
   );
-  const settle = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+  const onMomentumEnd = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
     const i = Math.round(e.nativeEvent.contentOffset.x / Math.max(1, width));
-    setIndex(i);
     setSpan([i, i]);
+    landed(i);
   };
   const measure = (i: number) => (e: LayoutChangeEvent) => {
     const h = Math.ceil(e.nativeEvent.layout.height);
@@ -155,10 +262,23 @@ export function PagerPages({
       old[i] === h ? old : old.map((v, j) => (j === i ? h : v)),
     );
   };
-  // At least the screen under the tabs, as Instagram: a short list leaves
-  // room below it instead of pulling the page up when you switch to it.
+  // How far a list not in view rides down: what the page has scrolled past
+  // the point where the tabs stick.
+  const ride = useMemo(
+    () =>
+      pageScrollY && stickAt != null
+        ? pageScrollY.interpolate({
+            inputRange: [stickAt, stickAt + RIDE_MAX],
+            outputRange: [0, RIDE_MAX],
+            extrapolate: "clamp",
+          })
+        : null,
+    [pageScrollY, stickAt],
+  );
+  const floor = minHeight ?? windowH - MIN_PAGE_OFFSET;
   const height = Math.max(
-    windowH - MIN_PAGE_OFFSET,
+    floor,
+    heights[settled] ?? 0,
     heights[index] ?? 0,
     heights[span[0]] ?? 0,
     heights[span[1]] ?? 0,
@@ -171,25 +291,34 @@ export function PagerPages({
       showsHorizontalScrollIndicator={false}
       onScroll={onScroll}
       scrollEventThrottle={16}
-      onMomentumScrollEnd={settle}
+      onScrollBeginDrag={dragStarted}
+      onMomentumScrollEnd={onMomentumEnd}
       // Each page keeps its own height, so it can be measured.
       contentContainerStyle={PAGES_CONTENT}
       style={height > 0 ? { height } : undefined}
     >
       {children.map((child, i) => (
-        <View
+        <Animated.View
           key={i}
           // Edge to edge, as Instagram's grid; an empty line pads itself.
-          style={{ width, paddingTop: PAGE_TOP }}
+          // Plain style: className on an animated component is dropped on a
+          // cold start.
+          style={[
+            { width, paddingTop: PAGE_TOP },
+            ride && i !== settled
+              ? { transform: [{ translateY: ride }] }
+              : null,
+          ]}
           onLayout={measure(i)}
           // Only the list in view is read out.
           importantForAccessibility={
             i === index ? "auto" : "no-hide-descendants"
           }
           accessibilityElementsHidden={i !== index}
+          testID={`tab-page-${i}`}
         >
           {child}
-        </View>
+        </Animated.View>
       ))}
     </Animated.ScrollView>
   );
@@ -198,6 +327,6 @@ export function PagerPages({
 const PAGES_CONTENT = { alignItems: "flex-start" } as const;
 const PAGE_TOP = 2;
 
-// The status bar, the tab row and the tab bar, roughly: what is left of the
-// screen once the tabs stick to the top.
+// Before the page is measured: the status bar, the tab row and the tab bar,
+// roughly.
 const MIN_PAGE_OFFSET = 200;
