@@ -79,6 +79,18 @@ function index<K extends string>(
 index("library", LIBRARY_FULL, LIBRARY_SMALL);
 index("swipe", SWIPE_FULL, SWIPE_SMALL);
 
+// MOCK enterprise logos (2026-12-19, «Give enterprises a logo for their
+// story circle»): plain monograms drawn by scripts/build-enterprise-logos.py,
+// 256 px, content inside the middle circle.
+const ENTERPRISE_LOGOS: Record<string, ImageSourcePropType> = {
+  en1: require("../../assets/logos/en1.png"),
+};
+
+/** An enterprise's logo, if it has one. */
+export function enterpriseLogo(id: string): ImageSourcePropType | undefined {
+  return ENTERPRISE_LOGOS[id];
+}
+
 /** The small file for a bundled photo; other sources come back unchanged. */
 export function smallImage<T>(source: T): T {
   return (SMALL_BY_SOURCE.get(source) as T | undefined) ?? source;

@@ -10,7 +10,12 @@ import {
   placeById,
   type MockPerson,
 } from "@/fixtures";
-import { coverForPlace, libImage, libThumb } from "@/fixtures/images";
+import {
+  coverForPlace,
+  enterpriseLogo,
+  libImage,
+  libThumb,
+} from "@/fixtures/images";
 import { onNewAccount, keepWithAccount } from "@/lib/newAccount";
 
 // Stories (user 2026-12-18): a photo or video with a short line of text and,
@@ -398,13 +403,13 @@ export function storyOwner(ownerId: string): StoryOwnerInfo | undefined {
   }
   if (ownerId.startsWith("enterprise.")) {
     const ent = enterpriseById(ownerId.slice(11));
-    const first = ent ? placeById(ent.placeIds[0] ?? "") : undefined;
+    // Its own logo (2026-12-19); without one, the initials (Avatar).
     return ent
       ? {
           kind: "enterprise",
           id: ent.id,
           name: ent.name,
-          photo: first ? libThumb(coverForPlace(first)) : undefined,
+          photo: enterpriseLogo(ent.id),
           href: `/enterprise/${ent.id}`,
         }
       : undefined;
