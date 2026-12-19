@@ -15,11 +15,13 @@ import {
 import StoryComposerScreen from "@/features/stories/StoryComposerScreen";
 import StoryViewerScreen from "@/features/stories/StoryViewerScreen";
 import { people } from "@/fixtures";
+import { joinGroup, resetGroupMembership } from "@/lib/groupMembership";
 import { COUNTRY_CODES } from "@/lib/countryCodes.generated";
 import { flagOf, profileVitals } from "@/lib/profileVitals";
 import {
   deleteStory,
   getStoriesState,
+  groupOwner,
   highlightsOf,
   isLive,
   isPinned,
@@ -28,12 +30,14 @@ import {
   markSeen,
   ME,
   pinToHighlight,
+  placeOwner,
   postedAgo,
   postStory,
   resetStories,
   ringOf,
   startIndex,
   storiesForKey,
+  storyOwner,
   storyRowPeople,
   timeLeft,
 } from "@/lib/stories";
@@ -75,6 +79,7 @@ afterEach(() => {
   mockPush.mockClear();
   mockParams = {};
   act(() => resetStories());
+  act(() => resetGroupMembership());
 });
 
 describe("stories store", () => {
@@ -167,8 +172,36 @@ describe("stories store", () => {
     act(() => resetStories(T0));
     const s = getStoriesState();
     expect(storiesForKey(s, "u4", T0).length).toBe(2);
-    expect(storiesForKey(s, "place:p1", T0).length).toBe(2);
+    // Maria's, Jonas's and the café's own story tagged there.
+    expect(storiesForKey(s, "place:p1", T0).length).toBe(3);
     expect(storiesForKey(s, "experience:e1", T0).length).toBe(1);
+  });
+
+  it("businesses, organisations and groups post as themselves (2026-12-19)", () => {
+    act(() => resetStories(T0));
+    const s = getStoriesState();
+    // A business (Oslo Kaffebar), an organisation (Akerselva Vandring, a
+    // Forening) and a group, each with its own key.
+    expect(storiesForKey(s, placeOwner("p1"), T0).length).toBe(2);
+    expect(storiesForKey(s, placeOwner("p5"), T0).length).toBe(1);
+    expect(storiesForKey(s, groupOwner("g1"), T0).length).toBe(1);
+    expect(storyOwner(placeOwner("p1"))).toMatchObject({
+      kind: "place",
+      name: "Oslo Kaffebar",
+      href: "/place/p1",
+    });
+    expect(storyOwner(placeOwner("p5"))?.name).toBe("Akerselva Vandring");
+    expect(storyOwner(groupOwner("g1"))).toMatchObject({
+      kind: "group",
+      name: "Morgenkaffe-gjengen",
+      href: "/group/g1",
+    });
+    expect(storyOwner("u1")).toMatchObject({
+      kind: "person",
+      href: "/people/u1",
+    });
+    expect(storyOwner(ME)).toBeUndefined();
+    expect(storyOwner(placeOwner("p-nowhere"))).toBeUndefined();
   });
 });
 
@@ -242,6 +275,50 @@ describe("story rows", () => {
     });
     expect(screen.queryByText("Øyeblikk herfra")).toBeNull();
   });
+
+  it("a business's own circle comes first and plays all its stories", () => {
+    render(
+      <MomentsRow
+        tag={{ kind: "place", id: "p1" }}
+        ownerId={placeOwner("p1")}
+      />,
+      { wrapper },
+    );
+    const circles = screen.getAllByLabelText(/, (ny )?historie$/);
+    expect(circles[0]!.props.accessibilityLabel).toBe(
+      "Oslo Kaffebar, ny historie",
+    );
+    fireEvent.press(circles[0]!);
+    expect(mockPush).toHaveBeenLastCalledWith("/stories/place.p1");
+  });
+
+  it("a group's page shows its stories under «Historier», none without", () => {
+    const { unmount } = render(
+      <MomentsRow
+        ownerId={groupOwner("g1")}
+        title="Historier"
+        divider={false}
+      />,
+      { wrapper },
+    );
+    expect(screen.getByText("Historier")).toBeTruthy();
+    fireEvent.press(screen.getByLabelText("Morgenkaffe-gjengen, ny historie"));
+    expect(mockPush).toHaveBeenLastCalledWith("/stories/group.g1");
+    unmount();
+    render(<MomentsRow ownerId={groupOwner("g3")} title="Historier" />, {
+      wrapper,
+    });
+    expect(screen.queryByText("Historier")).toBeNull();
+  });
+
+  it("Chat's row adds the groups you are in, after the people", () => {
+    act(() => joinGroup("g1"));
+    render(<ChatStoryRow />, { wrapper });
+    fireEvent.press(screen.getByLabelText("Morgenkaffe-gjengen, ny historie"));
+    expect(mockPush).toHaveBeenLastCalledWith(
+      "/stories/group.g1?queue=u3%2Cu4%2Cu5%2Cgroup.g1",
+    );
+  });
 });
 
 describe("viewer", () => {
@@ -259,6 +336,17 @@ describe("viewer", () => {
     // Watching marks it seen.
     const first = liveStoriesOf(getStoriesState(), "u1")[0]!;
     expect(getStoriesState().seen.has(first.id)).toBe(true);
+  });
+
+  it("a business's story names it, and its name opens its page", () => {
+    mockParams = { id: placeOwner("p1") };
+    render(<StoryViewerScreen />, { wrapper });
+    expect(screen.getByLabelText("Historie 1 av 2")).toBeTruthy();
+    expect(screen.getByText("Rett fra ovnen")).toBeTruthy();
+    fireEvent.press(
+      screen.getByRole("link", { name: /^Oslo Kaffebar, \d+ t$/ }),
+    );
+    expect(mockPush).toHaveBeenLastCalledWith("/place/p1");
   });
 
   it("your own story says how long it shows and offers Mer", () => {

@@ -47,6 +47,18 @@ export function myGroups(s: State = store.getState()) {
   return groups.filter((g) => member(s, g.id));
 }
 
+// Stable for the store's same state, so a hook can select it.
+let cached: { s: State; ids: readonly string[] } | null = null;
+function myGroupIds(s: State): readonly string[] {
+  if (cached?.s !== s) cached = { s, ids: myGroups(s).map((g) => g.id) };
+  return cached.ids;
+}
+
+/** The ids of the groups the viewer is in (the Chat tab's story row). */
+export function useMyGroupIds(): readonly string[] {
+  return useStore(store, myGroupIds);
+}
+
 export function useInAnyGroup(): boolean {
   return useStore(store, inAnyGroup);
 }

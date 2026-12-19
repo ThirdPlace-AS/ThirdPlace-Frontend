@@ -24,6 +24,8 @@ import { libImage } from "@/fixtures/images";
 import { shortSessionLabel } from "@/lib/dates";
 import { membersLabel } from "@/lib/format";
 import { joinGroup, leaveGroup, useIsGroupMember } from "@/lib/groupMembership";
+import { groupOwner } from "@/lib/stories";
+import { MomentsRow } from "@/components/stories/StoryRows";
 import { Chip, ListRow, Text, Button } from "@/components/ui";
 
 import { Gallery } from "../Gallery";
@@ -131,6 +133,13 @@ export function GroupContent({ id }: { id: string }) {
           {membersLabel(group.memberCount)}
         </Text>
       </View>
+
+      {/* The group's own stories (2026-12-19: groups post stories too). */}
+      <MomentsRow
+        ownerId={groupOwner(group.id)}
+        title="Historier"
+        divider={false}
+      />
 
       <NextMeeting groupId={group.id} />
 

@@ -17,13 +17,12 @@ import {
   Avatar,
   Icon,
   IconButton,
+  LINK_TARGET,
   Pressable,
   StatusBarStyle,
   Text,
 } from "@/components/ui";
 import { confirmToast } from "@/copy/confirm";
-import { personById } from "@/fixtures";
-import { libThumb } from "@/fixtures/images";
 import { routeFor } from "@/lib/entityRoutes";
 import { photoSource, publicName, useMyProfile } from "@/lib/myProfile";
 import { goBackOr } from "@/lib/navigation";
@@ -37,6 +36,7 @@ import {
   postedAgo,
   startIndex,
   storiesForKey,
+  storyOwner,
   tagLabel,
   timeLeft,
   useStoriesState,
@@ -191,14 +191,11 @@ function Player({
   }
 
   // ── Who posted it ─────────────────────────────────────────────────────
+  // A person, a business's or an organisation's place, or a group.
   const mine = story.ownerId === ME;
-  const person = mine ? undefined : personById(story.ownerId);
-  const ownerName = mine ? publicName(me) : (person?.name ?? "");
-  const ownerPhoto = mine
-    ? photoSource(me.avatar)
-    : person
-      ? libThumb(person.avatar)
-      : undefined;
+  const owner = mine ? undefined : storyOwner(story.ownerId);
+  const ownerName = mine ? publicName(me) : (owner?.name ?? "");
+  const ownerPhoto = mine ? photoSource(me.avatar) : owner?.photo;
   const tag = story.tag ? tagLabel(story.tag) : null;
   const tagHref = story.tag ? routeFor(story.tag) : null;
 
@@ -288,21 +285,36 @@ function Player({
         </View>
 
         <View className="flex-row items-center gap-2">
-          <Avatar name={ownerName} source={ownerPhoto} size="sm" decorative />
-          <View className="flex-1 flex-row items-baseline gap-2">
-            <Text
-              variant="label"
-              weight="semibold"
-              tone="onMedia"
-              numberOfLines={1}
-              className="shrink"
-            >
-              {mine ? "Din historie" : ownerName}
-            </Text>
-            <Text variant="caption" tone="onMedia">
-              {postedAgo(story.postedAt)}
-            </Text>
-          </View>
+          {/* Who posted it; someone else's opens their page (a person, a
+              place or a group), as Instagram's header does. */}
+          <Pressable
+            accessibilityRole={owner ? "link" : undefined}
+            accessibilityLabel={
+              owner ? `${ownerName}, ${postedAgo(story.postedAt)}` : undefined
+            }
+            disabled={!owner}
+            onPress={owner ? () => router.push(owner.href as Href) : undefined}
+            feedback="none"
+            className="flex-1"
+            contentStyle={LINK_TARGET}
+            contentClassName="flex-row items-center gap-2"
+          >
+            <Avatar name={ownerName} source={ownerPhoto} size="sm" decorative />
+            <View className="flex-1 flex-row items-baseline gap-2">
+              <Text
+                variant="label"
+                weight="semibold"
+                tone="onMedia"
+                numberOfLines={1}
+                className="shrink"
+              >
+                {mine ? "Din historie" : ownerName}
+              </Text>
+              <Text variant="caption" tone="onMedia">
+                {postedAgo(story.postedAt)}
+              </Text>
+            </View>
+          </Pressable>
           <IconButton
             icon={paused && !held ? "play" : "pause"}
             label={userPaused ? "Spill av" : "Pause"}

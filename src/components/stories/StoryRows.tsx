@@ -3,9 +3,9 @@ import { useMemo } from "react";
 import { ScrollView, View } from "react-native";
 
 import { Text } from "@/components/ui";
-import { personById } from "@/fixtures";
 import { libThumb } from "@/fixtures/images";
 import { useFollowing } from "@/lib/following";
+import { useMyGroupIds } from "@/lib/groupMembership";
 import { photoSource, useMyProfile } from "@/lib/myProfile";
 import {
   highlightsOf,
@@ -14,6 +14,8 @@ import {
   ME,
   ringOf,
   storiesOfHighlight,
+  storyOwner,
+  storyRowGroups,
   storyRowPeople,
   useStoriesState,
   type Story,
@@ -56,16 +58,25 @@ function storyThumb(s: Story | undefined) {
 // inbox and Snapchat's Stories): your own circle first, with a + to post,
 // then the people you follow who have a story up, the ones you have not
 // seen first. Their circles play one after another, as Instagram does.
+// Then the groups you are in (2026-12-19: groups post stories too).
 export function ChatStoryRow() {
   const state = useStoriesState();
   const following = useFollowing();
+  const groupIds = useMyGroupIds();
   const me = useMyProfile();
   const rows = useMemo(
     () => storyRowPeople(state, following),
     [state, following],
   );
+  const groupRows = useMemo(
+    () => storyRowGroups(state, groupIds),
+    [state, groupIds],
+  );
   const mine = useMemo(() => liveStoriesOf(state, ME), [state]);
-  const queue = rows.map((r) => r.person.id);
+  const queue = [
+    ...rows.map((r) => r.person.id),
+    ...groupRows.map((r) => r.ownerId),
+  ];
   return (
     <ScrollView
       horizontal
@@ -93,6 +104,19 @@ export function ChatStoryRow() {
           onPress={() => openStories(person.id, { queue })}
         />
       ))}
+      {groupRows.map(({ ownerId, ring }) => {
+        const owner = storyOwner(ownerId);
+        return owner ? (
+          <StoryCircle
+            key={ownerId}
+            name={owner.name}
+            source={owner.photo}
+            ring={ring}
+            label={owner.name}
+            onPress={() => openStories(ownerId, { queue })}
+          />
+        ) : null;
+      })}
     </ScrollView>
   );
 }
@@ -145,21 +169,38 @@ export function HighlightsRow({
 
 // Øyeblikk herfra (user 2026-12-18: «On places and experiences»): the
 // stories people posted with this place or experience tagged, one circle
-// per person, while they are up. Nothing shows without any.
-export function MomentsRow({ tag }: { tag: StoryTag }) {
+// per person, while they are up. A business or an organisation posts as
+// its place, and a group as itself (2026-12-19): `ownerId` puts their own
+// circle first, playing all their stories, tagged here or not. Nothing
+// shows without any.
+export function MomentsRow({
+  tag,
+  ownerId,
+  title = "Øyeblikk herfra",
+  divider = true,
+}: {
+  tag?: StoryTag;
+  /** The page's own stories (`placeOwner` / `groupOwner`). */
+  ownerId?: string;
+  title?: string;
+  /** A line above, as the place and experience pages' sections. */
+  divider?: boolean;
+}) {
   const state = useStoriesState();
   const me = useMyProfile();
-  const key = `${tag.kind}:${tag.id}`;
-  const stories = liveStoriesAt(state, tag);
+  const key = tag ? `${tag.kind}:${tag.id}` : undefined;
+  const own = ownerId ? liveStoriesOf(state, ownerId) : [];
+  const tagged = tag ? liveStoriesAt(state, tag) : [];
+  const stories = [...own, ...tagged.filter((s) => s.ownerId !== ownerId)];
   if (stories.length === 0) return null;
   const owners = [...new Set(stories.map((s) => s.ownerId))];
   // Inside the page's own padding, as its other sections.
   return (
     <>
-      <View className="h-px bg-line" />
+      {divider ? <View className="h-px bg-line" /> : null}
       <View className="gap-3">
         <Text variant="h1" accessibilityRole="header">
-          Øyeblikk herfra
+          {title}
         </Text>
         <ScrollView
           horizontal
@@ -170,22 +211,26 @@ export function MomentsRow({ tag }: { tag: StoryTag }) {
             const theirs = stories
               .filter((s) => s.ownerId === owner)
               .sort((a, b) => a.postedAt - b.postedAt);
-            const person = owner === ME ? undefined : personById(owner);
-            const name = owner === ME ? me.name : (person?.name ?? "");
+            const info = owner === ME ? undefined : storyOwner(owner);
+            const name = owner === ME ? me.name : (info?.name ?? "");
             return (
               <StoryCircle
                 key={owner}
                 name={name}
-                source={
-                  owner === ME
-                    ? photoSource(me.avatar)
-                    : person
-                      ? libThumb(person.avatar)
-                      : undefined
-                }
+                source={owner === ME ? photoSource(me.avatar) : info?.photo}
                 ring={ringOf(theirs, state.seen)}
-                label={owner === ME ? "Din historie" : firstName(name)}
-                onPress={() => openStories(key, { start: theirs[0]?.id })}
+                label={
+                  owner === ME
+                    ? "Din historie"
+                    : info?.kind === "person"
+                      ? firstName(name)
+                      : name
+                }
+                onPress={() =>
+                  owner === ownerId || !key
+                    ? openStories(owner)
+                    : openStories(key, { start: theirs[0]?.id })
+                }
               />
             );
           })}

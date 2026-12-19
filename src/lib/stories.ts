@@ -3,12 +3,13 @@ import { createStore, useStore } from "zustand";
 
 import {
   experienceById,
+  groupById,
   people,
   personById,
   placeById,
   type MockPerson,
 } from "@/fixtures";
-import { libImage } from "@/fixtures/images";
+import { coverForPlace, libImage, libThumb } from "@/fixtures/images";
 import { onNewAccount, keepWithAccount } from "@/lib/newAccount";
 
 // Stories (user 2026-12-18): a photo or video with a short line of text and,
@@ -17,13 +18,22 @@ import { onNewAccount, keepWithAccount } from "@/lib/newAccount";
 // profile (user's answer «24 h, highlights keep»). Rings show on person
 // pages, on top of the Chat tab (you and the people you follow) and on a
 // place's or experience's page (stories tagged there).
+// Not only people (user 2026-12-19: «also businesses, organizations,
+// communities, groups, enterprises»): a business or an organisation (a
+// Forening, Klubb, Lag or Frivillig gruppe, the app's communities) posts as
+// its place page, `place.<id>`, and a group as itself, `group.<id>`. An
+// enterprise has no page of its own in the app yet, so it has no ring.
 // BLOCKED_CONTRACT_GAP: the spec has no stories entity, no media upload and
 // no story feed. Everything here is MOCK and in memory: a story you post is a
 // file on your phone that stays on the phone, the fixture stories below are
 // bundled photos, and a reload brings the fixtures back.
 
-/** Who a story belongs to: a person id from `people`, or ME. */
+/** Who a story belongs to: a person id from `people`, ME, a business's or
+ *  an organisation's place (`placeOwner`) or a group (`groupOwner`). A dot,
+ *  not a colon: a colon in a viewer key means "tagged at". */
 export const ME = "me";
+export const placeOwner = (placeId: string) => `place.${placeId}`;
+export const groupOwner = (groupId: string) => `group.${groupId}`;
 
 /** Hours a story shows for (the user's rule, 2026-12-18). */
 export const STORY_HOURS = 24;
@@ -106,6 +116,35 @@ const SEEDS: readonly Seed[] = [
     media: photo("kunst-2"),
     text: "Ny utstilling",
     hoursAgo: 12,
+  },
+  // A business (Oslo Kaffebar), an organisation (Akerselva Vandring, a
+  // Forening) and two groups posting as themselves.
+  {
+    ownerId: placeOwner("p1"),
+    media: photo("bakst-2"),
+    text: "Rett fra ovnen",
+    tag: { kind: "place", id: "p1" },
+    hoursAgo: 4,
+  },
+  { ownerId: placeOwner("p1"), media: photo("kaffe-6"), hoursAgo: 2 },
+  {
+    ownerId: placeOwner("p5"),
+    media: photo("friluftsliv-2"),
+    text: "Søndagstur langs elva",
+    tag: { kind: "place", id: "p5" },
+    hoursAgo: 7,
+  },
+  {
+    ownerId: groupOwner("g1"),
+    media: photo("kaffe-1"),
+    text: "Dagens kopp",
+    hoursAgo: 3,
+  },
+  {
+    ownerId: groupOwner("g2"),
+    media: photo("litteratur-2"),
+    text: "Ny bok på bordet",
+    hoursAgo: 10,
   },
 ];
 
@@ -230,7 +269,8 @@ export function useStoriesState(): StoriesState {
   return useStore(store, selectState);
 }
 
-/** A person's live stories, oldest first (the order they play in). */
+/** An owner's live stories (a person's, a place's or a group's), oldest
+ *  first (the order they play in). */
 export function liveStoriesOf(
   state: StoriesState,
   ownerId: string,
@@ -308,10 +348,72 @@ export function tagLabel(tag: StoryTag): string | null {
     : (experienceById(tag.id)?.title ?? null);
 }
 
-/** The owner's name and photo for the viewer's header (ME is resolved by
- *  the caller from the profile store). */
-export function storyOwner(ownerId: string): MockPerson | undefined {
-  return ownerId === ME ? undefined : personById(ownerId);
+/** Who posted, for the viewer's header and the rings: a person, a place
+ *  (a business or an organisation) or a group, with its name, small photo
+ *  and page. ME is resolved by the caller from the profile store. */
+export type StoryOwnerInfo = {
+  kind: "person" | "place" | "group";
+  id: string;
+  name: string;
+  photo?: ImageSourcePropType;
+  href: string;
+};
+export function storyOwner(ownerId: string): StoryOwnerInfo | undefined {
+  if (ownerId === ME) return undefined;
+  if (ownerId.startsWith("place.")) {
+    const place = placeById(ownerId.slice(6));
+    return place
+      ? {
+          kind: "place",
+          id: place.id,
+          name: place.name,
+          photo: libThumb(coverForPlace(place)),
+          href: `/place/${place.id}`,
+        }
+      : undefined;
+  }
+  if (ownerId.startsWith("group.")) {
+    const group = groupById(ownerId.slice(6));
+    return group
+      ? {
+          kind: "group",
+          id: group.id,
+          name: group.name,
+          photo: libThumb(group.cover),
+          href: `/group/${group.id}`,
+        }
+      : undefined;
+  }
+  const person = personById(ownerId);
+  return person
+    ? {
+        kind: "person",
+        id: person.id,
+        name: person.name,
+        photo: libThumb(person.avatar),
+        href: `/people/${person.id}`,
+      }
+    : undefined;
+}
+
+/** Groups you are in that have a story up, for the Chat tab's row after
+ *  the people you follow; unseen first, each in the given order. */
+export function storyRowGroups(
+  state: StoriesState,
+  groupIds: readonly string[],
+  now = Date.now(),
+): { ownerId: string; ring: RingState }[] {
+  const rows = groupIds
+    .map((id) => groupOwner(id))
+    .map((ownerId) => ({
+      ownerId,
+      ring: ringOf(liveStoriesOf(state, ownerId, now), state.seen),
+    }))
+    .filter((r) => r.ring !== "none");
+  return [
+    ...rows.filter((r) => r.ring === "new"),
+    ...rows.filter((r) => r.ring === "seen"),
+  ];
 }
 
 // ── Writing ────────────────────────────────────────────────────────────
@@ -391,8 +493,8 @@ export function getStoriesState(): StoriesState {
   return store.getState();
 }
 
-/** What the viewer plays for a route key: a person's (or ME's) live
- *  stories, `place:<id>` / `experience:<id>` for stories tagged there, or
+/** What the viewer plays for a route key: an owner's (a person, ME,
+ *  `place.<id>`, `group.<id>`) live stories, `place:<id>` / `experience:<id>` for stories tagged there, or
  *  `highlight:<id>` for a kept highlight. */
 export function storiesForKey(
   state: StoriesState,

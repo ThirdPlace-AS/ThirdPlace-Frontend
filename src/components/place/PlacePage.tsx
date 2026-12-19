@@ -34,6 +34,7 @@ import {
 } from "@/components/experience/ExperiencePage";
 import { MenuSection } from "@/components/place/MenuSection";
 import { MomentsRow } from "@/components/stories/StoryRows";
+import { placeOwner } from "@/lib/stories";
 import { usePageScroll } from "@/components/pageScroll";
 import { ReviewsSection } from "@/components/reviews/ReviewsSection";
 import { sortReviews } from "@/components/reviews/reviewSort";
@@ -391,7 +392,12 @@ export function PlacePage({
           come to rest (R3a, 0381, src/components/map/sheetStage.ts). */}
       {ready ? (
         <>
-          <MomentsRow tag={{ kind: "place", id: place.id }} />
+          {/* A business or an organisation posts as its place (2026-12-19);
+              a city space has no one behind it. */}
+          <MomentsRow
+            tag={{ kind: "place", id: place.id }}
+            ownerId={place.kind === "byrom" ? undefined : placeOwner(place.id)}
+          />
           {isMenuVenue(place) ? (
             <>
               <View className="h-px bg-line" />
