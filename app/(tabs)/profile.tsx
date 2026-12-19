@@ -127,9 +127,13 @@ export default function ProfileScreen() {
       }),
     [scrollY],
   );
-  // The cover runs up behind the status bar (0873); the tab row sticks
-  // under the status bar, so it keeps that much room above it.
-  const coverInset = useCoverInset(false);
+  // The cover runs up behind the status bar (0873) and as far down as a
+  // person page's, whose bar row sits in it (user 2026-12-19: «Make the
+  // background cover image the same size on the users profile as other
+  // users profile»); the ••• keeps its place under the status bar. The tab
+  // row sticks under the status bar, so it keeps that much room above it.
+  const coverInset = useCoverInset(true);
+  const statusInset = useCoverInset(false);
 
   if (isGuest) {
     return (
@@ -182,6 +186,7 @@ export default function ProfileScreen() {
             hosted={NO_HOSTED}
             scrollY={scrollY}
             coverInset={coverInset}
+            coverCornerInset={statusInset}
             onPressCover={() => router.push("/profile/edit" as Href)}
             onOpenExperience={(eid) =>
               router.push(`/experience/${eid}` as Href)
@@ -212,7 +217,7 @@ export default function ProfileScreen() {
         <View
           // Full width, as Instagram's tab row.
           className="bg-background"
-          style={{ paddingTop: coverInset }}
+          style={{ paddingTop: statusInset }}
         >
           <PagerTabBar tabs={TABS} pager={pager} />
         </View>
@@ -228,7 +233,11 @@ export default function ProfileScreen() {
         </PagerPages>
       </Animated.ScrollView>
       {/* The status bar's backdrop once the cover has scrolled away. */}
-      <CoverTopBar scrollY={scrollY} photo={coverSource != null} />
+      <CoverTopBar
+        scrollY={scrollY}
+        photo={coverSource != null}
+        coverInset={coverInset}
+      />
     </Screen>
   );
 }

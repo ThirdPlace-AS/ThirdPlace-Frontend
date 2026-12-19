@@ -16,6 +16,7 @@ import ProfileScreen from "../app/(tabs)/profile";
 import { people } from "@/fixtures";
 import PersonScreen from "@/features/people/PersonScreen";
 import { FollowButton } from "@/components/ui";
+import { COVER_BAR_H } from "@/features/people/CoverTopBar";
 import { COVER_HEIGHT } from "@/features/people/ProfileCover";
 import EditProfileScreen from "@/features/profile/EditProfileScreen";
 import { getMyProfile, resetMyProfile, updateMyProfile } from "@/lib/myProfile";
@@ -145,10 +146,10 @@ const HIDDEN = { includeHiddenElements: true };
 describe("design review fixes (0885)", () => {
   it("draws the band as tall as a photo cover (0887), and your own opens Rediger profil", () => {
     const tab = render(<ProfileScreen />, { wrapper });
-    // Profil's cover runs up behind the status bar (24 in these metrics).
-    expect(tab.getByTestId("profile-cover-band").props.style).toEqual({
-      height: COVER_HEIGHT + 24,
-    });
+    // Profil's cover runs up behind the status bar (24 in these metrics)
+    // and a person page's bar row, so both are the same height (0887).
+    const ownHeight = tab.getByTestId("profile-cover-band").props.style.height;
+    expect(ownHeight).toBe(COVER_HEIGHT + 24 + COVER_BAR_H);
     fireEvent.press(
       tab.getByRole("button", { name: "Legg til bakgrunnsbilde" }),
     );
@@ -158,6 +159,14 @@ describe("design review fixes (0885)", () => {
     mockId = "me";
     const page = render(<PersonScreen />, { wrapper });
     expect(page.queryByTestId("profile-cover-add")).toBeNull();
+    page.unmount();
+    // Someone else's page: its cover (photo or band) is as tall as yours.
+    mockId = "u1";
+    const other = render(<PersonScreen />, { wrapper });
+    const cover =
+      other.queryByTestId("profile-cover-photo") ??
+      other.getByTestId("profile-cover-band");
+    expect(cover.props.style.height).toBe(ownHeight);
   });
 
   it("names an interest pin for a moment when it is tapped", () => {

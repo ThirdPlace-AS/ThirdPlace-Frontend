@@ -73,6 +73,7 @@ export function PersonProfileBody({
   highlights,
   socials,
   coverInset = 0,
+  coverCornerInset,
   onPressCover,
 }: {
   name: string;
@@ -114,6 +115,9 @@ export function PersonProfileBody({
   /** How far the cover reaches up behind the status bar and the page's bar
    *  (0873); 0 where the page keeps its own header. */
   coverInset?: number;
+  /** Where the cover's corner buttons start (`ProfileCover`'s
+   *  `cornerInset`). */
+  coverCornerInset?: number;
   /** Your own Profil: the empty band opens Rediger profil (0885). */
   onPressCover?: () => void;
 }) {
@@ -124,6 +128,7 @@ export function PersonProfileBody({
         source={cover}
         scrollY={scrollY}
         topInset={coverInset}
+        cornerInset={coverCornerInset}
         onPressBand={onPressCover}
         topLeft={topLeft}
         bottomRight={
