@@ -1,5 +1,5 @@
-// FollowButton (docs/design/DESIGN_SYSTEM.md §5) — "Følg" (ink pill) morphs to
-// "Følger" (quiet muted pill). The label cross-fades to confirm the tap. Following is local demo state wherever it is used.
+// FollowButton (docs/design/DESIGN_SYSTEM.md §5) — "Følg" (ink) morphs to
+// "Følger" (quiet muted), both with Button's 8 px corner (2026-12-19). The label cross-fades to confirm the tap. Following is local demo state wherever it is used.
 import Animated, { FadeIn } from "react-native-reanimated";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 
