@@ -1,7 +1,9 @@
 import type { ImageSourcePropType } from "react-native";
 
 import {
+  OWNED_COMMUNITY_IDS,
   OWNED_ENTERPRISE_IDS,
+  communities,
   OWNED_ORGANIZATION_IDS,
   enterprises,
   groupById,
@@ -15,6 +17,7 @@ import { photoSource, useMyProfile } from "@/lib/myProfile";
 import { isNewAccount } from "@/lib/newAccount";
 import { ownedBusinesses, useOwnedBusinesses } from "@/lib/ownedBusinesses";
 import {
+  communityOwner,
   enterpriseOwner,
   groupOwner,
   ME,
@@ -42,7 +45,13 @@ export type StoryAccount = {
   name: string;
   photo?: ImageSourcePropType;
   /** What the account is, under its name in «Del som». */
-  kind: "Deg" | "Bedrift" | "Organisasjon" | "Enterprise" | "Gruppe";
+  kind:
+    | "Deg"
+    | "Bedrift"
+    | "Organisasjon"
+    | "Enterprise"
+    | "Fellesskap"
+    | "Gruppe";
 };
 
 function pageAccounts(): StoryAccount[] {
@@ -84,6 +93,21 @@ function pageAccounts(): StoryAccount[] {
           name: info.name,
           photo: info.photo,
           kind: "Enterprise",
+        });
+    }
+  // The community you run posts as its own page (2026-12-19, MOCK
+  // `OWNED_COMMUNITY_IDS`, none for a new account).
+  if (!isNewAccount())
+    for (const c of communities) {
+      if (!OWNED_COMMUNITY_IDS.includes(c.id)) continue;
+      const id = communityOwner(c.id);
+      const info = storyOwner(id);
+      if (info)
+        accounts.push({
+          ownerId: id,
+          name: info.name,
+          photo: info.photo,
+          kind: "Fellesskap",
         });
     }
   for (const g of myGroups()) {

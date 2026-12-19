@@ -13,6 +13,7 @@ import {
   PLACE_KIND_LABEL,
   areaLabel,
   chatById,
+  communitiesForGroup,
   experiences,
   groupById,
   groupMemberNames,
@@ -188,6 +189,17 @@ export function GroupContent({ id }: { id: string }) {
             ))}
           </View>
         ) : null}
+        {/* The communities it is part of open their pages (2026-12-19). */}
+        {communitiesForGroup(group.id).map((c) => (
+          <ListRow
+            key={c.id}
+            variant="card"
+            icon="people-circle-outline"
+            title={`Del av ${c.name}`}
+            subtitle={`Fellesskap · ${membersLabel(c.memberCount)}`}
+            onPress={() => open(`/community/${c.id}` as Href)}
+          />
+        ))}
       </View>
 
       {/* The group's own stories (2026-12-19: groups post stories too). */}

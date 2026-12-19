@@ -33,6 +33,7 @@ import {
   InfoRow,
 } from "@/components/experience/ExperiencePage";
 import { MenuSection } from "@/components/place/MenuSection";
+import { AccountHeader } from "@/components/profile/AccountHeader";
 import { MomentsRow } from "@/components/stories/StoryRows";
 import { placeOwner } from "@/lib/stories";
 import { usePageScroll } from "@/components/pageScroll";
@@ -46,6 +47,7 @@ import {
   LINK_SLOP,
 } from "@/components/ui";
 import {
+  PLACE_KIND_LABEL,
   areaLabel,
   businessForPlace,
   chatForPlace,
@@ -252,6 +254,56 @@ export function PlacePage({
     [place.id, created, ready],
   );
 
+  // A business or an organisation has an account behind its page; a city
+  // space has none.
+  const account = place.kind !== "byrom";
+  const ratingLink =
+    count > 0 ? (
+      <UIPressable
+        accessibilityRole="link"
+        accessibilityLabel={`${formatRating(score)} av 5, ${count} vurderinger. Gå til vurderingene`}
+        onPress={toReviews}
+        hitSlop={LINK_SLOP}
+        // The tag chips 12 dp below take taps in their own boxes, so
+        // the slop alone left about 42 dp (0498). py-3 makes the box
+        // itself about 42 dp, about 58 with the top slop; the negative
+        // margins keep the text above and the chips below 12 dp away.
+        className="-mb-3 -mt-2"
+        contentClassName="flex-row items-center gap-1 py-3"
+      >
+        <Icon name="star" size="sm" tone="ink" />
+        <Text variant="caption" weight="semibold">
+          {formatRating(score)}
+        </Text>
+        <Text variant="caption" tone="muted">
+          ·
+        </Text>
+        <Text variant="caption" weight="semibold" className="underline">
+          {`${count} ${count === 1 ? "vurdering" : "vurderinger"}`}
+        </Text>
+      </UIPressable>
+    ) : null;
+  const chipsRow = (center: boolean) => (
+    <View
+      className={
+        center
+          ? "mt-1 flex-row flex-wrap justify-center gap-2"
+          : "flex-row flex-wrap gap-2"
+      }
+    >
+      {/* The place page is the business's one profile (user 2026-11-10),
+          so its verified mark sits here, as PDF p6 draws it. */}
+      {business?.verified ? <VerifiedChip /> : null}
+      {placeChips(place).map((c) => (
+        <View key={c} className="rounded-sm bg-surfaceMuted px-2 py-1">
+          <Text variant="caption" weight="medium" tone="muted">
+            {c}
+          </Text>
+        </View>
+      ))}
+    </View>
+  );
+
   return (
     // 32 between sections (Airbnb tap-through 2026-11-26: more air around
     // the dividers than our 24).
@@ -260,63 +312,44 @@ export function PlacePage({
 
       {first ? (
         <>
-          {/* The experience page's title block (Airbnb app sizes, 0614). */}
-          <View className="items-center gap-3 px-2">
-            <Text
-              variant="display"
-              weight="semibold"
-              className="text-center"
-              accessibilityRole="header"
+          {account ? (
+            // A business's or an organisation's place page is its profile
+            // (one profile, 0370): the account header, as a community's and
+            // an enterprise's page (2026-12-19).
+            <AccountHeader
+              name={place.name}
+              line={`${PLACE_KIND_LABEL[place.kind]} · ${place.category}`}
+              about={place.about}
+              logo={libThumb(coverForPlace(place))}
+              ownerId={placeOwner(place.id)}
+              size="lg"
             >
-              {place.name}
-            </Text>
-            <Text
-              variant="label"
-              weight="regular"
-              tone="muted"
-              className="text-center"
-            >
-              {place.about}
-            </Text>
-            {count > 0 ? (
-              <UIPressable
-                accessibilityRole="link"
-                accessibilityLabel={`${formatRating(score)} av 5, ${count} vurderinger. Gå til vurderingene`}
-                onPress={toReviews}
-                hitSlop={LINK_SLOP}
-                // The tag chips 12 dp below take taps in their own boxes, so
-                // the slop alone left about 42 dp (0498). py-3 makes the box
-                // itself about 42 dp, about 58 with the top slop; the negative
-                // margins keep the text above and the chips below 12 dp away.
-                className="-mb-3 -mt-2"
-                contentClassName="flex-row items-center gap-1 py-3"
+              <View className="items-start">{ratingLink}</View>
+              {chipsRow(false)}
+            </AccountHeader>
+          ) : (
+            /* The experience page's title block (Airbnb app sizes, 0614). */
+            <View className="items-center gap-3 px-2">
+              <Text
+                variant="display"
+                weight="semibold"
+                className="text-center"
+                accessibilityRole="header"
               >
-                <Icon name="star" size="sm" tone="ink" />
-                <Text variant="caption" weight="semibold">
-                  {formatRating(score)}
-                </Text>
-                <Text variant="caption" tone="muted">
-                  ·
-                </Text>
-                <Text variant="caption" weight="semibold" className="underline">
-                  {`${count} ${count === 1 ? "vurdering" : "vurderinger"}`}
-                </Text>
-              </UIPressable>
-            ) : null}
-            <View className="mt-1 flex-row flex-wrap justify-center gap-2">
-              {/* The place page is the business's one profile (user
-              2026-11-10), so its verified mark sits here, as PDF p6 draws
-              it. */}
-              {business?.verified ? <VerifiedChip /> : null}
-              {placeChips(place).map((c) => (
-                <View key={c} className="rounded-sm bg-surfaceMuted px-2 py-1">
-                  <Text variant="caption" weight="medium" tone="muted">
-                    {c}
-                  </Text>
-                </View>
-              ))}
+                {place.name}
+              </Text>
+              <Text
+                variant="label"
+                weight="regular"
+                tone="muted"
+                className="text-center"
+              >
+                {place.about}
+              </Text>
+              {ratingLink}
+              {chipsRow(true)}
             </View>
-          </View>
+          )}
 
           <View className="h-px bg-line" />
 

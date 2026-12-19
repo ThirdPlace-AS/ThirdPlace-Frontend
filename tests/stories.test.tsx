@@ -17,7 +17,7 @@ import StoryComposerScreen from "@/features/stories/StoryComposerScreen";
 import StoryViewerScreen from "@/features/stories/StoryViewerScreen";
 import { people } from "@/fixtures";
 import { createGroup, resetCreated } from "@/fixtures/created";
-import { enterpriseLogo } from "@/fixtures/images";
+import { accountLogo } from "@/fixtures/images";
 import {
   joinGroup,
   leaveGroup,
@@ -541,7 +541,7 @@ describe("enterprise page (2026-12-19)", () => {
     expect(info.href).toBe("/enterprise/en1");
     // Its own logo, not a location's photo.
     expect(info.photo).toBeDefined();
-    expect(info.photo).toBe(enterpriseLogo("en1"));
+    expect(info.photo).toBe(accountLogo("en1"));
     expect(info.photo).not.toBe(storyOwner(placeOwner("p1"))!.photo);
     expect(
       liveStoriesOf(getStoriesState(), enterpriseOwner("en1")).length,

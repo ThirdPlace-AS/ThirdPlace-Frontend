@@ -79,16 +79,19 @@ function index<K extends string>(
 index("library", LIBRARY_FULL, LIBRARY_SMALL);
 index("swipe", SWIPE_FULL, SWIPE_SMALL);
 
-// MOCK enterprise logos (2026-12-19, «Give enterprises a logo for their
-// story circle»): plain monograms drawn by scripts/build-enterprise-logos.py,
-// 256 px, content inside the middle circle.
-const ENTERPRISE_LOGOS: Record<string, ImageSourcePropType> = {
+// MOCK account logos (2026-12-19, «Give enterprises a logo for their story
+// circle», then communities): plain monograms drawn by
+// scripts/build-enterprise-logos.py, 256 px, content inside the middle
+// circle. Keyed by the enterprise's or community's id.
+const ACCOUNT_LOGOS: Record<string, ImageSourcePropType> = {
   en1: require("../../assets/logos/en1.png"),
+  cm1: require("../../assets/logos/cm1.png"),
+  cm2: require("../../assets/logos/cm2.png"),
 };
 
-/** An enterprise's logo, if it has one. */
-export function enterpriseLogo(id: string): ImageSourcePropType | undefined {
-  return ENTERPRISE_LOGOS[id];
+/** An enterprise's or a community's logo, if it has one. */
+export function accountLogo(id: string): ImageSourcePropType | undefined {
+  return ACCOUNT_LOGOS[id];
 }
 
 /** The small file for a bundled photo; other sources come back unchanged. */

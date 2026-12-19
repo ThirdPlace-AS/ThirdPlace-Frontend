@@ -1484,6 +1484,61 @@ export function enterpriseForPlace(
   return enterprises.find((e) => e.placeIds.includes(placeId));
 }
 
+/** A community (Fellesskap): an account of its own over groups and the
+ *  places they meet, as a neighbourhood or a network for newcomers. MOCK
+ *  (2026-12-19, «Businesses, organization and community's should also have
+ *  their profiles», the user's pick «A new kind of account»): two, each with
+ *  its own page and stories. BLOCKED_CONTRACT_GAP: no community entity,
+ *  role or membership contract; TP-D-004's four roles are unchanged (a
+ *  community is an account a person runs, not a fifth role). */
+export type MockCommunity = {
+  id: string;
+  name: string;
+  about: string;
+  /** Its groups, in the order its page lists them. */
+  groupIds: readonly string[];
+  /** Where its groups meet, in the order its page lists them. */
+  placeIds: readonly string[];
+  memberCount: number;
+  cover: LibraryKey;
+};
+
+export const communities: MockCommunity[] = [
+  {
+    id: "cm1",
+    name: "Grünerløkka Nabolag",
+    about:
+      "For alle som bor eller henger på Grünerløkka. Kaffe, bøker og vin med folk fra nabolaget.",
+    groupIds: ["g1", "g2", "g3"],
+    placeIds: ["p1", "p2", "p3"],
+    memberCount: 212,
+    cover: "venue-cafe",
+  },
+  {
+    id: "cm2",
+    name: "Nye i Oslo",
+    about:
+      "For deg som har flyttet til byen og vil bli kjent med folk. Vi møtes over en kaffe.",
+    groupIds: ["g1"],
+    placeIds: ["p1"],
+    memberCount: 486,
+    cover: "group-coffee",
+  },
+];
+
+/** MOCK: the community the returning demo person runs (none for a new
+ *  account), so it can post stories as its page. */
+export const OWNED_COMMUNITY_IDS: readonly string[] = ["cm1"];
+
+export function communityById(id: string): MockCommunity | undefined {
+  return communities.find((c) => c.id === id);
+}
+
+/** The communities a group is part of, in `communities` order. */
+export function communitiesForGroup(groupId: string): MockCommunity[] {
+  return communities.filter((c) => c.groupIds.includes(groupId));
+}
+
 // ── Lookups (Phase 19). With hundreds of items, a `find` or `filter` over a
 // whole array for every pin, card and rating adds up, so lookups go through
 // lazy indexes. An index is rebuilt when its array changes length or after

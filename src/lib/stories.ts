@@ -2,6 +2,7 @@ import type { ImageSourcePropType } from "react-native";
 import { createStore, useStore } from "zustand";
 
 import {
+  communityById,
   experienceById,
   enterpriseById,
   groupById,
@@ -11,8 +12,8 @@ import {
   type MockPerson,
 } from "@/fixtures";
 import {
+  accountLogo,
   coverForPlace,
-  enterpriseLogo,
   libImage,
   libThumb,
 } from "@/fixtures/images";
@@ -42,6 +43,9 @@ export const placeOwner = (placeId: string) => `place.${placeId}`;
 export const groupOwner = (groupId: string) => `group.${groupId}`;
 export const enterpriseOwner = (enterpriseId: string) =>
   `enterprise.${enterpriseId}`;
+/** A community (Fellesskap) posts as its own page (2026-12-19). */
+export const communityOwner = (communityId: string) =>
+  `community.${communityId}`;
 
 /** Hours a story shows for (the user's rule, 2026-12-18). */
 export const STORY_HOURS = 24;
@@ -144,6 +148,12 @@ const SEEDS: readonly Seed[] = [
     text: "Søndagstur langs elva",
     tag: { kind: "place", id: "p5" },
     hoursAgo: 7,
+  },
+  {
+    ownerId: communityOwner("cm1"),
+    media: photo("kaffe-2"),
+    text: "Nabokaffe på lørdag",
+    hoursAgo: 4,
   },
   {
     ownerId: enterpriseOwner("en1"),
@@ -369,7 +379,7 @@ export function tagLabel(tag: StoryTag): string | null {
  *  (a business or an organisation) or a group, with its name, small photo
  *  and page. ME is resolved by the caller from the profile store. */
 export type StoryOwnerInfo = {
-  kind: "person" | "place" | "group" | "enterprise";
+  kind: "person" | "place" | "group" | "enterprise" | "community";
   id: string;
   name: string;
   photo?: ImageSourcePropType;
@@ -409,8 +419,20 @@ export function storyOwner(ownerId: string): StoryOwnerInfo | undefined {
           kind: "enterprise",
           id: ent.id,
           name: ent.name,
-          photo: enterpriseLogo(ent.id),
+          photo: accountLogo(ent.id),
           href: `/enterprise/${ent.id}`,
+        }
+      : undefined;
+  }
+  if (ownerId.startsWith("community.")) {
+    const com = communityById(ownerId.slice(10));
+    return com
+      ? {
+          kind: "community",
+          id: com.id,
+          name: com.name,
+          photo: accountLogo(com.id),
+          href: `/community/${com.id}`,
         }
       : undefined;
   }
