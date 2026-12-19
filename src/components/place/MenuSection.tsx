@@ -66,6 +66,18 @@ export function variantsLabel(item: MockMenuItem): string | undefined {
     .join(" · ");
 }
 
+/** The lowest of an item's sizes, shown as "fra …" where a single price
+ *  would stand (as Wolt and Uber Eats do for sized items). */
+export function fromPrice(item: MockMenuItem): string | undefined {
+  const prices = item.variants ?? [];
+  // One size keeps its own line ("Ti små retter 1 095 kr").
+  if (item.price || prices.length < 2) return undefined;
+  const low = prices.reduce((a, v) =>
+    v.price.amountMinor < a.price.amountMinor ? v : a,
+  );
+  return `fra ${formatMoney(low.price)}`;
+}
+
 /** What a screen reader says for an item: name, price(s), words, labels. */
 export function menuItemLabel(item: MockMenuItem): string {
   return [
@@ -219,9 +231,15 @@ function MenuItemText({
           <Text variant="label" weight="semibold">
             {formatMoney(item.price)}
           </Text>
+        ) : fromPrice(item) ? (
+          <Text variant="label" weight="semibold">
+            {fromPrice(item)}
+          </Text>
         ) : null}
       </View>
-      {sizes ? (
+      {/* With several sizes the page section says "fra …"; the whole menu
+          lists every size. */}
+      {sizes && !(compact && fromPrice(item)) ? (
         <Text variant="caption" tone="ink">
           {sizes}
         </Text>
