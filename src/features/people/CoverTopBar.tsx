@@ -39,9 +39,9 @@ export function CoverTopBar({
 }) {
   const insets = useSafeAreaInsets();
   const barTotal = insets.top + (bar ? COVER_BAR_H : 0);
-  // The cover is coverHeight tall below the inset (shorter as a plain band);
-  // the bar turns solid when what is left of it under the bar is gone.
-  const solidAt = coverHeight(photo);
+  // The cover is coverHeight tall below the inset; the bar turns solid when
+  // what is left of it under the bar is gone.
+  const solidAt = coverHeight();
   const [solid, setSolid] = useState(false);
   useEffect(() => {
     const id = scrollY.addListener(({ value }) => {

@@ -151,9 +151,10 @@ export function PersonProfileBody({
             onPress={onAvatarPress}
             onAdd={onAddStory}
           />
-          {/* The @handle leads the counts row, on the numbers' line (user
-              2026-12-19: «The @ need to be on line with the following»).
-              A long handle or Større tekst wraps the counts under it. */}
+          {/* The @handle leads the counts row, on the line of «følgere ·
+              følger · venner» (user 2026-12-19: «The @ must be aligned with
+              the following text not number»). A long handle or Større tekst
+              wraps the counts under it. */}
           {meta || counts ? (
             <View
               testID="profile-counts-row"
@@ -161,22 +162,22 @@ export function PersonProfileBody({
             >
               {meta ? (
                 <View className="min-h-11 max-w-full justify-center">
+                  {/* Holds the numbers' line so the handle sits on the
+                      words' line under it. */}
                   <Text
                     variant="title"
+                    importantForAccessibility="no"
+                    accessibilityElementsHidden
+                  >
+                    {" "}
+                  </Text>
+                  <Text
+                    variant="caption"
                     weight="semibold"
                     numberOfLines={1}
                     testID="profile-handle"
                   >
                     {meta}
-                  </Text>
-                  {/* Holds the labels' line so the handle sits level with
-                      the numbers. */}
-                  <Text
-                    variant="caption"
-                    importantForAccessibility="no"
-                    accessibilityElementsHidden
-                  >
-                    {" "}
                   </Text>
                 </View>
               ) : null}
@@ -435,9 +436,10 @@ export function fitCount(
 }
 
 const PIN = palette.light as unknown as { ink: string; surface: string };
-// An interest's pin, alone now that the name is gone (0874): the size of a
-// small chip.
-const DOT = 32;
+// An interest's pin, alone now that the name is gone (0874): 26 px (user
+// 2026-12-19: «Make the interest smaller»; was 32).
+const DOT = 26;
+const DOT_GLYPH = 14;
 
 // An interest's own pin (its catalogue glyph on its pin group's colour), so
 // it reads like the map's pins (user 2026-12-18: interests shown "in a more
@@ -465,8 +467,8 @@ function InterestPin({
       accessibilityHint="Viser navnet"
       onPress={onPress}
       feedback="none"
-      // 36 px with its ring: up to the 44 px target.
-      hitSlop={4}
+      // 30 px with its ring: up to the 44 px target.
+      hitSlop={7}
       contentClassName={
         shared
           ? "rounded-full border-2 border-ink"
@@ -483,7 +485,7 @@ function InterestPin({
       >
         <PinGlyph
           name={interest.glyph}
-          size={18}
+          size={DOT_GLYPH}
           color={PIN_GROUP_TONE[group] === "light" ? PIN.surface : PIN.ink}
         />
       </View>

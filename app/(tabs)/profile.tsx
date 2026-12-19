@@ -241,8 +241,9 @@ const PAGE_CONTENT = { flexGrow: 1, paddingBottom: 48 } as const;
 function SettingsButton({ variant }: { variant: IconButtonVariant }) {
   return (
     <IconButton
-      // A hamburger (user 2026-12-18), as Instagram's: it opens Innstillinger.
-      icon="menu-outline"
+      // A «more» glyph (user 2026-12-19: «Make the hamburger menu into a more
+      // icon»), the same ••• as on someone else's page; opens Innstillinger.
+      icon="ellipsis-horizontal"
       label="Innstillinger"
       variant={variant}
       onPress={() => router.push("/settings" as Href)}

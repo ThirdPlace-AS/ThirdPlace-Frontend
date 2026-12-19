@@ -26,7 +26,9 @@ export function SocialLinksRow({
           icon={s.icon}
           label={`${s.label}: @${s.handle}`}
           variant={variant}
-          size="sm"
+          // 28 px (user 2026-12-19: «Make the socials links smaller»); the
+          // tap margin still reaches 48.
+          size="xs"
           onPress={() => void Linking.openURL(s.href).catch(() => {})}
         />
       ))}

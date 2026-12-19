@@ -16,7 +16,7 @@ import ProfileScreen from "../app/(tabs)/profile";
 import { people } from "@/fixtures";
 import PersonScreen from "@/features/people/PersonScreen";
 import { FollowButton } from "@/components/ui";
-import { BAND_HEIGHT, COVER_HEIGHT } from "@/features/people/ProfileCover";
+import { COVER_HEIGHT } from "@/features/people/ProfileCover";
 import EditProfileScreen from "@/features/profile/EditProfileScreen";
 import { getMyProfile, resetMyProfile, updateMyProfile } from "@/lib/myProfile";
 
@@ -143,12 +143,11 @@ describe("someone else's page", () => {
 const HIDDEN = { includeHiddenElements: true };
 
 describe("design review fixes (0885)", () => {
-  it("draws the empty band shorter, and your own opens Rediger profil", () => {
-    expect(BAND_HEIGHT).toBeLessThan(COVER_HEIGHT);
+  it("draws the band as tall as a photo cover (0887), and your own opens Rediger profil", () => {
     const tab = render(<ProfileScreen />, { wrapper });
     // Profil's cover runs up behind the status bar (24 in these metrics).
     expect(tab.getByTestId("profile-cover-band").props.style).toEqual({
-      height: BAND_HEIGHT + 24,
+      height: COVER_HEIGHT + 24,
     });
     fireEvent.press(
       tab.getByRole("button", { name: "Legg til bakgrunnsbilde" }),
@@ -183,5 +182,26 @@ describe("design review fixes (0885)", () => {
       top: 2,
       bottom: 2,
     });
+  });
+});
+
+describe("smaller socials and interests (0887)", () => {
+  it("draws the network logos at 28 px, still a 48 px target", () => {
+    render(<ProfileScreen />, { wrapper });
+    const logos = screen.getAllByLabelText(
+      /^(Instagram|TikTok|X|LinkedIn|Facebook|Snapchat): @/,
+    );
+    expect(logos.length).toBeGreaterThan(0);
+    for (const b of logos) expect(b.props.hitSlop).toBe(10);
+  });
+
+  it("draws an interest pin smaller, with its tap margin up to 44 px", () => {
+    const label = getMyProfile().interests[0];
+    if (!label) throw new Error("the fixture account has no interests");
+    render(<ProfileScreen />, { wrapper });
+    const row = screen.getByTestId("profile-interests");
+    expect(within(row).getByRole("button", { name: label }).props.hitSlop).toBe(
+      7,
+    );
   });
 });

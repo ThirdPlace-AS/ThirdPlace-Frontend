@@ -18,15 +18,18 @@ import { Text } from "./Text";
 
 export type { IconButtonVariant };
 
-export type IconButtonSize = "sm" | "md" | "lg" | "xl";
+export type IconButtonSize = "xs" | "sm" | "md" | "lg" | "xl";
 
 const SIZE_PX: Record<IconButtonSize, number> = {
+  // The network logos on a profile cover (user 2026-12-19: «smaller»).
+  xs: 28,
   sm: 36,
   md: 40,
   lg: 48,
   xl: 56,
 };
-const GLYPH: Record<IconButtonSize, "md" | "lg"> = {
+const GLYPH: Record<IconButtonSize, "sm" | "md" | "lg"> = {
+  xs: "sm",
   sm: "md",
   md: "lg",
   lg: "lg",

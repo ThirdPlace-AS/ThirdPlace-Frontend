@@ -15,14 +15,13 @@ import { media } from "@/theme";
 
 /** Full-width height; about 2.4 : 1 on a 360 dp phone. */
 export const COVER_HEIGHT = 150;
-/** The plain band while no photo is picked: shorter, so the page starts
- *  sooner (design review 2026-12-19, 0885); still room for the top button
- *  and the small network buttons at its foot. */
-export const BAND_HEIGHT = 104;
 
-/** The cover's height below its inset. */
-export function coverHeight(hasPhoto: boolean): number {
-  return hasPhoto ? COVER_HEIGHT : BAND_HEIGHT;
+/** The cover's height below its inset: the same with or without a photo, on
+ *  your Profil and on everyone's page (user 2026-12-19: «Make the background
+ *  cover image the same size on the users profile as other users profile»;
+ *  0885's shorter plain band is gone). */
+export function coverHeight(): number {
+  return COVER_HEIGHT;
 }
 /** Rediger profil's small preview. */
 
@@ -54,7 +53,7 @@ export function ProfileCover({
   children?: ReactNode;
 }) {
   const reduced = useReducedMotion();
-  const height = coverHeight(!!source) + topInset;
+  const height = coverHeight() + topInset;
   const corner = { top: topInset + 8 };
   // Scaled about its centre by 1 − y/H and moved by y/2, the cover's top
   // stays at the screen's top while the page is pulled down (y < 0).
