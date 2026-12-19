@@ -28,6 +28,26 @@ export function notificationPerson(
   return people.find((p) => p.name === n.actorName);
 }
 
+/** The place a notice is from, when the place itself is the actor
+ *  («Oslo Kaffebar fikk en ny anmeldelse»). */
+function actorPlace(n: MockNotification) {
+  if (n.target.kind !== "place" && n.target.kind !== "reviews") return;
+  const p = placeById(n.target.id);
+  return p && p.name === n.actorName ? p : undefined;
+}
+
+/** The actor's round photo, as Instagram: the person's portrait, or the
+ *  place's own photo when the place is the actor; none for a group chat
+ *  (it has no photo), which keeps its initials. */
+export function notificationActorPhoto(
+  n: MockNotification,
+): ImageSourcePropType | undefined {
+  const person = notificationPerson(n);
+  if (person) return libImage(person.avatar);
+  const place = actorPlace(n);
+  return place ? libImage(coverForPlace(place)) : undefined;
+}
+
 /** Whether the actor is verified: a person with the badge, or a place whose
  *  business is verified (MOCK flags, user 2026-11-27). */
 export function notificationVerified(n: MockNotification): boolean {
@@ -43,6 +63,8 @@ export function notificationThumb(
   n: MockNotification,
 ): ImageSourcePropType | undefined {
   const { kind, id } = n.target;
+  // The place is already the round photo: no second copy on the right.
+  if (actorPlace(n)) return undefined;
   if (kind === "experience") return experienceById(id)?.photos[0];
   if (kind === "group") {
     const g = groupById(id);

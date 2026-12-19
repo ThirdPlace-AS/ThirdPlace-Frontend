@@ -27,6 +27,11 @@
 // no cards or lines, each time group under a bold heading, the actor's photo
 // alone (two overlapping photos on a row of several people), square-ish
 // thumbnails and a compact Følg tilbake.
+// 0883 (user 2026-12-19, «make the notification page look like Instagram»):
+// no unread dots (Instagram has none: «Nye» holds what is new, and a screen
+// reader still hears «ulest»), Instagram's sections (I dag, I går, Siste 7
+// dager, Siste 30 dager, Tidligere), and a place that is the actor shows its
+// own photo in the circle, with no second copy on the right.
 // BLOCKED_CONTRACT_GAP: no push, inbox or notification feed exists.
 import { router } from "expo-router";
 import { useCallback, useRef, useState } from "react";
@@ -64,7 +69,6 @@ import {
   notificationTimeLabel,
   type MockNotification,
 } from "@/fixtures";
-import { libImage } from "@/fixtures/images";
 import { useNotificationReads } from "@/hooks/useNotificationReads";
 import {
   collapseNotifications,
@@ -86,6 +90,7 @@ import {
   NO_NOTIFICATION_FILTER,
   applyNotificationFilter,
   isNotificationFilterOn,
+  notificationActorPhoto,
   notificationPerson,
   notificationThumb,
   type NotificationFilter,
@@ -477,8 +482,8 @@ function Faces({
   n: MockNotification;
   second?: MockNotification;
 }) {
-  const person = notificationPerson(n);
-  const secondPerson = second ? notificationPerson(second) : undefined;
+  const photo = notificationActorPhoto(n);
+  const secondPhoto = second ? notificationActorPhoto(second) : undefined;
   return second ? (
     <View style={STACK} testID="notification-avatar-stack">
       <View className="absolute right-0 top-0">
@@ -487,7 +492,7 @@ function Faces({
           size="sm"
           name={second.actorName}
           initials={second.actorInitials}
-          source={secondPerson ? libImage(secondPerson.avatar) : undefined}
+          source={secondPhoto}
         />
       </View>
       <View className="absolute bottom-0 left-0 rounded-full border-2 border-background">
@@ -496,7 +501,7 @@ function Faces({
           size="sm"
           name={n.actorName}
           initials={n.actorInitials}
-          source={person ? libImage(person.avatar) : undefined}
+          source={photo}
         />
       </View>
     </View>
@@ -507,7 +512,7 @@ function Faces({
         size="md"
         name={n.actorName}
         initials={n.actorInitials}
-        source={person ? libImage(person.avatar) : undefined}
+        source={photo}
       />
     </View>
   );
@@ -537,9 +542,6 @@ function FollowersRow({
       contentClassName="flex-row items-center gap-3 py-2"
       pressedScale={0.99}
     >
-      <View className="w-2 items-center">
-        {unread ? <View className="h-2 w-2 rounded-full bg-ember" /> : null}
-      </View>
       <Faces n={first} second={entry.items[1]} />
       <View className="flex-1">
         <Text variant="label" weight="semibold">
@@ -597,9 +599,6 @@ function NotificationRow({
         contentClassName="flex-row items-center gap-3 py-2"
         pressedScale={0.99}
       >
-        <View className="w-2 items-center">
-          {!isRead ? <View className="h-2 w-2 rounded-full bg-ember" /> : null}
-        </View>
         <Faces n={n} second={second} />
         <Text variant="label" numberOfLines={3} className="flex-1">
           <Text variant="label" weight="semibold">

@@ -53,7 +53,7 @@ function wrapper({ children }: { children: React.ReactNode }) {
 }
 
 const week = MOCK_NOTIFICATIONS.filter(
-  (n) => notificationGroup(n.minutesAgo) === "Denne uka",
+  (n) => notificationGroup(n.minutesAgo) === "Siste 7 dager",
 );
 const follows = week.filter((n) => n.type === "follow");
 

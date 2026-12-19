@@ -4112,13 +4112,23 @@ export function notificationTimeLabel(minutesAgo: number): string {
   return `${Math.round(minutesAgo / 10080)} u`;
 }
 
-export const NOTIFICATION_GROUPS = ["I dag", "Denne uka", "Tidligere"] as const;
+// Instagram's activity sections (user 2026-12-19: «make the notification
+// page look like Instagram»), from the notice's age alone.
+export const NOTIFICATION_GROUPS = [
+  "I dag",
+  "I går",
+  "Siste 7 dager",
+  "Siste 30 dager",
+  "Tidligere",
+] as const;
 export type NotificationGroup = (typeof NOTIFICATION_GROUPS)[number];
 
 // Buckets a notification by age for Instagram-style section headers.
 export function notificationGroup(minutesAgo: number): NotificationGroup {
   if (minutesAgo < 1440) return "I dag";
-  if (minutesAgo < 10080) return "Denne uka";
+  if (minutesAgo < 2880) return "I går";
+  if (minutesAgo < 10080) return "Siste 7 dager";
+  if (minutesAgo < 43200) return "Siste 30 dager";
   return "Tidligere";
 }
 

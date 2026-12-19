@@ -9,10 +9,12 @@ import {
 } from "@/fixtures";
 
 describe("notificationGroup", () => {
-  it("buckets by age into the three Instagram-style sections", () => {
-    expect(notificationGroup(30)).toBe("I dag"); // < 24h
-    expect(notificationGroup(2880)).toBe("Denne uka"); // 2 days
-    expect(notificationGroup(14400)).toBe("Tidligere"); // 10 days
+  it("buckets by age into Instagram's sections", () => {
+    expect(notificationGroup(30)).toBe("I dag"); // < 24 h
+    expect(notificationGroup(1500)).toBe("I går"); // 25 h
+    expect(notificationGroup(2880)).toBe("Siste 7 dager"); // 2 days
+    expect(notificationGroup(14400)).toBe("Siste 30 dager"); // 10 days
+    expect(notificationGroup(50000)).toBe("Tidligere"); // 35 days
   });
 });
 

@@ -1,5 +1,6 @@
-// Phase 16 (section benchmark): Varsler sits under "I dag" / "Denne uka" /
-// "Tidligere", and a new follower can be followed back on the card itself.
+// Phase 16 (section benchmark): Varsler sits under time groups (Instagram's
+// I dag / I går / Siste 7 dager / Siste 30 dager / Tidligere since 0883),
+// and a new follower can be followed back on the card itself.
 import {
   afterEach,
   beforeEach,
@@ -19,6 +20,10 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { useGuestMode } from "@/components/map/hooks/useGuestMode";
 import NotificationsScreen from "@/features/notifications/NotificationsScreen";
+import {
+  notificationActorPhoto,
+  notificationThumb,
+} from "@/features/notifications/notificationFilters";
 import {
   MOCK_NOTIFICATIONS,
   NOTIFICATION_GROUPS,
@@ -68,7 +73,7 @@ describe("Varsler groups", () => {
       const c = h.props.children;
       return Array.isArray(c) ? c.join("") : String(c);
     });
-    const groups = ["I dag", "Denne uka", "Tidligere"].filter((g) =>
+    const groups: string[] = NOTIFICATION_GROUPS.filter((g) =>
       MOCK_NOTIFICATIONS.some((n) => notificationGroup(n.minutesAgo) === g),
     );
     expect(headers.filter((h) => groups.includes(h))).toEqual(groups);
@@ -162,5 +167,30 @@ describe("Følg tilbake", () => {
     fireEvent.press(screen.getByRole("button", { name: "Logg inn" }));
     expect(screen.getAllByText(/Logg inn/).length).toBeGreaterThan(1);
     act(() => guest.result.current.setGuest(false));
+  });
+});
+
+describe("Varsler as Instagram's activity (0883)", () => {
+  it("draws no unread dots: «Nye» holds what is new", () => {
+    render(<NotificationsScreen />, { wrapper });
+    expect(
+      screen.UNSAFE_queryAllByProps({
+        className: "h-2 w-2 rounded-full bg-ember",
+      }),
+    ).toHaveLength(0);
+    // A screen reader still hears it.
+    expect(screen.getAllByLabelText(/, ulest$/).length).toBeGreaterThan(0);
+  });
+
+  it("shows a place that acts by its own photo, with no second copy", () => {
+    const n = MOCK_NOTIFICATIONS.find(
+      (x) => x.target.kind === "reviews" && x.actorName === "Oslo Kaffebar",
+    );
+    if (!n) throw new Error("no place notice");
+    expect(notificationActorPhoto(n)).toBeTruthy();
+    expect(notificationThumb(n)).toBeUndefined();
+    // A group chat has no photo and keeps its initials.
+    const chat = MOCK_NOTIFICATIONS.find((x) => x.target.kind === "chat");
+    if (chat) expect(notificationActorPhoto(chat)).toBeUndefined();
   });
 });
