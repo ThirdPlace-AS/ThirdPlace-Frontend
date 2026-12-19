@@ -34,6 +34,7 @@ import { experienceById, placeById, sessionsFor } from "@/fixtures";
 import { useCreatedVersion } from "@/fixtures/created";
 import { myHostedPublic } from "@/features/people/myHosted";
 import {
+  COVER_BAR_H,
   type CoverBarTone,
   CoverTopBar,
   useCoverInset,
@@ -209,11 +210,16 @@ export default function ProfileScreen() {
         </View>
 
         <View
-          // Full width, as Instagram's tab row.
-          className="bg-background"
-          style={{ paddingTop: coverInset }}
+          // The room for the top bar once the row sticks; see-through and
+          // pulled up by the bar row's height, so before it sticks the gap
+          // above the tabs is the status bar's, not 80 dp of empty band.
+          pointerEvents="box-none"
+          style={{ paddingTop: coverInset, marginTop: -COVER_BAR_H }}
         >
-          <PagerTabBar tabs={TABS} pager={pager} />
+          {/* Full width, as Instagram's tab row. */}
+          <View className="bg-background">
+            <PagerTabBar tabs={TABS} pager={pager} />
+          </View>
         </View>
 
         {/* The four lists side by side, swiped or tapped to (2026-12-19). */}
