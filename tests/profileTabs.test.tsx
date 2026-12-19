@@ -107,14 +107,16 @@ describe("each tab fits its content", () => {
 });
 
 describe("the @handle", () => {
-  it("leads the counts row, level with the numbers", () => {
+  it("sits in the top bar, as on a person page (0889)", () => {
     render(<ProfileScreen />, { wrapper });
     const handle = screen.getByTestId("profile-handle");
     expect(String(handle.props.children)).toMatch(/^@/);
-    // The handle's column and the counts share one row.
-    const row = screen.getByTestId("profile-counts-row");
-    expect(within(row).getByTestId("profile-handle")).toBe(handle);
-    expect(within(row).getByLabelText(/følgere$/)).toBeTruthy();
+    const bar = screen.getByTestId("cover-top-bar");
+    expect(within(bar).getByTestId("profile-handle")).toBe(handle);
+    expect(within(bar).getByLabelText("Innstillinger")).toBeTruthy();
+    // Not on the counts row any more.
+    const row = screen.queryByTestId("profile-counts-row");
+    if (row) expect(within(row).queryByTestId("profile-handle")).toBeNull();
   });
 });
 

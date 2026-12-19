@@ -214,3 +214,15 @@ describe("smaller socials and interests (0887)", () => {
     );
   });
 });
+
+describe("the nationality flag (0889)", () => {
+  it("sits on the photo's bottom left, not again under the name", () => {
+    mockId = "u1";
+    render(<PersonScreen />, { wrapper });
+    const flag = screen.getByTestId("profile-flag");
+    expect(flag.props.accessibilityLabel).toMatch(/^Nasjonalitet: /);
+    expect(
+      screen.getAllByLabelText(flag.props.accessibilityLabel),
+    ).toHaveLength(1);
+  });
+});

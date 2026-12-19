@@ -33,7 +33,11 @@ import { tagIcon } from "@/components/swipe/SwipeCard";
 import { experienceById, placeById, sessionsFor } from "@/fixtures";
 import { useCreatedVersion } from "@/fixtures/created";
 import { myHostedPublic } from "@/features/people/myHosted";
-import { CoverTopBar, useCoverInset } from "@/features/people/CoverTopBar";
+import {
+  type CoverBarTone,
+  CoverTopBar,
+  useCoverInset,
+} from "@/features/people/CoverTopBar";
 import {
   PersonProfileBody,
   type PublicExperience,
@@ -127,13 +131,11 @@ export default function ProfileScreen() {
       }),
     [scrollY],
   );
-  // The cover runs up behind the status bar (0873) and as far down as a
-  // person page's, whose bar row sits in it (user 2026-12-19: «Make the
-  // background cover image the same size on the users profile as other
-  // users profile»); the ••• keeps its place under the status bar. The tab
-  // row sticks under the status bar, so it keeps that much room above it.
+  // The cover runs up behind the status bar and the bar row (@handle ·
+  // •••), as on a person page (0888: «same size as other users profile»;
+  // 0889: «Position the @ on the profile like the other users profile»).
+  // The tab row sticks under that bar, so it keeps that much room above it.
   const coverInset = useCoverInset(true);
-  const statusInset = useCoverInset(false);
 
   if (isGuest) {
     return (
@@ -175,7 +177,6 @@ export default function ProfileScreen() {
             name={publicName(me)}
             avatar={photoSource(me.avatar)}
             cover={coverSource}
-            meta={publicMeta(me)}
             vitals={profileVitals(me)}
             socials={me.socials}
             {...stories}
@@ -186,16 +187,9 @@ export default function ProfileScreen() {
             hosted={NO_HOSTED}
             scrollY={scrollY}
             coverInset={coverInset}
-            coverCornerInset={statusInset}
             onPressCover={() => router.push("/profile/edit" as Href)}
             onOpenExperience={(eid) =>
               router.push(`/experience/${eid}` as Href)
-            }
-            // One menu button over the cover's top right (user 2026-12-18, 0870:
-            // Rediger profil, Mine planer and Lagret moved into
-            // Innstillinger).
-            topRight={
-              <SettingsButton variant={coverSource ? "media" : "floating"} />
             }
             counts={
               // Counted from the follow lists (src/lib/following.ts); each
@@ -217,7 +211,7 @@ export default function ProfileScreen() {
         <View
           // Full width, as Instagram's tab row.
           className="bg-background"
-          style={{ paddingTop: statusInset }}
+          style={{ paddingTop: coverInset }}
         >
           <PagerTabBar tabs={TABS} pager={pager} />
         </View>
@@ -233,10 +227,28 @@ export default function ProfileScreen() {
         </PagerPages>
       </Animated.ScrollView>
       {/* The status bar's backdrop once the cover has scrolled away. */}
+      {/* The handle on top and the one menu button, as on a person page
+          (0889); white over a photo, ink over the band, solid once the
+          cover has scrolled away. */}
       <CoverTopBar
         scrollY={scrollY}
         photo={coverSource != null}
-        coverInset={coverInset}
+        bar={(tone) => (
+          <>
+            <Text
+              variant="title"
+              weight="semibold"
+              tone={tone}
+              numberOfLines={1}
+              accessibilityRole="header"
+              testID="profile-handle"
+              className="flex-1 pl-2"
+            >
+              {publicMeta(me)}
+            </Text>
+            <SettingsButton variant="ghost" tone={tone} />
+          </>
+        )}
       />
     </Screen>
   );
@@ -247,7 +259,14 @@ const PAGE_CONTENT = { flexGrow: 1, paddingBottom: 48 } as const;
 // Innstillinger, the one button on Profil's top (user 2026-12-18, 0870):
 // Rediger profil, Mine planer and Lagret are its first rows. A dark disc
 // over a photo, a raised one over the plain band, in the header for a guest.
-function SettingsButton({ variant }: { variant: IconButtonVariant }) {
+// In Profil's top bar since 0889, plain like a person page's •••.
+function SettingsButton({
+  variant,
+  tone,
+}: {
+  variant: IconButtonVariant;
+  tone?: CoverBarTone;
+}) {
   return (
     <IconButton
       // A «more» glyph (user 2026-12-19: «Make the hamburger menu into a more
@@ -255,6 +274,7 @@ function SettingsButton({ variant }: { variant: IconButtonVariant }) {
       icon="ellipsis-horizontal"
       label="Innstillinger"
       variant={variant}
+      tone={tone}
       onPress={() => router.push("/settings" as Href)}
     />
   );

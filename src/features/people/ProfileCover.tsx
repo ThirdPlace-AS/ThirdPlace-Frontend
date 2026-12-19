@@ -31,7 +31,6 @@ export function ProfileCover({
   topLeft,
   bottomRight,
   topInset = 0,
-  cornerInset,
   onPressBand,
   children,
 }: {
@@ -47,9 +46,6 @@ export function ProfileCover({
    *  (0873: «cover all the top section»); the photo grows by it and fades
    *  dark at its top so white over it reads. */
   topInset?: number;
-  /** Where the corner buttons start, when the cover reaches up behind a bar
-   *  row the page does not draw (Profil, 0887); default `topInset`. */
-  cornerInset?: number;
   /** Your own empty band opens Rediger profil to pick a photo (0885). */
   onPressBand?: () => void;
   /** Buttons over the cover's top right (Profil's three icons, Rediger
@@ -58,7 +54,7 @@ export function ProfileCover({
 }) {
   const reduced = useReducedMotion();
   const height = coverHeight() + topInset;
-  const corner = { top: (cornerInset ?? topInset) + 8 };
+  const corner = { top: topInset + 8 };
   // Scaled about its centre by 1 − y/H and moved by y/2, the cover's top
   // stays at the screen's top while the page is pulled down (y < 0).
   const stretch =

@@ -29,7 +29,6 @@ export function CoverTopBar({
   scrollY,
   photo,
   bar,
-  coverInset,
 }: {
   /** The page's scroll offset (the same value the cover stretches by). */
   scrollY: Animated.Value;
@@ -37,16 +36,12 @@ export function CoverTopBar({
   photo: boolean;
   /** The bar row's content, given the tone to draw it in. */
   bar?: (tone: CoverBarTone) => ReactNode;
-  /** How far the cover reaches above the page, when more than this bar
-   *  (Profil's cover reaches behind a bar row it does not draw, 0887). */
-  coverInset?: number;
 }) {
   const insets = useSafeAreaInsets();
   const barTotal = insets.top + (bar ? COVER_BAR_H : 0);
   // The cover is coverHeight tall below its inset; the bar turns solid when
   // what is left of it under the bar is gone.
-  const solidAt =
-    coverHeight() + Math.max(0, (coverInset ?? barTotal) - barTotal);
+  const solidAt = coverHeight();
   const [solid, setSolid] = useState(false);
   useEffect(() => {
     const id = scrollY.addListener(({ value }) => {

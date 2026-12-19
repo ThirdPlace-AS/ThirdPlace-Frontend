@@ -73,7 +73,6 @@ export function PersonProfileBody({
   highlights,
   socials,
   coverInset = 0,
-  coverCornerInset,
   onPressCover,
 }: {
   name: string;
@@ -115,20 +114,21 @@ export function PersonProfileBody({
   /** How far the cover reaches up behind the status bar and the page's bar
    *  (0873); 0 where the page keeps its own header. */
   coverInset?: number;
-  /** Where the cover's corner buttons start (`ProfileCover`'s
-   *  `cornerInset`). */
-  coverCornerInset?: number;
   /** Your own Profil: the empty band opens Rediger profil (0885). */
   onPressCover?: () => void;
 }) {
   const sharedCount = shared?.size ?? 0;
+  // The first flag sits on the photo's bottom left (user 2026-12-19: «The
+  // nationality flag should be to the bottom left of the profile image»);
+  // the rest stay under the name.
+  const flag = vitals?.find((v) => v.flag);
+  const lineVitals = flag ? vitals?.filter((v) => v !== flag) : vitals;
   return (
     <View className="gap-4">
       <ProfileCover
         source={cover}
         scrollY={scrollY}
         topInset={coverInset}
-        cornerInset={coverCornerInset}
         onPressBand={onPressCover}
         topLeft={topLeft}
         bottomRight={
@@ -155,6 +155,7 @@ export function PersonProfileBody({
             ring={ring}
             onPress={onAvatarPress}
             onAdd={onAddStory}
+            flag={flag}
           />
           {/* The @handle leads the counts row, on the line of «følgere ·
               følger · venner» (user 2026-12-19: «The @ must be aligned with
@@ -195,7 +196,7 @@ export function PersonProfileBody({
           <Text variant="h2" weight="bold" accessibilityRole="header">
             {name}
           </Text>
-          <MetaLine vitals={vitals} />
+          <MetaLine vitals={lineVitals} />
         </View>
       </View>
 
@@ -505,12 +506,15 @@ function ProfilePhoto({
   ring,
   onPress,
   onAdd,
+  flag,
 }: {
   name: string;
   avatar?: ImageProps["source"];
   ring: RingState;
   onPress?: () => void;
   onAdd?: () => void;
+  /** A nationality, drawn as its flag on the photo's bottom left. */
+  flag?: Vital;
 }) {
   const photo =
     ring === "none" ? (
@@ -551,6 +555,18 @@ function ProfilePhoto({
         >
           <Icon name="add" size="sm" tone="onInk" />
         </Pressable>
+      ) : null}
+      {flag?.flag ? (
+        <View
+          testID="profile-flag"
+          accessible
+          accessibilityLabel={flag.spoken}
+          className="absolute bottom-1 left-1 h-8 w-8 items-center justify-center rounded-full border-2 border-background bg-surface"
+        >
+          <Text variant="label" importantForAccessibility="no">
+            {flag.flag}
+          </Text>
+        </View>
       ) : null}
     </View>
   );
