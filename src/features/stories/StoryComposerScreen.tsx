@@ -1,4 +1,5 @@
 import { Image } from "expo-image";
+import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 
@@ -6,11 +7,13 @@ import { DiscardChangesSheet } from "@/components/DiscardChangesSheet";
 import { StoryVideo } from "@/components/stories/StoryVideo";
 import { showToast } from "@/components/Toast";
 import {
+  Avatar,
   Button,
   Icon,
   Input,
   Pressable,
   FormPage,
+  RadioMark,
   Text,
 } from "@/components/ui";
 import { confirmToast } from "@/copy/confirm";
@@ -23,6 +26,11 @@ import {
   type StoryMedia,
   type StoryTag,
 } from "@/lib/stories";
+import {
+  useDefaultStoryAccount,
+  useStoryAccounts,
+  type StoryAccount,
+} from "@/lib/storyAccounts";
 import { useConfirmLeave } from "@/lib/useConfirmLeave";
 
 import { StoryTagPicker } from "./StoryTagPicker";
@@ -36,7 +44,14 @@ const TEXT_MAX = 80;
 // place or experience it is from. The preview shows it as others will see
 // it. Del puts it up for 24 hours. BLOCKED_CONTRACT_GAP: no media upload;
 // the file stays on the phone and in this session (src/lib/stories.ts).
+// «Del som» (2026-12-19): a business you run or a group you made posts its
+// own story; the list shows only when you run one (src/lib/storyAccounts.ts).
 export default function StoryComposerScreen() {
+  const { as } = useLocalSearchParams<{ as?: string }>();
+  const accounts = useStoryAccounts();
+  const start = useDefaultStoryAccount(typeof as === "string" ? as : undefined);
+  const [ownerId, setOwnerId] = useState(start);
+  const poster = accounts.find((a) => a.ownerId === ownerId) ?? accounts[0]!;
   const [picked, setPicked] = useState<StoryMedia | null>(null);
   const [text, setText] = useState("");
   const [tag, setTag] = useState<StoryTag | null>(null);
@@ -71,7 +86,12 @@ export default function StoryComposerScreen() {
           disabled={!picked}
           onPress={() => {
             if (!picked) return;
-            postStory({ media: picked, text: line, tag: tag ?? undefined });
+            postStory({
+              media: picked,
+              text: line,
+              tag: tag ?? undefined,
+              ownerId: poster.ownerId,
+            });
             leave.allowLeave();
             showToast(confirmToast.storyPosted);
             goBackOr("/chat");
@@ -79,15 +99,23 @@ export default function StoryComposerScreen() {
         />
       }
     >
+      {accounts.length > 1 ? (
+        <PostAs
+          accounts={accounts}
+          value={poster.ownerId}
+          onPick={setOwnerId}
+        />
+      ) : null}
+
       {picked ? (
         <View className="items-center">
           <View
             className="w-2/3 overflow-hidden rounded-md bg-scrim"
             style={PREVIEW}
             accessible
-            accessibilityLabel={`Forhåndsvisning${line ? `: ${line}` : ""}${
-              tagName ? `, ${tagName}` : ""
-            }`}
+            accessibilityLabel={`Forhåndsvisning${
+              accounts.length > 1 ? `, som ${poster.name}` : ""
+            }${line ? `: ${line}` : ""}${tagName ? `, ${tagName}` : ""}`}
           >
             {picked.kind === "photo" ? (
               <Image
@@ -104,6 +132,25 @@ export default function StoryComposerScreen() {
                 onEnd={() => {}}
               />
             )}
+            {accounts.length > 1 ? (
+              <View className="flex-row items-center gap-2 p-3">
+                <Avatar
+                  name={poster.name}
+                  source={poster.photo}
+                  size="xs"
+                  decorative
+                />
+                <Text
+                  variant="caption"
+                  weight="semibold"
+                  tone="onMedia"
+                  numberOfLines={1}
+                  className="shrink"
+                >
+                  {poster.name}
+                </Text>
+              </View>
+            ) : null}
             <View className="flex-1 items-center justify-end gap-2 p-3">
               {line ? (
                 <View className="rounded-sm bg-scrim/45 px-2 py-1">
@@ -238,5 +285,54 @@ export default function StoryComposerScreen() {
         onDiscard={leave.leave}
       />
     </FormPage>
+  );
+}
+
+/** «Del som»: you, the businesses you run and the groups you made, one
+ *  pick, each with its photo and what it is. */
+function PostAs({
+  accounts,
+  value,
+  onPick,
+}: {
+  accounts: readonly StoryAccount[];
+  value: string;
+  onPick: (ownerId: string) => void;
+}) {
+  return (
+    <View className="gap-2" accessibilityRole="radiogroup">
+      <Text variant="label" weight="semibold">
+        Del som
+      </Text>
+      <View className="overflow-hidden rounded-md border border-line bg-surface">
+        {accounts.map((a, i) => {
+          const on = a.ownerId === value;
+          return (
+            <Pressable
+              key={a.ownerId}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: on }}
+              accessibilityLabel={`${a.name}, ${a.kind}`}
+              onPress={() => onPick(a.ownerId)}
+              feedback="fill"
+              contentClassName={`min-h-14 flex-row items-center gap-3 px-3 py-2 ${
+                i > 0 ? "border-t border-line" : ""
+              }`}
+            >
+              <Avatar name={a.name} source={a.photo} size="sm" decorative />
+              <View className="flex-1">
+                <Text variant="label" weight="semibold" numberOfLines={1}>
+                  {a.name}
+                </Text>
+                <Text variant="caption" tone="muted">
+                  {a.kind}
+                </Text>
+              </View>
+              <RadioMark checked={on} />
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
   );
 }

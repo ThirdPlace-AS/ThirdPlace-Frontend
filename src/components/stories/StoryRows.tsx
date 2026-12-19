@@ -6,6 +6,7 @@ import { Text } from "@/components/ui";
 import { libThumb } from "@/fixtures/images";
 import { useFollowing } from "@/lib/following";
 import { useMyGroupIds } from "@/lib/groupMembership";
+import { useCanPostAs } from "@/lib/storyAccounts";
 import { photoSource, useMyProfile } from "@/lib/myProfile";
 import {
   highlightsOf,
@@ -39,8 +40,11 @@ export function openStories(
   );
 }
 
-export function openComposer() {
-  router.push("/stories/new" as Href);
+/** Ny historie; `as` starts «Del som» on a page you run. */
+export function openComposer(as?: string) {
+  router.push(
+    (as ? `/stories/new?as=${encodeURIComponent(as)}` : "/stories/new") as Href,
+  );
 }
 
 const ROW = { gap: 4, paddingHorizontal: gutterPx - 4 } as const;
@@ -92,7 +96,7 @@ export function ChatStoryRow() {
         hint={mine.length > 0 ? undefined : "Lag en ny historie"}
         onPress={() => (mine.length > 0 ? openStories(ME) : openComposer())}
         add
-        onAdd={openComposer}
+        onAdd={() => openComposer()}
       />
       {rows.map(({ person, ring }) => (
         <StoryCircle
@@ -189,10 +193,14 @@ export function MomentsRow({
   const state = useStoriesState();
   const me = useMyProfile();
   const key = tag ? `${tag.kind}:${tag.id}` : undefined;
+  // The page's own + circle for whoever runs it (2026-12-19), shown even
+  // before there is a story.
+  const canPost = useCanPostAs(ownerId);
   const own = ownerId ? liveStoriesOf(state, ownerId) : [];
   const tagged = tag ? liveStoriesAt(state, tag) : [];
   const stories = [...own, ...tagged.filter((s) => s.ownerId !== ownerId)];
-  if (stories.length === 0) return null;
+  if (stories.length === 0 && !canPost) return null;
+  const ownInfo = canPost && ownerId ? storyOwner(ownerId) : undefined;
   const owners = [...new Set(stories.map((s) => s.ownerId))];
   // Inside the page's own padding, as its other sections.
   return (
@@ -207,6 +215,17 @@ export function MomentsRow({
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={{ gap: 4 }}
         >
+          {ownInfo && ownerId && own.length === 0 ? (
+            <StoryCircle
+              name={ownInfo.name}
+              source={ownInfo.photo}
+              ring="none"
+              label={ownInfo.name}
+              hint="Lag en ny historie"
+              onPress={() => openComposer(ownerId)}
+              add
+            />
+          ) : null}
           {owners.map((owner) => {
             const theirs = stories
               .filter((s) => s.ownerId === owner)
@@ -230,6 +249,12 @@ export function MomentsRow({
                   owner === ownerId || !key
                     ? openStories(owner)
                     : openStories(key, { start: theirs[0]?.id })
+                }
+                add={canPost && owner === ownerId}
+                onAdd={
+                  canPost && owner === ownerId
+                    ? () => openComposer(owner)
+                    : undefined
                 }
               />
             );

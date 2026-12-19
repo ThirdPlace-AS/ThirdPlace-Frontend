@@ -15,7 +15,9 @@ import {
 import StoryComposerScreen from "@/features/stories/StoryComposerScreen";
 import StoryViewerScreen from "@/features/stories/StoryViewerScreen";
 import { people } from "@/fixtures";
+import { createGroup, resetCreated } from "@/fixtures/created";
 import { joinGroup, resetGroupMembership } from "@/lib/groupMembership";
+import { canPostAs } from "@/lib/storyAccounts";
 import { COUNTRY_CODES } from "@/lib/countryCodes.generated";
 import { flagOf, profileVitals } from "@/lib/profileVitals";
 import {
@@ -62,6 +64,13 @@ jest.mock("expo-router", () => ({
   useNavigation: () => ({ dispatch: jest.fn(), addListener: () => () => {} }),
 }));
 
+jest.mock("@/lib/photoPicker", () => ({
+  ...jest.requireActual<object>("@/lib/photoPicker"),
+  canPlayVideo: () => false,
+  pickStoryMedia: () =>
+    Promise.resolve({ status: "picked", kind: "photo", uri: "file:///x.jpg" }),
+}));
+
 const METRICS = {
   frame: { x: 0, y: 0, width: 360, height: 640 },
   insets: { top: 24, left: 0, right: 0, bottom: 0 },
@@ -80,7 +89,23 @@ afterEach(() => {
   mockParams = {};
   act(() => resetStories());
   act(() => resetGroupMembership());
+  act(() => resetCreated());
 });
+
+function makeGroup() {
+  let id = "";
+  act(() => {
+    id = createGroup({
+      name: "Tirsdagsløp",
+      about: "Vi løper sammen.",
+      interests: [],
+      area: "Grünerløkka",
+      photos: ["group-coffee"],
+      access: "open",
+    }).groupId;
+  });
+  return id;
+}
 
 describe("stories store", () => {
   it("a story shows for 24 hours", () => {
@@ -358,6 +383,92 @@ describe("viewer", () => {
     expect(screen.getByText("Din historie")).toBeTruthy();
     expect(screen.getByText(/^Vises i /)).toBeTruthy();
     expect(screen.getByLabelText("Mer")).toBeTruthy();
+  });
+});
+
+describe("posting as a page (2026-12-19)", () => {
+  it("you post as the businesses you run and the groups you made, nothing else", () => {
+    expect(canPostAs(ME)).toBe(true);
+    // The demo person runs Oslo Kaffebar (b1 → p1).
+    expect(canPostAs(placeOwner("p1"))).toBe(true);
+    // An organisation and a group you are only in: no role says you may.
+    expect(canPostAs(placeOwner("p5"))).toBe(false);
+    act(() => joinGroup("g1"));
+    expect(canPostAs(groupOwner("g1"))).toBe(false);
+    expect(canPostAs("u1")).toBe(false);
+    const id = makeGroup();
+    expect(canPostAs(groupOwner(id))).toBe(true);
+  });
+
+  it("«Del som» starts on the page that opened it and posts as it", async () => {
+    // Posting shows a toast that closes on a timer.
+    jest.useFakeTimers();
+    mockParams = { as: placeOwner("p1") };
+    render(<StoryComposerScreen />, { wrapper });
+    expect(screen.getByText("Del som")).toBeTruthy();
+    expect(
+      screen.getByRole("radio", { name: "Oslo Kaffebar, Bedrift" }).props
+        .accessibilityState?.checked,
+    ).toBe(true);
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText("Velg bilde"));
+    });
+    fireEvent.press(screen.getByRole("button", { name: "Del historien" }));
+    const posted = getStoriesState().stories.at(-1)!;
+    expect(posted.ownerId).toBe(placeOwner("p1"));
+    act(() => jest.runOnlyPendingTimers());
+    jest.useRealTimers();
+  });
+
+  it("you can switch «Del som» back to yourself", async () => {
+    // Posting shows a toast that closes on a timer.
+    jest.useFakeTimers();
+    mockParams = { as: placeOwner("p1") };
+    render(<StoryComposerScreen />, { wrapper });
+    fireEvent.press(screen.getByRole("radio", { name: /, Deg$/ }));
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText("Velg bilde"));
+    });
+    fireEvent.press(screen.getByRole("button", { name: "Del historien" }));
+    expect(getStoriesState().stories.at(-1)!.ownerId).toBe(ME);
+    act(() => jest.runOnlyPendingTimers());
+    jest.useRealTimers();
+  });
+
+  it("a group you made shows its + before it has a story", () => {
+    const id = makeGroup();
+    render(
+      <MomentsRow ownerId={groupOwner(id)} title="Historier" divider={false} />,
+      { wrapper },
+    );
+    expect(screen.getByText("Historier")).toBeTruthy();
+    fireEvent.press(screen.getByRole("button", { name: "Ny historie" }));
+    expect(mockPush).toHaveBeenLastCalledWith(`/stories/new?as=group.${id}`);
+  });
+
+  it("no + on a page you do not run", () => {
+    render(
+      <MomentsRow
+        tag={{ kind: "place", id: "p5" }}
+        ownerId={placeOwner("p5")}
+      />,
+      { wrapper },
+    );
+    expect(screen.queryByRole("button", { name: "Ny historie" })).toBeNull();
+  });
+
+  it("the business's runner can delete its story; highlights stay personal", () => {
+    mockParams = { id: placeOwner("p1") };
+    render(<StoryViewerScreen />, { wrapper });
+    fireEvent.press(screen.getByLabelText("Mer"));
+    expect(screen.queryByText("Fest til høydepunkt")).toBeNull();
+    expect(screen.getByText("Slett historien")).toBeTruthy();
+  });
+
+  it("someone else's page story has no Mer", () => {
+    mockParams = { id: placeOwner("p5") };
+    render(<StoryViewerScreen />, { wrapper });
+    expect(screen.queryByLabelText("Mer")).toBeNull();
   });
 });
 

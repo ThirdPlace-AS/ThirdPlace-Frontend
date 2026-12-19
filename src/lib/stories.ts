@@ -429,11 +429,14 @@ export function postStory(input: {
   media: StoryMedia;
   text?: string;
   tag?: StoryTag;
+  /** Who posts it: you (ME), or a page you run (`placeOwner` /
+   *  `groupOwner`, checked by the composer's «Del som»). */
+  ownerId?: string;
 }): string {
   const text = input.text?.trim();
   const story: Story = {
     id: nextId("s"),
-    ownerId: ME,
+    ownerId: input.ownerId ?? ME,
     media: input.media,
     text: text ? text : undefined,
     tag: input.tag,

@@ -26,6 +26,7 @@ import { confirmToast } from "@/copy/confirm";
 import { routeFor } from "@/lib/entityRoutes";
 import { photoSource, publicName, useMyProfile } from "@/lib/myProfile";
 import { goBackOr } from "@/lib/navigation";
+import { useCanPostAs } from "@/lib/storyAccounts";
 import { canPlayVideo } from "@/lib/photoPicker";
 import {
   deleteStory,
@@ -185,6 +186,10 @@ function Player({
     return () => anim?.stop();
   }, [duration, next, paused, progress, restart]);
 
+  // A page you run (a business's place or a group you made, 2026-12-19):
+  // you see its time left and can delete it; highlights stay personal.
+  const runs = useCanPostAs(story?.ownerId);
+
   if (!story) {
     // Nothing (left) to show: every story ran out or was deleted.
     return <Empty onClose={onDone} top={insets.top} />;
@@ -321,7 +326,7 @@ function Player({
             variant="media"
             onPress={() => setUserPaused((p) => !p)}
           />
-          {mine ? (
+          {runs ? (
             <IconButton
               icon="ellipsis-horizontal"
               label="Mer"
@@ -381,7 +386,7 @@ function Player({
             </Text>
           </Pressable>
         ) : null}
-        {mine ? (
+        {runs ? (
           <View className="flex-row items-center gap-1">
             <Icon name="time-outline" size="sm" tone="onMedia" />
             <Text variant="caption" tone="onMedia">
@@ -395,15 +400,19 @@ function Player({
 
       {sheet === "menu" ? (
         <ItemActionsSheet
-          title="Din historie"
+          title={mine ? "Din historie" : ownerName}
           onClose={() => setSheet(null)}
           actions={[
-            {
-              label: "Fest til høydepunkt",
-              icon: "bookmark-outline",
-              afterClose: true,
-              onPress: () => setSheet("pin"),
-            },
+            ...(mine
+              ? [
+                  {
+                    label: "Fest til høydepunkt",
+                    icon: "bookmark-outline" as const,
+                    afterClose: true,
+                    onPress: () => setSheet("pin"),
+                  },
+                ]
+              : []),
             {
               label: "Slett historien",
               icon: "trash-outline",
@@ -417,7 +426,9 @@ function Player({
       {sheet === "delete" ? (
         <ItemActionsSheet
           title="Slette historien?"
-          subtitle="Den forsvinner også fra høydepunktene dine."
+          subtitle={
+            mine ? "Den forsvinner også fra høydepunktene dine." : undefined
+          }
           onClose={() => setSheet(null)}
           actions={[
             {
