@@ -63,7 +63,7 @@ import { recentPressOrigin } from "@/lib/pressOrigin";
 import { BACK_ICON, IconButton } from "./IconButton";
 import { KeyboardAvoider } from "./KeyboardAvoider";
 import { SHEET_FROM_SCALE, scaleAbout } from "./originMotion";
-import { Text } from "./Text";
+import { Text, useTitleWrap } from "./Text";
 import { usePresence } from "./usePresence";
 
 /** Sheet top corners (radius token "2xl", 28 px). */
@@ -137,6 +137,7 @@ export function SheetHeader({
 }) {
   const dark = tone === "dark";
   const variant = dark ? "mediaSubtle" : "ghost";
+  const titleWrap = useTitleWrap();
   if (!title && !onClose && !onBack && !actions) return null;
   return (
     <View
@@ -164,11 +165,17 @@ export function SheetHeader({
           variant="label"
           weight="semibold"
           tone={dark ? "onMedia" : "ink"}
-          numberOfLines={1}
           // A long kind ("Vietnamesisk restaurant") shrinks a little beside
-          // its pin on a 360 dp phone instead of losing its end.
-          adjustsFontSizeToFit
-          minimumFontScale={0.85}
+          // its pin on a 360 dp phone instead of losing its end; with larger
+          // text it wraps instead, so it keeps the size asked for (HIG
+          // review DS-21).
+          {...(titleWrap.numberOfLines === 2
+            ? titleWrap
+            : {
+                numberOfLines: 1,
+                adjustsFontSizeToFit: true,
+                minimumFontScale: 0.85,
+              })}
           className="flex-1"
         >
           {label}
@@ -178,7 +185,11 @@ export function SheetHeader({
           variant="h2"
           weight="bold"
           tone={dark ? "onMedia" : "ink"}
-          numberOfLines={1}
+          {...titleWrap}
+          // Two lines at any size: a title built from a name («Avlyse
+          // Morgenyoga i Frognerparken?») keeps its question (HIG review
+          // PAGES-13).
+          numberOfLines={2}
           className={center ? "flex-1 text-center" : "flex-1"}
         >
           {title ?? ""}

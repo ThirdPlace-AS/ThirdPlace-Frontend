@@ -2,6 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useState } from "react";
 import { Pressable, Share, View } from "react-native";
 import {
+  ICON_TARGET,
   Icon,
   Text,
   Pressable as UIPressable,
@@ -13,6 +14,15 @@ import {
 import { showToastAfterSheet } from "@/components/Toast";
 import { blockedToast, confirmToast } from "@/copy";
 import { blockPerson } from "@/lib/blocked";
+import {
+  sendMessage,
+  useThreads,
+  withLastSent,
+  byLastSent,
+} from "@/lib/chatThreads";
+import { copyLink } from "@/lib/clipboard";
+import { isMember, useJoinedChats } from "@/lib/joinedChats";
+import { chats } from "@/fixtures";
 
 // Shared action sheets, per the design (PDF p23): Del, Rapporter, Blokkere,
 // Forlate opplevelsen, Bli med på ventelisten. BLOCKED_CONTRACT_GAP: no share
@@ -23,17 +33,42 @@ import { blockPerson } from "@/lib/blocked";
 
 type Base = { onClose: () => void };
 
-// Del (p23): the item, then DM / Kopier / Mer.
+// Del (p23): the item, then DM / Kopier / Mer. «DM» opens a list of your
+// chats inside the sheet and puts the link in the one you pick (HIG review
+// PAGES-02, 0835: it used to say «Delt i en melding» with nothing sent);
+// «Kopier» copies through the clipboard or, without one, opens the system
+// share sheet.
 export function ShareSheet({
   title,
   slug,
   onClose,
 }: Base & { title: string; slug: string }) {
+  const [step, setStep] = useState<"main" | "dm">("main");
+  const link = `thirdplace.app/${slug}`;
   const actions: { label: string; icon: keyof typeof Ionicons.glyphMap }[] = [
     { label: "DM", icon: "chatbubble-outline" },
     { label: "Kopier", icon: "copy-outline" },
     { label: "Mer", icon: "share-outline" },
   ];
+  if (step === "dm")
+    return (
+      <Sheet
+        visible
+        onClose={onClose}
+        title="Send til"
+        onBack={() => setStep("main")}
+      >
+        {(close) => (
+          <ShareToChat
+            onPick={(chatId) => {
+              sendMessage(chatId, `${title}: ${link}`);
+              close();
+              showToastAfterSheet(confirmToast.sharedInMessage);
+            }}
+          />
+        )}
+      </Sheet>
+    );
   return (
     <Sheet visible onClose={onClose} title="Del">
       {(close) => (
@@ -52,21 +87,17 @@ export function ShareSheet({
                 key={a.label}
                 accessibilityRole="button"
                 onPress={() => {
-                  close();
-                  if (a.label === "Mer") {
-                    // The system share sheet, with the item link.
-                    setTimeout(
-                      () =>
-                        void Share.share({ message: `thirdplace.app/${slug}` }),
-                      240,
-                    );
+                  if (a.label === "DM") {
+                    setStep("dm");
                     return;
                   }
-                  showToastAfterSheet(
-                    a.label === "Kopier"
-                      ? confirmToast.linkCopied
-                      : confirmToast.sharedInMessage,
-                  );
+                  close();
+                  if (a.label === "Kopier") {
+                    void copyLink(link, true);
+                    return;
+                  }
+                  // The system share sheet, with the item link.
+                  setTimeout(() => void Share.share({ message: link }), 240);
                 }}
                 contentClassName="items-center gap-1"
               >
@@ -83,6 +114,46 @@ export function ShareSheet({
   );
 }
 
+// Your chats, the one you wrote in last first (as the Chat tab lists them).
+function ShareToChat({ onPick }: { onPick: (chatId: string) => void }) {
+  const joined = useJoinedChats();
+  const threads = useThreads();
+  const mine = byLastSent(
+    chats
+      .filter((c) => c.status === "active" && isMember(c, joined))
+      .map((c) => withLastSent(c, threads)),
+    threads,
+  );
+  if (mine.length === 0)
+    return (
+      <Text variant="body" tone="muted">
+        Du har ingen chatter ennå.
+      </Text>
+    );
+  return (
+    <View className="gap-1">
+      {mine.map((c) => (
+        <UIPressable
+          key={c.id}
+          accessibilityRole="button"
+          accessibilityLabel={`Send til ${c.name}`}
+          onPress={() => onPick(c.id)}
+          contentClassName="min-h-12 flex-row items-center gap-3 py-2"
+        >
+          <View className="h-10 w-10 items-center justify-center rounded-full bg-surfaceMuted">
+            <Text variant="caption" weight="semibold">
+              {c.initials}
+            </Text>
+          </View>
+          <Text variant="body" className="flex-1" numberOfLines={2}>
+            {c.name}
+          </Text>
+        </UIPressable>
+      ))}
+    </View>
+  );
+}
+
 // Long-press on a card or row (Phase 18, screen benchmark: iOS context
 // menus, WhatsApp): the item's quick actions without opening it. Only the
 // actions passed in show. Each closes this sheet first; anything that opens
@@ -93,7 +164,19 @@ export type ItemAction = {
   onPress: () => void;
   /** Opens another sheet or navigates: run after this sheet has closed. */
   afterClose?: boolean;
+  /** Blocks, removes or leaves something: red, and listed last (HIG review
+   *  PAGES-04, 0849). */
+  destructive?: boolean;
 };
+
+/** The actions with the destructive ones last, each group in the order
+ *  given. */
+export function destructiveLast(actions: ItemAction[]): ItemAction[] {
+  return [
+    ...actions.filter((a) => !a.destructive),
+    ...actions.filter((a) => a.destructive),
+  ];
+}
 
 export function ItemActionsSheet({
   title,
@@ -110,7 +193,7 @@ export function ItemActionsSheet({
               {subtitle}
             </Text>
           ) : null}
-          {actions.map((a) => (
+          {destructiveLast(actions).map((a) => (
             <UIPressable
               key={a.label}
               accessibilityRole="button"
@@ -122,9 +205,17 @@ export function ItemActionsSheet({
               contentClassName="flex-row items-center gap-3 rounded-sm py-3"
             >
               <View className="h-10 w-10 items-center justify-center rounded-full bg-surfaceMuted">
-                <Icon name={a.icon} size="md" tone="ink" />
+                <Icon
+                  name={a.icon}
+                  size="md"
+                  tone={a.destructive ? "danger" : "ink"}
+                />
               </View>
-              <Text variant="body" className="flex-1">
+              <Text
+                variant="body"
+                tone={a.destructive ? "danger" : undefined}
+                className="flex-1"
+              >
                 {a.label}
               </Text>
             </UIPressable>
@@ -213,12 +304,14 @@ export function BlockSheet({
             label={`Blokker ${first}`}
             variant="danger"
             onPress={() => {
-              if (personId) blockPerson(personId, name);
+              const undo = personId ? blockPerson(personId, name) : undefined;
               close();
-              showToastAfterSheet(blockedToast(first ?? name));
+              showToastAfterSheet(blockedToast(first ?? name, undo));
             }}
           />
-          <Button label="Avbryt" variant="ink" onPress={close} />
+          {/* The safe choice is the quiet one; only the red button is
+              filled (HIG review PAGES-05). */}
+          <Button label="Avbryt" variant="secondary" onPress={close} />
         </View>
       )}
     </Sheet>
@@ -243,7 +336,7 @@ export function LeaveSheet({
               close();
             }}
           />
-          <Button label="Bli værende" variant="ink" onPress={close} />
+          <Button label="Bli værende" variant="secondary" onPress={close} />
         </View>
       )}
     </Sheet>
@@ -361,7 +454,11 @@ export function CancelSheet({
               close();
             }}
           />
-          <Button label="Behold opplevelsen" variant="ink" onPress={close} />
+          <Button
+            label="Behold opplevelsen"
+            variant="secondary"
+            onPress={close}
+          />
         </View>
       )}
     </Sheet>
@@ -432,13 +529,17 @@ export function RateSheet({
           <Text variant="caption" tone="muted">
             {title}
           </Text>
-          <View className="flex-row gap-1">
+          {/* One choice of five: a radio group, each star 44 × 44 (HIG
+              review PAGES-06, 0836; WriteReviewScreen does the same). */}
+          <View className="flex-row" accessibilityRole="radiogroup">
             {[1, 2, 3, 4, 5].map((n) => (
               <Pressable
                 key={n}
-                accessibilityRole="button"
+                accessibilityRole="radio"
+                accessibilityState={{ checked: n === stars }}
                 accessibilityLabel={`${n} av 5 stjerner`}
                 onPress={() => setStars(n)}
+                style={ICON_TARGET}
               >
                 <Icon
                   name={n <= stars ? "star" : "star-outline"}

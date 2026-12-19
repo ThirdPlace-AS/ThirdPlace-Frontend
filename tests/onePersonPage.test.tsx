@@ -1,8 +1,8 @@
 // Review 2026-11-18 PR-10 (0528), «Én profil per person»: a host's profile is
 // their person page, with what they host under «Arrangerer»; /creator/[id]
-// sends old links there; experience pages link a host to it; and Profil
-// opens your own page as others see it (/people/me), without Følg, Melding
-// or the ••• menu.
+// sends old links there; experience pages link a host to it; and your own
+// page as others see it (/people/me) has no Følg, Melding or ••• menu.
+// Profil shows that same page body (user 2026-12-18, 0860).
 import { afterEach, describe, expect, it, jest } from "@jest/globals";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -12,7 +12,8 @@ import ProfileScreen from "../app/(tabs)/profile";
 import { ExperiencePage } from "@/components/experience/ExperiencePage";
 import { experiences, experiencesHostedBy, people } from "@/fixtures";
 import PersonScreen from "@/features/people/PersonScreen";
-import { getMyProfile } from "@/lib/myProfile";
+import { myHostedPublic } from "@/features/people/myHosted";
+import { getMyProfile, publicMeta, publicName } from "@/lib/myProfile";
 
 const mockPush = jest.fn();
 const mockRedirect = jest.fn();
@@ -84,19 +85,74 @@ describe("one page per person", () => {
 });
 
 describe("your own page as others see it", () => {
-  it("opens from Profil", () => {
-    render(<ProfileScreen />, { wrapper });
-    fireEvent.press(screen.getByText("Se profilen som andre ser den"));
-    expect(mockPush).toHaveBeenLastCalledWith("/people/me");
+  // User 2026-12-18 (0860): the profile you see is the one others see.
+  it("Profil shows the same name, line, bio and interests as /people/me", () => {
+    const me = getMyProfile();
+    const texts = (r: ReturnType<typeof render>) => [
+      r.getByText(publicName(me)),
+      r.getByText(publicMeta(me)),
+      ...(me.bio ? [r.getByText(me.bio)] : []),
+      // Interests are pins named for screen readers since 0874.
+      ...me.interests.map((i) => r.getAllByLabelText(i)[0]),
+    ];
+    const tab = render(<ProfileScreen />, { wrapper });
+    expect(texts(tab).every(Boolean)).toBe(true);
+    // Your links and highlights show on Profil as on a person page
+    // (user 2026-12-19).
+    expect(tab.getByLabelText("Instagram: @ola.nordmann.tp")).toBeTruthy();
+    expect(tab.getByText("Høydepunkter")).toBeTruthy();
+    expect(tab.getByText("Fotowalk")).toBeTruthy();
+    expect(tab.queryByText("Se profilen som andre ser den")).toBeNull();
+    // Rediger profil lives in Innstillinger since 0870; Profil's one top
+    // button opens it.
+    expect(tab.queryByLabelText("Rediger profil")).toBeNull();
+    fireEvent.press(tab.getByLabelText("Innstillinger"));
+    expect(mockPush).toHaveBeenLastCalledWith("/settings");
+    tab.unmount();
+
+    mockId = "me";
+    const page = render(<PersonScreen />, { wrapper });
+    expect(texts(page).every(Boolean)).toBe(true);
+    page.unmount();
   });
 
   it("shows your profile with nothing to follow or report", () => {
     mockId = "me";
     render(<PersonScreen />, { wrapper });
     expect(screen.getByText("Slik ser andre deg")).toBeTruthy();
-    expect(screen.getByText(getMyProfile().name)).toBeTruthy();
+    expect(screen.getByText(publicName(getMyProfile()))).toBeTruthy();
     expect(screen.queryByText("Melding")).toBeNull();
     expect(screen.queryByText("Følg")).toBeNull();
     expect(screen.queryByLabelText("Mer")).toBeNull();
+  });
+
+  it("Neste plan is a photo card that opens the experience (2026-12-19)", () => {
+    render(<ProfileScreen />, { wrapper });
+    const card = screen.getByTestId("next-plan-card");
+    const label = String(card.props.accessibilityLabel);
+    expect(label.startsWith("Neste plan: ")).toBe(true);
+    const exp = experiences.find((e) => label.includes(e.title))!;
+    expect(exp).toBeTruthy();
+    fireEvent.press(card);
+    expect(mockPush).toHaveBeenLastCalledWith(`/experience/${exp.id}`);
+  });
+
+  it("Profil keeps what you host in an «Arrangerer» tab, not a rail (2026-12-19)", () => {
+    render(<ProfileScreen />, { wrapper });
+    expect(screen.queryByRole("header", { name: "Arrangerer" })).toBeNull();
+    fireEvent.press(screen.getByRole("tab", { name: "Arrangerer" }));
+    const hosted = myHostedPublic();
+    if (hosted.length === 0) {
+      expect(
+        screen.getByText("Opplevelser du arrangerer, vises her."),
+      ).toBeTruthy();
+    } else {
+      fireEvent.press(
+        screen.getByLabelText(
+          `${hosted[0]!.title}, Arrangerer · ${hosted[0]!.when}`,
+        ),
+      );
+      expect(mockPush).toHaveBeenLastCalledWith(`/experience/${hosted[0]!.id}`);
+    }
   });
 });

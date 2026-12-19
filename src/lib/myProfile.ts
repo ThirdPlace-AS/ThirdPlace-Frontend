@@ -6,6 +6,7 @@ import { profile } from "@/fixtures";
 import type { ImageSourcePropType } from "react-native";
 
 import { libImage, type LibraryKey } from "@/fixtures/images";
+import { sameSocials, type SocialLinks } from "@/lib/socialLinks";
 
 // The signed-in user's own profile (PDF p12–p13): onboarding fills it,
 // Rediger profil edits it, and Profil, Kontoinformasjon, the account switcher
@@ -41,6 +42,12 @@ export type MyProfile = {
   nationalities: readonly string[];
   /** Whether the age shows with the name (founder 2026-12-07: it can be hidden). */
   showAge: boolean;
+  /** The photo across the top of the profile (user 2026-12-18, 0861): one
+   *  picked in Rediger profil, or none (a plain band). Same kinds as the
+   *  avatar; BLOCKED_CONTRACT_GAP: no media upload, a file on the phone. */
+  cover: ProfilePhoto;
+  /** Usernames on other networks (0870), shown as link pills. */
+  socials: SocialLinks;
 };
 
 const SEED: MyProfile = {
@@ -53,6 +60,11 @@ const SEED: MyProfile = {
   gender: null,
   nationalities: [],
   showAge: true,
+  cover: null,
+  // MOCK: the fixture account's own links, so Profil shows them as a person
+  // page does (user 2026-12-19). A new account starts without any
+  // (onboarding's writes).
+  socials: { instagram: "ola.nordmann.tp", tiktok: "ola.nordmann.tp" },
 };
 
 const store = createStore(() => ({ current: SEED }));
@@ -85,8 +97,10 @@ export function profileDraftChanged(
     saved.bio !== draft.bio ||
     saved.languages !== draft.languages ||
     saved.avatar !== draft.avatar ||
+    saved.cover !== draft.cover ||
     saved.gender !== draft.gender ||
     saved.showAge !== draft.showAge ||
+    !sameSocials(saved.socials, draft.socials) ||
     !same(saved.nationalities, draft.nationalities) ||
     !same(saved.interests, draft.interests)
   );
@@ -112,6 +126,24 @@ export function profileSubline(
   ]
     .filter(Boolean)
     .join(" · ");
+}
+
+/** Your name as every profile view shows it (Profil, «Slik ser andre deg»,
+ *  Rediger profil's preview): with the age only when it shows (founder
+ *  2026-12-07). One answer, so you see what others see (user 2026-12-18). */
+export function publicName(
+  p: Pick<MyProfile, "name" | "age" | "showAge">,
+): string {
+  return p.showAge ? `${p.name}, ${p.age}` : p.name;
+}
+
+/** The line under your name in every profile view: the handle. Gender and
+ *  nationalities show as pills under it (`profileVitals`, user 2026-12-18),
+ *  as on everyone else's page. */
+export function publicMeta(
+  _p?: Pick<MyProfile, "gender" | "nationalities">,
+): string {
+  return profile.handle;
 }
 
 export function getMyProfile(): MyProfile {

@@ -3,8 +3,12 @@ import { ScrollView, Share, View } from "react-native";
 
 import { pageBody, Screen, Section, Text, Button } from "@/components/ui";
 import { RouteHeader } from "@/components/RouteHeader";
-import { showToast } from "@/components/Toast";
-import { confirmToast } from "@/copy";
+import { copyLink } from "@/lib/clipboard";
+import {
+  INVITE_CODE,
+  INVITE_LINK,
+  INVITE_MESSAGE,
+} from "@/features/people/inviteLink";
 
 // Inviter venner, per the design (PDF p22): a personal code, copy/share and
 // the invite activity. p22's reward ladder and its activity count are hidden:
@@ -26,7 +30,7 @@ export default function InviteScreen() {
         <Section title="Din kode">
           <View className="items-center rounded-md border border-line bg-surface py-4">
             <Text variant="h1" className="tracking-widest">
-              OLA-TP2026
+              {INVITE_CODE}
             </Text>
           </View>
           <View className="flex-row gap-3">
@@ -34,19 +38,14 @@ export default function InviteScreen() {
               <Button
                 label="Kopier lenke"
                 variant="secondary"
-                onPress={() => showToast(confirmToast.linkCopied)}
+                onPress={() => void copyLink(INVITE_LINK)}
               />
             </View>
             <View className="flex-1">
               <Button
                 label="Del via …"
                 variant="ember"
-                onPress={() =>
-                  void Share.share({
-                    message:
-                      "Bli med på ThirdPlace: thirdplace.app/i/OLA-TP2026",
-                  })
-                }
+                onPress={() => void Share.share({ message: INVITE_MESSAGE })}
               />
             </View>
           </View>

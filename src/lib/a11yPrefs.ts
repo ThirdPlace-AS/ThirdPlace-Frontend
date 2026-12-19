@@ -8,17 +8,21 @@ import type { MapFilters } from "@/components/map/services/mapFilters";
 // - largerText: every Text one step larger (TEXT_SCALE).
 // - wheelchairOnly ("Vis kun rullestolvennlige"): the map and Sveip start
 //   with the step-free filter on (PDF hint "Filtrerer steder automatisk").
+// - vibration ("Vibrasjon", HIG review DS-13, 0857): off skips every moment in
+//   src/lib/haptics.ts.
 // Device settings: kept on the phone from L5 (deviceSettings).
 export type A11yPrefs = {
   reduceMotion: boolean;
   largerText: boolean;
   wheelchairOnly: boolean;
+  vibration: boolean;
 };
 
 export const DEFAULT_A11Y_PREFS: A11yPrefs = {
   reduceMotion: false,
   largerText: false,
   wheelchairOnly: false,
+  vibration: true,
 };
 
 /** "Større tekst": one step up (16 → 18.4 for body text). */
@@ -50,6 +54,7 @@ export function resetA11yPrefs(to: Partial<A11yPrefs> = DEFAULT_A11Y_PREFS) {
       reduceMotion: pick("reduceMotion"),
       largerText: pick("largerText"),
       wheelchairOnly: pick("wheelchairOnly"),
+      vibration: pick("vibration"),
     },
   });
 }

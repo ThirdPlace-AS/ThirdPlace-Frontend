@@ -40,6 +40,8 @@ import {
   setPrivacyPref,
 } from "@/lib/privacyPrefs";
 import { signOut } from "@/lib/signOut";
+import { chatDraft, setChatDraft } from "@/lib/chatDrafts";
+import { enableTwoFactor, useTwoFactor } from "@/lib/twoFactor";
 import {
   getSignupProgress,
   markAccountCreated,
@@ -112,6 +114,19 @@ test("Logg ut resets the account stores and goes to /welcome", () => {
   expect(pinned.result.current).toEqual([]);
   expect(ratings.result.current).toEqual({});
   expect(mockResetTo).toHaveBeenCalledWith("/welcome");
+});
+
+test("Logg ut drops chat drafts and turns totrinnsbekreftelse off (0846, 0847)", () => {
+  const twoFactor = renderHook(() => useTwoFactor());
+  act(() => {
+    setChatDraft("c1", "Halvskrevet");
+    enableTwoFactor("app");
+  });
+  expect(chatDraft("c1")).toBe("Halvskrevet");
+  expect(twoFactor.result.current).toBe("app");
+  act(() => signOut());
+  expect(chatDraft("c1")).toBe("");
+  expect(twoFactor.result.current).toBeNull();
 });
 
 test("Logg ut clears the collab deal (review 2026-11-18 #9)", () => {

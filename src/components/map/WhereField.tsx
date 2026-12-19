@@ -1,7 +1,12 @@
 import { useState } from "react";
 import { TextInput, View } from "react-native";
 
-import { Icon, Text, Pressable as UIPressable } from "@/components/ui";
+import {
+  ICON_SLOP,
+  Icon,
+  Text,
+  Pressable as UIPressable,
+} from "@/components/ui";
 import { areasByRegion } from "@/fixtures";
 import { useThemeColors } from "@/theme";
 
@@ -59,7 +64,7 @@ export function WhereField({
 
   return (
     <View className="gap-4">
-      <View className="h-14 flex-row items-center gap-3 rounded-md border border-line bg-surface px-4">
+      <View className="h-14 flex-row items-center gap-3 rounded-md border border-edge bg-surface px-4">
         <Icon name="search" size="md" tone="muted" />
         <TextInput
           value={text}
@@ -77,7 +82,7 @@ export function WhereField({
               setText("");
               onSelect(null);
             }}
-            hitSlop={8}
+            hitSlop={ICON_SLOP}
             className="w-7"
             contentClassName="h-7 items-center justify-center rounded-full bg-surfaceMuted"
           >

@@ -3540,6 +3540,26 @@ export type MockPerson = {
   /** MOCK verified badge (user 2026-11-27, Varsler's Filtrer "Verifisert");
    *  no verification rule exists (BLOCKED_CONTRACT_GAP). */
   verified?: boolean;
+  /** MOCK profile cover (user 2026-12-18, 0861): a few hand-written people
+   *  picked one; the others show the plain band. */
+  cover?: LibraryKey;
+  /** MOCK Kjønn and Nasjonalitet (user 2026-12-18: hand-written people get
+   *  them, shown like your own). Onboarding's answers; none = not given. */
+  gender?: string;
+  nationalities?: string[];
+  /** MOCK usernames on other networks (0870), shown as link pills. */
+  socials?: Partial<
+    Record<
+      | "instagram"
+      | "tiktok"
+      | "snapchat"
+      | "x"
+      | "facebook"
+      | "linkedin"
+      | "youtube",
+      string
+    >
+  >;
 };
 
 export const people: MockPerson[] = [
@@ -3549,10 +3569,14 @@ export const people: MockPerson[] = [
     handle: "@maria",
     avatar: "person-maria",
     area: "Grünerløkka",
+    gender: "Kvinne",
+    nationalities: ["Norge"],
     bio: "Kaffeentusiast og vert for morgenkaffen. Elsker å møte nye folk.",
     mutuals: 4,
     interests: ["Kaffe", "Fotografi", "Bakst"],
     verified: true,
+    cover: "venue-cafe-2",
+    socials: { instagram: "maria.movik.tp", tiktok: "maria.movik.tp" },
   },
   {
     id: "u2",
@@ -3560,9 +3584,13 @@ export const people: MockPerson[] = [
     handle: "@jonasb",
     avatar: "person-jonas",
     area: "Tøyen",
+    gender: "Mann",
+    nationalities: ["Norge", "Sverige"],
     bio: "Løper, syklist og kaffedrikker. Ofte på kafeen på hjørnet.",
     mutuals: 2,
     interests: ["Løping", "Sykkel", "Kaffe"],
+    cover: "river-1",
+    socials: { instagram: "jonasberg.tp", linkedin: "jonasberg-tp" },
   },
   {
     id: "u3",
@@ -3570,9 +3598,12 @@ export const people: MockPerson[] = [
     handle: "@asek",
     avatar: "person-ase",
     area: "Sofienberg",
+    gender: "Kvinne",
+    nationalities: ["Norge"],
     bio: "Bokorm. Leder lesesirkelen for nordisk krim.",
     mutuals: 1,
     interests: ["Litteratur", "Diskusjon", "Vin"],
+    cover: "venue-books-2",
   },
   {
     id: "u4",
@@ -3580,6 +3611,8 @@ export const people: MockPerson[] = [
     handle: "@sofie",
     avatar: "person-sofie",
     area: "Grünerløkka",
+    gender: "Kvinne",
+    nationalities: ["Danmark"],
     bio: "Musikkelsker og konsertgjenger. Alltid klar for en jazzkveld.",
     mutuals: 3,
     interests: ["Konserter", "Jazz", "Vin"],
@@ -3590,6 +3623,8 @@ export const people: MockPerson[] = [
     handle: "@erikh",
     avatar: "person-erik",
     area: "Grønland",
+    gender: "Mann",
+    nationalities: ["Norge", "Pakistan"],
     bio: "Hobbykokk og krydderjeger. Driver et lite sykkelverksted på si.",
     mutuals: 0,
     interests: ["Matlaging", "Sykkel", "Verksted"],
@@ -3600,6 +3635,8 @@ export const people: MockPerson[] = [
     handle: "@ninad",
     avatar: "person-nina",
     area: "Torshov",
+    gender: "Ikke-binær",
+    nationalities: ["Norge"],
     bio: "Naturvin, lange turer og helgeklatring.",
     mutuals: 2,
     interests: ["Vin", "Friluftsliv", "Klatring"],
@@ -3611,6 +3648,8 @@ export const people: MockPerson[] = [
     handle: "@tomt",
     avatar: "person-tom",
     area: "Vulkan",
+    gender: "Mann",
+    nationalities: ["Polen"],
     bio: "Jobber med vin og liker å forklare hvordan den lages. Vert for naturvinkveldene.",
     mutuals: 1,
     interests: ["Vin", "Mat", "Kortreist"],
@@ -3621,6 +3660,8 @@ export const people: MockPerson[] = [
     handle: "@perfoto",
     avatar: "person-per",
     area: "Grünerløkka",
+    gender: "Vil ikke si",
+    nationalities: [],
     bio: "Fotograf som liker gatelivet på Løkka. Viser gjerne enkle grep for bedre bilder.",
     mutuals: 0,
     interests: ["Fotografi", "Byvandring", "Kaffe"],
@@ -4071,13 +4112,23 @@ export function notificationTimeLabel(minutesAgo: number): string {
   return `${Math.round(minutesAgo / 10080)} u`;
 }
 
-export const NOTIFICATION_GROUPS = ["I dag", "Denne uka", "Tidligere"] as const;
+// Instagram's activity sections (user 2026-12-19: «make the notification
+// page look like Instagram»), from the notice's age alone.
+export const NOTIFICATION_GROUPS = [
+  "I dag",
+  "I går",
+  "Siste 7 dager",
+  "Siste 30 dager",
+  "Tidligere",
+] as const;
 export type NotificationGroup = (typeof NOTIFICATION_GROUPS)[number];
 
 // Buckets a notification by age for Instagram-style section headers.
 export function notificationGroup(minutesAgo: number): NotificationGroup {
   if (minutesAgo < 1440) return "I dag";
-  if (minutesAgo < 10080) return "Denne uka";
+  if (minutesAgo < 2880) return "I går";
+  if (minutesAgo < 10080) return "Siste 7 dager";
+  if (minutesAgo < 43200) return "Siste 30 dager";
   return "Tidligere";
 }
 

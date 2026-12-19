@@ -53,7 +53,7 @@ function wrapper({ children }: { children: React.ReactNode }) {
 }
 
 const week = MOCK_NOTIFICATIONS.filter(
-  (n) => notificationGroup(n.minutesAgo) === "Denne uka",
+  (n) => notificationGroup(n.minutesAgo) === "Siste 7 dager",
 );
 const follows = week.filter((n) => n.type === "follow");
 
@@ -95,13 +95,18 @@ describe("collapsing", () => {
 });
 
 describe("Varsler", () => {
-  it("shows the collapsed card; a tap opens Følgere and reads all of them", () => {
+  it("folds every new follower into «Nye følgere»; a tap opens Følgere and reads them", () => {
+    // User 2026-12-19: one row at the top for all of them, whatever the day.
+    const all = MOCK_NOTIFICATIONS.filter((n) => n.type === "follow");
     const reads = renderHook(() => useNotificationReads());
     render(<NotificationsScreen />, { wrapper });
-    const actor = `${follows[0]?.actorName} og ${follows.length - 1} andre`;
-    fireEvent.press(screen.getByText(actor));
+    const row = screen.getByTestId("notification-followers");
+    const actor = `${all[0]?.actorName} og ${all.length - 1} andre`;
+    expect(screen.getByText(actor)).toBeTruthy();
+    expect(screen.getByText("Nye følgere")).toBeTruthy();
+    fireEvent.press(row);
     expect(mockPush).toHaveBeenCalledWith("/profile/followers");
     const read = reads.result.current.readIds;
-    expect(follows.every((n) => read.has(n.id))).toBe(true);
+    expect(all.every((n) => read.has(n.id))).toBe(true);
   });
 });

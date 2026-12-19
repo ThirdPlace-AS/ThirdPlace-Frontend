@@ -3,6 +3,7 @@ import { router, type Href } from "expo-router";
 import { useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import {
+  ROW_TARGET,
   Badge,
   Chart,
   Icon,
@@ -12,7 +13,7 @@ import {
   Screen,
   Section,
   Text,
-  Chip,
+  ChipGroup,
 } from "@/components/ui";
 import { byStart } from "@/features/workspace/calendarOrder";
 import { hubToday } from "@/features/workspace/hubToday";
@@ -115,7 +116,7 @@ function WorkspaceHubContent() {
             </Text>
           </View>
           <UIPressable
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            hitSlop={LINK_SLOP}
             accessibilityRole="button"
             accessibilityLabel={`Bytt til ${me.name}`}
             onPress={() => {
@@ -165,6 +166,7 @@ function StartSteps({ steps }: { steps: BusinessStep[] }) {
           dimWhenDisabled={false}
           onPress={() => router.push(step.href)}
           contentClassName="flex-row items-center gap-2 py-2"
+          contentStyle={ROW_TARGET}
           pressedScale={0.99}
         >
           <Icon
@@ -261,6 +263,7 @@ function TodayRow({
       accessibilityLabel={label}
       onPress={onPress}
       contentClassName="flex-row items-center gap-2 py-2"
+      contentStyle={ROW_TARGET}
       pressedScale={0.99}
     >
       <Icon name={icon} size="sm" tone="muted" />
@@ -341,16 +344,14 @@ function WorkspaceAnalyticsContent() {
     <Screen edges={["top"]}>
       <RouteHeader title="Analyse" />
       <ScrollView contentContainerClassName={pageBody.blocks}>
-        <View className="flex-row items-center gap-2">
-          {RANGES.map((r) => (
-            <Chip
-              key={r}
-              label={r}
-              selected={range === r}
-              onPress={() => setRange(r)}
-            />
-          ))}
-        </View>
+        {/* One view at a time: a radio group, as on Marketplace-analyse
+            (HIG review ACCOUNT-17, 0856). */}
+        <ChipGroup
+          label="Periode"
+          options={RANGES}
+          value={range}
+          onChange={(r) => setRange(r as (typeof RANGES)[number])}
+        />
         <View className="flex-row flex-wrap gap-3">
           {STATS[range].map(([v, l]) => (
             <View

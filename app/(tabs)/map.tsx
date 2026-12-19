@@ -26,6 +26,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { media } from "@/theme";
 
 import {
+  useLargeText,
+  useTextSize,
   ErrorState,
   Icon,
   IconButton,
@@ -37,6 +39,7 @@ import { Illustration } from "@/components/illustrations/Illustration";
 import { canUseMapbox, MapCanvas } from "@/components/map/MapCanvas";
 import { DiscoveryModeTabs } from "@/components/map/DiscoveryModeTabs";
 import { MapFilterButton } from "@/components/map/MapFilterButton";
+import { searchBarHeight } from "@/components/map/searchBarHeight";
 import {
   MapDetailSheet,
   type MapDetailSheetHandle,
@@ -93,6 +96,13 @@ const MAP_READY_FALLBACK_MS = 3000;
 // Map-only — no list view. All data is MOCK fixtures (no backend).
 export default function MapScreen() {
   const insets = useSafeAreaInsets();
+  const large = useLargeText();
+  const textSize = useTextSize();
+  // A set height that grows with the text (searchBarHeight, 0858).
+  const barStyle = useMemo(
+    () => ({ height: searchBarHeight(textSize) }),
+    [textSize],
+  );
   const { height: windowHeight } = useWindowDimensions();
   // Keep the bottom-right map tools clear of the persistent ~12% browse peek.
   // Tools sit just above the browse peek: its measured height once known
@@ -603,7 +613,7 @@ export default function MapScreen() {
               bar itself never takes focus (no residual keyboard on close). */}
           <View
             className="flex-row items-center flex-1 border rounded-full border-line bg-surface"
-            style={{ height: 48 }}
+            style={barStyle}
           >
             <UIPressable
               accessibilityRole="button"
@@ -630,9 +640,25 @@ export default function MapScreen() {
                 tone={filters.query ? "ink" : "muted"}
                 className="flex-1"
               >
-                {filters.query || "Søk steder, opplevelser …"}
+                {filters.query ||
+                  // One short hint at large text (HIG review PHONE-11, 0837).
+                  (large ? "Søk steder" : "Søk steder, opplevelser …")}
               </Text>
             </UIPressable>
+            {/* A search that holds text can be cleared from the bar (HIG
+                review MAP-04, 0849): a sibling of the opener, not inside it. */}
+            {filters.query ? (
+              <IconButton
+                icon="close-circle"
+                label="Tøm søk"
+                size="sm"
+                tone="muted"
+                onPress={() => {
+                  setMapQuery("");
+                  setSubmitted(null);
+                }}
+              />
+            ) : null}
             {/* No divider between search and Filtre (user 2026-11-28,
                 0593). Applied filters show only as this number (founder
                 2026-11-08: no filter chips on the map). */}
@@ -724,7 +750,7 @@ export default function MapScreen() {
 
       {/* Error / offline overlay — recoverable via retry */}
       {errored ? (
-        <MapStateCard>
+        <MapStateCard dim>
           <ErrorState
             fill={false}
             illustration={<Illustration name="offline" width={128} />}

@@ -62,3 +62,40 @@ async function pick(square: boolean): Promise<PhotoPick> {
     return { status: "unavailable" };
   }
 }
+
+export type StoryPick =
+  | { status: "picked"; kind: "photo" | "video"; uri: string }
+  | { status: "cancelled" }
+  | { status: "unavailable" };
+
+/** A photo or, where this build can play one (expo-video), a video for a
+ *  story (user 2026-12-18). Stays on the phone like the other picks. */
+export async function pickStoryMedia(): Promise<StoryPick> {
+  const picker = loadPicker();
+  if (!picker) return { status: "unavailable" };
+  try {
+    const result = await picker.launchImageLibraryAsync({
+      mediaTypes: canPlayVideo() ? ["images", "videos"] : ["images"],
+      quality: 0.8,
+    });
+    const asset = result.canceled ? undefined : result.assets?.[0];
+    if (!asset?.uri) return { status: "cancelled" };
+    return {
+      status: "picked",
+      kind: asset.type === "video" ? "video" : "photo",
+      uri: asset.uri,
+    };
+  } catch {
+    return { status: "unavailable" };
+  }
+}
+
+/** Whether this build has the video player's native side (a dev client
+ *  built before expo-video has none). */
+export function canPlayVideo(): boolean {
+  if (Platform.OS === "web") return false;
+  const native = (
+    globalThis as { expo?: { modules?: Record<string, unknown> } }
+  ).expo?.modules;
+  return Boolean(native?.ExpoVideo);
+}

@@ -7,10 +7,11 @@
 // then toast in product voice.
 import { router, type Href } from "expo-router";
 import { useState } from "react";
-import { View } from "react-native";
+import { Linking, View } from "react-native";
 
 import { showToast } from "@/components/Toast";
 import {
+  LINK_SLOP,
   FormPage,
   Icon,
   Page,
@@ -25,7 +26,6 @@ import {
 } from "@/components/ui";
 import { confirmToast } from "@/copy";
 import { useBusinessAccount } from "@/lib/ownedBusinesses";
-import { gutterPx } from "@/theme";
 import {
   switchToBusiness,
   switchToPersonal,
@@ -36,13 +36,22 @@ import { getSignupEmail } from "@/lib/signupProgress";
 import { setA11yPrefs, useA11yPrefs } from "@/lib/a11yPrefs";
 import { setBlocked, useBlocked } from "@/lib/blocked";
 import { goBackOr } from "@/lib/navigation";
+import { useTwoFactor } from "@/lib/twoFactor";
+import { askNotificationPermission } from "@/lib/reminders";
+import { useNotificationPermission } from "@/lib/useNotificationPermission";
 import {
   setNotificationPref,
   useNotificationPrefs,
 } from "@/lib/notificationPrefs";
 import { signOut } from "@/lib/signOut";
 
-import { NavRow, ToggleList, ToggleRow } from "./settingsUi";
+import {
+  NavRow,
+  SettingsCard,
+  SettingsSection,
+  ToggleList,
+  ToggleRow,
+} from "./settingsUi";
 
 function Session({
   icon,
@@ -72,7 +81,7 @@ function Session({
           accessibilityRole="button"
           accessibilityLabel={`Logg ut ${name}`}
           onPress={onSignOut}
-          hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+          hitSlop={LINK_SLOP}
         >
           <Text variant="label" weight="semibold">
             Logg ut
@@ -139,14 +148,18 @@ function LinkRow({
   icon,
   label,
   href,
+  value,
 }: {
   icon: IconName;
   label: string;
   href: Href;
+  /** The setting's state before the chevron («På», «Av»). */
+  value?: string;
 }) {
   return (
     <UIPressable
       accessibilityRole="button"
+      accessibilityLabel={value ? `${label}, ${value}` : undefined}
       onPress={() => router.push(href)}
       contentClassName="flex-row items-center gap-3 rounded-md border border-line bg-surface p-3"
       pressedScale={0.99}
@@ -155,17 +168,30 @@ function LinkRow({
       <Text variant="label" weight="semibold" className="flex-1">
         {label}
       </Text>
+      {value ? (
+        <Text variant="label" weight="regular" tone="muted">
+          {value}
+        </Text>
+      ) : null}
       <Icon name="chevron-forward" size="sm" tone="muted" />
     </UIPressable>
   );
 }
 
 // Kontoinformasjon (PDF p19): E-post, Telefon, Passord, Aktive økter.
+// HIG review Low (0856): «Lagre endringer» turns on once E-post or Telefon
+// has changed (ACCOUNT-03), and Slett konto has a link at the foot of the
+// page, where account actions are looked for (ACCOUNT-02; Personvern keeps
+// its row too).
+const START_PHONE = "+47 912 34 567";
 export function AccountScreen() {
   // The address typed at sign-up (O6), else the demo persona's.
-  const [email, setEmail] = useState(() => getSignupEmail() || "ola@epost.no");
-  const [phone, setPhone] = useState("+47 912 34 567");
+  const [startEmail] = useState(() => getSignupEmail() || "ola@epost.no");
+  const [email, setEmail] = useState(startEmail);
+  const [phone, setPhone] = useState(START_PHONE);
+  const changed = email.trim() !== startEmail || phone.trim() !== START_PHONE;
   const [sessions, setSessions] = useState(SESSIONS);
+  const twoFactor = useTwoFactor();
   return (
     <FormPage
       title="Kontoinformasjon"
@@ -173,6 +199,7 @@ export function AccountScreen() {
         <Button
           label="Lagre endringer"
           variant="ink"
+          disabled={!changed}
           onPress={() => {
             goBackOr("/settings" as Href);
             showToast(confirmToast.accountSaved);
@@ -197,6 +224,7 @@ export function AccountScreen() {
         icon="shield-checkmark-outline"
         label="Totrinnsbekreftelse"
         href="/two-factor"
+        value={twoFactor ? "På" : "Av"}
       />
       <LinkRow
         icon="id-card-outline"
@@ -227,7 +255,7 @@ export function AccountScreen() {
               setSessions((list) => list.filter((x) => x.current));
               showToast(confirmToast.otherSessionsSignedOut);
             }}
-            hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
+            hitSlop={LINK_SLOP}
             className="self-start"
           >
             <Text variant="label" weight="semibold" tone="danger">
@@ -236,6 +264,16 @@ export function AccountScreen() {
           </UIPressable>
         ) : null}
       </Section>
+      <UIPressable
+        accessibilityRole="button"
+        onPress={() => router.push("/settings/delete" as Href)}
+        hitSlop={LINK_SLOP}
+        className="self-start pt-2"
+      >
+        <Text variant="label" weight="semibold" tone="danger">
+          Slett konto
+        </Text>
+      </UIPressable>
     </FormPage>
   );
 }
@@ -251,6 +289,7 @@ export function ChangePasswordScreen() {
   const short = pw.length > 0 && pw.length < 8;
   const mismatch = again.length > 0 && again !== pw;
   const ok = current.length > 0 && pw.length >= 8 && again === pw;
+  const needCurrent = current.length === 0 && pw.length > 0;
   return (
     <FormPage
       title="Endre passord"
@@ -266,13 +305,22 @@ export function ChangePasswordScreen() {
         />
       }
     >
-      <Input
-        label="Nåværende passord"
-        type="password"
-        secureTextEntry
-        value={current}
-        onChangeText={setCurrent}
-      />
+      <View className="gap-1">
+        <Input
+          label="Nåværende passord"
+          type="password"
+          secureTextEntry
+          value={current}
+          onChangeText={setCurrent}
+        />
+        {/* HIG review ACCOUNT-32 (0856): the button waited on this field
+            with nothing saying so. */}
+        {needCurrent ? (
+          <Text variant="caption" tone="muted">
+            Skriv inn passordet du har nå.
+          </Text>
+        ) : null}
+      </View>
       <View className="gap-1">
         <Input
           label="Nytt passord"
@@ -368,11 +416,49 @@ export function LinkedAccountsScreen() {
           </Text>
         </UIPressable>
       ) : null}
+      {/* The on-screen way to switch (HIG review NAV-08, 0849): the rows
+          above. Profil keeps its long hold as the quick way (user
+          2026-11-26, 0537: no chip on Profil). */}
       <Text variant="caption" tone="muted">
-        Har du en bedrift eller er Skaper, kan du koble kontoene her. Hold inne
-        Profil-fanen for å bytte.
+        Har du en bedrift eller er Skaper, kan du koble kontoene her. Du bytter
+        med «Bytt til», eller ved å holde inne Profil-fanen.
       </Text>
     </Page>
+  );
+}
+
+// What the phone allows, above the switches (HIG review ACCOUNT-08, 0848):
+// the switches choose what ThirdPlace may send, the phone decides whether
+// anything shows. Not asked yet: one button asks, here in context. Turned
+// off for good: only the phone's settings can turn it back on. Read again
+// whenever the app comes back to the front.
+function PhonePermissionCard() {
+  const { permission, refresh } = useNotificationPermission();
+  if (permission !== "ask" && permission !== "blocked") return null;
+  const blocked = permission === "blocked";
+  return (
+    <View className="gap-3 rounded-md border border-line bg-surface p-4">
+      <View accessible className="gap-1">
+        <Text variant="label" weight="semibold">
+          {blocked
+            ? "Varsler er slått av for ThirdPlace"
+            : "Varsler er ikke slått på ennå"}
+        </Text>
+        <Text variant="caption" tone="muted">
+          {blocked
+            ? "Slå dem på i telefonens innstillinger."
+            : "Telefonen spør deg først. Valgene under gjelder når varsler er på."}
+        </Text>
+      </View>
+      <Button
+        label={blocked ? "Åpne innstillinger" : "Slå på varsler"}
+        variant={blocked ? "secondary" : "ink"}
+        onPress={() => {
+          if (blocked) void Linking.openSettings();
+          else void askNotificationPermission().then(refresh);
+        }}
+      />
+    </View>
   );
 }
 
@@ -382,6 +468,7 @@ export function NotificationSettingsScreen() {
   const prefs = useNotificationPrefs();
   return (
     <Page title="Varsler" density="sections">
+      <PhonePermissionCard />
       <Section title="Push" rows>
         <ToggleList
           values={prefs}
@@ -449,10 +536,13 @@ export function AccessibilitySettingsScreen() {
   const prefs = useA11yPrefs();
   return (
     <Page title="Tilgjengelighet" density="sections">
-      <View style={{ marginHorizontal: -gutterPx }}>
+      <SettingsCard>
+        {/* HIG review DS-09 (0857): the switch is one step; the phone's
+            own text size applies on top, with no cap. */}
         <ToggleRow
           icon="text-outline"
           label="Større tekst"
+          hint="Ett hakk større, i tillegg til telefonens tekststørrelse"
           value={prefs.largerText}
           onValueChange={(v) => setA11yPrefs({ largerText: v })}
         />
@@ -463,18 +553,26 @@ export function AccessibilitySettingsScreen() {
           value={prefs.reduceMotion}
           onValueChange={(v) => setA11yPrefs({ reduceMotion: v })}
         />
-      </View>
-      <Section title="Kart" rows>
-        <View style={{ marginHorizontal: -gutterPx }}>
-          <ToggleRow
-            icon="accessibility-outline"
-            label="Vis kun rullestolvennlige"
-            hint="Filtrerer steder automatisk"
-            value={prefs.wheelchairOnly}
-            onValueChange={(v) => setA11yPrefs({ wheelchairOnly: v })}
-          />
-        </View>
-      </Section>
+        {/* HIG review DS-13 (0857): the app's few vibrations can be
+            turned off here (iPhone has no system switch for them). */}
+        <ToggleRow
+          icon="phone-portrait-outline"
+          label="Vibrasjon"
+          hint="Små vibrasjoner når du lagrer, sender eller blir med"
+          value={prefs.vibration}
+          onValueChange={(v) => setA11yPrefs({ vibration: v })}
+        />
+      </SettingsCard>
+      {/* Innstillinger's heading look (0865). */}
+      <SettingsSection title="Kart">
+        <ToggleRow
+          icon="accessibility-outline"
+          label="Vis kun rullestolvennlige"
+          hint="Filtrerer steder automatisk"
+          value={prefs.wheelchairOnly}
+          onValueChange={(v) => setA11yPrefs({ wheelchairOnly: v })}
+        />
+      </SettingsSection>
     </Page>
   );
 }
@@ -490,14 +588,12 @@ export function HelpScreen() {
   ];
   return (
     <Page title="Hjelp og støtte">
-      <Section title="Vanlige spørsmål">
-        <View className="overflow-hidden rounded-md border border-line bg-surface">
-          {faq.map((q) => (
-            // Topics only: no answers exist yet, so the rows are not links.
-            <NavRow key={q} icon="help-circle-outline" label={q} />
-          ))}
-        </View>
-      </Section>
+      <SettingsSection title="Vanlige spørsmål">
+        {faq.map((q) => (
+          // Topics only: no answers exist yet, so the rows are not links.
+          <NavRow key={q} icon="help-circle-outline" label={q} />
+        ))}
+      </SettingsSection>
       <Button
         label="Opprett supportsak"
         variant="ink"
@@ -543,7 +639,7 @@ export function BlockedUsersScreen() {
             accessibilityLabel={
               b.blocked ? `Avblokkér ${b.name}` : `Blokker ${b.name} igjen`
             }
-            hitSlop={{ top: 14, bottom: 14, left: 10, right: 10 }}
+            hitSlop={LINK_SLOP}
             onPress={() => setBlocked(b.key, !b.blocked)}
           >
             <Text

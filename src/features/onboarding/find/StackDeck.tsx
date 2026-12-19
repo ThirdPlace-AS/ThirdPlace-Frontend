@@ -487,7 +487,9 @@ function StackEnd({
                   tone="onMedia"
                   numberOfLines={1}
                   className="uppercase"
-                  style={{ fontSize: 9, lineHeight: 12 }}
+                  // 11 px, the smallest size the app uses (HIG review
+                  // DS-10, 0857; it was 9).
+                  style={{ fontSize: 11, lineHeight: 14 }}
                 >
                   {placeTypeLabel(x.p)}
                 </Text>

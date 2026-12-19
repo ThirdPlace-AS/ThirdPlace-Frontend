@@ -33,14 +33,21 @@ const SEED: readonly BlockedEntry[] = [
 const store = createStore(() => ({ entries: SEED }));
 const selectEntries = (s: { entries: readonly BlockedEntry[] }) => s.entries;
 
-/** Blokker: adds the person (or blocks them again). */
-export function blockPerson(key: string, name: string) {
+/** Blokker: adds the person (or blocks them again). Returns the toast's
+ *  Angre: the person's row goes back to how it was (HIG review DS-06, 0840). */
+export function blockPerson(key: string, name: string): () => void {
   const { entries } = store.getState();
   const existing = entries.find((e) => e.key === key);
   const next = existing
     ? entries.map((e) => (e.key === key ? { ...e, blocked: true } : e))
     : [...entries, { key, name, detail: "Blokkert i dag", blocked: true }];
   store.setState({ entries: next });
+  return () =>
+    store.setState(({ entries: now }) => ({
+      entries: existing
+        ? now.map((e) => (e.key === key ? existing : e))
+        : now.filter((e) => e.key !== key),
+    }));
 }
 
 /** Avblokkér / Angre on Blokkerte brukere: the row stays until you leave. */

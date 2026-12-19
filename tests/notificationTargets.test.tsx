@@ -90,7 +90,11 @@ describe("notification targets", () => {
 
   it("a tap marks the card read and opens it", () => {
     render(<NotificationsScreen />, { wrapper });
-    const first = MOCK_NOTIFICATIONS[0]!;
+    // The newest notice that has a row of its own (new followers share
+    // «Nye følgere», 2026-12-19).
+    const first = MOCK_NOTIFICATIONS.find(
+      (n) => n.type !== "follow" && !n.read,
+    )!;
     fireEvent.press(
       screen.getByLabelText(`${first.actorName} ${first.text}, ulest`),
     );

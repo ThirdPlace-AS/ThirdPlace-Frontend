@@ -42,6 +42,10 @@ const ROW_STYLE = {
   marginTop: -SHADOW_ROOM.top,
   marginBottom: -SHADOW_ROOM.bottom,
 } as const;
+// A pill is about 36 tall; 6 above and below make the touch 48 (HIG
+// review MAP-03, 0836). The row pads 12 above and 24 below, so the slop
+// stays inside the scroll view, where Android still delivers the touch.
+const PILL_SLOP = { top: 6, bottom: 6 } as const;
 const ROW_CONTENT = {
   paddingTop: 4 + SHADOW_ROOM.top,
   paddingBottom: 4 + SHADOW_ROOM.bottom,
@@ -161,6 +165,7 @@ const ModePill = memo(function ModePill({
       accessibilityState={{ selected }}
       accessibilityLabel={label}
       onPress={() => onPress(mode)}
+      hitSlop={PILL_SLOP}
       onLayout={(e) =>
         onPillLayout(mode, e.nativeEvent.layout.x, e.nativeEvent.layout.width)
       }

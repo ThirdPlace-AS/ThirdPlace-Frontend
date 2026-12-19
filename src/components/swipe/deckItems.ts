@@ -227,15 +227,8 @@ export function deckForMode(
       if (e) card = experienceToDeckItem(e);
     }
     if (!card) continue;
-    // For deg says why a card comes early (D3), as its first line.
-    items.push(
-      it.reason
-        ? {
-            ...card,
-            lines: [{ icon: "heart-outline", text: it.reason }, ...card.lines],
-          }
-        : card,
-    );
+    // For deg puts matches first (D3) without saying why (user 2026-12-18).
+    items.push(card);
   }
   return { items, emptyMessage: result.emptyMessage };
 }

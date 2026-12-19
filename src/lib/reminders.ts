@@ -112,6 +112,30 @@ export async function askNotificationPermission(): Promise<
   }
 }
 
+/** What the phone allows ThirdPlace's notifications: on, not asked yet (or
+ *  askable again), turned off for good (only the phone's settings can turn
+ *  them back on), or no notification module. */
+export type NotificationPermission =
+  | "granted"
+  | "ask"
+  | "blocked"
+  | "unavailable";
+
+/** Reads the phone's notification permission without asking (no prompt, no
+ *  channel made), for Innstillinger → Varsler (HIG review ACCOUNT-08,
+ *  0848). Never throws. */
+export async function readNotificationPermission(): Promise<NotificationPermission> {
+  const n = loadNotifications();
+  if (!n) return "unavailable";
+  try {
+    const p = await n.getPermissionsAsync();
+    if (p.granted) return "granted";
+    return p.canAskAgain ? "ask" : "blocked";
+  } catch {
+    return "unavailable";
+  }
+}
+
 /** Asks the OS once (in context), then schedules the reminders still ahead
  *  for one joined time. Resolves with what happened; never throws. */
 export async function setReminders({

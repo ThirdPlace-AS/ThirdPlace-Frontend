@@ -38,6 +38,7 @@ export {
 } from "./motion";
 export {
   elevationFor,
+  ON_MEDIA_HALO,
   useElevation,
   useRaisedEdge,
   type Elevation,

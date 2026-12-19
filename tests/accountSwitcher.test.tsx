@@ -24,6 +24,8 @@ jest.mock("expo-router", () => ({
     navigate: jest.fn(),
     canGoBack: () => true,
   },
+  // Profil's status bar style follows focus (0873).
+  useFocusEffect: () => {},
 }));
 
 const METRICS = {

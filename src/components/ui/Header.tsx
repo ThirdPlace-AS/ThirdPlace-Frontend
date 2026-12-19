@@ -13,7 +13,7 @@ import { goBackOr } from "@/lib/navigation";
 
 import { BACK_ICON, IconButton } from "./IconButton";
 import { ProgressBar } from "./ProgressBar";
-import { Text } from "./Text";
+import { Text, useTitleWrap } from "./Text";
 
 // A page opened cold from a deep link has no history: back goes to the map.
 const goBack = () => goBackOr("/map");
@@ -43,6 +43,7 @@ export function Header({
   inset?: boolean;
 }) {
   const large = size === "large";
+  const titleWrap = useTitleWrap();
   if (size === "page") {
     return (
       <View className={`gap-4 pb-2 ${inset ? "px-gutter" : ""}`}>
@@ -73,7 +74,7 @@ export function Header({
       {showBack ? (
         <IconButton icon={BACK_ICON} label="Tilbake" onPress={onBack} />
       ) : null}
-      <Text variant={large ? "h1" : "h2"} numberOfLines={1} className="flex-1">
+      <Text variant={large ? "h1" : "h2"} {...titleWrap} className="flex-1">
         {title}
       </Text>
       {trailing ? (

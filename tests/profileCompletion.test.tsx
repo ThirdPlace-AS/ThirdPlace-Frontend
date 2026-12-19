@@ -22,7 +22,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import ProfileScreen from "../app/(tabs)/profile";
 import { useMapSaved } from "@/components/map/hooks/useMapSaved";
-import { groupById } from "@/fixtures";
+import { groupById, profile } from "@/fixtures";
 import EditProfileScreen from "@/features/profile/EditProfileScreen";
 import {
   getMyProfile,
@@ -48,6 +48,8 @@ jest.mock("expo-router", () => ({
     navigate: jest.fn(),
     canGoBack: () => true,
   },
+  // Profil's status bar style follows focus (0873).
+  useFocusEffect: () => {},
 }));
 
 const METRICS = {
@@ -145,7 +147,9 @@ describe("Kom i gang", () => {
     expect(screen.queryByText("Veien til Skaper")).toBeNull();
     // The demo account has a photo, nothing saved and no group yet.
     expect(screen.getByText("Kom i gang")).toBeTruthy();
-    expect(screen.getByText("1 av 3 er på plass")).toBeTruthy();
+    // Folded until its header is pressed (user 2026-12-18, 0870).
+    expect(screen.queryByText("Lagre et sted")).toBeNull();
+    fireEvent.press(screen.getByLabelText("Kom i gang, 1 av 3 er på plass"));
     expect(screen.queryByText("Legg til et profilbilde")).toBeNull();
     fireEvent.press(screen.getByText("Lagre et sted"));
     expect(mockPush).toHaveBeenCalledWith("/map");
@@ -170,7 +174,9 @@ describe("Kom i gang", () => {
     const id = suggestedGroupId(getMyProfile().interests) ?? "";
     act(() => leaveGroup(id));
     expect(screen.getByText("Kom i gang")).toBeTruthy();
-    expect(screen.getByText("2 av 3 er på plass")).toBeTruthy();
+    expect(
+      screen.getByLabelText("Kom i gang, 2 av 3 er på plass"),
+    ).toBeTruthy();
   });
 });
 
@@ -196,7 +202,9 @@ describe("Fullfør profilen", () => {
     expect(screen.queryByText("Fullfør profilen")).toBeNull();
     act(() => updateMyProfile({ bio: "" }));
     expect(screen.getByText("Fullfør profilen")).toBeTruthy();
-    expect(screen.getByText("2 av 3 er på plass")).toBeTruthy();
+    fireEvent.press(
+      screen.getByLabelText("Fullfør profilen, 2 av 3 er på plass"),
+    );
     fireEvent.press(screen.getByText("Skriv litt om deg selv"));
     expect(mockPush).toHaveBeenCalledWith("/profile/edit");
     // "Vis meg som deltaker" is a privacy choice, never a step.
@@ -223,7 +231,11 @@ describe("Rediger profil", () => {
     fireEvent.changeText(screen.getByDisplayValue("Ola Nordmann"), "Ola N.");
     fireEvent.press(screen.getByLabelText("Forhåndsvis"));
     expect(screen.getByText("Slik ser andre profilen din.")).toBeTruthy();
-    expect(screen.getByText("Ola N.")).toBeTruthy();
+    // The same name as Profil and /people/me: with the age when it shows.
+    const me = getMyProfile();
+    expect(
+      screen.getByText(me.showAge ? `Ola N., ${me.age}` : "Ola N."),
+    ).toBeTruthy();
     expect(screen.getByText("Arrangerer")).toBeTruthy();
     // Nothing was saved, and there is no Følg / Melding on your own page.
     expect(getMyProfile().name).toBe("Ola Nordmann");
@@ -262,7 +274,16 @@ describe("Rediger profil", () => {
     expect(guard().blocked).toBe(false);
     fireEvent.press(screen.getByText("Ikke-binær"));
     expect(guard().blocked).toBe(true);
-    fireEvent.changeText(screen.getByLabelText("Nasjonalitet"), "Norge, Chile");
+    // Picked from the country list, not typed (0870).
+    fireEvent.press(screen.getByLabelText("Nasjonalitet: Velg land"));
+    fireEvent.changeText(screen.getByLabelText("Søk etter land"), "nor");
+    fireEvent.press(screen.getByRole("checkbox", { name: "Norge" }));
+    fireEvent.changeText(screen.getByLabelText("Søk etter land"), "chi");
+    fireEvent.press(screen.getByRole("checkbox", { name: "Chile" }));
+    fireEvent.press(screen.getByText("Ferdig"));
+    expect(
+      screen.getByLabelText(/^Nasjonalitet: .*Norge, .*Chile$/),
+    ).toBeTruthy();
     fireEvent(screen.getByLabelText("Vis alderen din"), "valueChange", false);
     fireEvent.press(screen.getByText("Lagre"));
     expect(getMyProfile()).toMatchObject({
@@ -270,6 +291,37 @@ describe("Rediger profil", () => {
       nationalities: ["Norge", "Chile"],
       showAge: false,
     });
+  });
+});
+
+describe("Rediger profil's pickers and links", () => {
+  it("picks languages from the list, caps the bio and saves usernames", () => {
+    render(<EditProfileScreen />, { wrapper });
+    expect(getMyProfile().languages).toBe("Norsk, Engelsk");
+    fireEvent.press(screen.getByLabelText("Språk: Norsk, Engelsk"));
+    // What is picked comes first and is ticked.
+    expect(
+      screen.getByRole("checkbox", { name: "Norsk", checked: true }),
+    ).toBeTruthy();
+    fireEvent.press(screen.getByRole("checkbox", { name: "Engelsk" }));
+    fireEvent.changeText(screen.getByLabelText("Søk etter språk"), "span");
+    fireEvent.press(screen.getByRole("checkbox", { name: "Spansk" }));
+    fireEvent.press(screen.getByText("Ferdig"));
+    expect(screen.getByLabelText("Språk: Norsk, Spansk")).toBeTruthy();
+
+    fireEvent.changeText(screen.getByLabelText("Bio"), "x".repeat(200));
+    expect(screen.getByText("160/160")).toBeTruthy();
+
+    fireEvent.changeText(
+      screen.getByLabelText("Instagram"),
+      "https://www.instagram.com/ola.n/",
+    );
+    fireEvent.press(screen.getByText("Lagre"));
+    expect(getMyProfile()).toMatchObject({
+      languages: "Norsk, Spansk",
+      socials: { instagram: "ola.n" },
+    });
+    expect(getMyProfile().bio).toHaveLength(160);
   });
 });
 
@@ -287,9 +339,16 @@ describe("Profil head", () => {
     );
     expect(screen.getByText(me.name)).toBeTruthy();
     expect(screen.queryByText(`${me.name}, ${me.age}`)).toBeNull();
-    expect(screen.getByText("Kvinne · Norge, Sverige")).toBeTruthy();
+    // As pills under the handle, as on the page others see (0860; user
+    // 2026-12-18): the gender, each nationality with its flag.
+    expect(screen.getByText(profile.handle)).toBeTruthy();
+    expect(screen.getByLabelText("Kjønn: Kvinne")).toBeTruthy();
+    expect(screen.getByLabelText("Nasjonalitet: Norge")).toBeTruthy();
+    expect(screen.getByLabelText("Nasjonalitet: Sverige")).toBeTruthy();
+    expect(screen.getByText("🇸🇪")).toBeTruthy();
     // «Vil ikke si» shows no gender.
     act(() => updateMyProfile({ gender: "Vil ikke si", nationalities: [] }));
     expect(screen.queryByText("Vil ikke si")).toBeNull();
+    expect(screen.queryByLabelText(/^Kjønn:/)).toBeNull();
   });
 });

@@ -26,7 +26,11 @@ export function SeeYouRows() {
       <ToggleRow
         icon="person-outline"
         label="Offentlig profil"
-        hint="Alle kan se profilen din"
+        hint={
+          p.profileVisible
+            ? "Alle kan se profilen din"
+            : "Profilen din er ikke offentlig"
+        }
         value={p.profileVisible}
         onValueChange={(v) => setPrivacyPref("profileVisible", v)}
       />

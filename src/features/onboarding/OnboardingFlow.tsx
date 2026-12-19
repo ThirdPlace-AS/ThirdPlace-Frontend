@@ -308,6 +308,9 @@ export default function OnboardingFlow() {
             accessibilityRole="button"
             accessibilityLabel="Hopp over spørsmålet"
             onPress={next}
+            // h-11 is 38.5 px (14 px rem); 4 above and below make 46 (HIG
+            // review NAV-06, 0836).
+            hitSlop={{ top: 4, bottom: 4 }}
             className="h-11 justify-center px-4"
           >
             <Text variant="label" weight="semibold">
@@ -362,13 +365,9 @@ export default function OnboardingFlow() {
                 softDisabled={!ready}
                 onPress={onFooter}
               />
-              {skipRest ? (
-                <Button
-                  label="Hopp over resten av delen" // [F]
-                  variant="ghost"
-                  onPress={onSkipRest}
-                />
-              ) : null}
+              {/* One quiet way out under Fortsett at most (HIG review
+                  NAV-14): a page's own alt wins over «Hopp over resten av
+                  delen». */}
               {def.alt ? (
                 <Button
                   label={def.alt.label}
@@ -377,6 +376,12 @@ export default function OnboardingFlow() {
                     patch(def.alt!.set);
                     next();
                   }}
+                />
+              ) : skipRest ? (
+                <Button
+                  label="Hopp over resten av delen" // [F]
+                  variant="ghost"
+                  onPress={onSkipRest}
                 />
               ) : null}
             </StickyFooter>

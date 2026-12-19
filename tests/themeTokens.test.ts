@@ -51,6 +51,18 @@ const TEXT_PAIRS: [fg: string, bg: string][] = [
   ["dangerText", "surface"],
   ["dangerText", "background"],
   ["warningText", "surface"],
+  // Every text tone also on the muted grey and the raised surface (HIG
+  // review DS-01, 0839: success text was 4.2:1 on surfaceMuted).
+  ["muted", "surfaceMuted"],
+  ["muted", "surfaceRaised"],
+  ["emberText", "surfaceMuted"],
+  ["emberText", "surfaceRaised"],
+  ["successText", "surfaceMuted"],
+  ["successText", "surfaceRaised"],
+  ["dangerText", "surfaceMuted"],
+  ["dangerText", "surfaceRaised"],
+  ["warningText", "surfaceMuted"],
+  ["warningText", "surfaceRaised"],
 ];
 
 // Non-text pairs (icons, active glyphs, dots, focus): WCAG 1.4.11 = 3:1.
@@ -58,6 +70,10 @@ const UI_PAIRS: [fg: string, bg: string][] = [
   ["onEmber", "ember"],
   ["ember", "background"],
   ["ember", "surface"],
+  // A control's edge against what it sits on (HIG review DS-02, 0839).
+  ["edge", "background"],
+  ["edge", "surface"],
+  ["edge", "surfaceMuted"],
 ];
 
 describe("theme tokens", () => {

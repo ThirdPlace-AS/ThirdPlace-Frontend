@@ -11,7 +11,7 @@ import { haptics } from "@/lib/haptics";
 
 import { Icon, type IconName } from "./Icon";
 import { Pressable } from "./Pressable";
-import { Text, type TextTone } from "./Text";
+import { Text, useTitleWrap, type TextTone } from "./Text";
 
 export function MetaRow({
   icon,
@@ -28,7 +28,12 @@ export function MetaRow({
   const media = tone === "media";
   return (
     <View className="flex-row items-center gap-2">
-      <Icon name={icon} size="sm" tone={media ? "onMedia" : "muted"} />
+      <Icon
+        name={icon}
+        size="sm"
+        tone={media ? "onMedia" : "muted"}
+        followText
+      />
       <Text
         variant={media ? "label" : "caption"}
         tone={media ? "onMedia" : "ink"}
@@ -54,6 +59,7 @@ export function ListRow({
   chevron,
   onPress,
   onLongPress,
+  longPressLabel = "Flere valg",
   variant = "plain",
   danger = false,
   accessibilityLabel,
@@ -76,6 +82,9 @@ export function ListRow({
   /** Quick actions (Phase 18). Also offered to screen readers as the
    *  "Flere valg" action, since a long press is hard to find there. */
   onLongPress?: () => void;
+  /** The screen reader's name for the long press: "Flere valg" for a menu,
+   *  "Forhåndsvis profilen" for a person's peek (2026-12-19). */
+  longPressLabel?: string;
   variant?: ListRowVariant;
   /** Destructive row (e.g. "Slett konto"). */
   danger?: boolean;
@@ -83,6 +92,7 @@ export function ListRow({
   accessibilityHint?: string;
 }) {
   const showChevron = chevron ?? !!onPress;
+  const titleWrap = useTitleWrap();
   const shell =
     variant === "card"
       ? "flex-row items-center gap-3 rounded-md border border-line bg-surface p-3"
@@ -91,7 +101,12 @@ export function ListRow({
     <>
       {leading ??
         (icon ? (
-          <Icon name={icon} size="md" tone={danger ? "danger" : "ink"} />
+          <Icon
+            name={icon}
+            size="md"
+            tone={danger ? "danger" : "ink"}
+            followText
+          />
         ) : null)}
       <View className="flex-1 gap-1">
         <Text
@@ -100,7 +115,7 @@ export function ListRow({
           // Destructive rows read as danger, not as the brand's pink (review
           // 2026-11-18 CMP-09).
           tone={danger ? "danger" : "ink"}
-          numberOfLines={1}
+          {...titleWrap}
         >
           {title}
         </Text>
@@ -140,7 +155,7 @@ export function ListRow({
       accessibilityLabel={accessibilityLabel ?? title}
       accessibilityHint={accessibilityHint}
       accessibilityActions={
-        onLongPress ? [{ name: "longpress", label: "Flere valg" }] : undefined
+        onLongPress ? [{ name: "longpress", label: longPressLabel }] : undefined
       }
       onAccessibilityAction={
         onLongPress
@@ -149,7 +164,10 @@ export function ListRow({
             }
           : undefined
       }
-      pressedScale={0.99}
+      // A full-width row pressed to 99 % moved a few pixels: it tints
+      // instead; a card still scales (HIG review DS-18).
+      feedback={variant === "card" ? "scale" : "fill"}
+      pressedScale={0.98}
       contentClassName={shell}
     >
       {body}

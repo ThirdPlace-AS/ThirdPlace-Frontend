@@ -7,6 +7,7 @@ import { resetCollabDeal } from "@/lib/collabDeal";
 import { resetFollowing } from "@/lib/following";
 import { resetMyProfile } from "@/lib/myProfile";
 import { parkNewAccount, resetNewAccount } from "@/lib/newAccount";
+import { resetChatDrafts } from "@/lib/chatDrafts";
 import { resetThreads } from "@/lib/chatThreads";
 import { resetJoinedChats } from "@/lib/joinedChats";
 import { resetNotificationReads } from "@/hooks/useNotificationReads";
@@ -19,6 +20,7 @@ import { resetPrivacyPrefs } from "@/lib/privacyPrefs";
 import { cancelReminders } from "@/lib/reminders";
 import { forgetSignInReturn } from "@/lib/signInReturn";
 import { getSignupEmail, resetSignupProgress } from "@/lib/signupProgress";
+import { resetTwoFactor } from "@/lib/twoFactor";
 
 /**
  * Logg ut (and Slett konto, which ends the session the same way): a new
@@ -43,6 +45,7 @@ export function signOut() {
   resetPrivacyPrefs();
   resetNotificationPrefs();
   resetPinnedChats();
+  resetTwoFactor();
   resetMyRatings();
   resetCollabDeal();
   // Joins, joined chats and sent messages are the account's too (R1): the
@@ -50,6 +53,7 @@ export function signOut() {
   resetExperienceJoins();
   resetJoinedChats();
   resetThreads();
+  resetChatDrafts();
   // What this account published leaves with it (0464: a new sign-in still
   // owned it and saw Administrer).
   resetCreated();

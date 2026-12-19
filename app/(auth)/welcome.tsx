@@ -1,7 +1,7 @@
 import { Image } from "expo-image";
 import { Link, router } from "expo-router";
 import { useEffect, useState } from "react";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 import Animated, { Keyframe } from "react-native-reanimated";
 import {
   SafeAreaView,
@@ -21,9 +21,11 @@ import {
   WELCOME_PHOTO_SOURCE,
   welcomePhoto,
 } from "@/lib/welcomePhoto";
-import { Button, LINK_SLOP, LINK_TARGET, Text } from "@/components/ui";
+import { Button, Text, TextLink } from "@/components/ui";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { media } from "@/theme";
+
+const CENTRE = { alignSelf: "center" } as const;
 
 // Welcome (PDF p1): a full-bleed café photo with the ThirdPlace mark, and a
 // bottom sheet — «Møt folk» with «på kafé → i parken → på tur» cycling once
@@ -86,10 +88,9 @@ export default function Welcome() {
           />
           {/* Guest is the secondary path (founder 2026-11-29, D6): a text
               link, not a second button. */}
-          <Pressable
-            accessibilityRole="link"
-            hitSlop={LINK_SLOP}
-            className="self-center py-1"
+          <TextLink
+            // Its own 44 pt box (HIG review PHONE-19), centred.
+            style={CENTRE}
             onPress={() => {
               setGuest(true);
               forgetSignInReturn();
@@ -99,25 +100,19 @@ export default function Welcome() {
             <Text variant="label" weight="semibold">
               Fortsett som gjest
             </Text>
-          </Pressable>
+          </TextLink>
           <View className="flex-row flex-wrap items-center justify-center">
             <Text variant="caption" tone="muted">
               Allerede medlem?{" "}
             </Text>
             <Link href="/login" asChild>
-              <Pressable
-                accessibilityRole="link"
-                hitSlop={LINK_SLOP}
-                // A 44 pt tall target of its own, not only the slop (walk
-                // 2026-12-12 S7). A style, not min-h-11: NativeWind's height
-                // steps use a 14 px rem (38.5 pt), and under Link asChild the
-                // className was dropped (emulator check 0743).
-                style={LINK_TARGET}
-              >
+              {/* TextLink: a 44 pt tall target of its own, not only the
+                  slop (walk 2026-12-12 S7, emulator check 0743). */}
+              <TextLink>
                 <Text variant="caption" weight="semibold" tone="ember">
                   Logg inn
                 </Text>
-              </Pressable>
+              </TextLink>
             </Link>
           </View>
         </View>

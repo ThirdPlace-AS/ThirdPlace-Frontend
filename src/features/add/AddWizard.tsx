@@ -17,12 +17,14 @@ import {
   Keyboard,
   Pressable,
   ScrollView,
+  TextInput,
   View,
   type ImageSourcePropType,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import {
+  useLargeText,
   Chip,
   FadeSwap,
   Field,
@@ -55,6 +57,7 @@ import {
   HeroGallery,
 } from "@/components/experience/ExperiencePage";
 import { Gallery } from "@/components/map/Gallery";
+import { useFocusOnMount } from "@/hooks/useFocusOnMount";
 import { membersLabel } from "@/lib/format";
 import { showToast } from "@/components/Toast";
 import { nextQuarter, TimeSteppers } from "@/components/pickers/TimeSteppers";
@@ -171,6 +174,55 @@ const GROUP_ACCESS: { value: MockChatAccess; title: string; hint: string }[] = [
   },
 ];
 const MAX_STEPS = 5;
+
+// A change to the draft, or one worked out from the draft as it is then (an
+// «Angre» that runs seconds later must not undo what was typed since).
+type DraftPatch = Partial<AddDraft> | ((d: AddDraft) => Partial<AddDraft>);
+
+type RemovedStep = { step: string; text: string; photo: number | null };
+
+/** Angre after «Fjern steg»: the step goes back in its place, unless the
+ *  list has filled up since (HIG review CREATE-11, 0840). */
+/** Moves step `from` to `to`, its text and photo with it (HIG review
+ *  CREATE-10). */
+export function moveStep(
+  d: AddDraft,
+  from: number,
+  to: number,
+): Partial<AddDraft> {
+  const n = d.steps.length;
+  if (from === to || from < 0 || to < 0 || from >= n || to >= n) return {};
+  function shift<T>(xs: readonly T[], fill: T) {
+    const out = d.steps.map((_, j) => xs[j] ?? fill);
+    const [x] = out.splice(from, 1);
+    out.splice(to, 0, x as T);
+    return out;
+  }
+  return {
+    steps: shift(d.steps, ""),
+    stepTexts: shift(d.stepTexts, ""),
+    stepPhotos: shift<number | null>(d.stepPhotos, null),
+  };
+}
+
+export function restoreStep(
+  d: AddDraft,
+  i: number,
+  r: RemovedStep,
+): Partial<AddDraft> {
+  if (d.steps.length >= MAX_STEPS) return {};
+  const at = Math.min(i, d.steps.length);
+  function put<T>(xs: readonly T[], x: T, fill: T) {
+    const out = d.steps.map((_, j) => xs[j] ?? fill);
+    out.splice(at, 0, x);
+    return out;
+  }
+  return {
+    steps: put(d.steps, r.step, ""),
+    stepTexts: put(d.stepTexts, r.text, ""),
+    stepPhotos: put<number | null>(d.stepPhotos, r.photo, null),
+  };
+}
 
 // A group's ideas to start from (A2 plan 2026-12-16): a name to change and
 // the catalogue interest it is about, with that interest's own glyph.
@@ -463,12 +515,15 @@ export function AddWizard() {
 
   const steps = stepsFor(draft.kind);
   const step = steps[Math.min(stepIndex, steps.length - 1)] ?? "kind";
-  const patch = (p: Partial<AddDraft>) => {
+  const patch = (p: DraftPatch) => {
     // A pick closes the keyboard (critique 2026-12-16: it stayed up while
     // chips were picked, leaving about 500 px of the step).
-    if (Object.keys(p).some((k) => PICK_KEYS.has(k as keyof AddDraft)))
+    if (
+      typeof p !== "function" &&
+      Object.keys(p).some((k) => PICK_KEYS.has(k as keyof AddDraft))
+    )
       Keyboard.dismiss();
-    setDraft((d) => ({ ...d, ...p }));
+    setDraft((d) => ({ ...d, ...(typeof p === "function" ? p(d) : p) }));
   };
 
   const reset = () => {
@@ -881,6 +936,10 @@ function KindMenu({
 }) {
   const insets = useSafeAreaInsets();
   const saved = useAddDraft();
+  // At large text each card stacks: its words over the full width, the
+  // drawing under them, and the page scrolls (HIG review PHONE-01, 0837:
+  // «Opplevelse» broke mid-word and the arrow was cut off).
+  const large = useLargeText();
   // Each kind is a tall card with its drawing (user 2026-12-16: "use more
   // of the whole screen, more interesting"; A2: "fitting illustrations").
   const rows: {
@@ -910,7 +969,7 @@ function KindMenu({
     // Starts at the top like every page (it sat at the bottom, leaving
     // half the screen empty above it).
     <View className="flex-1 bg-background" style={{ paddingTop: insets.top }}>
-      <View className="flex-1 gap-3 px-gutter pb-6 pt-4">
+      <KindMenuBody scroll={large}>
         <Text variant="h1" className="pb-1">
           Hva vil du legge til?
         </Text>
@@ -923,12 +982,18 @@ function KindMenu({
             // Every kind opens its steps (user 2026-12-17: an experience
             // is step pages, not the short page).
             onPress={() => onPick(r.kind)}
-            className="flex-1"
-            fill
-            contentClassName="flex-1 flex-row overflow-hidden rounded-md border border-line bg-surfaceMuted"
+            className={large ? undefined : "flex-1"}
+            fill={!large}
+            contentClassName={`${
+              large ? "" : "flex-1 flex-row "
+            }overflow-hidden rounded-md border border-line bg-surfaceMuted`}
             pressedScale={0.98}
           >
-            <View className="z-10 flex-1 justify-between p-4">
+            <View
+              className={
+                large ? "z-10 gap-3 p-4" : "z-10 flex-1 justify-between p-4"
+              }
+            >
               <View className="gap-1">
                 <Text variant="h2">{r.label}</Text>
                 <Text variant="caption" tone="muted">
@@ -939,11 +1004,13 @@ function KindMenu({
                 <Icon name="arrow-forward" size="sm" tone="onInk" />
               </View>
             </View>
-            <View className="w-1/2 items-end justify-end">
+            <View
+              className={large ? "items-end" : "w-1/2 items-end justify-end"}
+            >
               <SceneView
                 name={KIND_ART[r.kind].scene}
                 on={KIND_ART[r.kind].on}
-                style={{ width: "100%" }}
+                style={large ? LARGE_KIND_ART : { width: "100%" }}
               />
             </View>
           </UIPressable>
@@ -967,8 +1034,32 @@ function KindMenu({
             </Text>
           </UIPressable>
         </View>
-      </View>
+      </KindMenuBody>
     </View>
+  );
+}
+
+/** A stacked card's drawing: as tall as a card's words, from the right. */
+const LARGE_KIND_ART = { height: 140 } as const;
+
+/** The kinds fill the screen at normal size; at large text they scroll. */
+function KindMenuBody({
+  scroll,
+  children,
+}: {
+  scroll: boolean;
+  children: ReactNode;
+}) {
+  return scroll ? (
+    <ScrollView
+      className="flex-1"
+      contentContainerClassName="gap-3 px-gutter pb-6 pt-4"
+      keyboardShouldPersistTaps="handled"
+    >
+      {children}
+    </ScrollView>
+  ) : (
+    <View className="flex-1 gap-3 px-gutter pb-6 pt-4">{children}</View>
   );
 }
 
@@ -981,7 +1072,7 @@ function StepBody({
 }: {
   step: StepKey;
   draft: AddDraft;
-  patch: (p: Partial<AddDraft>) => void;
+  patch: (p: DraftPatch) => void;
   onEdit: (step: StepKey) => void;
   nudged: boolean;
 }) {
@@ -999,6 +1090,16 @@ function StepBody({
     () => !!draft.startTime && !START_TIMES.includes(draft.startTime),
   );
   const [newItem, setNewItem] = useState("");
+  const addItem = () => {
+    if (newItem.trim().length < 2) return;
+    patch({ included: [...draft.included, newItem.trim()] });
+    setNewItem("");
+  };
+  // The return key says where it goes (HIG review CREATE-01, 0838): from a
+  // name to the text under it, from a step to its description; a field
+  // with nothing typed after it says «Ferdig» and puts the keyboard away.
+  const summaryRef = useRef<TextInput>(null);
+  const stepTextRefs = useRef<(TextInput | null)[]>([]);
   const fresh = useIsNewAccount();
   // «Betalt» picked before an amount is typed; a typed amount is paid too.
   const paid = draft.paid;
@@ -1056,15 +1157,19 @@ function StepBody({
             ) : null}
             <Input
               label="Navn"
+              clearable
               placeholder="F.eks. «Løpegjengen på Løkka»"
               value={draft.title}
               onChangeText={(t) => patch({ title: t })}
               maxLength={50}
               error={nameError}
+              returnKeyType="next"
+              onSubmitEditing={() => summaryRef.current?.focus()}
             />
             <Input
               label="Beskrivelse"
               placeholder="Hva gjør dere sammen?"
+              inputRef={summaryRef}
               value={draft.summary}
               onChangeText={(t) => patch({ summary: t })}
               helper={`${draft.summary.length}/280`}
@@ -1118,6 +1223,7 @@ function StepBody({
           />
           <Input
             label="Navn"
+            clearable
             placeholder={
               isPlace
                 ? "F.eks. «Hemmelig takterrasse»"
@@ -1127,6 +1233,7 @@ function StepBody({
             onChangeText={(t) => patch({ title: t })}
             maxLength={60}
             error={nameError}
+            returnKeyType="done"
           />
           {/* Kategori as tiles with the category's drawing (user
               2026-12-16), then every other kind or one of your own (A2). */}
@@ -1222,6 +1329,7 @@ function StepBody({
               onChangeText={(t) => patch({ street: t })}
               maxLength={80}
               autoComplete="street-address"
+              returnKeyType="done"
             />
           ) : null}
         </Shell>
@@ -1291,6 +1399,7 @@ function StepBody({
               value={draft.meetingPoint}
               onChangeText={(t) => patch({ meetingPoint: t })}
               maxLength={80}
+              returnKeyType="done"
             />
           </MoreOptions>
           {/* At an area nothing is known about access, so the page leaves
@@ -1705,13 +1814,30 @@ function StepBody({
               steps={draft.steps}
               max={MAX_STEPS}
               onChange={(steps) => patch({ steps })}
-              onRemove={(i) =>
+              onMove={(from, to) => patch((d) => moveStep(d, from, to))}
+              onRemove={(i) => {
+                const removed: RemovedStep = {
+                  step: draft.steps[i] ?? "",
+                  text: draft.stepTexts[i] ?? "",
+                  photo: draft.stepPhotos[i] ?? null,
+                };
                 patch({
                   steps: draft.steps.filter((_, j) => j !== i),
                   stepTexts: draft.stepTexts.filter((_, j) => j !== i),
                   stepPhotos: draft.stepPhotos.filter((_, j) => j !== i),
-                })
-              }
+                });
+                // A step with something in it can be put back (HIG review
+                // CREATE-11, 0840); an empty one just goes.
+                if (removed.step || removed.text || removed.photo)
+                  showToast({
+                    title: `Steg ${i + 1} er fjernet`,
+                    icon: "trash-outline",
+                    action: {
+                      label: "Angre",
+                      onPress: () => patch((d) => restoreStep(d, i, removed)),
+                    },
+                  });
+              }}
               renderField={(i) => (
                 <View className="gap-2">
                   <Input
@@ -1724,12 +1850,17 @@ function StepBody({
                       })
                     }
                     maxLength={60}
+                    returnKeyType="next"
+                    onSubmitEditing={() => stepTextRefs.current[i]?.focus()}
                   />
                   {/* The step's text on the page (user 2026-12-17: every
                       detail the page shows). */}
                   <Input
                     label={`Beskrivelse av steg ${i + 1}`}
                     placeholder="Hva skjer i dette steget?"
+                    inputRef={(r) => {
+                      stepTextRefs.current[i] = r;
+                    }}
                     value={draft.stepTexts[i] ?? ""}
                     onChangeText={(t) => {
                       const texts = draft.steps.map(
@@ -1781,6 +1912,8 @@ function StepBody({
                   value={newItem}
                   onChangeText={setNewItem}
                   maxLength={50}
+                  returnKeyType="done"
+                  onSubmitEditing={addItem}
                 />
               </View>
               <View className="pb-1">
@@ -1788,10 +1921,7 @@ function StepBody({
                   label="Legg til"
                   variant="secondary"
                   disabled={newItem.trim().length < 2}
-                  onPress={() => {
-                    patch({ included: [...draft.included, newItem.trim()] });
-                    setNewItem("");
-                  }}
+                  onPress={addItem}
                 />
               </View>
             </View>
@@ -2053,6 +2183,7 @@ function SubmittedState({
   const isPlace = draft.kind === "place";
   const isGroup = draft.kind === "group";
   const [sharing, setSharing] = useState(false);
+  const doneRef = useFocusOnMount();
   // «Del» (review PR-07, 0525): what was just made, by its own link. A
   // place waits for approval, so it has nothing to share yet.
   const shareSlug =
@@ -2068,7 +2199,14 @@ function SubmittedState({
           <Icon name="checkmark" size="xl" tone="success" />
         </View>
         <View className="items-center gap-2">
-          <Text variant="label" weight="semibold" tone="success">
+          <Text
+            variant="label"
+            weight="semibold"
+            tone="success"
+            // Said as the page swaps in (HIG review CREATE-14, 0841).
+            accessibilityLiveRegion="polite"
+            ref={doneRef}
+          >
             {editing
               ? "Endringene er lagret"
               : isPlace
@@ -2738,7 +2876,7 @@ function SelectRow({
       </View>
       <View
         className={`h-5 w-5 rounded-full border-2 ${
-          selected ? "border-ink bg-ink" : "border-line"
+          selected ? "border-ink bg-ink" : "border-edge"
         }`}
       />
     </Pressable>

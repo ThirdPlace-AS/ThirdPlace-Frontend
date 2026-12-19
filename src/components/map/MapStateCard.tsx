@@ -9,13 +9,25 @@ import { useElevation } from "@/theme";
 
 import type { DiscoveryMode } from "./types/mapPresentation";
 
-export function MapStateCard({ children }: { children: React.ReactNode }) {
+export function MapStateCard({
+  children,
+  dim = false,
+}: {
+  children: React.ReactNode;
+  /** Dims the map behind the card, so a state that stops the map (offline)
+   *  does not read as part of it (HIG review PHONE-24, 0849). Taps still
+   *  reach the map and its buttons. */
+  dim?: boolean;
+}) {
   const elev = useElevation();
   return (
     <View
       pointerEvents="box-none"
       className="absolute inset-0 items-center justify-center p-gutter"
     >
+      {dim ? (
+        <View pointerEvents="none" className="absolute inset-0 bg-scrim/40" />
+      ) : null}
       <View className="w-full max-w-sm rounded-md bg-surface" style={elev.e2}>
         {children}
       </View>

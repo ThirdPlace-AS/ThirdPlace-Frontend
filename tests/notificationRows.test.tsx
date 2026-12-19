@@ -10,13 +10,22 @@ import {
   it,
   jest,
 } from "@jest/globals";
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import {
+  act,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+} from "@testing-library/react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import NotificationsScreen from "@/features/notifications/NotificationsScreen";
 import { notificationThumb } from "@/features/notifications/notificationFilters";
 import { MOCK_NOTIFICATIONS } from "@/fixtures";
-import { resetNotificationReads } from "@/hooks/useNotificationReads";
+import {
+  resetNotificationReads,
+  useNotificationReads,
+} from "@/hooks/useNotificationReads";
 import { resetFollowing } from "@/lib/following";
 
 jest.mock("expo-router", () => ({
@@ -74,7 +83,18 @@ describe("Varsler rows (0460)", () => {
   });
 
   it("puts Følg tilbake in the row of a single new follower", () => {
+    // With one follower notice left it keeps a row of its own (several fold
+    // into «Nye følgere», 2026-12-19).
+    const reads = renderHook(() => useNotificationReads());
+    act(() =>
+      reads.result.current.dismiss(
+        MOCK_NOTIFICATIONS.filter(
+          (n) => n.type === "follow" && n.id !== "n1",
+        ).map((n) => n.id),
+      ),
+    );
     render(<NotificationsScreen />, { wrapper });
+    expect(screen.queryByTestId("notification-followers")).toBeNull();
     const follower = MOCK_NOTIFICATIONS.find((n) => n.id === "n1");
     if (!follower) throw new Error("fixture n1 missing");
     expect(

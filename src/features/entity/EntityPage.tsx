@@ -15,9 +15,12 @@ import { goBackOr } from "@/lib/navigation";
 export function EntityPage({
   title,
   missing,
+  trailing,
   children,
 }: {
   title: string;
+  /** The header's right side (a group's ••• menu). */
+  trailing?: ReactNode;
   /** Shown instead of the content when the id is unknown. */
   missing?: string;
   /** Render prop: the page content, given a push that routes whole entities
@@ -33,7 +36,7 @@ export function EntityPage({
   const top = sub[sub.length - 1];
   return (
     <Screen edges={["top", "bottom"]}>
-      <Header title={title} />
+      <Header title={title} trailing={missing ? undefined : trailing} />
       {missing ? (
         <EmptyState
           icon="map-outline"

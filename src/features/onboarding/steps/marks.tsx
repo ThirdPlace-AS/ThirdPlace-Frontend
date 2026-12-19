@@ -67,8 +67,9 @@ export function PickedRing({
   );
 }
 
-/** Why a place is shown («Du valgte …»), as a small grey pill under its
- *  name (the prototype's .why; audit 0691). */
+/** A small grey pill under a place's name (the prototype's .why; audit
+ *  0691): the reveal pages' one fact. «Du valgte …» is never shown (user
+ *  2026-12-18, 0859). */
 export function WhyChip({ text }: { text: string }) {
   return (
     <View className="self-start rounded-full bg-surfaceMuted px-2 py-1">

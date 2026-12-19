@@ -61,6 +61,16 @@ export function clock(d: Date): string {
   return `${two(d.getHours())}:${two(d.getMinutes())}`;
 }
 
+/** "ons." — the weekday's first three letters, as on a ticket's stub. */
+export function weekdayShort(d: Date): string {
+  return `${(DAYS[d.getDay()] ?? "").slice(0, 3)}.`;
+}
+
+/** "des." / "mai" — the short month, as `shortSessionLabel` writes it. */
+export function monthShort(d: Date): string {
+  return MONTHS_SHORT[d.getMonth()] ?? "";
+}
+
 /** "09:00–10:00" */
 export function timeRange(start: Date, end: Date): string {
   return `${clock(start)}–${clock(end)}`;

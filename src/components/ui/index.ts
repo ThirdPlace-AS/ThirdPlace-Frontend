@@ -20,17 +20,29 @@ export {
   type IconButtonVariant,
 } from "./IconButton";
 export {
+  ICON_SLOP,
+  ICON_TARGET,
   LINK_SLOP,
   LINK_TARGET,
   Pressable,
+  ROW_TARGET,
+  TextLink,
   type PressableProps,
   type PressFeedback,
 } from "./Pressable";
+export { KeyboardDoneBar, needsDoneBar } from "./KeyboardDoneBar";
 export { Switch } from "./Switch";
 export {
+  LARGE_TEXT_AT,
   Text,
   TextScaleCap,
+  useInAppTextScale,
+  useLargeText,
+  useTextSize,
+  useTitleLines,
+  useTitleWrap,
   type TextProps,
+  type TitleWrap,
   type TextTone,
   type TextVariant,
 } from "./Text";
@@ -78,7 +90,7 @@ export {
 } from "./Sheet";
 export { usePresence } from "./usePresence";
 export { Accordion } from "./Accordion";
-export { Chart, type ChartProps } from "./Chart";
+export { Chart, chartSummary, type ChartProps } from "./Chart";
 export {
   SortableChips,
   SortableList,

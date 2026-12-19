@@ -79,7 +79,9 @@ export function MapLocationSheet({
                 : "Del posisjonen min"
           }
           variant="ink"
-          disabled={status === "requesting"}
+          // A spinner while the phone looks for the position (HIG review
+          // MAP-07); the label still says it to a screen reader.
+          loading={status === "requesting"}
           onPress={onRequest}
         />
       ) : null}

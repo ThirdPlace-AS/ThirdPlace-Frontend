@@ -103,9 +103,11 @@ export const iconButtonTone: Record<IconButtonVariant, IconTone> = {
   mediaOutline: "onMedia",
 };
 
-// FollowButton: "Følg" (ink pill) and "Følger" (quiet muted pill).
+// FollowButton: "Følg" (ink) and "Følger" (quiet muted), with Button's 8 px
+// corner so it matches «Melding» beside it (user 2026-12-19: «Make Følg and
+// Melding the same shape»).
 export const followButtonVariants = cva(
-  "items-center justify-center rounded-full",
+  "items-center justify-center rounded-sm",
   {
     variants: {
       size: { sm: "px-4", md: "px-6" },

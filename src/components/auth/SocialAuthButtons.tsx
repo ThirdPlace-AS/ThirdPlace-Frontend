@@ -11,8 +11,15 @@ import { useTextScale } from "@/lib/a11yPrefs";
 // screen: "Fortsett med" on register, "Logg inn med" on login. Tapping
 // continues the same way as the main button on that screen
 // (BLOCKED_CONTRACT_GAP: no identity provider is wired).
+// Apple first, and Apple and Google always with the whole phrase
+// («Fortsett med Apple»), each on its own row (HIG review NAV-05, 0842:
+// Sign in with Apple wants its full title and no less room than the
+// others); Facebook and TikTok two to a row in the grid.
+// BLOCKED_CONTRACT_GAP (NAV-04): the system's own Apple button and the real
+// flow come with the identity provider.
 // Two to a row: half the row less half the 12 pt gap.
 const HALF = { width: "47%", flexGrow: 1 } as const;
+const FULL = { width: "100%" } as const;
 
 export function SocialAuthButtons({
   verb,
@@ -28,9 +35,11 @@ export function SocialAuthButtons({
   const providers: {
     name: string;
     icon: keyof typeof Ionicons.glyphMap;
+    /** A row of its own with the whole phrase, also in the grid. */
+    wide?: boolean;
   }[] = [
-    { name: "Google", icon: "logo-google" },
-    { name: "Apple", icon: "logo-apple" },
+    { name: "Apple", icon: "logo-apple", wide: true },
+    { name: "Google", icon: "logo-google", wide: true },
     { name: "Facebook", icon: "logo-facebook" },
     { name: "TikTok", icon: "logo-tiktok" },
   ];
@@ -55,13 +64,15 @@ export function SocialAuthButtons({
             accessibilityRole="button"
             accessibilityLabel={grid ? `${verb} ${p.name}` : undefined}
             onPress={onContinue}
-            style={two ? HALF : undefined}
-            contentClassName={`flex-row items-center justify-center gap-2 rounded-full border border-line bg-surface ${grid ? "min-h-12 px-2 py-3" : "py-4"}`}
+            style={two ? (p.wide ? FULL : HALF) : undefined}
+            // The buttons' own radius, as «Logg inn» above them (HIG review
+            // PHONE-18: one rectangle and three pills read as two systems).
+            contentClassName={`flex-row items-center justify-center gap-2 rounded-sm border border-line bg-surface ${grid ? "min-h-12 px-2 py-3" : "py-4"}`}
             pressedScale={0.99}
           >
             <Icon name={p.icon} size="md" tone="ink" />
             <Text variant="body" weight="medium" numberOfLines={1}>
-              {grid ? p.name : `${verb} ${p.name}`}
+              {grid && !p.wide ? p.name : `${verb} ${p.name}`}
             </Text>
           </UIPressable>
         ))}

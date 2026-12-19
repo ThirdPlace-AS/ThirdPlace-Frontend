@@ -20,8 +20,8 @@ import { ScrollView as RailScrollView } from "react-native-gesture-handler";
 
 import { ReportSheet } from "@/components/actions/ActionSheets";
 import { useGuestGate } from "@/components/useGuestGate";
-import { DirectionsButton } from "@/components/DirectionsButton";
 import {
+  AddressRow,
   ChatSection,
   KnowSection,
   MeetingMap,
@@ -33,6 +33,7 @@ import {
   InfoRow,
 } from "@/components/experience/ExperiencePage";
 import { MenuSection } from "@/components/place/MenuSection";
+import { MomentsRow } from "@/components/stories/StoryRows";
 import { usePageScroll } from "@/components/pageScroll";
 import { ReviewsSection } from "@/components/reviews/ReviewsSection";
 import { sortReviews } from "@/components/reviews/reviewSort";
@@ -371,6 +372,7 @@ export function PlacePage({
                     title={contact.name}
                     subtitle="Kontaktperson"
                     onPress={() => onNavigate(`/people/${contact.id}` as Href)}
+                    peekId={contact.id}
                   />
                 ) : null}
                 <InfoRow
@@ -389,6 +391,7 @@ export function PlacePage({
           come to rest (R3a, 0381, src/components/map/sheetStage.ts). */}
       {ready ? (
         <>
+          <MomentsRow tag={{ kind: "place", id: place.id }} />
           {isMenuVenue(place) ? (
             <>
               <View className="h-px bg-line" />
@@ -411,17 +414,11 @@ export function PlacePage({
             <Text variant="h1" accessibilityRole="header">
               Hvor du finner oss
             </Text>
-            <View className="flex-row items-start gap-3">
-              <View className="flex-1 gap-1">
-                <Text variant="label" weight="semibold">
-                  {place.name}
-                </Text>
-                <Text variant="caption" tone="muted">
-                  {place.address}
-                </Text>
-              </View>
-              <DirectionsButton coord={place.coord} name={place.name} />
-            </View>
+            <AddressRow
+              name={place.name}
+              address={place.address}
+              coord={place.coord}
+            />
             <MeetingMap
               coord={place.coord}
               label={place.name}

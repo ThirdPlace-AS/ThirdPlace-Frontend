@@ -129,6 +129,7 @@ function FlashButton({
   label,
   onPress,
   disabled,
+  disabledHint,
 }: {
   size: number;
   iconSize: number;
@@ -138,6 +139,7 @@ function FlashButton({
   label: string;
   onPress: () => void;
   disabled?: boolean;
+  disabledHint?: string;
 }) {
   // Static style ARRAY (not a function) so the disc background renders reliably —
   // a function `style` on Pressable dropped the backgroundColor on native, leaving
@@ -147,6 +149,7 @@ function FlashButton({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
+      accessibilityHint={disabled ? disabledHint : undefined}
       accessibilityState={{ disabled: !!disabled }}
       disabled={disabled}
       onPress={onPress}
@@ -277,6 +280,8 @@ export function SwipeActions({
             label="Angre"
             onPress={onUndo}
             disabled={!canUndo}
+            // Says why it does nothing (HIG review PAGES-15, 0840).
+            disabledHint="Ingenting å angre"
           />
         )}
       </View>

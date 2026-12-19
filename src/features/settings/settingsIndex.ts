@@ -13,6 +13,7 @@ export const PAGE_ROWS = {
     "Aldersverifisering",
     "Aktive økter",
     "Logg ut alle andre enheter",
+    "Slett konto",
   ],
   Preferanser: [
     "Sosial komfort",
@@ -51,6 +52,7 @@ export const PAGE_ROWS = {
   Tilgjengelighet: [
     "Større tekst",
     "Reduser bevegelse",
+    "Vibrasjon",
     "Vis kun rullestolvennlige",
   ],
   "Hjelp og støtte": ["Opprett supportsak", "Send tilbakemelding"],

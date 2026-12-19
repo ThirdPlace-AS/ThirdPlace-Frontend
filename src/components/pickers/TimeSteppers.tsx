@@ -1,3 +1,4 @@
+import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 import { View } from "react-native";
 
 import { IconButton, Text } from "@/components/ui";
@@ -6,9 +7,53 @@ import { IconButton, Text } from "@/components/ui";
 // Meetup take any time). Hours and minutes each get − and + buttons around
 // the value, as the filter sheet's Stepper does, so a screen reader and a
 // thumb both reach every time; the four quick times stay as chips beside
-// it in Legg til. `value` and `onChange` are "HH:MM".
+// it in Legg til. `value` and `onChange` are "HH:MM". Holding a button
+// keeps stepping until it is let go (HIG review CREATE-12, 0850: 18:00 to
+// 07:00 took eleven taps), as the system's steppers do.
 
 const STEP = 15;
+
+/** A hold starts repeating after this long. */
+export const HOLD_DELAY_MS = 400;
+/** The first steps of a hold, then faster ones. */
+export const REPEAT_MS = 150;
+export const REPEAT_FAST_MS = 75;
+const FAST_AFTER = 6;
+
+// One step on a tap; on a hold, a step now and then one every REPEAT_MS
+// (REPEAT_FAST_MS after a few) until the finger lifts. Each step reads the
+// latest callback, so it works from the value the last step set.
+function useHoldRepeat(step: () => void) {
+  const latest = useRef(step);
+  useLayoutEffect(() => {
+    latest.current = step;
+  });
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const stop = useCallback(() => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+  }, []);
+  useEffect(() => stop, [stop]);
+  const start = useCallback(() => {
+    stop();
+    let count = 0;
+    const tick = () => {
+      latest.current();
+      count += 1;
+      timer.current = setTimeout(
+        tick,
+        count < FAST_AFTER ? REPEAT_MS : REPEAT_FAST_MS,
+      );
+    };
+    tick();
+  }, [stop]);
+  return {
+    onPress: step,
+    onLongPress: start,
+    onPressOut: stop,
+    delayLongPress: HOLD_DELAY_MS,
+  };
+}
 
 export function parseClock(value: string | null): number {
   const [h, m] = (value ?? "").split(":").map(Number);
@@ -45,9 +90,28 @@ export function TimeSteppers({
   const setMinute = (m: number) =>
     onChange(formatClock(hour * 60 + ((m + 60) % 60)));
   return (
+    // One adjustable control for a screen reader: swipe up or down for 15
+    // minutes, the actions for an hour (HIG review CREATE-13, 0841: the
+    // label sat on a View no reader could reach).
     <View
       className="flex-row items-center justify-center gap-6 rounded-md border border-line bg-surface p-4"
-      accessibilityLabel={`Starter ${formatClock(t)}`}
+      accessible
+      accessibilityRole="adjustable"
+      accessibilityLabel="Starter"
+      accessibilityValue={{ text: formatClock(t) }}
+      accessibilityActions={[
+        { name: "increment", label: "15 minutter senere" },
+        { name: "decrement", label: "15 minutter tidligere" },
+        { name: "hourUp", label: "Én time senere" },
+        { name: "hourDown", label: "Én time tidligere" },
+      ]}
+      onAccessibilityAction={(e) => {
+        const name = e.nativeEvent.actionName;
+        if (name === "increment") setMinute(minute + STEP);
+        else if (name === "decrement") setMinute(minute - STEP);
+        else if (name === "hourUp") onChange(formatClock(t + 60));
+        else if (name === "hourDown") onChange(formatClock(t - 60));
+      }}
     >
       <Column
         value={String(hour).padStart(2, "0")}
@@ -83,6 +147,8 @@ function Column({
   onLess: () => void;
   onMore: () => void;
 }) {
+  const up = useHoldRepeat(onMore);
+  const down = useHoldRepeat(onLess);
   return (
     <View className="items-center gap-2">
       <IconButton
@@ -90,7 +156,7 @@ function Column({
         label={more}
         variant="filled"
         size="sm"
-        onPress={onMore}
+        {...up}
       />
       <Text variant="title" weight="bold" className="w-12 text-center">
         {value}
@@ -100,7 +166,7 @@ function Column({
         label={less}
         variant="filled"
         size="sm"
-        onPress={onLess}
+        {...down}
       />
     </View>
   );

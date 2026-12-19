@@ -42,6 +42,8 @@ jest.mock("expo-router", () => ({
     canGoBack: () => true,
   },
   useLocalSearchParams: () => mockParams,
+  // Profil's status bar style follows focus (0873).
+  useFocusEffect: () => {},
 }));
 
 const METRICS = {

@@ -4,6 +4,9 @@ import { Keyboard, Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import {
+  useTitleWrap,
+  LINK_SLOP,
+  ICON_SLOP,
   EmptyState,
   Icon,
   BACK_ICON,
@@ -118,12 +121,17 @@ export function MapSearch({
           className="flex-1"
           contentContainerClassName={pageBody.sections}
           keyboardShouldPersistTaps="handled"
+          // Scrolling the results puts the keyboard away so the last rows
+          // show (HIG review MAP-06, 0838).
+          keyboardDismissMode="on-drag"
         >
           {!hasQuery ? (
             <>
               {recent.length === 0 && viewed.length === 0 ? (
                 <View className="items-center gap-2 pt-10">
-                  <Icon name="time-outline" size="xl" tone="muted" />
+                  {/* The magnifier, not a clock: there is no history yet
+                      (HIG review MAP-09). */}
+                  <Icon name="search-outline" size="xl" tone="muted" />
                   <Text variant="caption" tone="muted" className="text-center">
                     Søk etter steder, opplevelser og grupper.
                   </Text>
@@ -230,6 +238,7 @@ function RecentSearches({
           accessibilityRole="button"
           accessibilityLabel="Tøm nylige søk"
           onPress={onClear}
+          hitSlop={LINK_SLOP}
         >
           <Text variant="caption" tone="muted">
             Tøm
@@ -252,7 +261,7 @@ function RecentSearches({
             accessibilityRole="button"
             accessibilityLabel={`Fjern ${q}`}
             onPress={() => onRemove(q)}
-            hitSlop={8}
+            hitSlop={ICON_SLOP}
           >
             <Icon name="close" size="md" tone="muted" />
           </Pressable>
@@ -273,6 +282,7 @@ function RecentlyViewed({
   onPick: (v: ViewedItem) => void;
   onClear: () => void;
 }) {
+  const wrap = useTitleWrap();
   if (viewed.length === 0) return null;
   return (
     <View className="gap-1">
@@ -284,7 +294,7 @@ function RecentlyViewed({
           accessibilityRole="button"
           accessibilityLabel="Tøm nylig sett"
           onPress={onClear}
-          hitSlop={8}
+          hitSlop={LINK_SLOP}
         >
           <Text variant="caption" tone="muted">
             Tøm
@@ -317,7 +327,7 @@ function RecentlyViewed({
               <View style={LEAD} className="rounded-sm bg-surfaceMuted" />
             )}
             <View className="flex-1">
-              <Text variant="body" numberOfLines={1}>
+              <Text variant="body" {...wrap}>
                 {v.title}
               </Text>
               <Text variant="caption" tone="muted">
@@ -342,6 +352,9 @@ function ResultGroup({
   items: SearchResult[];
   onPick: (r: SearchResult) => void;
 }) {
+  // Two lines at large text: the rating and day sat at the end of the
+  // subtitle and fell off (HIG review PHONE-12, 0837).
+  const wrap = useTitleWrap();
   if (items.length === 0) return null;
   return (
     <View className="gap-1">
@@ -363,10 +376,10 @@ function ResultGroup({
             <Icon name={icon} size="md" tone="ink" />
           </View>
           <View className="flex-1">
-            <Text variant="body" numberOfLines={1}>
+            <Text variant="body" {...wrap}>
               {r.title}
             </Text>
-            <Text variant="caption" tone="muted" numberOfLines={1}>
+            <Text variant="caption" tone="muted" {...wrap}>
               {r.subtitle}
             </Text>
           </View>

@@ -1,11 +1,10 @@
 import { router, type Href } from "expo-router";
 import { useState } from "react";
-import { ScrollView, View } from "react-native";
+import { ScrollView, Share, View } from "react-native";
 
 import { Icon, pageBody, Screen, Text, Button, Input } from "@/components/ui";
 import { RouteHeader } from "@/components/RouteHeader";
-import { showToast } from "@/components/Toast";
-import { confirmToast } from "@/copy";
+import { INVITE_MESSAGE } from "@/features/people/inviteLink";
 
 // Importer innhold (PDF p26): paste a link (event page, Instagram post) to
 // start an experience. Importer opens Legg til's experience draft with the
@@ -72,8 +71,12 @@ export function ImportContentScreen() {
   );
 }
 
-// Inviter kontakter (PDF p22): permission explainer before reading contacts.
-// Continues to Folk with a confirmation. BLOCKED_CONTRACT_GAP: the device
+// Inviter kontakter (PDF p22). HIG review ACCOUNT-24 (0847): its button read
+// like the phone's «Allow», asked nothing and then toasted «Kontaktene er
+// hentet». Contacts cannot be read or matched yet, so the page offers what
+// works: the invitation link through the phone's share sheet, where the
+// person picks who gets it. Nothing is claimed afterwards (Android's share
+// sheet does not say whether it was sent). BLOCKED_CONTRACT_GAP: the device
 // contacts permission is never requested and no contact is read or uploaded.
 export function InviteContactsScreen() {
   return (
@@ -85,23 +88,18 @@ export function InviteContactsScreen() {
             <Icon name="people-outline" size="xl" tone="ink" />
           </View>
           <Text variant="h2" weight="bold" className="text-center">
-            Finn venner som allerede er her
+            Inviter vennene dine hit
           </Text>
           <Text variant="caption" tone="muted" className="px-4 text-center">
-            Se hvem av kontaktene dine som bruker ThirdPlace, og inviter resten.
+            Send lenken din til kontaktene dine. Du velger selv hvem som får
+            den.
           </Text>
         </View>
 
         <Button
-          label="Gi tilgang til kontakter"
+          label="Del invitasjonslenken"
           variant="ink"
-          onPress={() => {
-            // Back to the Folk it was opened from (0582), past Inviter: the
-            // permission step leaves the stack (0454) and Folk is not opened
-            // a second time on top of itself.
-            router.dismissTo("/people" as Href);
-            showToast(confirmToast.contactsSynced);
-          }}
+          onPress={() => void Share.share({ message: INVITE_MESSAGE })}
         />
       </ScrollView>
     </Screen>

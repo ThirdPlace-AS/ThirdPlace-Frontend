@@ -3,6 +3,7 @@ import { Pressable, ScrollView, View } from "react-native";
 
 import { router, type Href } from "expo-router";
 import {
+  LINK_SLOP,
   Badge,
   ChipGroup,
   Icon,
@@ -221,7 +222,7 @@ export function CollabHistoryScreen() {
                 </Text>
               ) : (
                 <Pressable
-                  hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
+                  hitSlop={LINK_SLOP}
                   accessibilityRole="button"
                   onPress={() => setRate(c.id)}
                   className="self-start"

@@ -1103,6 +1103,9 @@ const DeckCard = memo(function DeckCard({
                 : "Vis mer om opplevelsen"
             }
             onPress={() => onExpand(item, photo, setPhoto)}
+            // 32 to see, 48 to touch (HIG review PAGES-01, 0836): the only
+            // way into a card's page.
+            hitSlop={ARROW_SLOP}
             style={{
               position: "absolute",
               // Fall back to a fixed offset until the first onLayout lands.
@@ -1135,6 +1138,7 @@ const CARD_PIVOT = "50% 50%";
 // The open-page arrow: its size and its inset from the card's right edge.
 const ARROW = 32;
 const ARROW_RIGHT = 16;
+const ARROW_SLOP = 8;
 
 // Directional colour wash over the top card while dragging — a whole-card tint
 // that deepens toward the commit threshold (the reference tints the card as you

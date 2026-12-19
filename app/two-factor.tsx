@@ -9,40 +9,52 @@ import {
   Pressable as UIPressable,
   Screen,
   Section,
+  Sheet,
   Text,
   Button,
 } from "@/components/ui";
-import { Switch } from "@/components/ui/Switch";
 import { RouteHeader } from "@/components/RouteHeader";
+import { showToastAfterSheet } from "@/components/Toast";
+import { confirmToast } from "@/copy/confirm";
+import {
+  disableTwoFactor,
+  useTwoFactor,
+  type TwoFactorMethod,
+} from "@/lib/twoFactor";
 
-type Method = "sms" | "app";
+const METHODS: {
+  key: TwoFactorMethod;
+  label: string;
+  hint: string;
+  icon: keyof typeof Ionicons.glyphMap;
+}[] = [
+  {
+    key: "sms",
+    label: "SMS",
+    hint: "Kode sendes til telefonen din",
+    icon: "phone-portrait-outline",
+  },
+  {
+    key: "app",
+    label: "Autentiseringsapp",
+    hint: "Google Authenticator, Authy, o.l.",
+    icon: "key-outline",
+  },
+];
 
 // Totrinnsbekreftelse (PDF p2), from Innstillinger → Kontoinformasjon.
-// Toggle, METODE (SMS / Autentiseringsapp), a QR placeholder for the app
-// method, then "Aktiver 2FA" → "Bekreft identiteten". DEMO — no secret is
-// generated and nothing is enabled (BLOCKED_CONTRACT_GAP).
+// METODE (SMS / Autentiseringsapp), a QR placeholder for the app method,
+// then «Slå på totrinnsbekreftelse» → «Bekreft identiteten». HIG review
+// ACCOUNT-23 (0847): the page shows the real state, off until that code is
+// confirmed (src/lib/twoFactor.ts), with no switch that reads «på» before
+// it is; turning it off asks first, and the page says «totrinnsbekreftelse»
+// throughout, not «2FA». BLOCKED_CONTRACT_GAP: no secret is generated and
+// no code is checked.
 function TwoFactorPage() {
-  const [on, setOn] = useState(true);
-  const [method, setMethod] = useState<Method>("sms");
-  const methods: {
-    key: Method;
-    label: string;
-    hint: string;
-    icon: keyof typeof Ionicons.glyphMap;
-  }[] = [
-    {
-      key: "sms",
-      label: "SMS",
-      hint: "Kode sendes til telefonen din",
-      icon: "phone-portrait-outline",
-    },
-    {
-      key: "app",
-      label: "Autentiseringsapp",
-      hint: "Google Authenticator, Authy, o.l.",
-      icon: "key-outline",
-    },
-  ];
+  const active = useTwoFactor();
+  const [method, setMethod] = useState<TwoFactorMethod>("sms");
+  const [askOff, setAskOff] = useState(false);
+  const inUse = METHODS.find((m) => m.key === active);
 
   return (
     <Screen edges={["top"]}>
@@ -51,26 +63,47 @@ function TwoFactorPage() {
         <Text variant="caption" tone="muted">
           Legg til et ekstra sikkerhetslag på kontoen din.
         </Text>
-        <View className="flex-row items-center justify-between">
-          <Text variant="body" weight="semibold">
-            Aktiver 2FA
-          </Text>
-          <Switch value={on} onValueChange={setOn} label="Aktiver 2FA" />
+        <View
+          accessible
+          accessibilityLabel={`Status: ${inUse ? `på, ${inUse.label}` : "av"}`}
+          className="flex-row items-center gap-3 rounded-md border border-line bg-surface p-4"
+        >
+          <Icon
+            name={inUse ? "shield-checkmark" : "shield-outline"}
+            size="md"
+            tone={inUse ? "success" : "muted"}
+          />
+          <View className="flex-1">
+            <Text variant="body" weight="semibold">
+              {inUse ? "På" : "Av"}
+            </Text>
+            <Text variant="caption" tone="muted">
+              {inUse
+                ? `Du bekrefter med ${inUse.key === "sms" ? "SMS" : "autentiseringsappen"} når du logger inn.`
+                : "Du logger inn med passordet alene."}
+            </Text>
+          </View>
         </View>
 
-        {on ? (
+        {inUse ? (
+          <Button
+            label="Slå av totrinnsbekreftelse"
+            variant="secondary"
+            onPress={() => setAskOff(true)}
+          />
+        ) : (
           <>
             <Section title="Metode" className="pt-2">
-              {methods.map((m) => {
-                const active = method === m.key;
+              {METHODS.map((m) => {
+                const picked = method === m.key;
                 return (
                   <UIPressable
                     key={m.key}
                     accessibilityRole="radio"
-                    accessibilityState={{ checked: active }}
+                    accessibilityState={{ checked: picked }}
                     onPress={() => setMethod(m.key)}
                     contentClassName={`flex-row items-center gap-3 rounded-md border bg-surface p-4 ${
-                      active ? "border-ink" : "border-line"
+                      picked ? "border-ink" : "border-line"
                     }`}
                     pressedScale={0.99}
                   >
@@ -85,10 +118,10 @@ function TwoFactorPage() {
                     </View>
                     <View
                       className={`h-5 w-5 items-center justify-center rounded-full border-2 ${
-                        active ? "border-ink bg-ink" : "border-line"
+                        picked ? "border-ink bg-ink" : "border-line"
                       }`}
                     >
-                      {active ? (
+                      {picked ? (
                         <Icon name="checkmark" size="sm" tone="onInk" />
                       ) : null}
                     </View>
@@ -118,18 +151,43 @@ function TwoFactorPage() {
             </Text>
 
             <Button
-              label="Aktiver 2FA"
+              label="Slå på totrinnsbekreftelse"
               variant="ink"
               onPress={() =>
                 router.push({
                   pathname: "/verify-code",
-                  params: { mode: "identity" },
+                  params: { mode: "identity", method },
                 })
               }
             />
           </>
-        ) : null}
+        )}
       </ScrollView>
+      <Sheet
+        visible={askOff}
+        onClose={() => setAskOff(false)}
+        title="Slå av totrinnsbekreftelse?"
+      >
+        <Text variant="label" weight="regular">
+          Da logger du inn med passordet alene.
+        </Text>
+        <View className="mt-1 gap-2">
+          <Button
+            label="Slå av"
+            variant="danger"
+            onPress={() => {
+              setAskOff(false);
+              disableTwoFactor();
+              showToastAfterSheet(confirmToast.twoFactorOff);
+            }}
+          />
+          <Button
+            label="Behold"
+            variant="secondary"
+            onPress={() => setAskOff(false)}
+          />
+        </View>
+      </Sheet>
     </Screen>
   );
 }

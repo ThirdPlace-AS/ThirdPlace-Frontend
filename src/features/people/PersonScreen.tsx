@@ -10,8 +10,8 @@
 // with this person or starts an empty one (src/fixtures/created.ts); guests
 // get the sign-in prompt.
 import { router, useLocalSearchParams, type Href } from "expo-router";
-import { useState } from "react";
-import { ScrollView, View } from "react-native";
+import { useMemo, useState } from "react";
+import { Animated, ScrollView, View } from "react-native";
 
 import { BlockSheet, ReportSheet } from "@/components/actions/ActionSheets";
 import { SignInPrompt } from "@/components/SignInPrompt";
@@ -19,25 +19,46 @@ import { useGuestMode } from "@/components/map/hooks/useGuestMode";
 import {
   EmptyState,
   FollowButton,
+  BACK_ICON,
   Header,
   IconButton,
+  Text,
   ListRow,
-  pageBody,
   Screen,
   Button,
   Sheet,
 } from "@/components/ui";
-import { experiencesHostedBy, people, profile } from "@/fixtures";
+import { experiencesHostedBy, people } from "@/fixtures";
 import { whenLabel } from "@/lib/whenLabel";
 import { directChatFor } from "@/fixtures/created";
 import { libImage } from "@/fixtures/images";
-import { toggleFollow, useFollowing } from "@/lib/following";
-import { photoSource, useMyProfile } from "@/lib/myProfile";
+import {
+  toggleFollow,
+  useFollowing,
+  usePersonCounts,
+  useProfileCounts,
+} from "@/lib/following";
+import {
+  photoSource,
+  publicMeta,
+  publicName,
+  useMyProfile,
+} from "@/lib/myProfile";
 import { viewer } from "@/lib/newAccount";
 import { goBackOr } from "@/lib/navigation";
 
+import { useProfileStories } from "@/components/stories/StoryRows";
+import { profileVitals } from "@/lib/profileVitals";
+import { ME } from "@/lib/stories";
+
 import { myHostedPublic } from "./myHosted";
+import { CoverTopBar, useCoverInset } from "./CoverTopBar";
 import { PersonProfileBody } from "./PersonProfileBody";
+import { ownFollowsHref, ProfileCounts, type FollowTab } from "./ProfileCounts";
+
+// The body draws its cover edge to edge and keeps the gutter itself (0861).
+const PROFILE_PAGE = "grow pb-12";
+const PROFILE_PAGE_STYLE = { flexGrow: 1, paddingBottom: 48 } as const;
 
 // Sheets close in 200 ms; the next one opens after that (one Modal at a time).
 const SHEET_SWAP_MS = 260;
@@ -53,6 +74,19 @@ export default function PersonScreen() {
   const [menu, setMenu] = useState(false);
   const [sub, setSub] = useState<SubSheet | null>(null);
   const [signIn, setSignIn] = useState<string | null>(null);
+  // The page's scroll offset: the cover stretches by it and the bar over
+  // the cover turns solid once it has scrolled away (0873).
+  const [scrollY] = useState(() => new Animated.Value(0));
+  const onScroll = useMemo(
+    () =>
+      Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], {
+        useNativeDriver: true,
+      }),
+    [scrollY],
+  );
+  const coverInset = useCoverInset(true);
+  const stories = useProfileStories(person?.id ?? "");
+  const counts = usePersonCounts(person?.id ?? "");
 
   if (id === "me" && !isGuest) return <OwnPublicPage />;
 
@@ -75,6 +109,7 @@ export default function PersonScreen() {
     id: e.id,
     title: e.title,
     when: whenLabel(e),
+    photo: e.photos[0],
   }));
   const isFollowing = following.has(person.id);
   const shared = new Set(
@@ -99,30 +134,41 @@ export default function PersonScreen() {
     router.push(`/chat/${directChatFor(person)}` as Href);
   };
 
+  const photo = person.cover != null;
   return (
-    <Screen edges={["top", "bottom"]}>
-      <Header
-        title={person.name}
-        trailing={
-          <IconButton
-            icon="ellipsis-horizontal"
-            label="Mer"
-            onPress={() => setMenu(true)}
-          />
-        }
-      />
-      <ScrollView contentContainerClassName={pageBody.sections}>
+    <Screen edges={["bottom"]}>
+      <Animated.ScrollView
+        // Plain style: className on an animated component is dropped on a
+        // cold start (CLAUDE.md).
+        contentContainerStyle={PROFILE_PAGE_STYLE}
+        onScroll={onScroll}
+        scrollEventThrottle={16}
+      >
         <PersonProfileBody
+          scrollY={scrollY}
+          coverInset={coverInset}
           name={person.name}
           avatar={libImage(person.avatar)}
-          meta={`${person.handle} · ${person.area}`}
+          cover={person.cover ? libImage(person.cover) : undefined}
+          vitals={profileVitals(person)}
+          socials={person.socials}
+          {...stories}
           bio={person.bio}
           interests={person.interests}
           shared={shared}
           hosted={hosted}
           onOpenExperience={(eid) => router.push(`/experience/${eid}` as Href)}
+          counts={
+            <ProfileCounts
+              {...counts}
+              who={person.name.split(" ")[0] ?? person.name}
+              onOpen={(t: FollowTab) =>
+                router.push(`/people/${person.id}/follows?tab=${t}` as Href)
+              }
+            />
+          }
           actions={
-            <View className="flex-row gap-3">
+            <>
               <View className="flex-1">
                 <FollowButton
                   following={isFollowing}
@@ -140,12 +186,49 @@ export default function PersonScreen() {
                 />
               </View>
               <View className="flex-1">
-                <Button label="Melding" variant="secondary" onPress={message} />
+                <Button
+                  label="Melding"
+                  variant="secondary"
+                  size="sm"
+                  onPress={message}
+                />
               </View>
-            </View>
+            </>
           }
         />
-      </ScrollView>
+      </Animated.ScrollView>
+      {/* The handle on top, the name once in the page (0870), as Instagram;
+          over the cover, which runs up to the screen's top (0873). */}
+      <CoverTopBar
+        scrollY={scrollY}
+        photo={photo}
+        bar={(tone) => (
+          <>
+            <IconButton
+              icon={BACK_ICON}
+              label="Tilbake"
+              tone={tone}
+              onPress={() => goBackOr("/map")}
+            />
+            <Text
+              variant="title"
+              weight="semibold"
+              tone={tone}
+              numberOfLines={1}
+              accessibilityRole="header"
+              className="flex-1"
+            >
+              {person.handle}
+            </Text>
+            <IconButton
+              icon="ellipsis-horizontal"
+              label="Mer"
+              tone={tone}
+              onPress={() => setMenu(true)}
+            />
+          </>
+        )}
+      />
 
       <Sheet visible={menu} onClose={() => setMenu(false)} title={person.name}>
         <ListRow
@@ -176,18 +259,32 @@ export default function PersonScreen() {
   );
 }
 
-// Your own page as others see it (review PR-10, 0528), opened from Profil:
-// your saved profile in the visitor layout, nothing to follow or report.
+// Your own page as others see it (review PR-10, 0528): your saved profile in
+// the visitor layout, nothing to follow or report. Profil shows the same
+// body (user 2026-12-18, 0860); this route stays for links to /people/me.
 function OwnPublicPage() {
   const me = useMyProfile();
+  const stories = useProfileStories(ME);
+  const counts = useProfileCounts();
   return (
     <Screen edges={["top", "bottom"]}>
       <Header title="Slik ser andre deg" />
-      <ScrollView contentContainerClassName={pageBody.sections}>
+      <ScrollView contentContainerClassName={PROFILE_PAGE}>
         <PersonProfileBody
-          name={me.name}
+          name={publicName(me)}
           avatar={photoSource(me.avatar)}
-          meta={profile.handle}
+          cover={photoSource(me.cover)}
+          meta={publicMeta(me)}
+          vitals={profileVitals(me)}
+          socials={me.socials}
+          {...stories}
+          counts={
+            <ProfileCounts
+              {...counts}
+              who="Du"
+              onOpen={(t) => router.push(ownFollowsHref(t))}
+            />
+          }
           bio={me.bio}
           interests={me.interests}
           hosted={myHostedPublic()}

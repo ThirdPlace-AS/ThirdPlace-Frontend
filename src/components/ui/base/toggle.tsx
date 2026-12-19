@@ -21,7 +21,7 @@ export const toggleVariants = cva("flex-row items-center gap-2 rounded-full", {
       filledOff: "border border-surfaceMuted bg-surfaceMuted",
       // "outline": selected = 2 px ink ring (map Filtre type grids).
       outlineOn: "border-2 border-ink bg-surface",
-      outlineOff: "border border-line bg-surface",
+      outlineOff: "border border-edge bg-surface",
     },
   },
   defaultVariants: { size: "md", shell: "filledOff" },

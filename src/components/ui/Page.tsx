@@ -58,6 +58,10 @@ export function Page({
         className="flex-1"
         contentContainerClassName={pageBody[density]}
         keyboardShouldPersistTaps="handled"
+        // A reading page with a search field (Venner, Følgere) puts the
+        // keyboard away on scroll (HIG review MAP-06, 0838); FormPage keeps
+        // it, as its fields sit below one another.
+        keyboardDismissMode="on-drag"
       >
         {children}
       </ScrollView>
