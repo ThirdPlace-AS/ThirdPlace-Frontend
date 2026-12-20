@@ -1378,12 +1378,15 @@ function Stamps({
 // After a like (S1): «Du likte …» with «Bli med i praten» when the item has
 // a chat. The PDF's "N personer snakker …" count stays out (no real social
 // proof). BLOCKED_CONTRACT_GAP: no chat membership contract.
-function offerChat(item: DeckItem) {
+export function offerChat(item: DeckItem) {
   const chatId = item.chatId;
   if (!chatId) return;
   showToast({
     title: `Du likte ${item.title}`,
     icon: "heart",
+    // Below the tab row, not over it: the toast starts 8 under the safe
+    // area, the row ends HEAD_BAND_H under it.
+    topOffset: HEAD_BAND_H,
     action: {
       label: "Bli med i praten",
       onPress: () => {

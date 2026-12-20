@@ -34,6 +34,10 @@ export type ToastInput = {
    * "Angre" after removing something. The toast then stays 10 s, or until it
    * is closed while a screen reader is on (toastDuration). */
   action?: { label: string; onPress: () => void };
+  /** Extra space above the card, for a screen whose own controls sit at the
+   *  top: Sveip's tab row was covered by the like toast, so a tap meant for a
+   *  tab opened the chat (phone walk 2026-12-20). */
+  topOffset?: number;
 };
 
 // TalkBack or VoiceOver, as ToastHost last heard: showToast is a plain
@@ -94,7 +98,11 @@ function ToastCard({
     // mx-gutter class did not reach this view on Android.
     <View
       className="flex-row items-center rounded-md bg-ink"
-      style={[CARD_INSET, elev.e3]}
+      style={[
+        CARD_INSET,
+        t.topOffset ? { marginTop: t.topOffset } : null,
+        elev.e3,
+      ]}
     >
       <Pressable
         accessibilityRole="alert"
