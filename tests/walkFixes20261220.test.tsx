@@ -17,7 +17,8 @@ import {
   useThreads,
 } from "@/lib/chatThreads";
 import { forgetSignInReturn } from "@/lib/signInReturn";
-import { useBackToSignInSpot } from "@/lib/useBackToSignInSpot";
+import { markOnboarded, resetSignupProgress } from "@/lib/signupProgress";
+import { leaveLogin, useBackToSignInSpot } from "@/lib/useBackToSignInSpot";
 
 let mockCanGoBack = false;
 const mockReplace = jest.fn();
@@ -44,11 +45,17 @@ afterEach(() => {
   forgetSignInReturn();
   resetThreads();
   resetCreated();
+  resetSignupProgress();
   jest.restoreAllMocks();
 });
 
 function SignInPage() {
   useBackToSignInSpot();
+  return null;
+}
+
+function LoginPage() {
+  useBackToSignInSpot({ toAccountMidSignup: true });
   return null;
 }
 
@@ -70,6 +77,27 @@ describe("system back on Logg inn / Registrer deg", () => {
     mockCanGoBack = true;
     jest.spyOn(BackHandler, "addEventListener");
     render(<SignInPage />);
+    expect(pressSystemBack()).toBe(false);
+    expect(mockReplace).not.toHaveBeenCalled();
+  });
+
+  it("goes back to Lag kontoen din from Logg inn during sign-up", () => {
+    markOnboarded();
+    mockCanGoBack = true;
+    jest.spyOn(BackHandler, "addEventListener");
+    render(<LoginPage />);
+    expect(pressSystemBack()).toBe(true);
+    expect(mockReplace).toHaveBeenCalledWith("/register");
+    mockReplace.mockClear();
+    leaveLogin();
+    expect(mockReplace).toHaveBeenCalledWith("/register");
+    expect(mockBack).not.toHaveBeenCalled();
+  });
+
+  it("keeps an ordinary back from Logg inn outside sign-up", () => {
+    mockCanGoBack = true;
+    jest.spyOn(BackHandler, "addEventListener");
+    render(<LoginPage />);
     expect(pressSystemBack()).toBe(false);
     expect(mockReplace).not.toHaveBeenCalled();
   });
