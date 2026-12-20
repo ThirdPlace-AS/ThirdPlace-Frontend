@@ -21,6 +21,7 @@ import {
 import { confirmToast } from "@/copy";
 import { CHAT_ACCESS_LABEL, type MockChatAccess } from "@/fixtures";
 import { createChat } from "@/fixtures/created";
+import { touchChat } from "@/lib/chatThreads";
 import { goBackOr } from "@/lib/navigation";
 import { useConfirmLeave } from "@/lib/useConfirmLeave";
 
@@ -58,11 +59,12 @@ export default function NewChatScreen() {
                 setTried(true);
                 return;
               }
-              createChat({
+              const id = createChat({
                 name,
                 access,
                 memberIds: members.map((m) => m.id),
               });
+              touchChat(id);
               leave.allowLeave();
               goBackOr("/chat");
               showToast(confirmToast.chatCreated);

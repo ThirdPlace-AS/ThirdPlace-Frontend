@@ -24,9 +24,12 @@ export function leaveSignIn() {
 export function useBackToSignInSpot() {
   useFocusEffect(
     useCallback(() => {
+      // Nothing behind the page (Registrer deg replaces Logg inn, or a
+      // cold link): system back does what Tilbake does, instead of closing
+      // the app (apple-design pass walk 2026-12-20).
       const sub = BackHandler.addEventListener("hardwareBackPress", () => {
-        if (router.canGoBack() || !hasSignInReturn()) return false;
-        resetToOverMap(takeSignInReturn());
+        if (router.canGoBack()) return false;
+        leaveSignIn();
         return true;
       });
       return () => sub.remove();

@@ -1270,7 +1270,8 @@ function StepBody({
             onChangeText={(t) => patch({ title: t })}
             maxLength={60}
             error={nameError}
-            returnKeyType="done"
+            returnKeyType="next"
+            onSubmitEditing={() => summaryRef.current?.focus()}
           />
           {/* Kategori as tiles with the category's drawing (user
               2026-12-16), then every other kind or one of your own (A2). */}
@@ -1294,6 +1295,7 @@ function StepBody({
             helper={`${draft.summary.length}/280`}
             multiline
             maxLength={280}
+            inputRef={summaryRef}
           />
           {!isPlace ? (
             <MoreOptions
@@ -2166,9 +2168,9 @@ function SummaryReview({
             <View className="mt-1 flex-row flex-wrap justify-center gap-2">
               {[draft.category ?? "", area, ...draft.features]
                 .filter(Boolean)
-                .map((c) => (
+                .map((c, i) => (
                   <View
-                    key={c}
+                    key={`${i}-${c}`}
                     className="rounded-sm bg-surfaceMuted px-2 py-1"
                   >
                     <Text variant="caption" weight="medium" tone="muted">

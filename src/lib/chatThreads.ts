@@ -67,6 +67,14 @@ export function sendMessage(chatId: string, text: string, replyTo?: Reply) {
   }));
 }
 
+/** A chat just made: on top of the Chat list, as if you had written in it
+ *  last (walk 2026-12-20: «Testchat» sat under a chat written in earlier). */
+export function touchChat(chatId: string) {
+  sends += 1;
+  const sentAt = sends;
+  update(chatId, (t) => ({ ...t, sentAt }));
+}
+
 export function toggleReaction(
   chatId: string,
   messageId: string,

@@ -1,11 +1,7 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import {
-  Image,
-  ScrollView,
-  View,
-  type ImageSourcePropType,
-} from "react-native";
+import { Image } from "expo-image";
+import { ScrollView, View, type ImageSourcePropType } from "react-native";
 
 import {
   Badge,
@@ -98,6 +94,7 @@ const SUBS: Sub[] = [
   },
 ];
 const TABS = ["Alle", "Ventende", "Godkjent", "Avvist"] as const;
+const FILL = { width: "100%", height: "100%" } as const;
 const EMPTY_TITLE: Record<(typeof TABS)[number], string> = {
   Alle: "Ingen innleveringer ennå",
   Ventende: "Ingen ventende innleveringer",
@@ -142,9 +139,9 @@ export function SubmissionsScreen() {
             />
           ))}
         </ScrollRow>
-        {list.map((s) => (
+        {list.map((s, i) => (
           <View
-            key={s.name}
+            key={`${i}-${s.name}`}
             className="gap-1 rounded-md border border-line bg-surface p-4"
           >
             <Text variant="body" weight="semibold">
@@ -158,12 +155,17 @@ export function SubmissionsScreen() {
             {s.photos?.length ? (
               <View className="flex-row gap-2 py-1">
                 {s.photos.slice(0, 4).map((src, i) => (
-                  <Image
+                  <View
                     key={i}
-                    source={src}
-                    accessibilityIgnoresInvertColors
-                    className="h-14 w-14 rounded-sm bg-surfaceMuted"
-                  />
+                    className="h-14 w-14 overflow-hidden rounded-sm bg-surfaceMuted"
+                  >
+                    <Image
+                      source={src}
+                      contentFit="cover"
+                      accessible={false}
+                      style={FILL}
+                    />
+                  </View>
                 ))}
               </View>
             ) : null}
