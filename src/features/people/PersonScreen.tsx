@@ -284,6 +284,7 @@ function OwnPublicPage() {
       <ScrollView contentContainerClassName={PROFILE_PAGE}>
         <PersonProfileBody
           name={publicName(me)}
+          photoName={me.name}
           avatar={photoSource(me.avatar)}
           cover={photoSource(me.cover)}
           meta={publicMeta(me)}

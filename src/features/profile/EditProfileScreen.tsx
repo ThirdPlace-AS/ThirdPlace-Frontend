@@ -478,6 +478,7 @@ export default function EditProfileScreen() {
               age: me.age,
               showAge,
             })}
+            photoName={name.trim() || me.name}
             avatar={photoSource(avatar)}
             cover={photoSource(cover)}
             meta={publicMeta()}

@@ -53,6 +53,7 @@ export const AVATAR_OVERLAP = 40;
 // edge to edge and the rest keeps the gutter.
 export function PersonProfileBody({
   name,
+  photoName,
   avatar,
   cover,
   meta,
@@ -76,6 +77,9 @@ export function PersonProfileBody({
   onPressCover,
 }: {
   name: string;
+  /** The person's own name for the photo's initials, when `name` carries
+   *  more (your age: «Test Walk, 31» gave «T3», phone walk 2026-12-20). */
+  photoName?: string;
   avatar?: ImageProps["source"];
   /** The picked cover photo; none draws the plain band. */
   cover?: ImageProps["source"];
@@ -150,7 +154,7 @@ export function PersonProfileBody({
           style={{ marginTop: -AVATAR_OVERLAP - 16 }}
         >
           <ProfilePhoto
-            name={name}
+            name={photoName ?? name}
             avatar={avatar}
             ring={ring}
             onPress={onAvatarPress}

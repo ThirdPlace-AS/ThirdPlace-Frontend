@@ -212,6 +212,7 @@ export default function ProfileScreen() {
               cover. */}
           <PersonProfileBody
             name={publicName(me)}
+            photoName={me.name}
             avatar={photoSource(me.avatar)}
             cover={coverSource}
             vitals={profileVitals(me)}

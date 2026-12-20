@@ -320,7 +320,12 @@ function Player({
             contentStyle={LINK_TARGET}
             contentClassName="flex-row items-center gap-2"
           >
-            <Avatar name={ownerName} source={ownerPhoto} size="sm" decorative />
+            <Avatar
+              name={mine ? me.name : ownerName}
+              source={ownerPhoto}
+              size="sm"
+              decorative
+            />
             <View className="flex-1 flex-row items-baseline gap-2">
               <Text
                 variant="label"
