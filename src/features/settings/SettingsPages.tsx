@@ -9,15 +9,18 @@ import { router, type Href } from "expo-router";
 import { useState } from "react";
 import { Linking, View } from "react-native";
 
-import { showToast } from "@/components/Toast";
+import { DiscardChangesSheet } from "@/components/DiscardChangesSheet";
+import { showToast, showToastAfterSheet } from "@/components/Toast";
 import {
   LINK_SLOP,
+  LINK_TARGET,
   FormPage,
   Icon,
   Page,
   Pressable as UIPressable,
   RadioMark,
   Section,
+  Sheet,
   Text,
   type IconName,
   Button,
@@ -31,8 +34,14 @@ import {
   switchToPersonal,
   useActiveBusinessId,
 } from "@/lib/activeAccount";
+import {
+  phoneError,
+  setAccountContact,
+  useAccountContact,
+} from "@/lib/accountContact";
+import { emailError } from "@/lib/emailShape";
 import { useMyProfile } from "@/lib/myProfile";
-import { getSignupEmail } from "@/lib/signupProgress";
+import { useConfirmLeave } from "@/lib/useConfirmLeave";
 import { setA11yPrefs, useA11yPrefs } from "@/lib/a11yPrefs";
 import { setBlocked, useBlocked } from "@/lib/blocked";
 import { goBackOr } from "@/lib/navigation";
@@ -182,15 +191,20 @@ function LinkRow({
 // HIG review Low (0856): «Lagre endringer» turns on once E-post or Telefon
 // has changed (ACCOUNT-03), and Slett konto has a link at the foot of the
 // page, where account actions are looked for (ACCOUNT-02; Personvern keeps
-// its row too).
-const START_PHONE = "+47 912 34 567";
+// its row too). Whole-app review 2026-12-19 (Profil #7): the two fields are
+// a draft over src/lib/accountContact.ts, which Lagre writes; the address
+// and number are checked first, and leaving with changes asks.
 export function AccountScreen() {
-  // The address typed at sign-up (O6), else the demo persona's.
-  const [startEmail] = useState(() => getSignupEmail() || "ola@epost.no");
-  const [email, setEmail] = useState(startEmail);
-  const [phone, setPhone] = useState(START_PHONE);
-  const changed = email.trim() !== startEmail || phone.trim() !== START_PHONE;
+  // The saved address (else the one typed at sign-up, O6) and number.
+  const saved = useAccountContact();
+  const [email, setEmail] = useState(saved.email);
+  const [phone, setPhone] = useState(saved.phone);
+  const [tried, setTried] = useState(false);
+  const changed = email.trim() !== saved.email || phone.trim() !== saved.phone;
+  const leave = useConfirmLeave(changed);
   const [sessions, setSessions] = useState(SESSIONS);
+  const [signOutOthers, setSignOutOthers] = useState(false);
+  const others = sessions.filter((s) => !s.current);
   const twoFactor = useTwoFactor();
   return (
     <FormPage
@@ -199,8 +213,16 @@ export function AccountScreen() {
         <Button
           label="Lagre endringer"
           variant="ink"
+          // Off until something changed (nothing to explain then); once on,
+          // a bad address or number shows its line under the field.
           disabled={!changed}
           onPress={() => {
+            if (emailError(email, true) || phoneError(phone)) {
+              setTried(true);
+              return;
+            }
+            leave.allowLeave();
+            setAccountContact({ email, phone });
             goBackOr("/settings" as Href);
             showToast(confirmToast.accountSaved);
           }}
@@ -212,12 +234,14 @@ export function AccountScreen() {
         type="email"
         value={email}
         onChangeText={setEmail}
+        error={tried ? emailError(email, true) || undefined : undefined}
       />
       <Input
         label="Telefon"
         type="phone"
         value={phone}
         onChangeText={setPhone}
+        error={tried ? phoneError(phone) || undefined : undefined}
       />
       <PasswordRow />
       <LinkRow
@@ -248,14 +272,15 @@ export function AccountScreen() {
             }
           />
         ))}
-        {sessions.some((s) => !s.current) ? (
+        {others.length > 0 ? (
+          // Asks first (whole-app review 2026-12-19, Profil #21); a 44 pt
+          // target like every text link (#22).
           <UIPressable
             accessibilityRole="button"
-            onPress={() => {
-              setSessions((list) => list.filter((x) => x.current));
-              showToast(confirmToast.otherSessionsSignedOut);
-            }}
+            onPress={() => setSignOutOthers(true)}
             hitSlop={LINK_SLOP}
+            style={LINK_TARGET}
+            feedback="dim"
             className="self-start"
           >
             <Text variant="label" weight="semibold" tone="danger">
@@ -268,12 +293,44 @@ export function AccountScreen() {
         accessibilityRole="button"
         onPress={() => router.push("/settings/delete" as Href)}
         hitSlop={LINK_SLOP}
+        style={LINK_TARGET}
+        feedback="dim"
         className="self-start pt-2"
       >
         <Text variant="label" weight="semibold" tone="danger">
           Slett konto
         </Text>
       </UIPressable>
+      <Sheet
+        visible={signOutOthers}
+        onClose={() => setSignOutOthers(false)}
+        title="Logg ut alle andre enheter?"
+      >
+        <Text variant="label" weight="regular">
+          {`${others.map((s) => s.name).join(", ")} blir logget ut. Denne enheten er fortsatt logget inn.`}
+        </Text>
+        <View className="mt-1 gap-2">
+          <Button
+            label="Logg ut andre enheter"
+            variant="danger"
+            onPress={() => {
+              setSignOutOthers(false);
+              setSessions((list) => list.filter((x) => x.current));
+              showToastAfterSheet(confirmToast.otherSessionsSignedOut);
+            }}
+          />
+          <Button
+            label="Avbryt"
+            variant="secondary"
+            onPress={() => setSignOutOthers(false)}
+          />
+        </View>
+      </Sheet>
+      <DiscardChangesSheet
+        visible={leave.asking}
+        onStay={leave.stay}
+        onDiscard={leave.leave}
+      />
     </FormPage>
   );
 }
@@ -618,8 +675,7 @@ export function BlockedUsersScreen() {
   return (
     <Page title="Blokkerte brukere">
       <Text variant="caption" tone="muted">
-        Blokkerte brukere kan ikke se profilen din, sende meldinger eller finne
-        deg.
+        Personer du har blokkert. Du kan oppheve en blokkering her.
       </Text>
       {list.map((b) => (
         <View

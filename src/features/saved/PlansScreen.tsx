@@ -147,7 +147,12 @@ function PlansContent() {
                   size="sm"
                   role="radio"
                   selected={tab === t.key}
-                  onPress={() => setTab(t.key)}
+                  onPress={() => {
+                    // A day picked under another tab or month narrows
+                    // nothing here (review 2026-12-19, Profil #23).
+                    setTab(t.key);
+                    setDay(null);
+                  }}
                 />
               ))}
             </ScrollView>
@@ -158,11 +163,12 @@ function PlansContent() {
                 selected={day}
                 today={now}
                 onSelect={setDay}
-                onMonthChange={(delta) =>
+                onMonthChange={(delta) => {
+                  setDay(null);
                   setMonth(
                     (m) => new Date(m.getFullYear(), m.getMonth() + delta, 1),
-                  )
-                }
+                  );
+                }}
               />
             ) : null}
           </View>

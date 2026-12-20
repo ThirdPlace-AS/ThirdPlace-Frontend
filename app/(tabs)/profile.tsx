@@ -110,6 +110,7 @@ const TABS: { key: Tab; label: string; icon: IconName; iconOn: IconName }[] = [
     iconOn: "star",
   },
 ];
+const TAB_LABELS = TABS.map((t) => t.label);
 
 // Profile, laid out per the design (PDF p12): header with name +
 // age and bio, Følgere / Følger / Venner, interest chips, the "Veien til
@@ -121,9 +122,15 @@ export default function ProfileScreen() {
   const { isGuest } = useGuestMode();
   const me = useMyProfile();
   // What you host; the subscription re-renders the tab (it stays mounted)
-  // when you publish.
-  useCreatedVersion();
-  const hosted = myHostedPublic();
+  // when you publish. Built again only then, not on every scroll render.
+  const createdVersion = useCreatedVersion();
+  const hosted = useMemo(
+    () => myHostedPublic(),
+    // Rebuilt when something is created or your name changes: both feed
+    // the list from outside React.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [createdVersion, me.name],
+  );
   const counts = useProfileCounts();
   const stories = useProfileStories(ME);
   // The page's scroll offset drives the cover's pull-down stretch, the top
@@ -158,7 +165,7 @@ export default function ProfileScreen() {
     if (at != null && pageY.current > at)
       pageRef.current?.scrollTo({ y: at, animated: false });
   }, []);
-  const pager = useTabPager(TABS.length, { onSettle });
+  const pager = useTabPager(TABS.length, { onSettle, labels: TAB_LABELS });
   // The cover runs up behind the status bar and the bar row (@handle ·
   // •••), as on a person page (0888: «same size as other users profile»;
   // 0889: «Position the @ on the profile like the other users profile»).

@@ -20,6 +20,7 @@ import {
 import { RouteHeader } from "@/components/RouteHeader";
 import { EmptyState } from "@/components/states/StateView";
 import { submittedPlaceList, useCreatedVersion } from "@/fixtures/created";
+import { useIsNewAccount } from "@/lib/newAccount";
 
 // Utbetalinger (PDF p21) — STRUCTURE ONLY. Shows the payout method slot, the
 // payout schedule and an empty history. It never asks for or shows bank or
@@ -74,11 +75,13 @@ export function PayoutsScreen() {
 
 // Innleveringer (PDF p12): places the user has submitted for review, with
 // Alle / Ventende / Godkjent / Avvist. Examples only — no submission or
-// moderation contract exists.
+// moderation contract exists. Whole-app review 2026-12-19 (honesty): no line
+// says how review works or when («Under gjennomgang», «kan sendes på nytt»),
+// and a new account sees only what it sent, else the empty state.
 type Sub = {
   name: string;
   status: "Ventende" | "Godkjent" | "Avvist";
-  meta: string;
+  meta?: string;
   /** What the person sent in (their own submissions only). */
   category?: string | null;
   about?: string;
@@ -87,11 +90,7 @@ type Sub = {
 };
 const SUBS: Sub[] = [
   { name: "Skjult hage, Kampen", status: "Godkjent", meta: "Sendt 12. juli" },
-  {
-    name: "Utsiktspunkt, Ekeberg",
-    status: "Ventende",
-    meta: "Under gjennomgang",
-  },
+  { name: "Utsiktspunkt, Ekeberg", status: "Ventende" },
   {
     name: "Gatefotogalleri, Tøyen",
     status: "Avvist",
@@ -99,23 +98,30 @@ const SUBS: Sub[] = [
   },
 ];
 const TABS = ["Alle", "Ventende", "Godkjent", "Avvist"] as const;
+const EMPTY_TITLE: Record<(typeof TABS)[number], string> = {
+  Alle: "Ingen innleveringer ennå",
+  Ventende: "Ingen ventende innleveringer",
+  Godkjent: "Ingen godkjente innleveringer",
+  Avvist: "Ingen avviste innleveringer",
+};
 
 export function SubmissionsScreen() {
   const [tab, setTab] = useState<(typeof TABS)[number]>("Alle");
   // Places sent in from Legg til come first, waiting for review (0464).
   useCreatedVersion();
+  const fresh = useIsNewAccount();
   const all: Sub[] = [
     ...submittedPlaceList().map((p) => ({
       name: p.area ? `${p.name}, ${p.area}` : p.name,
       status: "Ventende" as const,
-      meta: "Under gjennomgang",
       category: p.category,
       about: p.about,
       photos: p.photos,
       // The address as typed in Legg til, first among the details.
       details: [p.street ?? "", p.season, ...p.features].filter(Boolean),
     })),
-    ...SUBS,
+    // MOCK examples belong to the demo person, not a new account.
+    ...(fresh ? [] : SUBS),
   ];
   const list = tab === "Alle" ? all : all.filter((s) => s.status === tab);
   return (
@@ -182,14 +188,20 @@ export function SubmissionsScreen() {
                     : "warning"
               }
             />
-            <Text variant="caption" tone="muted">
-              {s.meta}
-            </Text>
+            {s.meta ? (
+              <Text variant="caption" tone="muted">
+                {s.meta}
+              </Text>
+            ) : null}
           </View>
         ))}
-        <Text variant="caption" tone="muted">
-          Avviste innleveringer kan sendes på nytt med oppdatert informasjon.
-        </Text>
+        {list.length === 0 ? (
+          <EmptyState
+            icon="location-outline"
+            title={EMPTY_TITLE[tab]}
+            message="Steder du foreslår fra Legg til, vises her."
+          />
+        ) : null}
 
         <Button
           label="Send inn nytt sted"

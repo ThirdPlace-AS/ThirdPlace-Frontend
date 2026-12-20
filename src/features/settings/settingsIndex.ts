@@ -59,7 +59,22 @@ export const PAGE_ROWS = {
   "Om ThirdPlace": ["Lisenser"],
 } as const satisfies Record<string, readonly string[]>;
 
-export type SearchableRow = { label: string; inside?: readonly string[] };
+// Words people search for that open a row's page but are not a label on it
+// (whole-app review 2026-12-19, Profil #19: «Bytt konto» found nothing,
+// though Koblede kontoer is where you switch). A hit shows the row itself.
+export const PAGE_KEYWORDS = {
+  "Koblede kontoer": ["Bytt konto", "Bytt til", "Bedriftskonto"],
+  Utseende: ["Mørk modus", "Lys modus", "Tema"],
+} as const satisfies Record<string, readonly string[]>;
+
+export type SearchableRow = {
+  label: string;
+  inside?: readonly string[];
+  keywords?: readonly string[];
+  /** Opens an account-only page: a guest gets the sign-in prompt, so their
+   *  search finds the row but not what its page holds. */
+  accountOnly?: boolean;
+};
 
 export type SettingsHit<R> = {
   key: string;
@@ -71,19 +86,28 @@ export type SettingsHit<R> = {
   row: R;
 };
 
-/** Rows whose label, or a label on their page, contains the query. */
+/** Rows whose label, a label on their page or a keyword contains the query.
+ *  `guest`: account-only rows match on their own label only. */
 export function searchSettings<R extends SearchableRow>(
   sections: readonly { title: string; rows: readonly R[] }[],
   query: string,
+  { guest = false }: { guest?: boolean } = {},
 ): SettingsHit<R>[] {
   const q = query.trim().toLowerCase();
   if (!q) return [];
   const hits: SettingsHit<R>[] = [];
   for (const s of sections) {
     for (const row of s.rows) {
-      if (row.label.toLowerCase().includes(q)) {
+      const labelHit = row.label.toLowerCase().includes(q);
+      const locked = guest && row.accountOnly;
+      if (
+        labelHit ||
+        (!locked &&
+          (row.keywords ?? []).some((k) => k.toLowerCase().includes(q)))
+      ) {
         hits.push({ key: row.label, title: row.label, where: s.title, row });
       }
+      if (locked) continue;
       for (const inside of row.inside ?? []) {
         if (inside.toLowerCase().includes(q)) {
           hits.push({

@@ -230,6 +230,11 @@ function NotificationsContent() {
     );
   };
 
+  // Nothing left after Filtrer: that empty state says so on its own
+  // (review 2026-12-19, Profil #15: «Du er helt oppdatert» sat above it).
+  const filteredEmpty =
+    items.length > 0 && filterOn && groups.length === 0 && !followers;
+
   return (
     <Page
       title="Varsler"
@@ -253,7 +258,7 @@ function NotificationsContent() {
         />
       ) : (
         <>
-          {unread === 0 ? (
+          {unread === 0 && !filteredEmpty ? (
             <View className="flex-row items-center gap-3">
               <Icon name="checkmark-circle-outline" size="md" tone="muted" />
               <Text variant="label" tone="muted">
@@ -270,7 +275,7 @@ function NotificationsContent() {
           onOpen={() => open(followers)}
         />
       ) : null}
-      {items.length > 0 && filterOn && groups.length === 0 && !followers ? (
+      {filteredEmpty ? (
         <EmptyState
           fill={false}
           icon="options-outline"

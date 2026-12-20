@@ -23,7 +23,7 @@ import { signOut } from "@/lib/signOut";
 import { useSchemePreference } from "@/theme";
 
 import { ExportSheet } from "./ExportSheet";
-import { PAGE_ROWS, searchSettings } from "./settingsIndex";
+import { PAGE_KEYWORDS, PAGE_ROWS, searchSettings } from "./settingsIndex";
 import { NavRow, SettingsSection } from "./settingsUi";
 import { SCHEME_LABEL, ThemeSheet } from "./ThemeSheet";
 
@@ -34,6 +34,10 @@ type Row = {
   onPress: () => void;
   /** What the page this row opens holds (search finds it). */
   inside?: readonly string[];
+  /** Other words search finds the row by (settingsIndex.ts). */
+  keywords?: readonly string[];
+  /** Gated for guests: their search skips what the page holds. */
+  accountOnly?: boolean;
 };
 
 // Innstillinger, grouped as in the design (PDF p19), after PROFIL (Rediger
@@ -76,6 +80,7 @@ export default function SettingsScreen() {
         {
           icon: "create-outline",
           label: "Rediger profil",
+          accountOnly: true,
           onPress: gated("redigere profilen", go("/profile/edit")),
         },
         {
@@ -97,22 +102,27 @@ export default function SettingsScreen() {
           icon: "person-outline",
           label: "Kontoinformasjon",
           inside: PAGE_ROWS.Kontoinformasjon,
+          accountOnly: true,
           onPress: gated("se kontoinformasjon", go("/settings/account")),
         },
         {
           icon: "link-outline",
           label: "Koblede kontoer",
+          keywords: PAGE_KEYWORDS["Koblede kontoer"],
+          accountOnly: true,
           onPress: gated("koble kontoer", go("/settings/linked")),
         },
         {
           icon: "options-outline",
           label: "Preferanser",
           inside: PAGE_ROWS.Preferanser,
+          accountOnly: true,
           onPress: gated("endre preferanser", go("/settings/preferences")),
         },
         {
           icon: "card-outline",
           label: "Betaling",
+          accountOnly: true,
           onPress: gated("se betaling", go("/payments")),
         },
       ],
@@ -136,7 +146,9 @@ export default function SettingsScreen() {
         {
           icon: "globe-outline",
           label: "Språk og region",
-          value: "Norsk",
+          // The language page's own label (whole-app review 2026-12-19,
+          // Profil #20: «Norsk» here, «Norsk (bokmål)» there).
+          value: "Norsk (bokmål)",
           inside: PAGE_ROWS["Språk og region"],
           onPress: go("/settings/language"),
         },
@@ -153,6 +165,7 @@ export default function SettingsScreen() {
           label: "Utseende",
           value: SCHEME_LABEL[scheme],
           inside: Object.values(SCHEME_LABEL),
+          keywords: PAGE_KEYWORDS.Utseende,
           onPress: () => setThemeOpen(true),
         },
       ],
@@ -163,6 +176,7 @@ export default function SettingsScreen() {
         {
           icon: "download-outline",
           label: "Eksporter data",
+          accountOnly: true,
           onPress: gated("eksportere data", () => setExportOpen(true)),
         },
         {
@@ -189,7 +203,7 @@ export default function SettingsScreen() {
   ];
 
   const searching = query.trim().length > 0;
-  const hits = searchSettings(sections, query);
+  const hits = searchSettings(sections, query, { guest: guest.isGuest });
 
   return (
     <Screen edges={["top"]}>

@@ -53,13 +53,14 @@ describe("Profil's tab pager", () => {
       screen.getByRole("tab", { name: "Opplevelser" }).props.accessibilityState
         ?.selected,
     ).toBe(true);
-    // Steder's list is mounted beside it but hidden until its tab opens.
-    expect(screen.queryByLabelText(new RegExp(`^${place.name},`))).toBeNull();
+    // Steder's list is two tabs away: not mounted until it comes in reach
+    // (apple-design pass 0912, review 2026-12-19 Profil #9), so a screen
+    // reader cannot find it either.
     expect(
-      screen.getAllByLabelText(new RegExp(`^${place.name},`), {
+      screen.queryByLabelText(new RegExp(`^${place.name},`), {
         includeHiddenElements: true,
-      }).length,
-    ).toBeGreaterThan(0);
+      }),
+    ).toBeNull();
     fireEvent.press(screen.getByRole("tab", { name: "Steder" }));
     expect(
       screen.getByRole("tab", { name: "Steder" }).props.accessibilityState

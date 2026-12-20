@@ -15,6 +15,7 @@ import {
   Text,
 } from "@/components/ui";
 import { businessById } from "@/fixtures";
+import { isCreatedBusiness, useCreatedVersion } from "@/fixtures/created";
 import { useBusinessVerified } from "@/features/workspace/businessSteps";
 
 // Verifisering, per the design (PDF p7): a three-step timeline —
@@ -35,7 +36,19 @@ export type VerificationStep = {
 };
 export type VerificationDoc = { name: string; status: "Godkjent" | "Vurderes" };
 
-export function verificationSteps(verified: boolean): VerificationStep[] {
+// A business set up this session has sent nothing (whole-app review
+// 2026-12-19, honesty): no submitted date, no documents, every step still to
+// come, and no review time (none is set).
+export function verificationSteps(
+  verified: boolean,
+  sent = true,
+): VerificationStep[] {
+  if (!sent)
+    return [
+      { label: "Innsendt", state: "todo" },
+      { label: "Under vurdering", state: "todo" },
+      { label: "Godkjent", state: "todo" },
+    ];
   return [
     { label: "Innsendt", meta: "12. juli 14:32", state: "done" },
     { label: "Under vurdering", state: verified ? "done" : "current" },
@@ -43,7 +56,11 @@ export function verificationSteps(verified: boolean): VerificationStep[] {
   ];
 }
 
-export function verificationDocs(verified: boolean): VerificationDoc[] {
+export function verificationDocs(
+  verified: boolean,
+  sent = true,
+): VerificationDoc[] {
+  if (!sent) return [];
   return [
     { name: "Firmaattest.pdf", status: "Godkjent" },
     { name: "Skjønnvilkår.pdf", status: verified ? "Godkjent" : "Vurderes" },
@@ -55,6 +72,7 @@ export default function VerificationScreen() {
   const { isGuest } = useGuestMode();
   const business = id ? businessById(id) : undefined;
   const verified = useBusinessVerified(business);
+  useCreatedVersion();
 
   return (
     <Screen edges={["top"]}>
@@ -67,7 +85,11 @@ export default function VerificationScreen() {
             Fant ikke bedriften.
           </Text>
         ) : (
-          <VerificationBody name={business.name} verified={verified} />
+          <VerificationBody
+            name={business.name}
+            verified={verified}
+            sent={!isCreatedBusiness(business.id)}
+          />
         )}
       </ScrollView>
     </Screen>
@@ -77,16 +99,33 @@ export default function VerificationScreen() {
 function VerificationBody({
   name,
   verified,
+  sent,
 }: {
   name: string;
   verified: boolean;
+  sent: boolean;
 }) {
-  const steps = verificationSteps(verified);
+  const steps = verificationSteps(verified, sent);
+  const docs = verificationDocs(verified, sent);
   return (
     <>
       <Text variant="label" tone="muted">
         {name}
       </Text>
+      {sent ? null : (
+        <View
+          accessible
+          className="gap-1 rounded-md border border-line bg-surface p-4"
+        >
+          <Text variant="label" weight="semibold">
+            Ikke sendt inn ennå
+          </Text>
+          <Text variant="caption" tone="muted">
+            Når du har sendt inn dokumentene, ser du dem og hvor langt
+            vurderingen har kommet her.
+          </Text>
+        </View>
+      )}
 
       <View className="gap-0">
         {steps.map((s, i) => (
@@ -138,7 +177,12 @@ function VerificationBody({
       </View>
 
       <Section title="Dokumenter">
-        {verificationDocs(verified).map((d) => (
+        {docs.length === 0 ? (
+          <Text variant="caption" tone="muted">
+            Ingen dokumenter er sendt inn ennå.
+          </Text>
+        ) : null}
+        {docs.map((d) => (
           <View
             key={d.name}
             className="flex-row items-center gap-3 rounded-md border border-line bg-surface p-3"

@@ -294,8 +294,8 @@ export function BlockSheet({
       {(close) => (
         <View className="gap-3">
           <Text variant="caption" tone="muted">
-            {first} kan ikke lenger se profilen din, sende meldinger eller finne
-            deg i søk. Dere fjernes fra felles chatter.
+            {first} legges til under Blokkerte brukere i Personvern. Der kan du
+            oppheve blokkeringen.
           </Text>
 
           {/* The confirm names who it acts on, in the danger tone (review

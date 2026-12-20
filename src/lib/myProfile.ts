@@ -99,7 +99,9 @@ export function resetMyProfile() {
 export type MyProfileDraft = Omit<MyProfile, "age" | "handle">;
 
 /** Rediger profil: does the draft differ from what is saved? Interests
- *  compare by content, so ticking one off and on again is no change. */
+ *  compare by content, so ticking one off and on again is no change; text
+ *  compares trimmed, so a trailing space is no change either (whole-app
+ *  review 2026-12-19, Profil #16). */
 export function profileDraftChanged(
   saved: MyProfile,
   draft: MyProfileDraft,
@@ -107,10 +109,11 @@ export function profileDraftChanged(
   // Order counts: interests can be dragged into a new order (P9).
   const same = (a: readonly string[], b: readonly string[]) =>
     a.length === b.length && a.every((x, i) => b[i] === x);
+  const text = (a: string, b: string) => a.trim() !== b.trim();
   return (
-    saved.name !== draft.name ||
-    saved.bio !== draft.bio ||
-    saved.languages !== draft.languages ||
+    text(saved.name, draft.name) ||
+    text(saved.bio, draft.bio) ||
+    text(saved.languages, draft.languages) ||
     saved.avatar !== draft.avatar ||
     saved.cover !== draft.cover ||
     saved.gender !== draft.gender ||

@@ -366,6 +366,9 @@ function InterestsRow({
             key={i}
             testID={`profile-interest-${k}`}
             style={k < shown ? undefined : HIDDEN}
+            // Lifted out and see-through, a hidden pin still lay over the
+            // first ones and took their taps (review 2026-12-19, Profil #5).
+            pointerEvents={k < shown ? "auto" : "none"}
             importantForAccessibility={
               k < shown ? "auto" : "no-hide-descendants"
             }

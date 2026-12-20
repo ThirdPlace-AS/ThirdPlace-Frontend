@@ -92,17 +92,12 @@ export default function SystemStateRoute() {
               title="Kontoen er suspendert"
               body="Kontoen din er stengt midlertidig fordi du har brutt retningslinjene våre."
             >
-              <View className="gap-1 rounded-md border border-line bg-surface p-3">
-                <Text variant="title" accessibilityRole="header">
-                  Hva kan du gjøre
-                </Text>
-                <Text variant="label" weight="semibold">
-                  Send klage
-                </Text>
-                <Text variant="caption" tone="muted">
-                  Vi gjennomgår saken og svarer deg.
-                </Text>
-              </View>
+              {/* No «Vi gjennomgår saken og svarer deg» (whole-app review
+                  2026-12-19, honesty): the spec sets no review or reply for
+                  a complaint yet. */}
+              <Text variant="title" accessibilityRole="header">
+                Hva kan du gjøre
+              </Text>
               <Button
                 label="Send klage"
                 variant="ink"
