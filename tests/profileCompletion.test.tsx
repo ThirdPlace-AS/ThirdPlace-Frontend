@@ -20,7 +20,7 @@ import {
 import { useNavigation, usePreventRemove } from "expo-router/react-navigation";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
-import ProfileScreen from "../app/(tabs)/profile";
+import ProfileScreen from "@/features/profile/ProfileScreen";
 import { useMapSaved } from "@/components/map/hooks/useMapSaved";
 import { groupById, profile } from "@/fixtures";
 import EditProfileScreen from "@/features/profile/EditProfileScreen";

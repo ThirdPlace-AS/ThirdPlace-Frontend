@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, jest } from "@jest/globals";
 import { act, render } from "@testing-library/react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
-import ProfileScreen from "../app/(tabs)/profile";
+import ProfileScreen from "@/features/profile/ProfileScreen";
 import { resetMyProfile, updateMyProfile } from "@/lib/myProfile";
 
 jest.mock("expo-router", () => ({

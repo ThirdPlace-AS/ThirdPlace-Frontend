@@ -16,7 +16,7 @@ import {
 import { AccessibilityInfo, Dimensions } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
-import ProfileScreen from "../app/(tabs)/profile";
+import ProfileScreen from "@/features/profile/ProfileScreen";
 import { BlockSheet } from "@/components/actions/ActionSheets";
 import PeopleScreen from "@/features/people/PeopleScreen";
 import PersonScreen from "@/features/people/PersonScreen";

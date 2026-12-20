@@ -9,7 +9,7 @@ import { afterEach, describe, expect, it, jest } from "@jest/globals";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
-import ProfileScreen from "../app/(tabs)/profile";
+import ProfileScreen from "@/features/profile/ProfileScreen";
 import { Chart } from "@/components/ui";
 import NotificationsScreen from "@/features/notifications/NotificationsScreen";
 import { notificationPerson } from "@/features/notifications/notificationFilters";

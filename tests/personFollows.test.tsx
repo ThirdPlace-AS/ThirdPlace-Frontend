@@ -13,7 +13,7 @@ import {
 import { Linking } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
-import ProfileScreen from "../app/(tabs)/profile";
+import ProfileScreen from "@/features/profile/ProfileScreen";
 import { experiencesHostedBy, people } from "@/fixtures";
 import { interestForLabel } from "@/fixtures/catalog/interests";
 import PersonFollowsScreen from "@/features/people/PersonFollowsScreen";
