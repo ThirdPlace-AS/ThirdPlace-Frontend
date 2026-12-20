@@ -104,6 +104,15 @@ describe("applyNotificationFilter", () => {
 });
 
 describe("Varsler swipe actions", () => {
+  // A hub reached from the bell, like Innstillinger: the back button on its
+  // own row and the large h1 title under it (apple-design pass, #1).
+  it("opens with the hub's large title", () => {
+    render(<NotificationsScreen />, { wrapper });
+    // The bar title of a deeper page carries no header role.
+    expect(screen.getByRole("header", { name: "Varsler" })).toBeTruthy();
+    expect(screen.getByLabelText("Tilbake")).toBeTruthy();
+  });
+
   it("Slett asks first, then removes the notice", () => {
     const reads = renderHook(() => useNotificationReads());
     const before = reads.result.current.items.length;

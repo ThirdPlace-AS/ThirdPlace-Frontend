@@ -238,6 +238,9 @@ function NotificationsContent() {
   return (
     <Page
       title="Varsler"
+      // A hub reached from Kart's and Sveip's bell, like Innstillinger and
+      // Lagret: the large title (apple-design pass, cross-screen #1).
+      hub
       trailing={
         <IconButton
           icon="options-outline"

@@ -41,6 +41,11 @@ type PageProps = {
   onBack?: () => void;
   /** Gap between the page's children (default `blocks`, 16). */
   density?: PageDensity;
+  /** A hub you browse, reached from a tab or Profil (Varsler): the back
+   *  button on its own row and the title large under it, as
+   *  `Header size="page"` (DESIGN_SYSTEM.md "Page tops and sections").
+   *  Without it the title sits in the bar, for pages opened from a hub. */
+  hub?: boolean;
   children: ReactNode;
 };
 
@@ -49,11 +54,17 @@ export function Page({
   trailing,
   onBack,
   density = "blocks",
+  hub = false,
   children,
 }: PageProps) {
   return (
     <Screen edges={["top", "bottom"]}>
-      <Header title={title} trailing={trailing} onBack={onBack} />
+      <Header
+        title={title}
+        trailing={trailing}
+        onBack={onBack}
+        size={hub ? "page" : "default"}
+      />
       <ScrollView
         className="flex-1"
         contentContainerClassName={pageBody[density]}
