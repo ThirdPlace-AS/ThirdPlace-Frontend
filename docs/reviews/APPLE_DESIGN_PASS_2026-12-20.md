@@ -195,6 +195,7 @@ One local commit and one ledger line per slice, on `feat/apple-design-pass`. Eac
 | 0912   | Profil, people, Varsler, settings | Nærheten from the origin; hidden «+N» pins take no taps; Profil's pages mount when first in reach, keep their page on a width change and a swipe announces the tab; «Du er helt oppdatert» stays out of an empty filter; Planer drops a picked day on a tab or month change; block copy promises nothing; settings and honesty fixes (see ledger). |
 | 0913   | System, shared                    | Crash screen follows the phone's dark setting; clock bands moved to `src/theme/timeOfDay.ts` (no require cycle); a disabled filled button keeps an outline; «Fjern alt» not dimmed twice; Card radius md.                                                                                                                                          |
 | 0914   | Walk fixes                        | System back on Logg inn / Registrer deg with nothing behind it goes where ← goes instead of closing the app; a new chat tops the Chat list; Navn's return key moves on to Beskrivelse; collision-free keys on the Add review and Innleveringer; Innleveringer photos through expo-image.                                                           |
+| 0915   | Phone walk fix                    | Back from Logg inn during sign-up returns to Lag kontoen din instead of the last onboarding question.                                                                                                                                                                                                                                              |
 
 ### Baseline items closed as measuring artefacts
 
@@ -209,7 +210,7 @@ One local commit and one ledger line per slice, on `feat/apple-design-pass`. Eac
 
 ### Device walk
 
-Emulator (Pixel AVD, dev client, cold start), 2026-12-20: light theme through the whole journey, then dark (forced in `_sandbox/theme`), then phone text at 1.3×. Phone not walked: its screen was off. The host was short of RAM (taps lagged 5–20 s); no ANR.
+Emulator (Pixel AVD, dev client, cold start), 2026-12-20: light theme through the whole journey, then dark (forced in `_sandbox/theme`), then phone text at 1.3×. The host was short of RAM (taps lagged 5–20 s); no ANR.
 
 | Surface             | Light         | Notes                                                                                                                                                                                                                                                                                                                           |
 | ------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -226,3 +227,16 @@ Emulator (Pixel AVD, dev client, cold start), 2026-12-20: light theme through th
 | Mine planer, Lagret | pass          | —                                                                                                                                                                                                                                                                                                                               |
 
 Dark: map, Profil, a chat thread, Innstillinger and a place page legible, no contrast problems. Larger text (1.3×): no clipping or overlap; «Språk og region» wraps, the chat header subtitle takes three lines, story labels truncate (Low, left).
+
+### Phone walk
+
+Huawei VOG-L29 (Android 10), dev client, the phone's own dark theme and text size 0.85, 2026-12-20. It stopped at Legg til when an Android «Bruk USB til å» dialog took the screen. Not walked on the phone: Legg til, Opprett chat, Profil, Varsler, Innstillinger, a light pass and larger text (all passed on the emulator). Taps took 1–3 s, with no jank and no crash.
+
+| Surface                                             | Result        | Notes                                                                                                                                                                                                      |
+| --------------------------------------------------- | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Onboarding end, Lag kontoen din, code, «Du er inne» | fixed in 0915 | The keyboard leaves «Opprett konto» in view. Back from Logg inn landed on the last question, not Lag kontoen din: fixed (0915, checked in jest).                                                           |
+| Kart, browse list, Filtre                           | pass          | Pin → peek → page; list pulls up; «Fjern alt» readable.                                                                                                                                                    |
+| Place and experience pages                          | pass          | «3 vurderinger»; the host's Melding opens the direct message.                                                                                                                                              |
+| Chat                                                | pass          | «Hei» sent with its time, composer above the keyboard.                                                                                                                                                     |
+| Sveip                                               | pass          | Tab fade and letterboxed photos are user decisions. A like's toast sits at the top over the tab row: a tap meant for a tab while it shows opens that chat (left as is). End state not reached (long deck). |
+| Person page                                         | pass          | No cover shows the ember/10 band (0861), maroon in dark.                                                                                                                                                   |
