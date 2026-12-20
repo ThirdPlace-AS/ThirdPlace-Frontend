@@ -11,6 +11,7 @@ import { useUnreadChatCount } from "@/lib/chatReads";
 import { openAccountSheet } from "@/components/AccountSwitcher";
 import { markHintSeen } from "@/lib/hints";
 import { TabFade } from "@/components/TabFade";
+import { useAddFlowOpen } from "@/lib/addFlow";
 import { usePageCovers, useSearchCovers } from "@/lib/pageCover";
 import { ProfileTabIcon } from "@/components/ProfileTabIcon";
 import { media, palette, useThemeColors } from "@/theme";
@@ -46,6 +47,10 @@ export default function TabsLayout() {
   // tints, whatever the app theme, so bar and page are one colour.
   const segments = useSegments() as string[];
   const onSwipe = segments.includes("swipe");
+  // Legg til's steps fill the screen without the bar, as Instagram's and
+  // TikTok's create screens do (src/lib/addFlow.ts).
+  const addFlowOpen = useAddFlowOpen();
+  const barGone = addFlowOpen && segments.includes("add");
   // Under the map's full-screen page the buttons leave the screen reader's
   // tree, or TalkBack read the whole bar before the page (0580).
   const pageCovers = usePageCovers() && segments.includes("map");
@@ -153,6 +158,7 @@ export default function TabsLayout() {
           backgroundColor: onSwipe ? media.black : colors.surface,
           borderTopColor: onSwipe ? media.black : colors.line,
           opacity: barHidden ? 0 : 1,
+          display: barGone ? "none" : "flex",
         },
       }}
     >

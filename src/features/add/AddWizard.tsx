@@ -72,6 +72,7 @@ import { myGroups } from "@/lib/groupMembership";
 import { goBackOr } from "@/lib/navigation";
 import { useIsNewAccount } from "@/lib/newAccount";
 import { PinPreview } from "@/components/map/PinPreview";
+import { setAddFlowOpen } from "@/lib/addFlow";
 import { useStepBack } from "@/lib/useStepBack";
 import { areaFor } from "@/components/experience/experienceMeta";
 import { AreaChips } from "@/components/pickers/AreaChips";
@@ -461,6 +462,13 @@ export function AddWizard() {
     Keyboard.dismiss();
   }, [stepIndex]);
   const [submitted, setSubmitted] = useState(false);
+  // The tab bar steps aside while a listing is being filled in
+  // (src/lib/addFlow.ts); the chooser and the success page keep it.
+  const flowOpen = !!draft.kind && !submitted;
+  useEffect(() => {
+    setAddFlowOpen(flowOpen);
+  }, [flowOpen]);
+  useEffect(() => () => setAddFlowOpen(false), []);
   // Ids of what the submit created (group + its chat, or the experience).
   const [created, setCreated] = useState<{
     groupId?: string;
@@ -730,7 +738,8 @@ export function AddWizard() {
           </ScrollView>
         </FadeSwap>
 
-        <StickyFooter>
+        {/* No tab bar under the steps: the footer keeps the bottom inset. */}
+        <StickyFooter safeBottom>
           {nudged && hint ? (
             <View
               accessibilityLiveRegion="polite"
