@@ -491,12 +491,18 @@ export function durationMinutes(label: string): number {
 }
 
 /** The "Når" filter window for a date (MOCK, like the fixtures' `day`). */
-export function windowFor(date: Date, now: Date = new Date()): TimeWindow {
+export function windowFor(
+  date: Date,
+  now: Date = new Date(),
+): TimeWindow | null {
   const day = (d: Date) =>
     new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
   const diff = Math.round((day(date) - day(now)) / 86_400_000);
   if (diff <= 0) return "I dag";
   if (diff === 1) return "I morgen";
+  // Past the coming week it is in none of Når's windows (review
+  // 2026-12-19, Legg til #4: any later weekday read «Denne uka»).
+  if (diff > 6) return null;
   if (date.getDay() === 0 || date.getDay() === 6) return "Helg";
   return "Denne uka";
 }

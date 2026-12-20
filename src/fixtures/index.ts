@@ -1041,7 +1041,8 @@ export type MockExperience = {
   // MOCK ticket price in NOK; absent = free. Display only — no payment
   // contract exists (BLOCKED_CONTRACT_GAP).
   priceNok?: number;
-  day: TimeWindow; // MOCK time window for the "Når" filter
+  /** MOCK time window for the "Når" filter; null past the coming week. */
+  day: TimeWindow | null;
   tags: string[];
   about: string;
   // Bundled sample photos for the swipe-card carousel (MOCK demo art — not real

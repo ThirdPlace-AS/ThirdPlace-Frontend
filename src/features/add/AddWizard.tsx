@@ -49,6 +49,7 @@ import {
 } from "@/components/ui";
 import { interestById } from "@/fixtures/catalog/interests";
 import { DiscardChangesSheet } from "@/components/DiscardChangesSheet";
+import { foldText } from "@/components/map/services/mapSearch";
 import { ShareSheet } from "@/components/actions/ActionSheets";
 import {
   EditLinks,
@@ -492,25 +493,37 @@ export function AddWizard() {
   // «Endre» on the last step opened this step (review PR-07, 0525): its
   // button and back return to the preview, not to the next or previous step.
   const [fromReview, setFromReview] = useState(false);
-  if (editKey && editKey !== seeded) {
-    setSeeded(editKey);
-    const source = edit ? experienceById(edit) : undefined;
-    if (!edit && link) {
+  // A Rediger or Importer request while a listing is being written asks
+  // first (review 2026-12-19, Legg til #1: it replaced the draft).
+  const [pendingSeed, setPendingSeed] = useState<SeedRequest | null>(null);
+  const seed = (req: SeedRequest) => {
+    const source = req.edit ? experienceById(req.edit) : undefined;
+    if (!req.edit && req.link) {
       const start: AddDraft = { ...EMPTY_DRAFT, kind: "experience" };
-      setDraft({ ...start, summary: link });
+      setDraft({ ...start, summary: req.link });
       setBaseline(start);
-      goToStep(0);
-      setSubmitted(false);
       setEditing(false);
-      setFromReview(false);
     } else if (source) {
       const start = editOf(source);
       setDraft(start);
       setBaseline(start);
-      goToStep(0);
-      setSubmitted(false);
       setEditing(true);
-    }
+    } else return;
+    goToStep(0);
+    setSubmitted(false);
+    // Nothing from the listing before carries over (#2).
+    setFromReview(false);
+    setNudgedAt(null);
+    setCreated({});
+  };
+  if (editKey && editKey !== seeded) {
+    setSeeded(editKey);
+    const dirty =
+      !submitted &&
+      !!draft.kind &&
+      JSON.stringify(draft) !== JSON.stringify(baseline);
+    if (dirty) setPendingSeed({ edit, link });
+    else seed({ edit, link });
   }
 
   const steps = stepsFor(draft.kind);
@@ -769,6 +782,21 @@ export function AddWizard() {
         }}
       />
       <SaveDraftSheet
+        visible={pendingSeed !== null}
+        onStay={() => setPendingSeed(null)}
+        onSave={() => {
+          const req = pendingSeed;
+          setPendingSeed(null);
+          saveAddDraft(draft);
+          if (req) setTimeout(() => seed(req), 240);
+        }}
+        onDiscard={() => {
+          const req = pendingSeed;
+          setPendingSeed(null);
+          if (req) setTimeout(() => seed(req), 240);
+        }}
+      />
+      <SaveDraftSheet
         visible={askSave}
         onStay={() => setAskSave(false)}
         onSave={() => {
@@ -784,6 +812,8 @@ export function AddWizard() {
     </Screen>
   );
 }
+
+type SeedRequest = { edit?: string; link?: string };
 
 // Draft fields set by a pick (chips, tiles, cards, steppers), never by
 // typing: patching one closes the keyboard.
@@ -842,10 +872,13 @@ function SaveDraftSheet({
   onDiscard: () => void;
   onStay: () => void;
 }) {
+  const kept = useAddDraft() !== null;
   return (
     <Sheet visible={visible} onClose={onStay} title="Lagre som utkast?">
       <Text variant="label" weight="regular">
-        Du finner det igjen under Legg til så lenge appen er åpen.
+        {kept
+          ? "Det erstatter utkastet du har fra før. Du finner det igjen under Legg til så lenge appen er åpen."
+          : "Du finner det igjen under Legg til så lenge appen er åpen."}
       </Text>
       <View className="mt-1 gap-2">
         <Button label="Lagre utkast" variant="ink" onPress={onSave} />
@@ -1091,8 +1124,12 @@ function StepBody({
   );
   const [newItem, setNewItem] = useState("");
   const addItem = () => {
-    if (newItem.trim().length < 2) return;
-    patch({ included: [...draft.included, newItem.trim()] });
+    const item = newItem.trim();
+    if (item.length < 2) return;
+    // Once each: a repeat gave two chips with one key, and Fjern took both
+    // (#8).
+    if (!draft.included.some((x) => foldText(x) === foldText(item)))
+      patch({ included: [...draft.included, item] });
     setNewItem("");
   };
   // The return key says where it goes (HIG review CREATE-01, 0838): from a

@@ -18,6 +18,8 @@ import {
   type Interest,
 } from "@/fixtures/catalog/interests";
 
+import { foldNb } from "@/lib/foldNb";
+
 import { SearchField } from "./Pickers";
 
 export type InterestSection = { title: string; items: Interest[] };
@@ -25,10 +27,11 @@ export type InterestSection = { title: string; items: Interest[] };
 /** The picker's sections: "Forslag" (the design's 22) and the categories
  *  with the rest, or, while searching, the matches under "Treff". */
 export function interestSections(query: string): InterestSection[] {
-  const q = query.trim().toLowerCase();
+  // Folded, so «lop» finds «Løping» (review 2026-12-19, Legg til #9).
+  const q = foldNb(query.trim());
   if (q) {
     const hits = (INTERESTS as readonly Interest[]).filter((i) =>
-      interestWords(i.id).some((w) => w.includes(q)),
+      interestWords(i.id).some((w) => foldNb(w).includes(q)),
     );
     return hits.length > 0 ? [{ title: "Treff", items: hits }] : [];
   }

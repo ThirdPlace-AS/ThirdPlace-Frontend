@@ -243,6 +243,23 @@ export function draftCopyOf(
 export const capacityOk = (d: AddDraft) =>
   /^\d+$/.test(d.capacity.trim()) && Number(d.capacity) > 0;
 
+/** Today, at a time already gone (review 2026-12-19, Legg til #3). Other
+ *  days are not checked: Dato offers today onwards. */
+export function startsInPast(
+  d: Pick<AddDraft, "date" | "startTime">,
+  now: Date = new Date(),
+): boolean {
+  if (!d.date || !d.startTime) return false;
+  const today = [
+    now.getFullYear(),
+    String(now.getMonth() + 1).padStart(2, "0"),
+    String(now.getDate()).padStart(2, "0"),
+  ].join("-");
+  if (d.date !== today) return false;
+  const [h = 0, m = 0] = d.startTime.split(":").map(Number);
+  return h * 60 + m <= now.getHours() * 60 + now.getMinutes();
+}
+
 export function canAdvance(step: StepKey, d: AddDraft): boolean {
   switch (step) {
     case "kind":
@@ -259,7 +276,7 @@ export function canAdvance(step: StepKey, d: AddDraft): boolean {
     case "photos":
       return d.photos.length >= minPhotos(d.kind);
     case "when":
-      return d.date !== null && d.startTime !== null;
+      return d.date !== null && d.startTime !== null && !startsInPast(d);
     case "frame":
       return capacityOk(d) && canAdvance("price", d);
     case "mood":
@@ -291,7 +308,9 @@ export function advanceHint(step: StepKey, d: AddDraft): string | null {
     case "photos":
       return "Legg til minst ett bilde.";
     case "when":
-      return "Velg dato og starttid.";
+      return startsInPast(d)
+        ? "Tidspunktet har passert. Velg et senere."
+        : "Velg dato og starttid.";
     case "frame":
       return capacityOk(d)
         ? "Skriv en pris, eller velg Gratis."
