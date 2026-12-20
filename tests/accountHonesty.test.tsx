@@ -17,6 +17,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import TwoFactor from "../app/two-factor";
 import VerifyCode from "../app/verify-code";
 import { InviteContactsScreen } from "@/features/people/ImportAndContacts";
+import { setGuestMode } from "@/components/map/hooks/useGuestMode";
 import { INVITE_LINK } from "@/features/people/inviteLink";
 import AgeVerificationScreen from "@/features/settings/AgeVerificationScreen";
 import { PayoutsScreen } from "@/features/workspace/PayoutsAndSubmissions";
@@ -31,6 +32,11 @@ const mockPush = jest.fn();
 const mockBack = jest.fn();
 let mockParams: Record<string, string> = {};
 jest.mock("expo-router", () => ({
+  Redirect: ({ href }: { href: string }) => {
+    const { Text } =
+      jest.requireActual<typeof import("react-native")>("react-native");
+    return <Text>{`redirect:${href}`}</Text>;
+  },
   router: {
     push: (h: unknown) => mockPush(h),
     back: () => mockBack(),
@@ -88,6 +94,15 @@ describe("Totrinnsbekreftelse (ACCOUNT-23)", () => {
     expect(mockBack).toHaveBeenCalledTimes(1);
     view.unmount();
     expect(renderHook(() => useTwoFactor()).result.current).toBe("sms");
+  });
+
+  it("a guest cannot turn it on from a deep link (review #7)", () => {
+    mockParams = { mode: "identity", method: "sms" };
+    act(() => setGuestMode(true));
+    wrap(<VerifyCode />);
+    expect(screen.getByText("redirect:/welcome")).toBeTruthy();
+    act(() => setGuestMode(false));
+    expect(renderHook(() => useTwoFactor()).result.current).toBeNull();
   });
 
   it("asks before it is turned off", () => {

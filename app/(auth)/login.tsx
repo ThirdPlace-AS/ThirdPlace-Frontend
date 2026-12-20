@@ -16,6 +16,7 @@ import { SocialAuthButtons } from "@/components/auth/SocialAuthButtons";
 import { LogoLockup } from "@/components/Logo";
 import { ScreenHeader } from "@/components/ScreenHeader";
 import { restoreParkedAccount } from "@/lib/newAccount";
+import { emailError } from "@/lib/emailShape";
 import { setSignupEmail } from "@/lib/signupProgress";
 import { startSession } from "@/lib/startSession";
 import { leaveSignIn, useBackToSignInSpot } from "@/lib/useBackToSignInSpot";
@@ -40,12 +41,12 @@ export default function Login() {
   // Return on the e-mail goes to the password, return there signs in (HIG
   // review CREATE-01, 0838).
   const passwordRef = useRef<TextInput>(null);
-  const emailError =
-    tried && !email.trim() ? "Skriv inn e-postadressen din." : undefined;
+  // The same address check as Lag kontoen din (review 2026-12-19 #6).
+  const emailErr = tried ? emailError(email, true) || undefined : undefined;
   const passwordError =
     tried && !password ? "Skriv inn passordet ditt." : undefined;
   const submit = () => {
-    if (!email.trim() || !password) {
+    if (emailError(email, true) || !password) {
       setTried(true);
       return;
     }
@@ -94,7 +95,7 @@ export default function Login() {
               type="email"
               value={email}
               onChangeText={setEmail}
-              error={emailError}
+              error={emailErr}
               returnKeyType="next"
               onSubmitEditing={() => passwordRef.current?.focus()}
             />
@@ -125,7 +126,7 @@ export default function Login() {
             <Text variant="caption" tone="muted">
               Har du ikke konto?{" "}
             </Text>
-            <Link href="/register" asChild>
+            <Link href="/register" replace asChild>
               <TextLink>
                 <Text variant="caption" weight="semibold" tone="ember">
                   Registrer deg

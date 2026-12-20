@@ -26,11 +26,18 @@ describe("CodeInput", () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
+  it("the boxes are not read a second time (review 2026-12-19)", () => {
+    const view = render(<CodeInput value="" onChange={() => {}} />);
+    expect(view.getByLabelText("Kode, 6 siffer")).toBeTruthy();
+  });
+
   it("keeps the digits of a pasted code", () => {
     const { view, field, onChange } = setup();
     fireEvent.changeText(field, "Kode: 123 456");
     expect(onChange).toHaveBeenLastCalledWith("123456");
-    expect(view.getByText("1")).toBeTruthy();
-    expect(view.getByText("6")).toBeTruthy();
+    // The boxes are hidden from the screen reader (the field reads the code).
+    const hidden = { includeHiddenElements: true };
+    expect(view.getByText("1", hidden)).toBeTruthy();
+    expect(view.getByText("6", hidden)).toBeTruthy();
   });
 });

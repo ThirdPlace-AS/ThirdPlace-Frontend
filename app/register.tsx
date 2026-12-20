@@ -34,11 +34,12 @@ import { leaveSignIn, useBackToSignInSpot } from "@/lib/useBackToSignInSpot";
 import {
   getSignupEmail,
   markAccountCreated,
-  setSignupEmail,
+  startEmailSignup,
   takeEmailFocus,
   useSignupProgress,
 } from "@/lib/signupProgress";
 import { EMAIL_MAX, PASSWORD_MAX } from "@/features/onboarding/data/limits";
+import { emailError } from "@/lib/emailShape";
 
 // Sign-up. From the welcome screen it is the last step after onboarding
 // («Nesten inne», spec §2.23 round 26); from "Registrer deg" it comes first and
@@ -52,10 +53,7 @@ const PHOTO_PREVIEW = imagePreview(PHOTO);
 const PHOTO_MAX = 160;
 const PHOTO_MIN = 104; // under this a strip would cut the four faces
 const PW_MIN = 8;
-const EMAIL_SHAPE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
-const EMAIL_EMPTY = "Skriv inn e-postadressen din."; // [F]
-const EMAIL_BAD = "Skriv en gyldig e-postadresse, som navn@epost.no."; // [F]
 const PW_SHORT = "Passordet må ha minst 8 tegn.";
 
 export default function Register() {
@@ -130,11 +128,7 @@ export default function Register() {
     }, []),
   );
 
-  const checkEmail = (v: string, onPress: boolean) => {
-    const t = v.trim();
-    if (!t) return onPress ? EMAIL_EMPTY : "";
-    return EMAIL_SHAPE.test(t) ? "" : EMAIL_BAD;
-  };
+  const checkEmail = emailError;
   const checkPw = (v: string, onPress: boolean) =>
     v.length >= PW_MIN || (!v && !onPress) ? "" : PW_SHORT;
 
@@ -150,7 +144,7 @@ export default function Register() {
     }
     // Kontoinformasjon shows the address typed here (O6), not the demo
     // persona's; the code page names it.
-    setSignupEmail(email.trim());
+    startEmailSignup(email.trim());
     router.push({ pathname: "/verify-code", params: { mode: "email" } });
   };
 
@@ -307,7 +301,7 @@ export default function Register() {
             <Text variant="caption" tone="muted">
               Allerede medlem?{" "}
             </Text>
-            <Link href="/login" asChild>
+            <Link href="/login" replace asChild>
               <Pressable
                 accessibilityRole="link"
                 hitSlop={LINK_SLOP}

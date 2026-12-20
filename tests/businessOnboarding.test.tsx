@@ -24,7 +24,7 @@ import { getMyProfile, resetMyProfile } from "@/lib/myProfile";
 import { markNewAccount, resetNewAccount } from "@/lib/newAccount";
 import { ownedBusinesses } from "@/lib/ownedBusinesses";
 import { forgetSignInReturn, takeSignInReturn } from "@/lib/signInReturn";
-import { resetSignupProgress } from "@/lib/signupProgress";
+import { markAccountCreated, resetSignupProgress } from "@/lib/signupProgress";
 
 const mockPush = jest.fn();
 const mockBack = jest.fn();
@@ -87,6 +87,12 @@ describe("business onboarding (0638)", () => {
     next();
     expect(screen.getByText("Se bedriften på kartet")).toBeTruthy();
     next();
+    // Nothing is written before the account exists (review 2026-12-19 #1).
+    expect(ownedBusinesses().some((b) => b.name === "Test Kafé")).toBe(false);
+    expect(mockPush).toHaveBeenCalledWith("/register");
+    act(() => {
+      markAccountCreated();
+    });
 
     const owned = ownedBusinesses();
     const mine = owned.find((b) => b.name === "Test Kafé");
@@ -124,7 +130,48 @@ describe("business onboarding (0638)", () => {
     next();
     next();
     next();
+    expect(organizationName()).toBeNull();
+    act(() => {
+      markAccountCreated();
+    });
     expect(organizationName()).toBe("Byens Kaffe AS");
+  });
+
+  it("Fortsett pressed twice after going back makes one business", () => {
+    render(<BusinessOnboarding />, { wrapper });
+    type("Ditt navn", "Kari Eier");
+    type("Fødselsdag", "01011990");
+    type("E-postadresse", "kari@bedrift.test");
+    next();
+    type("Bedriftsnavn", "To Ganger");
+    fireEvent.press(screen.getByText("Kafé"));
+    next();
+    fireEvent.press(screen.getByText("Grünerløkka"));
+    next("Bekreft plassering");
+    next();
+    next();
+    next();
+    next();
+    act(() => {
+      markAccountCreated();
+    });
+    expect(
+      ownedBusinesses().filter((b) => b.name === "To Ganger"),
+    ).toHaveLength(1);
+  });
+
+  it("an empty step takes the tap and names what is missing", () => {
+    render(<BusinessOnboarding />, { wrapper });
+    next();
+    expect(screen.getByText("Skriv inn navnet ditt.")).toBeTruthy();
+    expect(screen.getByText("Personen bak bedriften")).toBeTruthy();
+    type("Ditt navn", "Kari Eier");
+    type("Fødselsdag", "01011990");
+    type("E-postadresse", "kari@bedrift");
+    next();
+    expect(
+      screen.getByText("Skriv en gyldig e-postadresse, som navn@epost.no."),
+    ).toBeTruthy();
   });
 
   it("Lokasjoner: «Legg til lokasjon» adds another place and goes back", () => {
