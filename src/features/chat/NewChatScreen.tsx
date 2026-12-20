@@ -1,6 +1,7 @@
 // "Ny chat" (PDF p10): Navn, Type (Åpen / Lukket / Kun invitasjon) and
 // members. A page since Phase 12 H4c (a form over several fields); the
-// people picker stays a sheet. "Opprett chat" confirms in product voice
+// people picker stays a sheet. "Opprett chat" puts the chat at the top of
+// the list (createChat, in memory) and confirms in product voice
 // (BLOCKED_CONTRACT_GAP: no chat creation contract).
 import { useState } from "react";
 import { View } from "react-native";
@@ -19,6 +20,7 @@ import {
 } from "@/components/ui";
 import { confirmToast } from "@/copy";
 import { CHAT_ACCESS_LABEL, type MockChatAccess } from "@/fixtures";
+import { createChat } from "@/fixtures/created";
 import { goBackOr } from "@/lib/navigation";
 import { useConfirmLeave } from "@/lib/useConfirmLeave";
 
@@ -32,7 +34,7 @@ const NAME_HINT = "Gi chatten et navn.";
 export default function NewChatScreen() {
   const [name, setName] = useState("");
   const [access, setAccess] = useState<MockChatAccess>("open");
-  const [members, setMembers] = useState<string[]>([]);
+  const [members, setMembers] = useState<{ id: string; name: string }[]>([]);
   const [search, setSearch] = useState(false);
   const [tried, setTried] = useState(false);
   const missing = name.trim().length === 0;
@@ -56,6 +58,11 @@ export default function NewChatScreen() {
                 setTried(true);
                 return;
               }
+              createChat({
+                name,
+                access,
+                memberIds: members.map((m) => m.id),
+              });
               leave.allowLeave();
               goBackOr("/chat");
               showToast(confirmToast.chatCreated);
@@ -103,17 +110,17 @@ export default function NewChatScreen() {
           <View className="flex-row flex-wrap gap-2">
             {members.map((m) => (
               <UIPressable
-                key={m}
+                key={m.id}
                 accessibilityRole="button"
-                accessibilityLabel={`Fjern ${m}`}
+                accessibilityLabel={`Fjern ${m.name}`}
                 hitSlop={MEMBER_SLOP}
                 onPress={() =>
-                  setMembers((list) => list.filter((x) => x !== m))
+                  setMembers((list) => list.filter((x) => x.id !== m.id))
                 }
                 contentClassName="flex-row items-center gap-2 rounded-full border border-edge bg-surfaceMuted px-3 py-2"
               >
                 <Text variant="caption" weight="semibold">
-                  {m}
+                  {m.name}
                 </Text>
                 <Icon name="close" size="sm" tone="muted" />
               </UIPressable>
@@ -134,7 +141,11 @@ export default function NewChatScreen() {
       {search ? (
         <UserSearch
           onPick={(p) =>
-            setMembers((m) => (m.includes(p.name) ? m : [...m, p.name]))
+            setMembers((m) =>
+              m.some((x) => x.id === p.id)
+                ? m
+                : [...m, { id: p.id, name: p.name }],
+            )
           }
           onClose={() => setSearch(false)}
         />

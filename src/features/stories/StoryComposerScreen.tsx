@@ -1,6 +1,6 @@
 import { Image } from "expo-image";
 import { useLocalSearchParams } from "expo-router";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 
 import { DiscardChangesSheet } from "@/components/DiscardChangesSheet";
@@ -57,6 +57,7 @@ export default function StoryComposerScreen() {
   const [tag, setTag] = useState<StoryTag | null>(null);
   const [picking, setPicking] = useState(false);
   const [failed, setFailed] = useState(false);
+  const posted = useRef(false);
   const leave = useConfirmLeave(
     picked !== null || text.trim().length > 0 || tag !== null,
   );
@@ -85,7 +86,8 @@ export default function StoryComposerScreen() {
           variant="ember"
           disabled={!picked}
           onPress={() => {
-            if (!picked) return;
+            if (!picked || posted.current) return;
+            posted.current = true;
             postStory({
               media: picked,
               text: line,
@@ -128,6 +130,7 @@ export default function StoryComposerScreen() {
               <StoryVideo
                 uri={picked.uri}
                 paused={false}
+                muted
                 onDuration={() => {}}
                 onEnd={() => {}}
               />

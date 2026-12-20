@@ -28,6 +28,7 @@ import { photoSource, publicName, useMyProfile } from "@/lib/myProfile";
 import { goBackOr } from "@/lib/navigation";
 import { useCanDeleteStory } from "@/lib/storyAccounts";
 import { canPlayVideo } from "@/lib/photoPicker";
+import { useScreenReader } from "@/hooks/useScreenReader";
 import {
   deleteStory,
   getStoriesState,
@@ -120,6 +121,15 @@ function Player({
   });
   const [held, setHeld] = useState(false);
   const [userPaused, setUserPaused] = useState(false);
+  // With TalkBack or VoiceOver on, stories wait to be played: five seconds
+  // is too short to hear one (review 2026-12-19, Chat #8). Once, when it
+  // turns on; the Pause button plays from there.
+  const screenReader = useScreenReader();
+  const [readerSeen, setReaderSeen] = useState(false);
+  if (screenReader && !readerSeen) {
+    setReaderSeen(true);
+    setUserPaused(true);
+  }
   const [sheet, setSheet] = useState<null | "menu" | "delete" | "pin">(null);
   const story = stories[index];
   const paused = held || userPaused || sheet !== null || !focused;
@@ -172,7 +182,9 @@ function Player({
       return;
     }
     let anim: Animated.CompositeAnimation | null = null;
+    let cancelled = false;
     progress.stopAnimation((value) => {
+      if (cancelled) return;
       anim = Animated.timing(progress, {
         toValue: 1,
         duration: Math.max(0, duration * (1 - value)),
@@ -183,7 +195,10 @@ function Player({
         if (finished) next();
       });
     });
-    return () => anim?.stop();
+    return () => {
+      cancelled = true;
+      anim?.stop();
+    };
   }, [duration, next, paused, progress, restart]);
 
   // A page story you may delete (2026-12-19: one you posted, or any of a
@@ -322,7 +337,7 @@ function Player({
             </View>
           </Pressable>
           <IconButton
-            icon={paused && !held ? "play" : "pause"}
+            icon={userPaused ? "play" : "pause"}
             label={userPaused ? "Spill av" : "Pause"}
             variant="media"
             onPress={() => setUserPaused((p) => !p)}
@@ -440,8 +455,12 @@ function Player({
                 deleteStory(story.id);
                 showToast(confirmToast.storyDeleted);
                 const rest = stories.filter((s) => s.id !== story.id);
+                if (rest.length === 0) {
+                  onDone();
+                  return;
+                }
                 setStories(rest);
-                setIndex(Math.min(index, Math.max(0, rest.length - 1)));
+                setIndex(Math.min(index, rest.length - 1));
               },
             },
           ]}

@@ -1,6 +1,7 @@
 // Phone check 2026-11-26: after «Hei alle» in a chat, the Chat list kept the
 // fixture's last line. A message you send this session is the row's preview,
-// «Du: …», time «Nå» (the thread's own wording).
+// «Du: …», at the time it was sent (review 2026-12-19, Chat #14: it said
+// «Nå» forever).
 import { afterEach, describe, expect, it, jest } from "@jest/globals";
 import { act, render, screen } from "@testing-library/react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -46,7 +47,7 @@ describe("chat list after a send", () => {
     expect(withLastSent(c1, {})).toBe(c1);
   });
 
-  it("shows your last message and «Nå» on the row", () => {
+  it("shows your last message and its time on the row", () => {
     render(<ChatScreen />, { wrapper });
     expect(screen.queryByText("Du: Hei alle")).toBeNull();
 
@@ -60,8 +61,8 @@ describe("chat list after a send", () => {
       screen
         .getAllByRole("button")
         .some((b) =>
-          String(b.props.accessibilityLabel ?? "").startsWith(
-            `${c1.name}, Du: Hei alle, Nå`,
+          new RegExp(`^${c1.name}, Du: Hei alle, \\d{2}:\\d{2}`).test(
+            String(b.props.accessibilityLabel ?? ""),
           ),
         ),
     ).toBe(true);
