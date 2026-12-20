@@ -1496,6 +1496,8 @@ function FilterBody({
             accessibilityRole="button"
             accessibilityState={{ disabled: !canClear }}
             disabled={!canClear}
+            // The muted label says it; a dim on top hid it (~1.6:1).
+            dimWhenDisabled={false}
             onPress={() => {
               setDraft(cleared);
               setLangExpanded(false);
