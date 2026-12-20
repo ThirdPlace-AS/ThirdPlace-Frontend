@@ -1,6 +1,6 @@
 import { createStore, useStore } from "zustand";
 
-import { keepWithAccount } from "@/lib/newAccount";
+import { keepWithAccount, onNewAccount } from "@/lib/newAccount";
 
 import { profile } from "@/fixtures";
 import type { ImageSourcePropType } from "react-native";
@@ -48,6 +48,9 @@ export type MyProfile = {
   cover: ProfilePhoto;
   /** Usernames on other networks (0870), shown as link pills. */
   socials: SocialLinks;
+  /** The @handle under the name; "" for a new account, which has not
+   *  picked one (whole-app review 2026-12-19, Profil #1). */
+  handle: string;
 };
 
 const SEED: MyProfile = {
@@ -65,6 +68,18 @@ const SEED: MyProfile = {
   // page does (user 2026-12-19). A new account starts without any
   // (onboarding's writes).
   socials: { instagram: "ola.nordmann.tp", tiktok: "ola.nordmann.tp" },
+  handle: profile.handle,
+};
+
+// A new account starts with nothing of the demo person's: no photo, cover,
+// bio, links or handle (whole-app review 2026-12-19, Profil #1). Onboarding's
+// writes (name, age, interests, a picked photo) come after this.
+const NEW_ACCOUNT: Partial<MyProfile> = {
+  avatar: null,
+  cover: null,
+  bio: "",
+  socials: {},
+  handle: "",
 };
 
 const store = createStore(() => ({ current: SEED }));
@@ -81,7 +96,7 @@ export function resetMyProfile() {
 
 // Rediger profil edits everything but the age, which comes from the
 // birthday (onboarding); whether it shows is the draft's showAge.
-export type MyProfileDraft = Omit<MyProfile, "age">;
+export type MyProfileDraft = Omit<MyProfile, "age" | "handle">;
 
 /** Rediger profil: does the draft differ from what is saved? Interests
  *  compare by content, so ticking one off and on again is no change. */
@@ -140,10 +155,8 @@ export function publicName(
 /** The line under your name in every profile view: the handle. Gender and
  *  nationalities show as pills under it (`profileVitals`, user 2026-12-18),
  *  as on everyone else's page. */
-export function publicMeta(
-  _p?: Pick<MyProfile, "gender" | "nationalities">,
-): string {
-  return profile.handle;
+export function publicMeta(p?: Pick<MyProfile, "handle">): string {
+  return (p ?? store.getState().current).handle;
 }
 
 export function getMyProfile(): MyProfile {
@@ -153,6 +166,12 @@ export function getMyProfile(): MyProfile {
 export function useMyProfile(): MyProfile {
   return useStore(store, selectCurrent);
 }
+
+onNewAccount(() =>
+  store.setState(({ current }) => ({
+    current: { ...current, ...NEW_ACCOUNT },
+  })),
+);
 
 // Kept with a new account across Logg ut (R1, src/lib/newAccount.ts).
 keepWithAccount(

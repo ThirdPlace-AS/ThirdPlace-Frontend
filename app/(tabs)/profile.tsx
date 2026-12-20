@@ -294,7 +294,7 @@ export default function ProfileScreen() {
               testID="profile-handle"
               className="flex-1 pl-2"
             >
-              {publicMeta(me)}
+              {publicMeta(me) || me.name}
             </Text>
             <SettingsButton variant="ghost" tone={tone} />
           </>

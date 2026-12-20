@@ -13,6 +13,7 @@ import { ExperiencePage } from "@/components/experience/ExperiencePage";
 import { experiences, experiencesHostedBy, people } from "@/fixtures";
 import PersonScreen from "@/features/people/PersonScreen";
 import { myHostedPublic } from "@/features/people/myHosted";
+import { setGuestMode } from "@/components/map/hooks/useGuestMode";
 import { getMyProfile, publicMeta, publicName } from "@/lib/myProfile";
 
 const mockPush = jest.fn();
@@ -45,6 +46,7 @@ function wrapper({ children }: { children: React.ReactNode }) {
 }
 
 afterEach(() => {
+  setGuestMode(false);
   mockPush.mockClear();
   mockRedirect.mockClear();
 });
@@ -124,6 +126,14 @@ describe("your own page as others see it", () => {
     expect(screen.queryByText("Melding")).toBeNull();
     expect(screen.queryByText("Følg")).toBeNull();
     expect(screen.queryByLabelText("Mer")).toBeNull();
+  });
+
+  it("a guest on /people/me gets the sign-in lock (review 2026-12-19)", () => {
+    setGuestMode(true);
+    mockId = "me";
+    render(<PersonScreen />, { wrapper });
+    expect(screen.queryByText("Fant ikke personen")).toBeNull();
+    expect(screen.getByText("Logg inn for å se profilen din.")).toBeTruthy();
   });
 
   it("Neste plan is a photo card that opens the experience (2026-12-19)", () => {
