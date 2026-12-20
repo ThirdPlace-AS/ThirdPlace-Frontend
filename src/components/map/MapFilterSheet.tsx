@@ -9,6 +9,7 @@ import {
   type SetStateAction,
 } from "react";
 import { Pressable, ScrollView, View } from "react-native";
+import { useA11yPrefs, withWheelchair } from "@/lib/a11yPrefs";
 
 import {
   Accordion,
@@ -617,7 +618,7 @@ const PriceRange = memo(function PriceRange({
       <View className="flex-row items-center justify-between">
         <View className="rounded-md border border-line px-4 py-3">
           <Text variant="caption" tone="muted">
-            Minst
+            Fra
           </Text>
           <Text variant="label" weight="regular">
             kr {lo}
@@ -625,7 +626,7 @@ const PriceRange = memo(function PriceRange({
         </View>
         <View className="rounded-md border border-line px-4 py-3">
           <Text variant="caption" tone="muted">
-            Maksimalt
+            Til
           </Text>
           <Text variant="label" weight="regular">
             kr {hi}
@@ -639,9 +640,6 @@ const PriceRange = memo(function PriceRange({
 
 const toggleIn = (list: string[], value: string): string[] =>
   list.includes(value) ? list.filter((x) => x !== value) : [...list, value];
-
-// "Fjern alt" is active once anything differs from the defaults.
-const DEFAULT_FILTERS_JSON = JSON.stringify(DEFAULT_FILTERS);
 
 function FilterBody({
   filters,
@@ -757,10 +755,18 @@ function FilterBody({
   const hasDate =
     draft.time !== null || draft.dateStart !== null || draft.dateEnd !== null;
 
+  // Fjern alt keeps the step-free filter while Tilgjengelighet's «Vis kun
+  // rullestolvennlige» is on (review 2026-12-19, Map #6), as the map's own
+  // reset does.
+  const { wheelchairOnly } = useA11yPrefs();
+  const cleared = useMemo(
+    () => withWheelchair(DEFAULT_FILTERS, wheelchairOnly),
+    [wheelchairOnly],
+  );
   // Something to clear? (benchmark F9: "Fjern alt" is inactive otherwise)
   const canClear = useMemo(
-    () => JSON.stringify(draft) !== DEFAULT_FILTERS_JSON,
-    [draft],
+    () => JSON.stringify(draft) !== JSON.stringify(cleared),
+    [draft, cleared],
   );
 
   const footerLabel =
@@ -1491,7 +1497,7 @@ function FilterBody({
             accessibilityState={{ disabled: !canClear }}
             disabled={!canClear}
             onPress={() => {
-              setDraft(DEFAULT_FILTERS);
+              setDraft(cleared);
               setLangExpanded(false);
               setOpenSection(null);
             }}

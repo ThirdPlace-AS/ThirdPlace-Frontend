@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import type { MockPlace, TimeWindow } from "@/fixtures";
 import type { MapFilters } from "../services/mapFilters";
 import { useCreatedVersion } from "@/fixtures/created";
+import { useMinute } from "@/hooks/useMinute";
 import { useLikedInterests } from "@/lib/likedInterests";
 import { useOrigin } from "@/lib/origin";
 
@@ -40,6 +41,8 @@ export function useMapDiscovery({
   const origin = useOrigin();
   // For deg lists what matches a picked interest first (D3).
   const liked = useLikedInterests();
+  // Live and Åpent follow the clock (review 2026-12-19, Map #5).
+  const minute = useMinute();
 
   const result = useMemo(
     () =>
@@ -54,7 +57,7 @@ export function useMapDiscovery({
         origin,
         liked,
       }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- created: the fixture lists grew
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- created: the fixture lists grew; minute: the clock moved
     [
       mode,
       places,
@@ -66,6 +69,7 @@ export function useMapDiscovery({
       created,
       origin,
       liked,
+      minute,
     ],
   );
 

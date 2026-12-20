@@ -294,7 +294,7 @@ function resolveMode({
       return {
         items: [...placeItems, ...allExperienceItems],
         demo: false,
-        emptyMessage: "Ingenting trender her akkurat nå.",
+        emptyMessage: "Ingenting trender her. Juster søk eller filtre.",
       };
     }
 
@@ -309,14 +309,14 @@ function resolveMode({
       return {
         items: [...placeItems, ...allExperienceItems],
         demo: true,
-        emptyMessage: "Ingen anbefalinger å vise.",
+        emptyMessage: "Ingenting å vise her. Juster søk eller filtre.",
       };
 
     case "friends":
       return {
         items: openItems,
         demo: true,
-        emptyMessage: "Ingen venneaktivitet å vise.",
+        emptyMessage: "Ingenting å vise her. Juster søk eller filtre.",
       };
   }
 }

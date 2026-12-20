@@ -311,7 +311,9 @@ function ranked<T>(
     const c = coord(x);
     hits.push({ x, score, d: c ? distanceMeters(origin, c) : Infinity });
   }
-  hits.sort((a, b) => b.score - a.score || a.d - b.d);
+  // Two hits with no place both sit at Infinity: Infinity - Infinity is
+  // NaN, which breaks the sort, so equal distances compare as 0.
+  hits.sort((a, b) => b.score - a.score || (a.d === b.d ? 0 : a.d - b.d));
   return hits.map((h) => h.x);
 }
 

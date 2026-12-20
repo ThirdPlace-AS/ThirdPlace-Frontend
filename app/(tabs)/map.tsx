@@ -493,19 +493,6 @@ export default function MapScreen() {
   );
   const { flyTo } = camera;
 
-  const handleApplyFilters = (next: typeof filters.filters) => {
-    // "Where?" recenters the map to the chosen Oslo area (demo — reuses the
-    // manual-area fallback; it does not refilter the mock distances).
-    if (next.whereArea && next.whereArea !== filters.filters.whereArea) {
-      const area = AREAS.find((a) => a.name === next.whereArea);
-      if (area) {
-        location.selectArea(area);
-        flyTo(area.coord, 13, { padding: browsePadding });
-      }
-    }
-    filters.setFilters(next);
-  };
-
   // Posisjon (R1b, user 2026-11-10: "the location button must take the user
   // to their current location"): fly at once to the best position known,
   // then ease to the fresh fix when it is more than LOCATE_REFINE_M away. With
@@ -540,11 +527,44 @@ export default function MapScreen() {
     if (result === "located") setLocationOpen(false);
   }, [requestLocation, flyOnPosition]);
 
-  const handleSelectArea = (a: Parameters<typeof location.selectArea>[0]) => {
-    location.selectArea(a);
-    flyTo(a.coord, 13, { padding: browsePadding });
-    setLocationOpen(false);
-  };
+  const { selectArea } = location;
+  const handleSelectArea = useCallback(
+    (a: Parameters<typeof selectArea>[0]) => {
+      selectArea(a);
+      flyTo(a.coord, 13, { padding: browsePadding });
+      setLocationOpen(false);
+    },
+    [selectArea, flyTo, browsePadding],
+  );
+
+  const { filters: applied, setFilters } = filters;
+  const handleApplyFilters = useCallback(
+    (next: typeof applied) => {
+      // "Where?" recenters the map to the chosen area (demo: reuses the
+      // manual-area fallback; it does not refilter the mock distances).
+      if (next.whereArea && next.whereArea !== applied.whereArea) {
+        const area = AREAS.find((a) => a.name === next.whereArea);
+        if (area) {
+          selectArea(area);
+          flyTo(area.coord, 13, { padding: browsePadding });
+        }
+      } else if (!next.whereArea && applied.whereArea) {
+        // Clearing Hvor goes back to your position when the phone may share
+        // it (review 2026-12-19, Map #7); without permission it stays put.
+        void locate(flyOnPosition());
+      }
+      setFilters(next);
+    },
+    [
+      applied,
+      setFilters,
+      selectArea,
+      flyTo,
+      browsePadding,
+      locate,
+      flyOnPosition,
+    ],
+  );
 
   return (
     <View

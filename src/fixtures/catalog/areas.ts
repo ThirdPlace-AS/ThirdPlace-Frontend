@@ -3,6 +3,8 @@
 // Bærum"), the Hvor picker and the manual-area fallback; approximate centres,
 // not authoritative geodata or borders (BLOCKED_CONTRACT_GAP).
 
+import { foldNb } from "@/lib/foldNb";
+
 export const REGIONS = [
   "Oslo",
   "Asker og Bærum",
@@ -373,11 +375,10 @@ export function areaNameLabel(name: string): string {
 export function areasByRegion(
   query = "",
 ): { region: Region; areas: MockArea[] }[] {
-  const q = query.trim().toLowerCase();
+  // Folded, so «grunerlokka» finds Grünerløkka (review 2026-12-19, Map #3).
+  const q = foldNb(query.trim());
   const hit = (a: MockArea) =>
-    !q ||
-    a.name.toLowerCase().includes(q) ||
-    a.municipality.toLowerCase().includes(q);
+    !q || foldNb(a.name).includes(q) || foldNb(a.municipality).includes(q);
   return REGIONS.map((region) => ({
     region,
     areas: AREAS.filter((a) => a.region === region && hit(a)),

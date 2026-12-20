@@ -60,6 +60,13 @@ export function MapSearch({
   const submit = (q: string) => {
     add(q);
     Keyboard.dismiss();
+    // Only groups match: they are listed here, and the map has nothing to
+    // show, so the page stays (review 2026-12-19, Map #8).
+    const r = q === query ? results : searchFixtures(q);
+    if (r.onMap === 0 && r.groups.length > 0) {
+      setQuery(q);
+      return;
+    }
     onSubmit(q);
   };
 
@@ -231,10 +238,10 @@ function RecentSearches({
   return (
     <View className="gap-1">
       <View className="flex-row items-center justify-between">
-        <Text variant="label" weight="semibold">
+        <Text variant="label" weight="semibold" accessibilityRole="header">
           Nylige søk
         </Text>
-        <Pressable
+        <UIPressable
           accessibilityRole="button"
           accessibilityLabel="Tøm nylige søk"
           onPress={onClear}
@@ -243,7 +250,7 @@ function RecentSearches({
           <Text variant="caption" tone="muted">
             Tøm
           </Text>
-        </Pressable>
+        </UIPressable>
       </View>
       {recent.map((q) => (
         <View key={q} className="flex-row items-center gap-3 rounded-sm py-2">
@@ -287,10 +294,10 @@ function RecentlyViewed({
   return (
     <View className="gap-1">
       <View className="flex-row items-center justify-between">
-        <Text variant="label" weight="semibold">
+        <Text variant="label" weight="semibold" accessibilityRole="header">
           Nylig sett
         </Text>
-        <Pressable
+        <UIPressable
           accessibilityRole="button"
           accessibilityLabel="Tøm nylig sett"
           onPress={onClear}
@@ -299,7 +306,7 @@ function RecentlyViewed({
           <Text variant="caption" tone="muted">
             Tøm
           </Text>
-        </Pressable>
+        </UIPressable>
       </View>
       {viewed.map((v) => {
         const place = v.kind === "place" ? placeById(v.id) : undefined;
@@ -358,7 +365,7 @@ function ResultGroup({
   if (items.length === 0) return null;
   return (
     <View className="gap-1">
-      <Text variant="label" weight="semibold">
+      <Text variant="label" weight="semibold" accessibilityRole="header">
         {title}
       </Text>
       {items.map((r) => (

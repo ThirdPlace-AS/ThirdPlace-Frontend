@@ -69,14 +69,17 @@ export function MapLocationSheet({
         </View>
       ) : null}
 
-      {!granted ? (
+      {/* Turned off for good: only the phone's settings can bring it back,
+          so the request button gives way to «Åpne innstillinger» (review
+          2026-12-19, Map #12). */}
+      {!granted && !denied ? (
         <Button
           label={
             status === "requesting"
               ? "Henter posisjon…"
               : unavailable
                 ? "Prøv igjen"
-                : "Del posisjonen min"
+                : "Bruk posisjonen min"
           }
           variant="ink"
           // A spinner while the phone looks for the position (HIG review

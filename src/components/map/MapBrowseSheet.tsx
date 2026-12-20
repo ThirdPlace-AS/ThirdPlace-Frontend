@@ -348,7 +348,7 @@ export const MapBrowseSheet = memo(function MapBrowseSheet({
 
               <View
                 accessible
-                accessibilityLabel={`Vær: ${weather.tempC} grader`}
+                accessibilityLabel={`Vær: ${weather.label}, ${weather.tempC} grader`}
                 className="flex-row items-center gap-2 rounded-full border border-line bg-surface px-3 py-1"
               >
                 <Icon
