@@ -37,7 +37,7 @@ import {
   type MockPlace,
 } from "@/fixtures";
 import { libImage, photosForPlace } from "@/fixtures/images";
-import { formatRating } from "@/lib/format";
+import { formatRating, reviewCountLabel } from "@/lib/format";
 import { isPlaceOpen } from "@/lib/openingHours";
 import { distanceMeters } from "@/lib/distance";
 import { distanceLabelFor, getOrigin, type Origin } from "@/lib/origin";
@@ -147,7 +147,7 @@ export function placeToDeckItem(
       {
         icon: "star-outline",
         text: count
-          ? `${formatRating(score)} · ${count} ${count === 1 ? "vurdering" : "vurderinger"}`
+          ? `${formatRating(score)} · ${reviewCountLabel(count)}`
           : "Ingen vurderinger ennå",
       },
       {

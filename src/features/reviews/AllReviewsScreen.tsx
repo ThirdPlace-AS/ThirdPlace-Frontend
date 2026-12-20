@@ -15,8 +15,10 @@ import {
   type ReviewSort,
 } from "@/components/reviews/reviewSort";
 import {
+  EmptyState,
   Header,
   Icon,
+  LINK_SLOP,
   IconButton,
   Pressable,
   RadioMark,
@@ -34,7 +36,8 @@ import {
   reviewsForExperience,
   reviewsForPlace,
 } from "@/fixtures";
-import { formatRating } from "@/lib/format";
+import { formatRating, reviewCountLabel } from "@/lib/format";
+import { goBackOr } from "@/lib/navigation";
 
 export function AllReviewsScreen({ kind }: { kind: "experience" | "place" }) {
   const { id = "" } = useLocalSearchParams<{ id: string }>();
@@ -61,10 +64,27 @@ export function AllReviewsScreen({ kind }: { kind: "experience" | "place" }) {
     [reviews, sort, query],
   );
 
+  // An id with nothing behind it (review 2026-12-19, Detail #10).
+  if (!name) {
+    return (
+      <Screen edges={["top", "bottom"]}>
+        <Header title="Vurderinger" />
+        <EmptyState
+          icon="star-outline"
+          title={
+            kind === "experience" ? "Fant ikke opplevelsen" : "Fant ikke stedet"
+          }
+          actionLabel="Til kartet"
+          onAction={() => goBackOr("/map")}
+        />
+      </Screen>
+    );
+  }
+
   return (
     <Screen edges={["top", "bottom"]}>
       <Header
-        title={name ?? "Vurderinger"}
+        title={name}
         border={false}
         trailing={
           <IconButton
@@ -104,24 +124,27 @@ export function AllReviewsScreen({ kind }: { kind: "experience" | "place" }) {
             >
               {count ? `★ ${formatRating(score)}` : "Ingen vurderinger ennå"}
             </Text>
-            <View className="flex-row items-center justify-between">
-              <Text variant="h2">
-                {count} {count === 1 ? "vurdering" : "vurderinger"}
-              </Text>
-              {count > 1 ? (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={`Sorter: ${REVIEW_SORT_LABEL[sort]}`}
-                  onPress={() => setSortOpen(true)}
-                  contentClassName="flex-row items-center gap-1 rounded-full border border-line px-3 py-2"
-                >
-                  <Text variant="caption" weight="semibold">
-                    {REVIEW_SORT_LABEL[sort]}
-                  </Text>
-                  <Icon name="chevron-down" size="sm" tone="ink" />
-                </Pressable>
-              ) : null}
-            </View>
+            {/* «Ingen vurderinger ennå» once: no «0 vurderinger» under it. */}
+            {count > 0 ? (
+              <View className="flex-row items-center justify-between">
+                <Text variant="h2">{reviewCountLabel(count)}</Text>
+                {count > 1 ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`Sorter: ${REVIEW_SORT_LABEL[sort]}`}
+                    onPress={() => setSortOpen(true)}
+                    // 44 pt to the touch (baseline 2026-12-20: 35).
+                    hitSlop={LINK_SLOP}
+                    contentClassName="flex-row items-center gap-1 rounded-full border border-line px-3 py-2"
+                  >
+                    <Text variant="caption" weight="semibold">
+                      {REVIEW_SORT_LABEL[sort]}
+                    </Text>
+                    <Icon name="chevron-down" size="sm" tone="ink" />
+                  </Pressable>
+                ) : null}
+              </View>
+            ) : null}
           </View>
         }
         ItemSeparatorComponent={() => <View className="my-6 h-px bg-line" />}

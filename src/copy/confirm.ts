@@ -69,6 +69,7 @@ export const confirmToast = {
     icon: "notifications-outline",
   },
   joinedChat: { title: "Du er med i samtalen", icon: "chatbubbles-outline" },
+  joinedGroup: { title: "Du er med i gruppen", icon: "people-outline" },
   followed: { title: "Du følger nå", icon: ok },
   messageSent: { title: "Meldingen er sendt", icon: "paper-plane-outline" },
   saved: { title: "Lagret", icon: ok },

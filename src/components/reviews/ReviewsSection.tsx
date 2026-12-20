@@ -12,7 +12,7 @@ import { ScrollView as RailScrollView } from "react-native-gesture-handler";
 
 import { Button, LINK_SLOP, Pressable, Sheet, Text } from "@/components/ui";
 import { ratingOf } from "@/fixtures";
-import { formatRating } from "@/lib/format";
+import { formatRating, reviewCountLabel } from "@/lib/format";
 
 import { ReviewCard, type ReviewLike } from "./ReviewCard";
 import { sortReviews } from "./reviewSort";
@@ -21,14 +21,14 @@ import { sortReviews } from "./reviewSort";
 export function ratingTitle(reviews: readonly ReviewLike[]): string {
   const { score, count } = ratingOf(reviews);
   if (count === 0) return "Ingen vurderinger ennå";
-  return `★ ${formatRating(score)} · ${count} ${count === 1 ? "vurdering" : "vurderinger"}`;
+  return `★ ${formatRating(score)} · ${reviewCountLabel(count)}`;
 }
 
 /** The title as read aloud: "4,7 av 5, 3 vurderinger" (no star symbol). */
 export function ratingTitleSpoken(reviews: readonly ReviewLike[]): string {
   const { score, count } = ratingOf(reviews);
   if (count === 0) return "Ingen vurderinger ennå";
-  return `${formatRating(score)} av 5, ${count} ${count === 1 ? "vurdering" : "vurderinger"}`;
+  return `${formatRating(score)} av 5, ${reviewCountLabel(count)}`;
 }
 
 export function ReviewsSection({

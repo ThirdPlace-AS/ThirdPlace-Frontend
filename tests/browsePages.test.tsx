@@ -119,4 +119,20 @@ describe("write a review page", () => {
     fireEvent.press(screen.getByText("Send anmeldelse"));
     expect(mockBack).toHaveBeenCalledTimes(1);
   });
+
+  // Whole-app review 2026-12-19, Detail #8: an id with nothing behind it
+  // has no form to send.
+  it("an unknown id says so instead of showing the form", () => {
+    mockParams = { kind: "experience", id: "nope" };
+    render(<WriteReviewScreen />, { wrapper });
+    expect(screen.getByText("Fant ikke opplevelsen")).toBeTruthy();
+    expect(screen.queryByText("Send anmeldelse")).toBeNull();
+  });
+
+  it("names one star in the singular and labels the field", () => {
+    mockParams = { kind: "place", id: "p1" };
+    render(<WriteReviewScreen />, { wrapper });
+    expect(screen.getByLabelText("1 stjerne")).toBeTruthy();
+    expect(screen.getByText("Din anmeldelse")).toBeTruthy();
+  });
 });

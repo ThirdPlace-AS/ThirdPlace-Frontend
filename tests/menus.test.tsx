@@ -333,7 +333,7 @@ describe("the menu page", () => {
     screen.unmount();
     mockParams = { id: "nope" };
     render(<MenuScreen />, { wrapper });
-    expect(screen.getByText("Fant ikke stedet.")).toBeTruthy();
+    expect(screen.getByText("Fant ikke stedet")).toBeTruthy();
   });
 });
 

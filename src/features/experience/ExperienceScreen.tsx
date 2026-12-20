@@ -98,7 +98,7 @@ export function ExperiencePageBody({
         contentContainerClassName="px-6 pt-4"
         // The last section ends 24 above the floating join card.
         contentContainerStyle={{
-          paddingBottom: Math.max(insets.bottom, 12) + 4 + cardH + 24,
+          paddingBottom: Math.max(insets.bottom, 12) + 12 + cardH + 24,
         }}
         keyboardShouldPersistTaps="handled"
       >
@@ -119,7 +119,7 @@ export function ExperiencePageBody({
       <View
         pointerEvents="box-none"
         className="absolute inset-x-0 bottom-0 px-gutter"
-        style={{ paddingBottom: Math.max(insets.bottom, 12) + 4 }}
+        style={{ paddingBottom: Math.max(insets.bottom, 12) + 12 }}
       >
         <View
           className={`rounded-md ${edge} bg-surface px-4 py-3`}

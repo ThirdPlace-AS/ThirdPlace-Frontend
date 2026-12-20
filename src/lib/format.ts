@@ -13,6 +13,16 @@ export function formatRating(n: number): string {
   return formatDecimal(n, 1);
 }
 
+/** "1 vurdering", "3 vurderinger" (whole-app review 2026-12-19, Detail #5). */
+export function reviewCountLabel(n: number): string {
+  return `${n} ${n === 1 ? "vurdering" : "vurderinger"}`;
+}
+
+/** "1 sted", "4 steder". */
+export function placeCountLabel(n: number): string {
+  return `${n} ${n === 1 ? "sted" : "steder"}`;
+}
+
 /** Threshold label for rating filters: 4 → "4", 4.5 → "4,5". */
 export function formatThreshold(n: number): string {
   return Number.isInteger(n) ? String(n) : formatDecimal(n, 1);
