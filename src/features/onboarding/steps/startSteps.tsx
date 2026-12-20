@@ -33,6 +33,7 @@ import {
   Pressable,
   SearchBar,
   Text,
+  TextScaleCap,
 } from "@/components/ui";
 import { interestById } from "@/fixtures/catalog/interests";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
@@ -679,64 +680,70 @@ function AgePage(_: StepPageProps) {
         name="bdayCake"
         on={{ blankDay: !lp.day, blankYear: !lp.yr, lit: st === "ok" }}
       >
-        {!small ? (
+        {/* The calendar page's month, day and year are part of the drawing,
+            sized to its width: they keep that size when the phone's text is
+            larger, or the year ran out of its page and under the cake
+            (onboarding walk 2026-12-21, font scale 1.3). */}
+        <TextScaleCap.Provider value={1}>
+          {!small ? (
+            <View
+              pointerEvents="none"
+              className="items-center justify-center"
+              style={sceneBox("bdayCake", BIRTH.mo, "percent")}
+            >
+              <Text
+                weight="bold"
+                numberOfLines={1}
+                style={{
+                  color: colors.surface, // white on the card's band, both themes
+                  fontSize: textSize(w * 0.034),
+                  lineHeight: w * 0.04,
+                  letterSpacing: 1,
+                  textTransform: "uppercase",
+                }}
+              >
+                {lp.mon}
+              </Text>
+            </View>
+          ) : null}
           <View
             pointerEvents="none"
             className="items-center justify-center"
-            style={sceneBox("bdayCake", BIRTH.mo, "percent")}
+            style={sceneBox("bdayCake", BIRTH.dd, "percent")}
           >
             <Text
               weight="bold"
               numberOfLines={1}
               style={{
-                color: colors.surface, // white on the card's band, both themes
-                fontSize: textSize(w * 0.034),
-                lineHeight: w * 0.04,
-                letterSpacing: 1,
-                textTransform: "uppercase",
+                color: colors.ink, // the card is white in both themes
+                fontSize: textSize(w * 0.1),
+                lineHeight: w * 0.11,
+                letterSpacing: -0.4,
               }}
             >
-              {lp.mon}
+              {lp.day}
             </Text>
           </View>
-        ) : null}
-        <View
-          pointerEvents="none"
-          className="items-center justify-center"
-          style={sceneBox("bdayCake", BIRTH.dd, "percent")}
-        >
-          <Text
-            weight="bold"
-            numberOfLines={1}
-            style={{
-              color: colors.ink, // the card is white in both themes
-              fontSize: textSize(w * 0.1),
-              lineHeight: w * 0.11,
-              letterSpacing: -0.4,
-            }}
-          >
-            {lp.day}
-          </Text>
-        </View>
-        {!small ? (
-          <View
-            pointerEvents="none"
-            className="items-center justify-center"
-            style={sceneBox("bdayCake", BIRTH.yy, "percent")}
-          >
-            <Text
-              weight="semibold"
-              numberOfLines={1}
-              style={{
-                color: colors.muted,
-                fontSize: textSize(w * 0.042),
-                lineHeight: w * 0.05,
-              }}
+          {!small ? (
+            <View
+              pointerEvents="none"
+              className="items-center justify-center"
+              style={sceneBox("bdayCake", BIRTH.yy, "percent")}
             >
-              {lp.yr}
-            </Text>
-          </View>
-        ) : null}
+              <Text
+                weight="semibold"
+                numberOfLines={1}
+                style={{
+                  color: colors.muted,
+                  fontSize: textSize(w * 0.042),
+                  lineHeight: w * 0.05,
+                }}
+              >
+                {lp.yr}
+              </Text>
+            </View>
+          ) : null}
+        </TextScaleCap.Provider>
       </OnbStage>
     </View>
   );
@@ -841,9 +848,17 @@ function AgePage(_: StepPageProps) {
               </View>
             ) : null}
           </View>
-          <Text variant="caption" tone={st === "underage" ? "danger" : "muted"}>
-            Du må være minst 18 år for å bruke ThirdPlace.
-          </Text>
+          {/* The rule stays until a valid adult date shows «Du er N år»;
+              under it, it read as a warning about an answer already fine
+              (onboarding walk 2026-12-21). */}
+          {st === "ok" ? null : (
+            <Text
+              variant="caption"
+              tone={st === "underage" ? "danger" : "muted"}
+            >
+              Du må være minst 18 år for å bruke ThirdPlace.
+            </Text>
+          )}
         </View>
       </OnbPage>
       <UnderPage />

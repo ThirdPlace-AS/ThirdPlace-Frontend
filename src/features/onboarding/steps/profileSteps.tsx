@@ -82,7 +82,7 @@ import { PROFILE_LANGUAGES } from "@/lib/profileLanguages";
 import { useOnbDraft, type Pers } from "../draft";
 import { CHAPTER } from "../flow";
 import { OnbStage } from "../motion/stage";
-import { OnbPage, useScrollToWhileTyping } from "./OnbPage";
+import { OnbPage, scrollChildToTop, useScrollToWhileTyping } from "./OnbPage";
 import type { StepDefs, StepPageProps } from "./types";
 
 const NBSP = String.fromCharCode(0xa0);
@@ -307,12 +307,8 @@ function FoldGroups({
     // After the opened rows are laid out.
     const id = requestAnimationFrame(() => {
       const sv = scrollRef?.current;
-      const inner: number | null = sv?.getInnerViewNode() ?? null;
       const box = boxes.current[opened];
-      if (!sv || inner == null || !box) return;
-      box.measureLayout(inner, (_x, y) =>
-        sv.scrollTo({ y: Math.max(0, y - 8), animated: true }),
-      );
+      if (sv && box) scrollChildToTop(sv, box);
     });
     return () => cancelAnimationFrame(id);
   }, [opened, scrollRef]);

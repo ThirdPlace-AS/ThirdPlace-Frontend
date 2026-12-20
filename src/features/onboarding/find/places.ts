@@ -51,7 +51,9 @@ function kindPhoto(k: InterestCategory): LibraryKey {
     case "kreativt":
       return "keramikk-1";
     case "velvaere":
-      return "bading-1";
+      // The sauna by the sea; bading-1's pier had a bottle on it, which
+      // read as drinking, not wellness (onboarding walk 2026-12-21).
+      return "badstue-1";
   }
 }
 
