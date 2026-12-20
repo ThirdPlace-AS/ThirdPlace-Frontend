@@ -198,6 +198,7 @@ One local commit and one ledger line per slice, on `feat/apple-design-pass`. Eac
 | 0915   | Phone walk fix                    | Back from Logg inn during sign-up returns to Lag kontoen din instead of the last onboarding question.                                                                                                                                                                                                                                              |
 | 0916   | Phone walk fix                    | Profil's photo without a picture takes its initials from the name, not «Name, age» («T3» → «TW»).                                                                                                                                                                                                                                                  |
 | 0917   | Phone walk fix                    | A photo circle's initials keep the circle's size at larger text (the tab bar's «TW» broke onto two lines at the phone's 1.3).                                                                                                                                                                                                                      |
+| 0918   | Phone walk test                   | Varsler's filtered-empty state gets a test (a filter that leaves nothing, then «Fjern filteret»); no code change.                                                                                                                                                                                                                                  |
 
 ### Baseline items closed as measuring artefacts
 
@@ -265,3 +266,14 @@ Third phone walk, same day. Changing the phone's font size restarts the app, whi
 | Light theme                | pass          | Profil, a place page and a chat thread read well. The basemap stays dark at night: the map style follows the time of day.                                                       |
 | Larger text (1.3)          | fixed in 0917 | Map, place page and Innstillinger hold. The tab bar's photo drew «T» over «W» out of its circle; after the fix it reads «TW» inside it. The chat thread at 1.3 was not reached. |
 | Logcat                     | pass          | No crash or JS error.                                                                                                                                                           |
+
+Fourth phone walk, same day, at the phone's font size 1.3.
+
+| Surface                           | Result      | Notes                                                                                                                                     |
+| --------------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Chat list                         | pass        | Rows wrap cleanly. The label under your story circle shortens to «Din hist…», as story labels do.                                         |
+| Chat thread and composer          | pass        | Bubbles wrap; with the keyboard up the field and send button stay above it.                                                               |
+| Varsler, filter with nothing left | test (0918) | Not reachable on the phone (a new account has no notices); the test shows «Ingen varsler passer filteret» and «Fjern filteret» clears it. |
+| Logcat                            | pass        | No crash or JS error.                                                                                                                     |
+
+Every surface in the plan has now been walked on the phone or, for Varsler's filtered-empty state, covered by a test.
