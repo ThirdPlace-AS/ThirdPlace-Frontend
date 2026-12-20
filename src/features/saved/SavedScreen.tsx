@@ -49,6 +49,12 @@ const LIST_CONTENT = {
   flexGrow: 1,
 };
 
+const SAVED_A11Y_ACTIONS = [
+  { name: "share", label: "Del" },
+  { name: "map", label: "Vis på kartet" },
+  { name: "remove", label: "Fjern fra Lagret" },
+];
+
 const GAP = 12;
 const COLUMNS = { gap: GAP };
 
@@ -229,16 +235,25 @@ export default function SavedScreen() {
           </View>
         }
         ListEmptyComponent={
-          <EmptyState
-            icon="bookmark-outline"
-            illustration={<Illustration name="emptySaved" />}
-            title="Ingenting lagret – ennå"
-            message="Lagre stedene og opplevelsene du ikke vil gå glipp av."
-            actionLabel="Utforsk kartet"
-            onAction={() => router.navigate("/map")}
-          />
+          // A chip that hides everything is not «nothing saved» (Sveip #9).
+          filter && rows.length > 0 ? (
+            <EmptyState
+              icon="bookmark-outline"
+              title={`Ingen ${FILTERS.find((f) => f.key === filter)?.label.toLowerCase() ?? "treff"} lagret`}
+              actionLabel="Vis alle"
+              onAction={() => setFilter(null)}
+            />
+          ) : (
+            <EmptyState
+              icon="bookmark-outline"
+              illustration={<Illustration name="emptySaved" />}
+              title="Ingenting lagret – ennå"
+              message="Lagre stedene og opplevelsene du ikke vil gå glipp av."
+              actionLabel="Utforsk kartet"
+              onAction={() => router.navigate("/map")}
+            />
+          )
         }
-        ListFooterComponent={null}
         renderItem={({ item }) => {
           const place = item.placeId ? placeById(item.placeId) : undefined;
           const photo =
@@ -295,6 +310,23 @@ export default function SavedScreen() {
                     <Pressable
                       accessibilityRole="link"
                       accessibilityLabel={`${item.title}, ${item.meta}`}
+                      // The long-press menu as screen-reader actions
+                      // (Sveip #10).
+                      accessibilityActions={SAVED_A11Y_ACTIONS}
+                      onAccessibilityAction={(e) => {
+                        const a = e.nativeEvent.actionName;
+                        if (a === "share")
+                          setShareFor({ key: item.key, title: item.title });
+                        else if (a === "map")
+                          router.navigate({
+                            pathname: "/map",
+                            params: {
+                              focus: item.mapKey,
+                              at: String(Date.now()),
+                            },
+                          });
+                        else if (a === "remove") unsave(item.key, item.title);
+                      }}
                       onLongPress={openMenu}
                       // Everything opens its page (a business its place).
                       onPress={() => router.push(item.href)}

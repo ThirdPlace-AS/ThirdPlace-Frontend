@@ -37,7 +37,7 @@ import { Icon, Text, type IconName, Button } from "@/components/ui";
 import { useGuestMode } from "@/components/map/hooks/useGuestMode";
 import { SignInPrompt } from "@/components/SignInPrompt";
 import { EmptyState } from "@/components/states/StateView";
-import { showToast } from "@/components/Toast";
+import { dismissToast, showToast } from "@/components/Toast";
 import { useNotificationReads } from "@/hooks/useNotificationReads";
 import { markViewed } from "@/components/map/hooks/useRecentlyViewed";
 import { haptics } from "@/lib/haptics";
@@ -411,9 +411,23 @@ export function SwipeDeck() {
     }
   };
 
+  // From the deck's end the stack is not mounted, so the card comes back
+  // without the glide.
+  const undoAtEnd = () => {
+    const action = deck.getLastAction();
+    if (!action || busy.value || inFlight.current) return;
+    if (action === "like") dismissToast();
+    pendingTap.value = null;
+    goneRef.current = "";
+    goneKey.value = "";
+    deck.undo();
+  };
+
   const undo = () => {
     const action = deck.getLastAction();
     if (!action || busy.value || inFlight.current) return;
+    // The like's «Du likte …» toast goes with the like (review 2026-12-19).
+    if (action === "like") dismissToast();
     pendingTap.value = null;
     goneRef.current = "";
     goneKey.value = "";
@@ -724,17 +738,29 @@ export function SwipeDeck() {
             style={{ paddingTop: insets.top }}
           >
             {deck.deck.length === 0 ? (
-              <EmptyState
-                icon="albums-outline"
-                title="Ingen treff"
-                message={built.emptyMessage}
-                actionLabel="Nullstill filtre"
-                onAction={() =>
-                  setFilters(withWheelchair(DEFAULT_FILTERS, wheelchairOnly))
-                }
-                secondaryLabel="Utforsk kartet"
-                onSecondary={() => router.navigate("/map")}
-              />
+              // «Nullstill filtre» only when there is a filter to clear
+              // (review 2026-12-19, Sveip #11).
+              activeExtraFilterCount(filters) > 0 ? (
+                <EmptyState
+                  icon="albums-outline"
+                  title="Ingen treff"
+                  message={built.emptyMessage}
+                  actionLabel="Nullstill filtre"
+                  onAction={() =>
+                    setFilters(withWheelchair(DEFAULT_FILTERS, wheelchairOnly))
+                  }
+                  secondaryLabel="Utforsk kartet"
+                  onSecondary={() => router.navigate("/map")}
+                />
+              ) : (
+                <EmptyState
+                  icon="albums-outline"
+                  title="Ingen treff"
+                  message={built.emptyMessage}
+                  actionLabel="Utforsk kartet"
+                  onAction={() => router.navigate("/map")}
+                />
+              )
             ) : (
               <EmptyState
                 icon="albums-outline"
@@ -745,6 +771,18 @@ export function SwipeDeck() {
                 onAction={openFilters}
                 secondaryLabel="Se kortene igjen"
                 onSecondary={deck.restart}
+                footer={
+                  deck.canUndo ? (
+                    <Button
+                      label="Angre siste sveip"
+                      icon="refresh"
+                      variant="ghost"
+                      size="sm"
+                      fullWidth={false}
+                      onPress={undoAtEnd}
+                    />
+                  ) : null
+                }
               />
             )}
           </View>
@@ -1371,6 +1409,8 @@ function SwipeHint({ onDone }: { onDone: () => void }) {
       pointerEvents="box-none"
       className="items-center justify-center px-8"
       style={[StyleSheet.absoluteFill, { zIndex: 40, elevation: 40 }]}
+      // A screen reader stays in the hint until «Skjønner» (Sveip #13).
+      accessibilityViewIsModal
     >
       <Animated.View
         entering={reduced ? undefined : FadeIn.duration(motion.duration.base)}
