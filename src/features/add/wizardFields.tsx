@@ -1,0 +1,559 @@
+import { type ReactNode, useMemo, useState } from "react";
+import { Pressable, View, type ImageSourcePropType } from "react-native";
+
+import {
+  Chip,
+  Field,
+  Icon,
+  IconButton,
+  type IconName,
+  Pressable as UIPressable,
+  SearchBar,
+  Sheet,
+  StepContent,
+  Text,
+  LoadingImage,
+} from "@/components/ui";
+import { myGroups } from "@/lib/groupMembership";
+import { PinPreview } from "@/components/map/PinPreview";
+import { AreaChips } from "@/components/pickers/AreaChips";
+import { InterestPicker } from "@/components/pickers/InterestPicker";
+import { AREAS, areaNameLabel } from "@/fixtures";
+import { durationMinutes } from "@/fixtures/created";
+
+import { MoreOptions } from "./controls";
+import { formatDate, MONTHS, WEEKDAYS } from "./wizardData";
+
+// The picked spot as a pin on a drawn map tile, with its address or area.
+export function WherePreview({
+  name,
+  category,
+  line,
+}: {
+  name: string;
+  category: string | null;
+  line: string;
+}) {
+  return (
+    <View className="gap-2">
+      <PinPreview name={name} category={category} />
+      <View className="flex-row items-center gap-2">
+        <Icon name="location" size="sm" tone="ink" />
+        <Text variant="label" className="flex-1">
+          {line}
+        </Text>
+      </View>
+    </View>
+  );
+}
+
+// Wizard step body (design-system StepContent).
+export const Shell = StepContent;
+
+// The area as one row in every flow: the area chips open in a sheet with a
+// search on top, one pick closes it. A picked place (not an area) shows as
+// not chosen here; the place shows in the preview above.
+export function AreaField({
+  value,
+  onChange,
+  label = "Eller velg et område",
+}: {
+  value: string | null;
+  onChange: (name: string) => void;
+  label?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const area = value && AREAS.some((a) => a.name === value) ? value : null;
+  const close = () => {
+    setOpen(false);
+    setQuery("");
+  };
+  return (
+    <View className="gap-2">
+      <Text variant="label">{label}</Text>
+      <UIPressable
+        accessibilityRole="button"
+        accessibilityLabel={`Område, ${area ? areaNameLabel(area) : "ikke valgt"}`}
+        accessibilityHint="Åpner Velg område"
+        onPress={() => setOpen(true)}
+        pressedScale={0.99}
+        contentClassName="flex-row items-center gap-3 rounded-md border border-line bg-surface px-4 py-3"
+      >
+        <Icon name="map-outline" size="md" tone="muted" />
+        <Text variant="body" tone={area ? "ink" : "muted"} className="flex-1">
+          {area ? areaNameLabel(area) : "Velg et område"}
+        </Text>
+        <Icon name="chevron-forward" size="md" tone="muted" />
+      </UIPressable>
+      <Sheet visible={open} onClose={close} title="Velg område">
+        <View className="gap-4">
+          <SearchBar
+            autoCapitalize="none"
+            placeholder="Søk etter område"
+            accessibilityLabel="Søk etter område"
+            value={query}
+            onChangeText={setQuery}
+            maxLength={40}
+          />
+          <AreaChips
+            value={area}
+            query={query}
+            hitsLabel="Treff"
+            onChange={(a) => {
+              onChange(a.name);
+              close();
+            }}
+          />
+        </View>
+      </Sheet>
+    </View>
+  );
+}
+
+// The picked photos in their order, with up and down (Add review
+// 2026-12-15: the order was the order of taps, so changing the main photo
+// meant unpicking them all). The first is the main photo.
+export function PhotoOrder({
+  photos,
+  sourceOf,
+  onChange,
+}: {
+  photos: number[];
+  sourceOf: (i: number) => ImageSourcePropType;
+  onChange: (photos: number[]) => void;
+}) {
+  const move = (from: number, to: number) => {
+    const next = [...photos];
+    [next[from], next[to]] = [next[to]!, next[from]!];
+    onChange(next);
+  };
+  return (
+    <Field label="Rekkefølge">
+      <View className="gap-2">
+        {photos.map((i, pos) => {
+          const name = pos === 0 ? "Hovedbilde" : `Bilde ${pos + 1}`;
+          return (
+            <View key={i} className="flex-row items-center gap-3">
+              <LoadingImage
+                source={sourceOf(i)}
+                thumb
+                contentFit="cover"
+                style={{ width: 56, height: 56, borderRadius: 8 }}
+              />
+              <Text
+                variant="label"
+                weight={pos === 0 ? "semibold" : undefined}
+                className="flex-1"
+              >
+                {name}
+              </Text>
+              <IconButton
+                icon="arrow-up"
+                label={
+                  pos === 1
+                    ? "Gjør til hovedbilde"
+                    : `Flytt ${name.toLowerCase()} opp`
+                }
+                size="sm"
+                disabled={pos === 0}
+                onPress={() => move(pos, pos - 1)}
+              />
+              <IconButton
+                icon="arrow-down"
+                label={`Flytt ${name.toLowerCase()} ned`}
+                size="sm"
+                disabled={pos === photos.length - 1}
+                onPress={() => move(pos, pos + 1)}
+              />
+            </View>
+          );
+        })}
+      </View>
+    </Field>
+  );
+}
+
+// A step on its own page: the title, then its questions with room between
+// them (user 2026-12-16: the fields ran together at the title's gap).
+export function FullStep({
+  title,
+  subtitle,
+  children,
+}: {
+  title: string;
+  subtitle?: string;
+  children: ReactNode;
+}) {
+  // The kinds' drawings show only on the kind menu (user 2026-12-16).
+  return (
+    <StepContent title={title} subtitle={subtitle}>
+      <View className="gap-6">{children}</View>
+    </StepContent>
+  );
+}
+
+// The group an experience belongs to (user 2026-12-17: the page's Gruppe
+// row). Only the viewer's own groups, and only when there is one; the same
+// pick again clears it.
+export function GroupField({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (id: string) => void;
+}) {
+  const mine = myGroups();
+  if (mine.length === 0) return null;
+  return (
+    <MoreOptions names={["Gruppe"]} filled={!!value}>
+      <Field label="Gruppe">
+        <View className="flex-row flex-wrap gap-2">
+          {mine.map((g) => (
+            <Chip
+              key={g.id}
+              role="radio"
+              label={g.name}
+              selected={value === g.id}
+              onPress={() => onChange(value === g.id ? "" : g.id)}
+            />
+          ))}
+        </View>
+      </Field>
+    </MoreOptions>
+  );
+}
+
+// The one interest an experience is for (Add review 2026-12-15: a new
+// experience had none, so its pin took the fallback icon and For deg never
+// put it first for someone who picked that interest). Optional; the
+// category's own interest is used when it has one. The shared picker in a
+// sheet; one pick closes it, the same one again clears it.
+export function InterestField({
+  value,
+  onChange,
+}: {
+  value: string | null;
+  onChange: (label: string | null) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <View className="gap-2">
+      <Text variant="label">Interesse (valgfritt)</Text>
+      <UIPressable
+        accessibilityRole="button"
+        accessibilityLabel={`Interesse, ${value ?? "ikke valgt"}`}
+        accessibilityHint="Åpner Velg interesse"
+        onPress={() => setOpen(true)}
+        pressedScale={0.99}
+        contentClassName="flex-row items-center gap-3 rounded-md border border-line bg-surface px-4 py-3"
+      >
+        <Icon name="heart-outline" size="md" tone="muted" />
+        <Text variant="body" tone={value ? "ink" : "muted"} className="flex-1">
+          {value ?? "Velg en interesse"}
+        </Text>
+        <Icon name="chevron-down" size="md" tone="muted" />
+      </UIPressable>
+      <Text variant="caption" tone="muted">
+        Hjelper folk med samme interesse å finne den.
+      </Text>
+      <Sheet
+        visible={open}
+        onClose={() => setOpen(false)}
+        title="Velg interesse"
+      >
+        <InterestPicker
+          value={value ? [value] : []}
+          onToggle={(l) => {
+            onChange(l === value ? null : l);
+            setOpen(false);
+          }}
+        />
+      </Sheet>
+    </View>
+  );
+}
+
+// A unit inside a number field's right edge («plasser», «kr»), so it stays
+// in view once a number is typed (Add review 2026-12-15).
+export function Unit({ children }: { children: string }) {
+  return (
+    <Text variant="body" tone="muted" className="pr-4" accessible={false}>
+      {children}
+    </Text>
+  );
+}
+
+export function SelectRow({
+  icon,
+  title,
+  hint,
+  selected,
+  onPress,
+}: {
+  icon: IconName;
+  title: string;
+  hint: string;
+  selected: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="radio"
+      accessibilityState={{ checked: selected }}
+      onPress={onPress}
+      className={`flex-row items-center gap-3 rounded-md border bg-surface p-4 ${
+        selected ? "border-ink" : "border-line"
+      }`}
+    >
+      <Icon name={icon} size="md" tone="ink" />
+      <View className="flex-1">
+        <Text variant="body" weight="semibold">
+          {title}
+        </Text>
+        <Text variant="caption" tone="muted">
+          {hint}
+        </Text>
+      </View>
+      <View
+        className={`h-5 w-5 rounded-full border-2 ${
+          selected ? "border-ink bg-ink" : "border-edge"
+        }`}
+      />
+    </Pressable>
+  );
+}
+
+// The experience's date (critique 2026-12-16): the coming week as chips,
+// the calendar only behind «Annen dato».
+export function QuickDate({
+  value,
+  onChange,
+}: {
+  value: string | null;
+  onChange: (iso: string) => void;
+}) {
+  const days = useMemo(() => {
+    const now = new Date();
+    return Array.from({ length: 7 }, (_, i) => {
+      const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
+      const iso = isoOf(d.getFullYear(), d.getMonth(), d.getDate());
+      const label =
+        i === 0
+          ? "I dag"
+          : i === 1
+            ? "I morgen"
+            : `${WEEKDAYS[d.getDay()]!.slice(0, 3)} ${d.getDate()}.`;
+      return { iso, label };
+    });
+  }, []);
+  const inWeek = !!value && days.some((d) => d.iso === value);
+  const [other, setOther] = useState(!!value && !inWeek);
+  return (
+    <Field label="Dato">
+      <View className="flex-row flex-wrap gap-2">
+        {days.map((d) => (
+          <Chip
+            key={d.iso}
+            role="radio"
+            label={d.label}
+            selected={!other && value === d.iso}
+            onPress={() => {
+              setOther(false);
+              onChange(d.iso);
+            }}
+          />
+        ))}
+        <Chip
+          role="radio"
+          label="Annen dato"
+          icon="calendar-outline"
+          selected={other}
+          onPress={() => setOther(true)}
+        />
+      </View>
+      {other ? (
+        <WhenDate value={inWeek ? null : value} onChange={onChange} />
+      ) : null}
+    </Field>
+  );
+}
+
+// The day, then a row once one is picked (Add review 2026-12-15: the open
+// month took about 60 % of the screen and pushed Starter, Varighet and
+// Gjentas under the footer). «Endre» opens the month again.
+function WhenDate({
+  value,
+  onChange,
+}: {
+  value: string | null;
+  onChange: (iso: string) => void;
+}) {
+  const [open, setOpen] = useState(!value);
+  if (open || !value)
+    return (
+      <MonthPicker
+        value={value}
+        onChange={(d) => {
+          onChange(d);
+          setOpen(false);
+        }}
+      />
+    );
+  return (
+    <UIPressable
+      accessibilityRole="button"
+      accessibilityLabel={`Dato, ${formatDate(value)}`}
+      accessibilityHint="Åpner kalenderen"
+      onPress={() => setOpen(true)}
+      pressedScale={0.99}
+      contentClassName="flex-row items-center gap-3 rounded-md border border-line bg-surface p-4"
+    >
+      <Icon name="calendar-outline" size="md" tone="ink" />
+      <Text variant="body" weight="semibold" className="flex-1">
+        {formatDate(value)}
+      </Text>
+      <Text variant="label" weight="semibold" className="underline">
+        Endre
+      </Text>
+    </UIPressable>
+  );
+}
+
+// «Tirsdag 16. desember · 18:00–20:00» (the end from Varighet; a whole day
+// has no end time).
+export function whenSummary(date: string, start: string, duration: string) {
+  const [h, m] = start.split(":").map(Number);
+  const mins = durationMinutes(duration);
+  if (duration === "Hele dagen" || h === undefined || m === undefined)
+    return `${formatDate(date)} · ${start}`;
+  const end = (((h * 60 + m + mins) % 1440) + 1440) % 1440;
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${formatDate(date)} · ${start}–${pad(Math.floor(end / 60))}:${pad(end % 60)}`;
+}
+
+// Single-month date picker (PDF p11: "‹ Juli 2026 ›" grid, selected day = ink
+// circle). Past days are disabled. Local demo state only.
+function MonthPicker({
+  value,
+  onChange,
+}: {
+  value: string | null;
+  onChange: (iso: string) => void;
+}) {
+  const now = new Date();
+  const todayIso = isoOf(now.getFullYear(), now.getMonth(), now.getDate());
+  const [cursor, setCursor] = useState(() => {
+    const [y, m] = (value ?? "").split("-").map(Number);
+    return y && m
+      ? { y, m: m - 1 }
+      : { y: now.getFullYear(), m: now.getMonth() };
+  });
+  // A tap on a past day says why nothing happened (Add review 2026-12-15).
+  const [pastTapped, setPastTapped] = useState(false);
+  const first = new Date(cursor.y, cursor.m, 1);
+  const lead = (first.getDay() + 6) % 7; // Monday-first
+  const days = new Date(cursor.y, cursor.m + 1, 0).getDate();
+  const cells: (number | null)[] = [
+    ...Array<null>(lead).fill(null),
+    ...Array.from({ length: days }, (_, i) => i + 1),
+  ];
+  while (cells.length % 7) cells.push(null);
+  const atStart = cursor.y === now.getFullYear() && cursor.m === now.getMonth();
+  const shift = (d: number) =>
+    setCursor(({ y, m }) => {
+      const n = new Date(y, m + d, 1);
+      return { y: n.getFullYear(), m: n.getMonth() };
+    });
+  const label = `${MONTHS[cursor.m]} ${cursor.y}`;
+  return (
+    <View className="gap-2 rounded-md border border-line bg-surface p-3">
+      <View className="flex-row items-center justify-between">
+        <IconButton
+          icon="chevron-back"
+          label="Forrige måned"
+          size="sm"
+          disabled={atStart}
+          onPress={() => shift(-1)}
+        />
+        <Text variant="label" weight="semibold" className="capitalize">
+          {label}
+        </Text>
+        <IconButton
+          icon="chevron-forward"
+          label="Neste måned"
+          size="sm"
+          onPress={() => shift(1)}
+        />
+      </View>
+      <View className="flex-row">
+        {["Ma", "Ti", "On", "To", "Fr", "Lø", "Sø"].map((d) => (
+          <Text
+            key={d}
+            variant="caption"
+            tone="muted"
+            className="flex-1 text-center"
+          >
+            {d}
+          </Text>
+        ))}
+      </View>
+      <View className="flex-row flex-wrap">
+        {cells.map((d, i) => {
+          if (d === null)
+            return <View key={i} className="w-[14.28%]" style={DAY_CELL} />;
+          const iso = isoOf(cursor.y, cursor.m, d);
+          const past = iso < todayIso;
+          const selected = iso === value;
+          return (
+            <UIPressable
+              key={i}
+              accessibilityRole="button"
+              accessibilityLabel={`${d}. ${label}`}
+              accessibilityState={{ selected, disabled: past }}
+              onPress={() => {
+                setPastTapped(past);
+                if (!past) onChange(iso);
+              }}
+              className="w-[14.28%]"
+              contentClassName="items-center justify-center"
+              contentStyle={DAY_CELL}
+            >
+              <View
+                className={`h-9 w-9 items-center justify-center rounded-full ${
+                  selected ? "bg-ink" : ""
+                }`}
+              >
+                <Text
+                  variant="label"
+                  weight={selected ? "semibold" : "regular"}
+                  tone={selected ? "onInk" : past ? "muted" : "ink"}
+                  className={past && !selected ? "opacity-50" : undefined}
+                >
+                  {d}
+                </Text>
+              </View>
+            </UIPressable>
+          );
+        })}
+      </View>
+      {pastTapped ? (
+        <Text
+          variant="caption"
+          tone="muted"
+          className="text-center"
+          accessibilityLiveRegion="polite"
+        >
+          Velg en dato fra i dag og fremover.
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
+// A day is a 48 dp touch (review 2026-11-18 CMP-04: about 35 before).
+const DAY_CELL = { height: 48 };
+
+function isoOf(y: number, m: number, d: number) {
+  return `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+}
