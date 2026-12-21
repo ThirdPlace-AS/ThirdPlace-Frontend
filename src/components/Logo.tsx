@@ -1,12 +1,4 @@
-import { useId } from "react";
-import Svg, {
-  Circle,
-  Defs,
-  G,
-  LinearGradient,
-  Path,
-  Stop,
-} from "react-native-svg";
+import Svg, { Circle, G, Path } from "react-native-svg";
 
 import { brandGradient, media, palette, useScheme } from "@/theme";
 
@@ -43,9 +35,10 @@ export type LogoColors = {
   /** The arch and the wordmark's letters. */
   arch: string;
   ink: string;
-  /** The doorway's inside wall, top → bottom, with each stop's opacity. */
-  wall: readonly [string, string];
-  wallOpacity: readonly [number, number];
+  /** The doorway's inside wall: one flat colour (refresh «Ryddet», user
+   *  2026-12-14; it was a gradient) and its opacity. */
+  wall: string;
+  wallOpacity: number;
   /** The dot in the doorway and the wordmark's i-dot. */
   dot: string;
   iDot: string;
@@ -73,7 +66,7 @@ const night = {
   surface: tone("dark", "surface"),
   ink: tone("dark", "ink"),
 };
-const PINK_WALL = [brand.emberText, brand.ember] as const;
+const PINK_WALL = brand.emberText;
 
 export function logoColors(surface: LogoSurface): LogoColors {
   switch (surface) {
@@ -82,7 +75,7 @@ export function logoColors(surface: LogoSurface): LogoColors {
         arch: brand.ink,
         ink: brand.ink,
         wall: PINK_WALL,
-        wallOpacity: [1, 1],
+        wallOpacity: 1,
         dot: brand.ember,
         iDot: brand.ember,
       };
@@ -91,7 +84,7 @@ export function logoColors(surface: LogoSurface): LogoColors {
         arch: night.ink,
         ink: night.ink,
         wall: PINK_WALL,
-        wallOpacity: [1, 1],
+        wallOpacity: 1,
         dot: brand.ember,
         iDot: brand.ember,
       };
@@ -100,8 +93,8 @@ export function logoColors(surface: LogoSurface): LogoColors {
       return {
         arch: brand.onEmber,
         ink: brand.onEmber,
-        wall: [brand.onEmber, brand.onEmber],
-        wallOpacity: [0.62, 0.3],
+        wall: brand.onEmber,
+        wallOpacity: 0.5,
         dot: brand.onEmber,
         iDot: brand.onEmber,
       };
@@ -110,7 +103,7 @@ export function logoColors(surface: LogoSurface): LogoColors {
         arch: media.onMedia,
         ink: media.onMedia,
         wall: PINK_WALL,
-        wallOpacity: [1, 1],
+        wallOpacity: 1,
         dot: brand.ember,
         iDot: brand.ember,
       };
@@ -133,45 +126,17 @@ function useSurface(surface?: LogoSurface): LogoSurface {
   return surface ?? (scheme === "dark" ? "dark" : "light");
 }
 
-// SVG ids must be unique per drawing; React's ids carry characters some
-// renderers refuse in url(#…).
-function useGradientId() {
-  return `tpWall${useId().replace(/[^A-Za-z0-9_-]/g, "")}`;
-}
-
 // The wordmark's round letters dip a hair under the baseline.
 const UNDERHANG = 1;
 
-function MarkShapes({
-  c,
-  gid,
-  flat,
-}: {
-  c: LogoColors;
-  gid: string;
-  flat: boolean;
-}) {
+function MarkShapes({ c, flat }: { c: LogoColors; flat: boolean }) {
   const dot = flat ? FLAT_DOT : MARK_DOT;
   return (
     <>
-      {flat ? null : (
-        <Defs>
-          <LinearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
-            <Stop
-              offset="0"
-              stopColor={c.wall[0]}
-              stopOpacity={c.wallOpacity[0]}
-            />
-            <Stop
-              offset="1"
-              stopColor={c.wall[1]}
-              stopOpacity={c.wallOpacity[1]}
-            />
-          </LinearGradient>
-        </Defs>
-      )}
       <Path d={ARCH_D} fill={c.arch} />
-      {flat ? null : <Path d={PANEL_D} fill={`url(#${gid})`} />}
+      {flat ? null : (
+        <Path d={PANEL_D} fill={c.wall} fillOpacity={c.wallOpacity} />
+      )}
       <Circle cx={dot.cx} cy={dot.cy} r={dot.r} fill={c.dot} />
     </>
   );
@@ -201,7 +166,6 @@ export function LogoMark({
   label?: string;
 }) {
   const c = logoColors(useSurface(surface));
-  const gid = useGradientId();
   return (
     <Svg
       width={(height * MARK_W) / MARK_H}
@@ -212,7 +176,7 @@ export function LogoMark({
       accessibilityLabel={label}
       importantForAccessibility={label ? "yes" : "no-hide-descendants"}
     >
-      <MarkShapes c={c} gid={gid} flat={flat} />
+      <MarkShapes c={c} flat={flat} />
     </Svg>
   );
 }
@@ -250,7 +214,6 @@ export function LogoLockup({
   surface?: LogoSurface;
 }) {
   const c = logoColors(useSurface(surface));
-  const gid = useGradientId();
   const boxH = MARK_H + UNDERHANG;
   return (
     <Svg
@@ -261,7 +224,7 @@ export function LogoLockup({
       accessibilityRole="image"
       accessibilityLabel="ThirdPlace"
     >
-      <MarkShapes c={c} gid={gid} flat={false} />
+      <MarkShapes c={c} flat={false} />
       <G transform={`translate(${MARK_W + LOCKUP_GAP} ${MARK_H})`}>
         <WordShapes c={c} />
       </G>

@@ -10,9 +10,9 @@
 export const MARK_W = 96;
 export const MARK_H = 108;
 export const ARCH_D =
-  "M0 108V48A48 48 0 0 1 96 48V108H74V48A26 26 0 0 0 22 48V108Z";
-export const PANEL_D = "M22 108V48A26 26 0 0 1 74 48V56A19 19 0 0 0 36 56V104Z";
-export const MARK_DOT = { cx: 55, cy: 56, r: 12 };
+  "M0 108V48A48 48 0 0 1 96 48V108H72V48A24 24 0 0 0 24 48V108Z";
+export const PANEL_D = "M24 108V48A24 24 0 0 1 72 48V56A19 19 0 0 0 34 56V108Z";
+export const MARK_DOT = { cx: 53, cy: 56, r: 11 };
 /** The dot when the mark is drawn flat (no inside wall): centred. */
 export const FLAT_DOT = { cx: 48, cy: 56, r: 12 };
 /** Wordmark width and its height above the baseline (the i-dot's top). */
