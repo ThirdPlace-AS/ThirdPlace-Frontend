@@ -584,7 +584,9 @@ function onAgeNext(d: OnbDraft): false | void {
 const BIRTH = {
   mo: [37.33, 13.25, 25.33, 7],
   dd: [37.33, 21.5, 25.33, 15],
-  yy: [37.33, 37.5, 25.33, 6],
+  // Raised 1.5 and sized down a little: at 37.5 the year's foot was cut by
+  // the page's lower edge (onboarding walk 2026-12-21, 1.0 and 1.3).
+  yy: [37.33, 36, 25.33, 6],
 } as const;
 
 function AgePage(_: StepPageProps) {
@@ -735,8 +737,8 @@ function AgePage(_: StepPageProps) {
                 numberOfLines={1}
                 style={{
                   color: colors.muted,
-                  fontSize: textSize(w * 0.042),
-                  lineHeight: w * 0.05,
+                  fontSize: textSize(w * 0.037),
+                  lineHeight: w * 0.044,
                 }}
               >
                 {lp.yr}
