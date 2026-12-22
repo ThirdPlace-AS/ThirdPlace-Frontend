@@ -1001,6 +1001,7 @@ const DeckCard = memo(function DeckCard({
   ) => void;
 }) {
   const top = role === "top";
+  const peek = role === "peek";
   // A card gets its info and gradients two frames after it mounts (at once
   // when it mounts on top), while it is still the third card: measured and
   // settled long before it is seen, and not built in the frame it takes over.
@@ -1052,14 +1053,19 @@ const DeckCard = memo(function DeckCard({
     // as the top card moves (and shrinks back on a snap-back or an undo).
     // From the frame a card has flown off until React promotes the next one
     // (goneKey set), the drag values are already 0, so it stays full size.
+    // The third card sits behind the next one at the same size, so it is
+    // never seen moving: it keeps its resting size and does not read the drag
+    // (one view fewer updated every frame; flow review 2026-12-22, F4).
     const scale =
       isTop || reduced
         ? 1
-        : nextCardScale(
-            Math.hypot(tx.value, ty.value),
-            G.swipeNextGrowPx,
-            G.swipeNextRestScale,
-          );
+        : peek
+          ? G.swipeNextRestScale
+          : nextCardScale(
+              Math.hypot(tx.value, ty.value),
+              G.swipeNextGrowPx,
+              G.swipeNextRestScale,
+            );
     return {
       opacity: gone ? 0 : isTop ? fade.value : 1,
       transform: [
@@ -1074,7 +1080,7 @@ const DeckCard = memo(function DeckCard({
         },
       ],
     };
-  }, [key, reduced, w]);
+  }, [key, reduced, w, peek]);
   return (
     <View
       style={[
@@ -1097,6 +1103,7 @@ const DeckCard = memo(function DeckCard({
       >
         <SwipeCard
           item={item}
+          layer={!peek}
           interactive={top}
           minimal={!full}
           onInfoTop={setInfoTop}
@@ -1316,8 +1323,11 @@ function Stamps({
   });
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-      {/* LIKE — top-left */}
+      {/* LIKE — top-left. Each stamp is drawn once into a texture (Android):
+          a glyph this size with a blurred shadow, drawn again at a new scale
+          every frame, cost the drag its frames (flow review 2026-12-22, F4). */}
       <Animated.View
+        renderToHardwareTextureAndroid
         style={[
           { position: "absolute", top: topY, left: 24, opacity: 0 },
           like,
@@ -1333,6 +1343,7 @@ function Stamps({
       </Animated.View>
       {/* NOPE — top-right */}
       <Animated.View
+        renderToHardwareTextureAndroid
         style={[
           { position: "absolute", top: topY, right: 24, opacity: 0 },
           nope,
@@ -1347,7 +1358,8 @@ function Stamps({
         />
       </Animated.View>
       {/* SAVE — dead-center of the card (middle of the screen), in the clear
-          photo area so it never covers the name/meta/actions at the bottom. */}
+          photo area so it never covers the name/meta/actions at the bottom.
+          The texture is the glyph's own box, not the whole card's. */}
       <Animated.View
         style={[
           {
@@ -1363,13 +1375,15 @@ function Stamps({
           save,
         ]}
       >
-        {/* raw-icon: swipe stamp at display size with a text shadow */}
-        <Ionicons
-          name="bookmark"
-          size={STAMP_SIZE - 20}
-          color={media.onMedia}
-          style={stampShadow}
-        />
+        <View renderToHardwareTextureAndroid>
+          {/* raw-icon: swipe stamp at display size with a text shadow */}
+          <Ionicons
+            name="bookmark"
+            size={STAMP_SIZE - 20}
+            color={media.onMedia}
+            style={stampShadow}
+          />
+        </View>
       </Animated.View>
     </View>
   );
