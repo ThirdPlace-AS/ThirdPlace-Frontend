@@ -9,11 +9,32 @@ directly keeps the mask at its target (phone capture series 2026-11-28).
 No upstream fix; check the patch against each new gorhom release.
 ThirdPlace ledger TP-PHASE0-FE-0576.
 
+Also takes the mask's bottom padding from the top snap only (ledger
+TP-PHASE0-FE-0931). Upstream follows the sheet's live position, so the
+padding and the mask height changed on every drag frame; with Reanimated's
+synchronous Android props on, every other drag prop skips the shadow tree,
+and this one still committed and laid out the whole tree each frame. Below
+the top snap the extra padding sits off screen; pulled past the top, the
+value is the one upstream uses there.
+
 diff --git a/lib/commonjs/components/bottomSheet/BottomSheetContent.js b/lib/commonjs/components/bottomSheet/BottomSheetContent.js
-index 36be0a6..fcfef43 100644
+index 36be0a6..c62bdf9 100644
 --- a/lib/commonjs/components/bottomSheet/BottomSheetContent.js
 +++ b/lib/commonjs/components/bottomSheet/BottomSheetContent.js
-@@ -156,17 +156,10 @@ function BottomSheetContentComponent({
+@@ -110,7 +110,11 @@ function BottomSheetContentComponent({
+     const {
+       highestDetentPosition
+     } = animatedDetentsState.get();
+-    const highestSnapPoint = Math.max(highestDetentPosition ?? 0, animatedPosition.get());
++    // ThirdPlace patch: fixed mask padding (0931): from the top snap only. With the sheet's
++    // live position the padding and the mask height changed on every drag frame, and
++    // each change committed and laid out the whole tree. Below the top snap the
++    // extra padding sits off screen; pulled past it, the value is the same as before.
++    const highestSnapPoint = highestDetentPosition ?? animatedPosition.get();
+     /**
+      * added safe area to prevent the sheet from floating above
+      * the bottom of the screen, when sheet being over dragged or
+@@ -156,17 +160,10 @@ function BottomSheetContentComponent({
      }
      const paddingBottom = detached ? 0 : animatedPaddingBottom.get();
      const height = animatedContentHeightMax.get() + paddingBottom;
@@ -35,10 +56,23 @@ index 36be0a6..fcfef43 100644
    }, [overDragResistanceFactor, enableDynamicSizing, detached, animationConfigs, overrideReduceMotion, animatedLayoutState, animatedContentHeightMax, animatedLayoutState]);
    const contentContainerStyle = (0, _react.useMemo)(() => [detached ? {
 diff --git a/lib/module/components/bottomSheet/BottomSheetContent.js b/lib/module/components/bottomSheet/BottomSheetContent.js
-index e4696b2..0d47f55 100644
+index e4696b2..a192d6f 100644
 --- a/lib/module/components/bottomSheet/BottomSheetContent.js
 +++ b/lib/module/components/bottomSheet/BottomSheetContent.js
-@@ -150,17 +150,10 @@ function BottomSheetContentComponent({
+@@ -104,7 +104,11 @@ function BottomSheetContentComponent({
+     const {
+       highestDetentPosition
+     } = animatedDetentsState.get();
+-    const highestSnapPoint = Math.max(highestDetentPosition ?? 0, animatedPosition.get());
++    // ThirdPlace patch: fixed mask padding (0931): from the top snap only. With the sheet's
++    // live position the padding and the mask height changed on every drag frame, and
++    // each change committed and laid out the whole tree. Below the top snap the
++    // extra padding sits off screen; pulled past it, the value is the same as before.
++    const highestSnapPoint = highestDetentPosition ?? animatedPosition.get();
+     /**
+      * added safe area to prevent the sheet from floating above
+      * the bottom of the screen, when sheet being over dragged or
+@@ -150,17 +154,10 @@ function BottomSheetContentComponent({
      }
      const paddingBottom = detached ? 0 : animatedPaddingBottom.get();
      const height = animatedContentHeightMax.get() + paddingBottom;
@@ -60,10 +94,26 @@ index e4696b2..0d47f55 100644
    }, [overDragResistanceFactor, enableDynamicSizing, detached, animationConfigs, overrideReduceMotion, animatedLayoutState, animatedContentHeightMax, animatedLayoutState]);
    const contentContainerStyle = useMemo(() => [detached ? {
 diff --git a/src/components/bottomSheet/BottomSheetContent.tsx b/src/components/bottomSheet/BottomSheetContent.tsx
-index 4a69a68..55c78d5 100644
+index 4a69a68..2898f08 100644
 --- a/src/components/bottomSheet/BottomSheetContent.tsx
 +++ b/src/components/bottomSheet/BottomSheetContent.tsx
-@@ -199,17 +199,11 @@ function BottomSheetContentComponent({
+@@ -141,10 +141,11 @@ function BottomSheetContentComponent({
+ 
+     const { highestDetentPosition } = animatedDetentsState.get();
+ 
+-    const highestSnapPoint = Math.max(
+-      highestDetentPosition ?? 0,
+-      animatedPosition.get()
+-    );
++    // ThirdPlace patch: fixed mask padding (0931): from the top snap only. With the sheet's
++    // live position the padding and the mask height changed on every drag frame, and
++    // each change committed and laid out the whole tree. Below the top snap the
++    // extra padding sits off screen; pulled past it, the value is the same as before.
++    const highestSnapPoint = highestDetentPosition ?? animatedPosition.get();
+     /**
+      * added safe area to prevent the sheet from floating above
+      * the bottom of the screen, when sheet being over dragged or
+@@ -199,17 +200,11 @@ function BottomSheetContentComponent({
      const paddingBottom = detached ? 0 : animatedPaddingBottom.get();
      const height = animatedContentHeightMax.get() + paddingBottom;
  

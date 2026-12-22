@@ -39,7 +39,8 @@ const PATCHES = [
   {
     // The map page sheet's lower part went unpainted on a slow drag down
     // (ledger TP-PHASE0-FE-0576): gorhom animated its content mask height on
-    // every drag frame. No upstream fix yet (fixedIn null: a new version
+    // every drag frame; its bottom padding followed the drag too, which laid
+    // the whole tree out each frame (0931). No upstream fix yet (fixedIn null: a new version
     // stops the install until the patch is checked).
     pkg: "@gorhom/bottom-sheet",
     version: "5.2.14",
@@ -57,6 +58,18 @@ const PATCHES = [
       [
         "lib/commonjs/components/bottomSheet/BottomSheetContent.js",
         "ThirdPlace patch: unanimated mask (0576)",
+      ],
+      [
+        "src/components/bottomSheet/BottomSheetContent.tsx",
+        "ThirdPlace patch: fixed mask padding (0931)",
+      ],
+      [
+        "lib/module/components/bottomSheet/BottomSheetContent.js",
+        "ThirdPlace patch: fixed mask padding (0931)",
+      ],
+      [
+        "lib/commonjs/components/bottomSheet/BottomSheetContent.js",
+        "ThirdPlace patch: fixed mask padding (0931)",
       ],
     ],
   },

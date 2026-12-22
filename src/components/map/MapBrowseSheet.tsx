@@ -121,7 +121,6 @@ export const MapBrowseSheet = memo(function MapBrowseSheet({
   /** The map's own height (the sheet's container). */
   screenHeight?: number | null;
 }) {
-  const elev = useElevation();
   const chrome = useSheetChrome();
   // Peek = handle + the measured city/weather header, so no card photo shows
   // under it (review L11; a fixed 8% left a sliver of the first card).
@@ -142,38 +141,9 @@ export const MapBrowseSheet = memo(function MapBrowseSheet({
   // Live fractional snap index (0 peek · 1 mid · 2 full), written by gorhom;
   // the floating "Kart" pill reads it. Per mount, so it starts at the peek.
   const browseAnimatedIndex = useSharedValue(0);
-
-  // The floating "Kart" pill fades + slides in as the sheet goes mid
-  // (index 1) → full (index 2), driven by the shared animated index.
-  // `pillInteractive` gates touches so the invisible pill never swallows taps
-  // on the cards below while it is faded out.
-  const [pillInteractive, setPillInteractive] = useState(false);
-  const pillStyle = useAnimatedStyle(() => {
-    const progress = interpolate(
-      browseAnimatedIndex.value,
-      [1, 2],
-      [0, 1],
-      Extrapolation.CLAMP,
-    );
-    return {
-      opacity: progress,
-      transform: [{ translateY: (1 - progress) * 24 }],
-    };
-  });
-  useAnimatedReaction(
-    () =>
-      interpolate(
-        browseAnimatedIndex.value,
-        [1, 2],
-        [0, 1],
-        Extrapolation.CLAMP,
-      ),
-    (progress, prev) => {
-      const active = progress > 0.6;
-      if (active !== (prev != null && prev > 0.6)) {
-        runOnJS(setPillInteractive)(active);
-      }
-    },
+  const collapseToPeek = useCallback(
+    () => sheetRef.current?.snapToIndex(0),
+    [],
   );
 
   // Collapse to the peek (lowest snap) while a marker detail is open, and
@@ -403,30 +373,71 @@ export const MapBrowseSheet = memo(function MapBrowseSheet({
           extent; tapping it collapses the
           list back to the map. */}
       {showMapPill ? (
-        // Positioned by a plain View; the animated wrapper only carries the
-        // fade/slide style (className on Animated views is lost on a cold
-        // start — CLAUDE.md).
-        <View
-          pointerEvents={pillInteractive ? "box-none" : "none"}
-          className="absolute inset-x-0 items-center bottom-8"
-        >
-          <Animated.View style={pillStyle}>
-            <UIPressable
-              accessibilityRole="button"
-              accessibilityLabel="Vis kart"
-              onPress={() => sheetRef.current?.snapToIndex(0)}
-              contentClassName="flex-row items-center gap-2 rounded-full bg-ink px-4 py-3"
-              contentStyle={elev.e2}
-            >
-              <Text variant="label" weight="semibold" tone="onInk">
-                Kart
-              </Text>
-              <Icon name="map" size="sm" tone="onInk" />
-            </UIPressable>
-          </Animated.View>
-        </View>
+        <MapPill index={browseAnimatedIndex} onPress={collapseToPeek} />
       ) : null}
     </>
+  );
+});
+
+// The floating "Kart" pill fades + slides in as the sheet goes mid (index 1)
+// → full (index 2), driven by the shared animated index. `interactive` gates
+// touches so the invisible pill never swallows taps on the cards below while
+// it is faded out. It lives in its own component (0931): when that state sat
+// in MapBrowseSheet, flipping it mid-drag re-rendered the whole sheet and its
+// list, a long React commit in the middle of the drag.
+const MapPill = memo(function MapPill({
+  index,
+  onPress,
+}: {
+  index: SharedValue<number>;
+  onPress: () => void;
+}) {
+  const elev = useElevation();
+  const [interactive, setInteractive] = useState(false);
+  const pillStyle = useAnimatedStyle(() => {
+    const progress = interpolate(
+      index.value,
+      [1, 2],
+      [0, 1],
+      Extrapolation.CLAMP,
+    );
+    return {
+      opacity: progress,
+      transform: [{ translateY: (1 - progress) * 24 }],
+    };
+  });
+  useAnimatedReaction(
+    () => interpolate(index.value, [1, 2], [0, 1], Extrapolation.CLAMP),
+    (progress, prev) => {
+      const active = progress > 0.6;
+      if (active !== (prev != null && prev > 0.6)) {
+        runOnJS(setInteractive)(active);
+      }
+    },
+  );
+  return (
+    // Positioned by a plain View; the animated wrapper only carries the
+    // fade/slide style (className on Animated views is lost on a cold
+    // start — CLAUDE.md).
+    <View
+      pointerEvents={interactive ? "box-none" : "none"}
+      className="absolute inset-x-0 items-center bottom-8"
+    >
+      <Animated.View style={pillStyle}>
+        <UIPressable
+          accessibilityRole="button"
+          accessibilityLabel="Vis kart"
+          onPress={onPress}
+          contentClassName="flex-row items-center gap-2 rounded-full bg-ink px-4 py-3"
+          contentStyle={elev.e2}
+        >
+          <Text variant="label" weight="semibold" tone="onInk">
+            Kart
+          </Text>
+          <Icon name="map" size="sm" tone="onInk" />
+        </UIPressable>
+      </Animated.View>
+    </View>
   );
 });
 

@@ -37,7 +37,8 @@ describe("react-native-screens listener fix", () => {
 // on every drag frame; on the Android 10 phone the mask fell far short of its
 // target and the map page sheet's lower part went unpainted on a slow drag.
 // The patch sets the mask's height and padding directly, in the source Metro
-// bundles and in both built copies.
+// bundles and in both built copies. Ledger 0931: the padding comes from the
+// top snap, so a drag no longer changes a layout prop each frame.
 describe("@gorhom/bottom-sheet content mask", () => {
   const gorhom = path.join(
     __dirname,
@@ -61,6 +62,9 @@ describe("@gorhom/bottom-sheet content mask", () => {
       const text = fs.readFileSync(path.join(gorhom, file), "utf8");
       expect(text).toContain("ThirdPlace patch: unanimated mask (0576)");
       expect(text).not.toMatch(/height: (\(0, _utilities\.)?animate\)?\(/);
+      // 0931: the mask padding comes from the top snap, not the live drag.
+      expect(text).toContain("ThirdPlace patch: fixed mask padding (0931)");
+      expect(text).not.toMatch(/Math\.max\(\s*highestDetentPosition/);
     }
   });
 });
