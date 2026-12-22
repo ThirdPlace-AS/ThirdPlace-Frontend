@@ -40,6 +40,7 @@ import {
   useExperienceSession,
 } from "@/components/experience/useExperienceSession";
 import { ExperienceJoinBar } from "@/components/map/content/ExperienceJoinBar";
+import { resetExperienceJoins } from "@/components/map/hooks/useExperienceJoin";
 import { useGuestMode } from "@/components/map/hooks/useGuestMode";
 import {
   chatForExperience,
@@ -210,6 +211,23 @@ describe("ExperiencePage", () => {
     render(<ExperienceJoinBar id="e1" />, { wrapper });
     expect(screen.getByText("Gratis")).toBeTruthy();
     expect(screen.getByText("Bli med")).toBeTruthy();
+  });
+
+  // Flow review 2026-12-22 (F5): «Du er med» opens in the press's commit;
+  // the join (which re-renders the whole page) follows once it is up.
+  it("Bli med opens «Du er med» first, then marks the join", () => {
+    jest.useFakeTimers();
+    try {
+      render(<ExperienceJoinBar id="e1" />, { wrapper });
+      fireEvent.press(screen.getByText("Bli med"));
+      expect(screen.getByText("Du er med")).toBeTruthy();
+      expect(screen.queryByText(/^Du er påmeldt/)).toBeNull();
+      act(() => jest.advanceTimersByTime(400));
+      expect(screen.getByText(/^Du er påmeldt/)).toBeTruthy();
+    } finally {
+      act(() => resetExperienceJoins());
+      jest.useRealTimers();
+    }
   });
 
   // 0464: the host saw Bli med on what they published, and anyone could

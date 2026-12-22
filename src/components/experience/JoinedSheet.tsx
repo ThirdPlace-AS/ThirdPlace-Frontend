@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useLayoutEffect } from "react";
 import { View } from "react-native";
 import Animated, { ZoomIn } from "react-native-reanimated";
 
@@ -33,8 +33,10 @@ export function JoinedSheet({
 }) {
   const reduced = useReducedMotion();
   // Joining is a real local completion: the success tick as the sheet opens
-  // (user 2026-11-09: haptics where it makes sense).
-  useEffect(() => {
+  // (user 2026-11-09: haptics where it makes sense). In the mount's commit,
+  // not after its first paint: a passive effect came ~0.3 s later (flow
+  // review 2026-12-22, F5).
+  useLayoutEffect(() => {
     haptics.success();
   }, []);
   return (

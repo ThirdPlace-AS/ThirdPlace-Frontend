@@ -14,6 +14,7 @@ import { chatForExperience, experienceById } from "@/fixtures";
 import { isHostedByMe } from "@/fixtures/created";
 import { goingLabel } from "@/lib/going";
 import { joinChat } from "@/lib/joinedChats";
+import { presentation } from "@/theme/motion";
 
 import { useJoinSession } from "../../experience/joinedActions";
 
@@ -58,9 +59,14 @@ export function ExperienceJoinBar({
 
   const gated = (run: () => void) => () =>
     isGuest ? setPromptOpen(true) : run();
+  // «Du er med» first, the join once it has slid up (flow review 2026-12-22,
+  // F5): the whole page listens to the join, and re-rendering it in the same
+  // commit held the sheet back ~0.6 s after the press. The page behind the
+  // scrim catches up while the sheet rests; a store write, so it lands even
+  // if the page has closed by then.
   const join = () => {
-    setUser("joined");
     setConfirm("joined");
+    setTimeout(() => setUser("joined"), presentation.enter);
   };
   // Places left at the picked time (the viewer's own seat counts once joined).
   const left = Math.max(
