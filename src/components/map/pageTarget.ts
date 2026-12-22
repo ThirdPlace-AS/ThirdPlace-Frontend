@@ -7,11 +7,64 @@ import {
   experienceCaption,
   placeCaption,
 } from "@/components/experience/experienceMeta";
-import { experienceById, placeById } from "@/fixtures";
+import {
+  experienceById,
+  placeById,
+  placeRating,
+  ratingOf,
+  reviewsForExperience,
+} from "@/fixtures";
+import { formatRating } from "@/lib/format";
+import { isPlaceOpen } from "@/lib/openingHours";
+import { distanceLabelFor, type Origin } from "@/lib/origin";
+import { whenLabel } from "@/lib/whenLabel";
 
 import { experienceKindLabel, placeTypeLabel } from "./services/itemType";
 import type { SheetKind, SheetTarget } from "./sheetTypes";
 import { markerId } from "./types/mapPresentation";
+
+/** The peek's name and the facts on the line under it (M1, phone review
+ *  2026-12-15: the pin-tap peek showed only the kind, so you pulled up to
+ *  learn what you had tapped; Google Maps and Airbnb name it at once). After
+ *  the kind come, for a place, whether it is open now and, for an experience,
+ *  when it next happens; then how far it is from the origin and its rating
+ *  when it has one. Null when the target is not a page. */
+export function peekSummaryFor(
+  t: SheetTarget | undefined,
+  origin: Origin,
+  now: Date = new Date(),
+): { name: string; facts: string[] } | null {
+  if (!t) return null;
+  if (t.kind === "experience") {
+    const exp = experienceById(t.id);
+    if (!exp) return null;
+    const { score, count } = ratingOf(reviewsForExperience(exp.id));
+    return {
+      name: exp.title,
+      facts: [
+        experienceKindLabel(exp),
+        whenLabel(exp, now),
+        distanceLabelFor(exp.meetingPoint.coord, origin),
+        ...(count > 0 ? [`★ ${formatRating(score)}`] : []),
+      ],
+    };
+  }
+  if (t.kind === "place") {
+    const place = placeById(t.id);
+    if (!place) return null;
+    const { score, count } = placeRating(place.id);
+    return {
+      name: place.name,
+      facts: [
+        placeTypeLabel(place),
+        isPlaceOpen(place, now) ? "Åpent nå" : "Stengt nå",
+        distanceLabelFor(place.coord, origin),
+        ...(count > 0 ? [`★ ${formatRating(score)}`] : []),
+      ],
+    };
+  }
+  return null;
+}
 
 export function isPageKind(kind: SheetKind | undefined): boolean {
   return kind === "experience" || kind === "place";

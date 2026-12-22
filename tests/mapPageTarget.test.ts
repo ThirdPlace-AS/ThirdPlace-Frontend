@@ -6,13 +6,30 @@ import {
   experienceCaption,
   placeCaption,
 } from "@/components/experience/experienceMeta";
-import { isPageKind, pageInfoFor } from "@/components/map/pageTarget";
+import {
+  isPageKind,
+  pageInfoFor,
+  peekSummaryFor,
+} from "@/components/map/pageTarget";
 import {
   experienceKindLabel,
   placeTypeLabel,
 } from "@/components/map/services/itemType";
 import type { SheetKind } from "@/components/map/sheetTypes";
-import { experienceById, placeById, places } from "@/fixtures";
+import {
+  experienceById,
+  experiences,
+  MAP_CENTER,
+  placeById,
+  placeRating,
+  places,
+  ratingOf,
+  reviewsForExperience,
+} from "@/fixtures";
+import { formatRating } from "@/lib/format";
+import { isPlaceOpen } from "@/lib/openingHours";
+import { distanceLabelFor, type Origin } from "@/lib/origin";
+import { whenLabel } from "@/lib/whenLabel";
 
 const KINDS: SheetKind[] = [
   "place",
@@ -77,5 +94,54 @@ describe("page sheet targets", () => {
     expect(pageInfoFor({ kind: "group", id: "g1" })).toBeNull();
     expect(pageInfoFor({ kind: "place", id: "nope" })).toBeNull();
     expect(pageInfoFor(undefined)).toBeNull();
+  });
+  // M1 (phone review 2026-12-15): the pin-tap peek names what you tapped.
+  describe("the peek's name and facts", () => {
+    const origin: Origin = { coord: MAP_CENTER, source: "default" };
+    const now = new Date(2026, 11, 22, 12, 0);
+
+    it("a place: its name, then kind, open or not, distance and rating", () => {
+      const p = placeById("p1")!;
+      const { score, count } = placeRating(p.id);
+      expect(count).toBeGreaterThan(0);
+      expect(peekSummaryFor({ kind: "place", id: p.id }, origin, now)).toEqual({
+        name: p.name,
+        facts: [
+          placeTypeLabel(p),
+          isPlaceOpen(p, now) ? "Åpent nå" : "Stengt nå",
+          distanceLabelFor(p.coord, origin),
+          `★ ${formatRating(score)}`,
+        ],
+      });
+    });
+
+    it("an experience: its title, then kind, next time and distance", () => {
+      const e = experienceById("e1")!;
+      const s = peekSummaryFor({ kind: "experience", id: "e1" }, origin, now)!;
+      expect(s.name).toBe(e.title);
+      expect(s.facts.slice(0, 3)).toEqual([
+        experienceKindLabel(e),
+        whenLabel(e, now),
+        distanceLabelFor(e.meetingPoint.coord, origin),
+      ]);
+    });
+
+    it("shows a rating only where there are reviews", () => {
+      for (const e of experiences) {
+        const s = peekSummaryFor(
+          { kind: "experience", id: e.id },
+          origin,
+          now,
+        )!;
+        const rated = ratingOf(reviewsForExperience(e.id)).count > 0;
+        expect(s.facts.some((x) => x.startsWith("★"))).toBe(rated);
+      }
+    });
+
+    it("other targets have none", () => {
+      expect(peekSummaryFor({ kind: "group", id: "g1" }, origin)).toBeNull();
+      expect(peekSummaryFor({ kind: "place", id: "nope" }, origin)).toBeNull();
+      expect(peekSummaryFor(undefined, origin)).toBeNull();
+    });
   });
 });

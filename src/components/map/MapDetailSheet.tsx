@@ -56,6 +56,7 @@ import { PageScrollContext, scrollAnchorIn } from "@/components/pageScroll";
 import { PAGE_BAR_ROW } from "@/components/experience/ExperiencePage";
 import { chatForPlace, experienceById, placeById } from "@/fixtures";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
+import { useOrigin } from "@/lib/origin";
 import {
   duration,
   easing,
@@ -93,6 +94,7 @@ import {
   PAGE_SNAP,
   PAGE_SWAP,
   pageInfoFor,
+  peekSummaryFor,
   type PageInfo,
 } from "./pageTarget";
 import { backdropA11y, sheetA11yChrome, useSheetHandleA11y } from "./sheetA11y";
@@ -703,12 +705,19 @@ export const MapDetailSheet = memo(
                   <View className="pb-2">
                     <SheetHeader
                       title={topIsPage ? undefined : titleFor(top)}
-                      // What the item is, top left (user 2026-11-11); the
-                      // page top bar's caption takes over at the top snap.
-                      label={pageInfo?.typeLabel}
-                      // Its pin, in its colour, beside it (the map has no
-                      // colour key; user 2026-11-11).
-                      labelIcon={pageInfo ? <MiniPin target={top} /> : null}
+                      // Its name, then what it is beside its pin in its
+                      // colour (user 2026-11-11: the map has no colour key)
+                      // and the facts a pin tap is for (M1); the page top
+                      // bar's caption takes over at the top snap.
+                      lead={
+                        pageInfo ? (
+                          <PeekTitle
+                            target={top}
+                            typeLabel={pageInfo.typeLabel}
+                            position={animatedIndex}
+                          />
+                        ) : null
+                      }
                       onBack={nested ? onBack : undefined}
                       onClose={onClose}
                       actions={pageInfo ? <ShareSave info={pageInfo} /> : null}
@@ -822,6 +831,89 @@ function PageHandle({ animatedIndex }: BottomSheetHandleProps) {
     </View>
   );
 }
+
+// The page sheet's name and line in its header (M1, phone review 2026-12-15:
+// the peek named only the kind, so you pulled up to learn what you tapped).
+// The name on one line and the facts on two at most, so the header keeps its
+// height (a 360 dp phone cut the rating off at one). Above the peek the page
+// shows its own title under the gallery, so on the way up the header hands
+// back to what it showed before: the pin and the kind (user 2026-11-11), one
+// fact once. Opacity only, on the UI thread from the sheet's position. Its
+// own component: an origin move redraws these lines, not the sheet.
+const PEEK_HANDOFF: [number, number] = [0.25, 0.75];
+const PeekTitle = memo(function PeekTitle({
+  target,
+  typeLabel,
+  position,
+}: {
+  target: SheetTarget;
+  typeLabel: string;
+  position: SharedValue<number>;
+}) {
+  const origin = useOrigin();
+  const summary = useMemo(
+    () => peekSummaryFor(target, origin),
+    [target, origin],
+  );
+  const peekStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(
+      position.value,
+      PEEK_HANDOFF,
+      [1, 0],
+      Extrapolation.CLAMP,
+    ),
+  }));
+  const kindStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(
+      position.value,
+      PEEK_HANDOFF,
+      [0, 1],
+      Extrapolation.CLAMP,
+    ),
+  }));
+  if (!summary) return null;
+  return (
+    <View>
+      <Animated.View style={peekStyle}>
+        <View className="gap-1">
+          <Text variant="title" numberOfLines={1}>
+            {summary.name}
+          </Text>
+          <View className="flex-row items-center gap-2">
+            <MiniPin target={target} />
+            <Text
+              variant="caption"
+              tone="muted"
+              numberOfLines={2}
+              className="flex-1"
+            >
+              {summary.facts.join(" · ")}
+            </Text>
+          </View>
+        </View>
+      </Animated.View>
+      {/* The name above says it for a screen reader. */}
+      <Animated.View
+        pointerEvents="none"
+        importantForAccessibility="no-hide-descendants"
+        accessibilityElementsHidden
+        style={[StyleSheet.absoluteFill, kindStyle]}
+      >
+        <View className="flex-1 flex-row items-center gap-2">
+          <MiniPin target={target} />
+          <Text
+            variant="label"
+            weight="semibold"
+            numberOfLines={1}
+            className="flex-1"
+          >
+            {typeLabel}
+          </Text>
+        </View>
+      </Animated.View>
+    </View>
+  );
+});
 
 // The reference page's top bar: back (to 60 %), small centred caption, share
 // and save. Grows in with the drag; tappable only once the page is settled.
@@ -979,8 +1071,11 @@ function PeekSkeleton({ pulse }: { pulse: SharedValue<number> }) {
         className="h-12 flex-row items-center gap-3 pb-2"
         style={{ paddingHorizontal: gutterPx }}
       >
-        <Skeleton pulse={pulse} height={14} width={112} rounded="full" />
-        <View className="flex-1" />
+        {/* The name and its line (PeekTitle). */}
+        <View className="flex-1 gap-2">
+          <Skeleton pulse={pulse} height={16} width={160} rounded="full" />
+          <Skeleton pulse={pulse} height={12} width={200} rounded="full" />
+        </View>
         <Skeleton pulse={pulse} height={28} width={28} rounded="full" />
         <Skeleton pulse={pulse} height={28} width={28} rounded="full" />
         <Skeleton pulse={pulse} height={28} width={28} rounded="full" />

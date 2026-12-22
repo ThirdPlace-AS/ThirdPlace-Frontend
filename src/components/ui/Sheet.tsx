@@ -119,7 +119,11 @@ export function SheetHeader({
   center = false,
   label,
   labelIcon,
+  lead,
 }: {
+  /** Drawn in place of the title or label (the map's page sheet: the
+   *  item's name with its kind and facts under it). */
+  lead?: ReactNode;
   title?: string;
   onClose?: () => void;
   onBack?: () => void;
@@ -159,8 +163,12 @@ export function SheetHeader({
           className="-ml-1"
         />
       ) : null}
-      {!title && label ? labelIcon : null}
-      {!title && label ? (
+      {lead ? (
+        <View className="flex-1">{lead}</View>
+      ) : !title && label ? (
+        labelIcon
+      ) : null}
+      {lead ? null : !title && label ? (
         <Text
           variant="label"
           weight="semibold"
