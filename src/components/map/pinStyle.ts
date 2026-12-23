@@ -100,6 +100,22 @@ export const PIN_EDGE_RADIUS: { edge: Pair; shadow: Pair } = {
   shadow: sum(PIN_SIZE.radius, PIN_SIZE.ring, PIN_SIZE.edge, PIN_SIZE.shadow),
 };
 
+/** The room a pin needs to show (services/pinReveal.ts), in dp around its
+ *  centre: the pin itself (half its full width with both edges), its name
+ *  below it at the title layer's size (13 dp text starting PIN_TITLE_OFFSET
+ *  ems down, Mapbox's default 10 em wrap width), and a gap kept free around
+ *  both. A name's width is estimated per character, so a long name takes more
+ *  room than a short one. */
+export const REVEAL_BOX = {
+  pinHalf: 9,
+  gap: 3,
+  titleTop: 14,
+  lineHeight: 16,
+  charWidth: 6.5,
+  maxTitleWidth: 130,
+  maxLines: 2,
+} as const;
+
 /** Cluster bubble radius (dp) by how many pins it holds: grows smoothly
  *  with the count instead of stepping (user 2026-11-29, "smoother and more
  *  premium"). */

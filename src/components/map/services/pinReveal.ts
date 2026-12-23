@@ -1,0 +1,346 @@
+// Pins appear as the map zooms in and go as it zooms out, the way Google Maps
+// and Mapbox show places (user 2026-12-23: "more markers appear on zoom and
+// disappear when zooming out"). There are no count bubbles: a pin shows when it
+// has room, and otherwise draws nothing (while searching, a small dot:
+// MapboxMap). How both apps do it, and why it is done this way here, is in
+// docs/map/MAP_ARCHITECTURE.md "Pin reveal". In short:
+//
+// - Priority comes from the data, not from the screen. Here that is the list
+//   order (`orderItems`: For deg, Trending, Vurdering …), which the caller
+//   passes as `priority`. Nothing here scores a pin by itself; real data can
+//   send the server's own order in the same field (BLOCKED_CONTRACT_GAP: no
+//   ranking contract yet).
+// - Room is judged per pin: the pin and its name below it, as wide as the
+//   name draws, must not overlap a pin already placed.
+// - The levels are nested and fixed in world space. Going up the levels in
+//   half zoom steps, a level keeps every pin placed below it and adds the ones
+//   that now have room. So each pin has one number, `minLevel`, the level it
+//   first shows at (Mapbox Streets' `filterrank` is the same idea): zooming in
+//   only adds pins, zooming out removes the last ones added, and panning never
+//   changes the set (Mapbox's screen placement can; it fades to hide it).
+// - From LEAF_LEVEL every pin shows, overlapping if it must, so each one can
+//   be reached on the map.
+//
+// Real data: the placement needs the candidates of the area (at least the view
+// and a screen around it), each with its priority. Up to some thousands it runs
+// here (tests/pinReveal.test.ts times 10,000); far past that the server should
+// thin the points per area first, as Mapbox's tiling does (MAP_ARCHITECTURE).
+
+import { REVEAL_BOX } from "../pinStyle";
+
+/** Levels come every half zoom step. */
+export const LEVEL_STEP = 0.5;
+/** Below this the map shows the same pins as here (the county view). */
+export const MIN_LEVEL = 4;
+/** From here every pin shows. */
+export const LEAF_LEVEL = 17;
+/** The zoom must pass a level's edge by this much before the level changes,
+ *  so a pinch resting on an edge does not add and drop pins over and over. */
+export const LEVEL_HYSTERESIS = 0.1;
+
+export type RevealPin = {
+  id: string;
+  lng: number;
+  lat: number;
+  /** Lower goes first and wins a collision (the list order). */
+  priority: number;
+  /** The name drawn under the pin; its length sets the pin's room. */
+  title: string;
+};
+
+export type Reveal = {
+  /** The level each pin first shows at (MIN_LEVEL … LEAF_LEVEL). */
+  minLevel: ReadonlyMap<string, number>;
+  /** The pins shown at a level, in priority order. With a pin selected it
+   *  always shows, and the shown pins whose room it overlaps are left out
+   *  (`suppressed`): Google's "required and hides optional". */
+  visibleAt(
+    level: number,
+    selected?: string | null,
+  ): { ids: string[]; suppressed: string[] };
+};
+
+/** The level for a zoom, held near the current level's edges. */
+export function levelFor(zoom: number, current: number | null): number {
+  const stepped = Math.floor(zoom / LEVEL_STEP) * LEVEL_STEP;
+  const level = Math.max(MIN_LEVEL, Math.min(LEAF_LEVEL, stepped));
+  if (current === null) return level;
+  const lo = current - LEVEL_HYSTERESIS;
+  const hi = current + LEVEL_STEP + LEVEL_HYSTERESIS;
+  // The first and last levels have no outer edge.
+  if (
+    (zoom >= lo || current <= MIN_LEVEL) &&
+    (current >= LEAF_LEVEL || zoom < hi)
+  )
+    return current;
+  return level;
+}
+
+/** Every level, low to high. */
+export function allLevels(): number[] {
+  const out: number[] = [];
+  for (let l = MIN_LEVEL; l <= LEAF_LEVEL; l += LEVEL_STEP) out.push(l);
+  return out;
+}
+
+// A pin's room around its anchor, in dp: the pin, and its name below it.
+type Room = { half: number; top: number; bottom: number };
+
+/** The room a pin with this name takes (dp, relative to the pin's centre). */
+export function roomFor(title: string): Room {
+  const b = REVEAL_BOX;
+  const chars = [...title].length;
+  const wide = chars * b.charWidth;
+  const width = Math.min(wide, b.maxTitleWidth);
+  const lines = Math.min(
+    b.maxLines,
+    Math.max(1, Math.ceil(wide / b.maxTitleWidth)),
+  );
+  return {
+    half: Math.max(b.pinHalf, width / 2) + b.gap,
+    top: b.pinHalf + b.gap,
+    bottom:
+      chars === 0
+        ? b.pinHalf + b.gap
+        : b.titleTop + lines * b.lineHeight + b.gap,
+  };
+}
+
+// Web mercator, 0..1 on both axes (y down), as Mapbox's tiles.
+function mercX(lng: number): number {
+  return (lng + 180) / 360;
+}
+function mercY(lat: number): number {
+  const clamped = Math.max(-85.0511, Math.min(85.0511, lat));
+  const s = Math.sin((clamped * Math.PI) / 180);
+  return 0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI);
+}
+
+// The world in dp at a zoom: 512 dp per tile, as Mapbox's zoom counts.
+const worldSize = (level: number) => 512 * Math.pow(2, level);
+
+/** A point's place on the world at a level, in dp. */
+export function projectAt(
+  lng: number,
+  lat: number,
+  level: number,
+): { x: number; y: number } {
+  const size = worldSize(level);
+  return { x: mercX(lng) * size, y: mercY(lat) * size };
+}
+
+const CELL = 64;
+
+type Placed = { x: number; y: number; room: Room };
+
+function overlaps(a: Placed, b: Placed): boolean {
+  return (
+    a.x - a.room.half < b.x + b.room.half &&
+    b.x - b.room.half < a.x + a.room.half &&
+    a.y - a.room.top < b.y + b.room.bottom &&
+    b.y - b.room.top < a.y + a.room.bottom
+  );
+}
+
+// A uniform grid over one level's screen space.
+class Grid {
+  private cells = new Map<number, number[]>();
+  constructor(private readonly boxes: Placed[]) {}
+  private key(cx: number, cy: number) {
+    return cx * 4194304 + cy;
+  }
+  private span(p: Placed) {
+    return {
+      x0: Math.floor((p.x - p.room.half) / CELL),
+      x1: Math.floor((p.x + p.room.half) / CELL),
+      y0: Math.floor((p.y - p.room.top) / CELL),
+      y1: Math.floor((p.y + p.room.bottom) / CELL),
+    };
+  }
+  insert(i: number) {
+    const s = this.span(this.boxes[i]!);
+    for (let cx = s.x0; cx <= s.x1; cx++)
+      for (let cy = s.y0; cy <= s.y1; cy++) {
+        const k = this.key(cx, cy);
+        const list = this.cells.get(k);
+        if (list) list.push(i);
+        else this.cells.set(k, [i]);
+      }
+  }
+  hits(p: Placed): boolean {
+    const s = this.span(p);
+    for (let cx = s.x0; cx <= s.x1; cx++)
+      for (let cy = s.y0; cy <= s.y1; cy++) {
+        const list = this.cells.get(this.key(cx, cy));
+        if (!list) continue;
+        for (const i of list) if (overlaps(p, this.boxes[i]!)) return true;
+      }
+    return false;
+  }
+}
+
+/** Places the pins on every level (pure; see the top of the file). */
+export function buildReveal(pins: readonly RevealPin[]): Reveal {
+  // Priority, then id: the same input always gives the same map.
+  const order = [...pins].sort((a, b) =>
+    a.priority !== b.priority
+      ? a.priority - b.priority
+      : a.id < b.id
+        ? -1
+        : a.id > b.id
+          ? 1
+          : 0,
+  );
+  const mx = order.map((p) => mercX(p.lng));
+  const my = order.map((p) => mercY(p.lat));
+  const rooms = order.map((p) => roomFor(p.title));
+  const min = new Float64Array(order.length).fill(Infinity);
+  const placed: number[] = [];
+  for (const level of allLevels()) {
+    if (level >= LEAF_LEVEL) break;
+    const size = worldSize(level);
+    const boxes: Placed[] = [];
+    const grid = new Grid(boxes);
+    const at = (i: number): Placed => ({
+      x: mx[i]! * size,
+      y: my[i]! * size,
+      room: rooms[i]!,
+    });
+    // The pins placed below stay; they only move apart going up.
+    for (const i of placed) {
+      boxes.push(at(i));
+      grid.insert(boxes.length - 1);
+    }
+    for (let i = 0; i < order.length; i++) {
+      if (min[i] !== Infinity) continue;
+      const box = at(i);
+      if (grid.hits(box)) continue;
+      min[i] = level;
+      placed.push(i);
+      boxes.push(box);
+      grid.insert(boxes.length - 1);
+    }
+    // Keep `placed` in priority order for the next level's grid.
+    placed.sort((a, b) => a - b);
+  }
+  const minLevel = new Map<string, number>();
+  order.forEach((p, i) =>
+    minLevel.set(p.id, min[i] === Infinity ? LEAF_LEVEL : min[i]!),
+  );
+  const indexOf = new Map(order.map((p, i) => [p.id, i] as const));
+
+  return {
+    minLevel,
+    visibleAt(level, selected) {
+      const ids: string[] = [];
+      const suppressed: string[] = [];
+      const sel = selected != null ? indexOf.get(selected) : undefined;
+      const size = worldSize(level);
+      const selBox =
+        sel === undefined
+          ? null
+          : { x: mx[sel]! * size, y: my[sel]! * size, room: rooms[sel]! };
+      order.forEach((p, i) => {
+        const shows = i === sel || minLevel.get(p.id)! <= level;
+        if (!shows) return;
+        if (
+          selBox &&
+          i !== sel &&
+          overlaps(selBox, {
+            x: mx[i]! * size,
+            y: my[i]! * size,
+            room: rooms[i]!,
+          })
+        ) {
+          suppressed.push(p.id);
+          return;
+        }
+        ids.push(p.id);
+      });
+      return { ids, suppressed };
+    },
+  };
+}
+
+// The last placement, reused while the pins, their order, places and names
+// stay the same: a new array of the same items (a render, a GPS re-sort that
+// keeps the order) does not place them again.
+let last: { sig: string; reveal: Reveal } | null = null;
+
+function signature(pins: readonly RevealPin[]): string {
+  let s = "";
+  for (const p of pins)
+    s += `${p.id}|${p.priority}|${p.lng}|${p.lat}|${p.title}\n`;
+  return s;
+}
+
+/** buildReveal, cached for the same input. */
+export function revealFor(pins: readonly RevealPin[]): Reveal {
+  const sig = signature(pins);
+  if (last && last.sig === sig) return last.reveal;
+  const reveal = buildReveal(pins);
+  last = { sig, reveal };
+  return reveal;
+}
+
+/** The camera's level, written on every camera change (no render) and read by
+ *  the pins, which render only when the level changes.
+ *
+ *  A camera move made by the app (a pin tap, a pick from the list, Posisjon)
+ *  names its zoom first (`aim`): the levels it passes on the way are skipped
+ *  and the level changes once, when the camera reaches the one it aims at
+ *  (user 2026-11-29: flying in from far out redrew every level on the way). A
+ *  touch or the camera coming to rest (`release`) ends the aim. A pinch never
+ *  aims, so it keeps a level per step. */
+export type LevelStore = {
+  get(): number;
+  subscribe(listener: () => void): () => void;
+  update(zoom: number): void;
+  aim(zoom: number): void;
+  release(): void;
+};
+
+export function createLevelStore(zoom: number): LevelStore {
+  let level = levelFor(zoom, null);
+  let aimed: number | null = null;
+  let last = zoom;
+  const listeners = new Set<() => void>();
+  const set = (next: number) => {
+    if (next === level) return;
+    level = next;
+    listeners.forEach((l) => l());
+  };
+  const follow = () => {
+    if (Number.isFinite(last)) set(levelFor(last, level));
+  };
+  return {
+    get: () => level,
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    update(z) {
+      if (!Number.isFinite(z)) return;
+      last = z;
+      if (aimed !== null) {
+        // On the way: hold until the camera is at the aimed level.
+        const target = aimed;
+        if (levelFor(z, target) !== target) return;
+        aimed = null;
+        set(target);
+        return;
+      }
+      follow();
+    },
+    aim(z) {
+      if (!Number.isFinite(z)) return;
+      const target = levelFor(z, null);
+      aimed = target === level ? null : target;
+    },
+    release() {
+      if (aimed === null) return;
+      aimed = null;
+      follow();
+    },
+  };
+}
