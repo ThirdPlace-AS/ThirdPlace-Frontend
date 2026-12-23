@@ -764,7 +764,7 @@ const PinImages = memo(function PinImages() {
           }}
         >
           <View
-            // As wide as the pin with its ring: the image is the pin's
+            // As wide as the pin circle: the image is the pin's
             // collision box, which keeps titles off neighbouring pins.
             style={{
               width: PIN_GLYPH.box,
@@ -782,7 +782,7 @@ const PinImages = memo(function PinImages() {
 });
 
 // Invisible enlarged hit target (48 dp) for the pins shown, so taps NEAR a
-// pin still register (the visible pin is 15 dp). ShapeSource.onPress
+// pin still register (the visible pin is 33 dp). ShapeSource.onPress
 // hit-tests this layer too.
 const HIT_STYLE: CircleStyle = {
   circleColor: pin.ink,
