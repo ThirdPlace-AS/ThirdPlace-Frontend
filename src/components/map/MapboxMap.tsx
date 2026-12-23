@@ -89,6 +89,7 @@ import { allPinGlyphs, markerIcon } from "./services/markerIcon";
 import type { DiscoveryItem } from "./types/mapPresentation";
 import {
   createLevelStore,
+  LEAF_LEVEL,
   levelFade,
   pinPriorities,
   revealFor,
@@ -141,6 +142,12 @@ let fittedThisSession = false;
 // show once a filter is set, never on the first view) and the browse peek
 // below.
 const FIT_PADDING = { top: 190, right: 48, bottom: 140, left: 48 };
+// New results also stay clear of the map buttons at the bottom right
+// (Kartlag and Posisjon, about 72 dp wide with their margin and reaching about
+// 200 dp up from the map's bottom edge). On the emulator, a framed Kaffe
+// result sat beside Posisjon. The sides are equal because the frame is
+// centred on the person.
+const RESULTS_PADDING = { top: 190, right: 84, bottom: 200, left: 84 };
 
 type PinPress = Parameters<
   NonNullable<ComponentProps<typeof ShapeSource>["onPress"]>
@@ -362,60 +369,6 @@ export const MapboxMap = memo(function MapboxMap({
     });
   }, [loadedStyle, markers, levels]);
 
-  // New results (a search, filters, a mode) mostly out of view: frame them
-  // once, around the person, as Google Maps does with a new search. Asked by
-  // the screen in the same commit as the new markers, so this effect sees
-  // them; a mode over the same places leaves the camera where it is.
-  const framedRef = useRef(frameRequest);
-  useEffect(() => {
-    if (frameRequest === framedRef.current) return;
-    framedRef.current = frameRequest;
-    const coords = markers.map((m) => m.coord);
-    if (coords.length === 0) return;
-    const map = mapRef.current;
-    if (!map) return;
-    const touched = touchedAt.current;
-    map
-      .getVisibleBounds()
-      .then((b) => {
-        // A newer request, or the user took the map meanwhile.
-        if (framedRef.current !== frameRequest) return;
-        if (touchedAt.current !== touched) return;
-        const { width, height } = Dimensions.get("window");
-        const inView = countInView(
-          coords,
-          b as [[number, number], [number, number]],
-          {
-            top: FIT_PADDING.top / height,
-            bottom: FIT_PADDING.bottom / height,
-            left: 0,
-            right: 0,
-          },
-        );
-        if (!needsResultsFrame(inView, coords.length)) return;
-        const cam = resultsCamera(
-          getOrigin().coord,
-          coords,
-          { width, height },
-          FIT_PADDING,
-        );
-        levels.aim(cam.zoom);
-        cameraRef.current?.setCamera({
-          centerCoordinate: cam.center,
-          zoomLevel: cam.zoom,
-          padding: {
-            paddingTop: FIT_PADDING.top,
-            paddingRight: FIT_PADDING.right,
-            paddingBottom: FIT_PADDING.bottom,
-            paddingLeft: FIT_PADDING.left,
-          },
-          animationMode: "flyTo",
-          animationDuration: reducedRef.current ? 0 : motion.duration.recenter,
-        });
-      })
-      .catch(() => {});
-  }, [frameRequest, markers, levels]);
-
   // The zoom at rest, for the next pin tap.
   const handleMapIdle = useCallback(
     (s: MapIdle) => {
@@ -537,6 +490,73 @@ export const MapboxMap = memo(function MapboxMap({
     };
     return fc;
   }, [markers, ranks, reveal]);
+
+  // New results (a search, filters, a mode) that draw too few pins in view:
+  // frame them once, around the person, as Google Maps does with a new
+  // search. Only results drawn at the current level count (a pin with no
+  // room draws nothing while browsing; a search draws it as a dot). The
+  // screen asks in the same commit as the new markers, so this effect sees
+  // them; a mode over the same places leaves the camera where it is.
+  const framedRef = useRef(frameRequest);
+  useEffect(() => {
+    if (frameRequest === framedRef.current) return;
+    framedRef.current = frameRequest;
+    const pins = markers.map((m) => ({
+      coord: m.coord,
+      minLevel: reveal.minLevel.get(m.markerId) ?? LEAF_LEVEL,
+    }));
+    if (pins.length === 0) return;
+    const map = mapRef.current;
+    if (!map) return;
+    const touched = touchedAt.current;
+    const dots = searchActive;
+    map
+      .getVisibleBounds()
+      .then((b) => {
+        // A newer request, or the user took the map meanwhile.
+        if (framedRef.current !== frameRequest) return;
+        if (touchedAt.current !== touched) return;
+        const { width, height } = Dimensions.get("window");
+        const level = levels.get();
+        const drawn = pins
+          .filter((p) => dots || p.minLevel <= level)
+          .map((p) => p.coord);
+        const inView = countInView(
+          drawn,
+          b as [[number, number], [number, number]],
+          {
+            top: RESULTS_PADDING.top / height,
+            bottom: RESULTS_PADDING.bottom / height,
+            left: RESULTS_PADDING.left / width,
+            right: RESULTS_PADDING.right / width,
+          },
+        );
+        if (!needsResultsFrame(inView, pins.length)) return;
+        const cam = resultsCamera(
+          getOrigin().coord,
+          pins,
+          { width, height },
+          RESULTS_PADDING,
+          dots,
+        );
+        // No frame draws more than the view already does: stay.
+        if (cam.drawn <= inView) return;
+        levels.aim(cam.zoom);
+        cameraRef.current?.setCamera({
+          centerCoordinate: cam.center,
+          zoomLevel: cam.zoom,
+          padding: {
+            paddingTop: RESULTS_PADDING.top,
+            paddingRight: RESULTS_PADDING.right,
+            paddingBottom: RESULTS_PADDING.bottom,
+            paddingLeft: RESULTS_PADDING.left,
+          },
+          animationMode: "flyTo",
+          animationDuration: reducedRef.current ? 0 : motion.duration.recenter,
+        });
+      })
+      .catch(() => {});
+  }, [frameRequest, markers, levels, reveal, searchActive]);
 
   // A pin tap. Stable, so the pins source never re-renders for it.
   const handlePinPress = useCallback(

@@ -104,23 +104,68 @@ export function needsResultsFrame(inView: number, total: number): boolean {
   return inView < Math.min(RESULTS_IN_VIEW, total);
 }
 
-/** Where new results are framed: around the person (or the area picked in
- *  Hvor), as the list orders them, just wide enough for the RESULTS_IN_VIEW
- *  nearest, the least move that answers needsResultsFrame. Wider, one far
- *  result pulled the camera out to the county, where the near ones hid each
- *  other (emulator, Kaffe: four in Oslo, one in Bærum). Farther out than the
- *  first view allows, never closer than street level. */
+/** A result as the map draws it: its spot and the zoom level from which it
+ *  has room for a pin (services/pinReveal.ts `minLevel`). */
+export type ResultPin = { coord: [number, number]; minLevel: number };
+
+// Framing steps over whole pin reveal levels, from street level out.
+const RESULTS_MAX_ZOOM = 14;
+const RESULTS_MIN_ZOOM = 8;
+const RESULTS_ZOOM_STEP = 0.5; // pinReveal's LEVEL_STEP
+
+/** Where new results are framed: centred on the person (or the area picked
+ *  in Hvor), at the closest zoom from 14 down to 8 that draws the most of
+ *  them inside the padded view, up to RESULTS_IN_VIEW. Only pins drawn at
+ *  that zoom count (minLevel at or below it), unless a search draws the rest
+ *  as dots. `drawn` is that count, so the map can stay when its view already
+ *  draws as many.
+ *
+ *  Three framings were tried first on the emulator, and each left one pin in
+ *  view:
+ *  - Every result: one far result pulled the camera out to the county, where
+ *    the near ones hid each other.
+ *  - The three nearest by distance: they hid each other too, because their
+ *    pins overlapped at that zoom.
+ *  - The closest zoom that draws three: results that share a spot never
+ *    draw three, so it fell back to the county. */
 export function resultsCamera(
   origin: [number, number],
-  coords: readonly [number, number][],
+  pins: readonly ResultPin[],
   view: { width: number; height: number },
   padding: CameraPadding,
-): { center: [number, number]; zoom: number } {
-  return firstViewCamera(origin, coords, view, padding, {
-    count: RESULTS_IN_VIEW,
-    minZoom: 8,
-    maxZoom: 14,
-  });
+  dots = false,
+): { center: [number, number]; zoom: number; drawn: number } {
+  const need = Math.min(RESULTS_IN_VIEW, pins.length);
+  // Nothing in reach of the widest frame: go as wide as framing allows.
+  let best = { center: origin, zoom: RESULTS_MIN_ZOOM, drawn: 0 };
+  const ox = mercX(origin[0]);
+  const oy = mercY(origin[1]);
+  const placed = pins.map((p) => ({
+    dx: Math.abs(mercX(p.coord[0]) - ox),
+    dy: Math.abs(mercY(p.coord[1]) - oy),
+    minLevel: p.minLevel,
+  }));
+  const w = Math.max(1, view.width - padding.left - padding.right);
+  const h = Math.max(1, view.height - padding.top - padding.bottom);
+  for (
+    let zoom = RESULTS_MAX_ZOOM;
+    zoom >= RESULTS_MIN_ZOOM;
+    zoom -= RESULTS_ZOOM_STEP
+  ) {
+    // Half the padded view, in world units (the same scale as mercX).
+    const scale = 2 * TILE * 2 ** zoom;
+    const halfW = w / scale;
+    const halfH = h / scale;
+    let drawn = 0;
+    for (const p of placed)
+      if ((dots || p.minLevel <= zoom) && p.dx <= halfW && p.dy <= halfH)
+        drawn++;
+    const capped = Math.min(drawn, need);
+    // Closest first: a farther zoom must draw more to win.
+    if (capped > best.drawn) best = { center: origin, zoom, drawn: capped };
+    if (capped >= need) break;
+  }
+  return best;
 }
 
 /** A pick from the list or a link (not a pin tap): below street level the

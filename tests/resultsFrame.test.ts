@@ -54,9 +54,18 @@ describe("resultsCamera", () => {
   const padding = { top: 190, right: 48, bottom: 140, left: 48 };
   const origin: [number, number] = [10.75, 59.92];
 
+  // Pins that draw from any level.
+  const shown = (coords: [number, number][]) =>
+    coords.map((coord) => ({ coord, minLevel: 4 }));
+  const oslo: [number, number][] = [
+    [10.752, 59.921],
+    [10.755, 59.918],
+    [10.748, 59.924],
+  ];
+
   it("centres on the person and zooms out to far results", () => {
-    const near: [number, number][] = [[10.76, 59.925]];
-    const far: [number, number][] = [[10.2, 59.7]]; // across the county
+    const near = shown([[10.76, 59.925]]);
+    const far = shown([[10.2, 59.7]]); // across the county
     const a = resultsCamera(origin, near, view, padding);
     const b = resultsCamera(origin, far, view, padding);
     expect(a.center).toEqual(origin);
@@ -65,19 +74,50 @@ describe("resultsCamera", () => {
   });
 
   it("frames the nearest few, not one far result", () => {
-    const oslo: [number, number][] = [
-      [10.752, 59.921],
-      [10.755, 59.918],
-      [10.748, 59.924],
-    ];
-    const withFar = [...oslo, [10.2, 59.7] as [number, number]];
+    const withFar = shown([...oslo, [10.2, 59.7]]);
     expect(resultsCamera(origin, withFar, view, padding).zoom).toBe(
-      resultsCamera(origin, oslo, view, padding).zoom,
+      resultsCamera(origin, shown(oslo), view, padding).zoom,
     );
   });
 
-  it("never comes closer than street level", () => {
-    const here: [number, number][] = [[10.7501, 59.9201]];
-    expect(resultsCamera(origin, here, view, padding).zoom).toBe(14);
+  it("stays at street level when three already draw there", () => {
+    expect(resultsCamera(origin, shown(oslo), view, padding).zoom).toBe(14);
+  });
+
+  it("counts only pins with room at that zoom, unless a search draws dots", () => {
+    // Close together: at street level only one has room; the other two draw
+    // from 15. Two more, about 2.8 km east and west, draw from 9 and first
+    // fit the padded view at 10.5.
+    const crowded = [
+      { coord: oslo[0]!, minLevel: 4 },
+      { coord: oslo[1]!, minLevel: 15 },
+      { coord: oslo[2]!, minLevel: 15 },
+      { coord: [10.8, 59.93] as [number, number], minLevel: 9 },
+      { coord: [10.7, 59.91] as [number, number], minLevel: 9 },
+    ];
+    expect(resultsCamera(origin, crowded, view, padding).zoom).toBe(10.5);
+    // A search draws the hidden two as dots: street level is enough.
+    expect(resultsCamera(origin, crowded, view, padding, true).zoom).toBe(14);
+  });
+
+  it("takes the closest zoom that draws the most when three never draw", () => {
+    // Two share a spot and only one of them ever draws; a third is far out.
+    const stacked = [
+      { coord: oslo[0]!, minLevel: 4 },
+      { coord: oslo[0]!, minLevel: 18 },
+      { coord: oslo[1]!, minLevel: 4 },
+      { coord: [10.45, 59.8] as [number, number], minLevel: 4 }, // Asker
+    ];
+    const cam = resultsCamera(origin, stacked, view, padding);
+    // Two draw at street level; the far one would need the county for three.
+    expect(cam.drawn).toBe(3);
+    const near = stacked.slice(0, 3);
+    const nearCam = resultsCamera(origin, near, view, padding);
+    expect(nearCam).toEqual({ center: origin, zoom: 14, drawn: 2 });
+  });
+
+  it("lands on whole reveal levels", () => {
+    const z = resultsCamera(origin, shown([[10.5, 59.8]]), view, padding).zoom;
+    expect(z * 2).toBe(Math.round(z * 2));
   });
 });
