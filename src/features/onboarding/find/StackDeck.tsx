@@ -54,8 +54,13 @@ import {
   Text,
   type IconName,
 } from "@/components/ui";
-import type { MockPlace } from "@/fixtures";
-import { coverForPlace, libImage, libThumb } from "@/fixtures/images";
+import { areaFor, type MockPlace } from "@/fixtures";
+import {
+  coverForPlace,
+  libImage,
+  libThumb,
+  photosForPlace,
+} from "@/fixtures/images";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { distanceLabelFor, type Origin } from "@/lib/origin";
 import { media } from "@/theme/media";
@@ -82,8 +87,8 @@ const VEIL_BACK = 0.75;
 // The name's backing fades in from the photo instead of a hard-edged band.
 const WORDS_FADE = [
   "rgba(0,0,0,0)",
-  "rgba(0,0,0,0.35)",
-  "rgba(0,0,0,0.7)",
+  "rgba(0,0,0,0.45)",
+  "rgba(0,0,0,0.75)",
 ] as const;
 // Each action takes the same column, so the three sit evenly and centred
 // whatever their labels' widths; the discs share one centre line.
@@ -186,14 +191,20 @@ function Card({
   place,
   meta,
   top,
+  photo,
   s,
 }: {
   i: number;
   place: MockPlace;
   meta: string;
   top: boolean;
+  /** Which of the place's photos shows (the top card steps them on a tap). */
+  photo: number;
   s: Shared;
 }) {
+  const photos = photosOf(place);
+  const shown =
+    photos[Math.min(photo, photos.length - 1)] ?? coverForPlace(place);
   const { idx, tx, ty, grab, fade, w, h, still } = s;
   const card = useAnimatedStyle(() => {
     const r = i - idx.get();
@@ -288,18 +299,45 @@ function Card({
         card,
       ]}
       accessible={top}
-      accessibilityLabel={top ? `${place.name}, ${meta}` : undefined}
+      accessibilityLabel={
+        top
+          ? [place.name, meta, ...place.vibes.slice(0, VIBES)].join(", ")
+          : undefined
+      }
       importantForAccessibility={top ? "yes" : "no-hide-descendants"}
     >
       {/* A hairline edge: without shadows (0745) a photo's light or dark
           rim otherwise melts into the page. */}
       <View className="flex-1 overflow-hidden rounded-lg border border-line bg-surfaceMuted">
         <Image
-          source={libImage(coverForPlace(place))}
+          source={libImage(shown)}
           contentFit="cover"
           style={StyleSheet.absoluteFill}
           accessibilityIgnoresInvertColors
         />
+        {photos.length > 1 ? (
+          // How many photos, as on Sveip's card: a centred cluster of short
+          // pills at the top, the one on show white.
+          <Animated.View
+            pointerEvents="none"
+            className="absolute inset-x-0 top-0 flex-row justify-center gap-1 pt-3"
+            style={[words, { height: PILLS_FADE_H }]}
+          >
+            {/* A short shade so the pills read on a bright photo, as on
+                Sveip's card. */}
+            <LinearGradient
+              colors={PILLS_FADE}
+              style={StyleSheet.absoluteFill}
+            />
+            {photos.map((k, n) => (
+              <View
+                key={k}
+                style={{ width: 8, height: 4 }}
+                className={`rounded-full ${n === Math.min(photo, photos.length - 1) ? "bg-white" : "bg-white/30"}`}
+              />
+            ))}
+          </Animated.View>
+        ) : null}
         <Animated.View
           pointerEvents="none"
           style={[StyleSheet.absoluteFill, dim]}
@@ -313,7 +351,7 @@ function Card({
         >
           <LinearGradient
             colors={WORDS_FADE}
-            locations={[0, 0.4, 1]}
+            locations={[0, 0.35, 1]}
             style={StyleSheet.absoluteFill}
           />
           {/* The prototype's .scard .t small: uppercase, semibold. */}
@@ -327,9 +365,39 @@ function Card({
           >
             {meta}
           </Text>
-          <Text variant="display" tone="onMedia" numberOfLines={2}>
+          {/* One line, as on Sveip: a long name shrinks to fit, so the block
+              keeps one height from card to card. */}
+          <Text
+            variant="display"
+            tone="onMedia"
+            className="tracking-tight"
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.5}
+          >
             {place.name}
           </Text>
+          {place.vibes.length > 0 ? (
+            // What the place feels like, the taste this page asks about; the
+            // chips of Sveip's card.
+            <View className="mt-1 flex-row gap-2 overflow-hidden">
+              {place.vibes.slice(0, VIBES).map((v) => (
+                <View
+                  key={v}
+                  className="rounded-full px-3 py-1"
+                  style={{
+                    backgroundColor: media.fillSubtle,
+                    borderWidth: 1,
+                    borderColor: media.hairlineStrong,
+                  }}
+                >
+                  <Text variant="label" tone="onMedia" numberOfLines={1}>
+                    {v}
+                  </Text>
+                </View>
+              ))}
+            </View>
+          ) : null}
         </Animated.View>
         <Stamp icon="heart" tone="ember" style={like} place="left" />
         <Stamp icon="close" tone="ink" style={nope} place="right" />
@@ -338,6 +406,14 @@ function Card({
     </Animated.View>
   );
 }
+
+const PILLS_FADE = ["rgba(0,0,0,0.3)", "rgba(0,0,0,0)"] as const;
+const PILLS_FADE_H = 48;
+/** At most this many vibe chips under the name (one row, as on Sveip). */
+const VIBES = 3;
+/** At most this many photos a card steps through on a tap. */
+const PHOTOS = 4;
+const photosOf = (p: MockPlace) => photosForPlace(p).slice(0, PHOTOS);
 
 /** The action row's height on the card: a 56 pt disc, its label, the gap
  *  and the bottom inset. */
@@ -559,6 +635,9 @@ export function StackDeck({
   const [how, setHow] = useState<Record<string, How>>(() =>
     kept.sig === sig ? kept.how : {},
   );
+  // The top card's photo, back to its first whenever another card is on top.
+  const [photo, setPhoto] = useState({ at: idx, n: 0 });
+  const photoNow = photo.at === idx ? photo.n : 0;
   const [prevSig, setPrevSig] = useState(sig);
   if (prevSig !== sig) {
     setPrevSig(sig);
@@ -592,7 +671,11 @@ export function StackDeck({
 
   const metaOf = useCallback(
     (p: MockPlace) =>
-      [placeTypeLabel(p), showDist ? distanceLabelFor(p.coord, origin) : null]
+      [
+        placeTypeLabel(p),
+        areaFor(p.coord).name,
+        showDist ? distanceLabelFor(p.coord, origin) : null,
+      ]
         .filter(Boolean)
         .join(" · "),
     [showDist, origin],
@@ -675,6 +758,21 @@ export function StackDeck({
     [busy, fade, finish, flyAct, hSV, idxSV, n, reduced, tx, ty, wSV],
   );
 
+  // A tap on the top card steps its photos: the left half back, the right
+  // half on, as on Sveip. The tap gives up past 6 px, as the pan takes over.
+  const step = useCallback(
+    (x: number) => {
+      const p = items[idx];
+      if (!p) return;
+      const count = photosOf(p).length;
+      const d = x < area.w / 2 ? -1 : 1;
+      setPhoto((ph) => {
+        const n = ph.at === idx ? ph.n : 0;
+        return { at: idx, n: Math.max(0, Math.min(count - 1, n + d)) };
+      });
+    },
+    [items, idx, area.w],
+  );
   const pan = useMemo(
     () =>
       Gesture.Pan()
@@ -721,6 +819,14 @@ export function StackDeck({
         }),
     [busy, fade, finish, fly, flyAct, grab, hSV, idxSV, n, tx, ty, wSV],
   );
+  const cardGesture = useMemo(() => {
+    const tap = Gesture.Tap()
+      .maxDistance(ACTIVATE_PX)
+      .onEnd((e, ok) => {
+        if (ok && !busy.get() && idxSV.get() < n) runOnJS(step)(e.x);
+      });
+    return Gesture.Race(pan, tap);
+  }, [busy, idxSV, n, pan, step]);
 
   const shared: Shared = {
     idx: idxSV,
@@ -762,7 +868,7 @@ export function StackDeck({
             onAgain={again}
           />
         ) : area.w > 0 ? (
-          <GestureDetector gesture={pan}>
+          <GestureDetector gesture={cardGesture}>
             <View
               className="flex-1"
               accessibilityRole="list"
@@ -776,6 +882,7 @@ export function StackDeck({
                     place={p}
                     meta={metaOf(p)}
                     top={i === idx}
+                    photo={i === idx ? photoNow : 0}
                     s={shared}
                   />
                 ))
