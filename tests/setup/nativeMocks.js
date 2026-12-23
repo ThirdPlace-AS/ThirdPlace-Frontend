@@ -43,11 +43,13 @@ jest.mock("@react-native-async-storage/async-storage", () =>
 // Pages that ask before they are left (src/lib/useConfirmLeave.ts) use
 // react-navigation's usePreventRemove, which needs a navigator. Screens render
 // without one under Jest: the hook only records its arguments (a test can run
-// the callback), and navigation is one shared stub.
+// the callback) and returns one shared `disablePrevention` stub, and
+// navigation is one shared stub.
 jest.mock("expo-router/react-navigation", () => {
   const navigation = { dispatch: jest.fn() };
+  const disablePrevention = jest.fn();
   return {
-    usePreventRemove: jest.fn(),
+    usePreventRemove: jest.fn(() => disablePrevention),
     useNavigation: () => navigation,
   };
 });

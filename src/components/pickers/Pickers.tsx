@@ -17,6 +17,7 @@ import { people, places, type MockPerson, type MockPlace } from "@/fixtures";
 import { foldNb } from "@/lib/foldNb";
 import { libThumb } from "@/fixtures/images";
 import { distanceFromOrigin, distanceLabelFor, useOrigin } from "@/lib/origin";
+import { presentation } from "@/theme/motion";
 
 // Shared pickers (PDF p24–p25): Velg sted, Velg kategori, Søk brukere. Search
 // over fixture data only — no geocoding or user directory exists
@@ -41,7 +42,8 @@ export function SearchField({
       value={value}
       onChangeText={onChange}
       placeholder={placeholder}
-      autoFocus={autoFocus}
+      // In a sheet: once it has slid up, or Android shows no keyboard.
+      focusAfterMs={autoFocus ? presentation.enter : undefined}
       maxLength={maxLength}
     />
   );

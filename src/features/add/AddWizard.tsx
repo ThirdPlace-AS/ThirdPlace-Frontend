@@ -24,6 +24,7 @@ import { haptics } from "@/lib/haptics";
 import { getMyProfile } from "@/lib/myProfile";
 import { goBackOr } from "@/lib/navigation";
 import { setAddFlowOpen } from "@/lib/addFlow";
+import { keepFocusedInView } from "@/lib/keepFocusedInView";
 import { useStepBack } from "@/lib/useStepBack";
 import { experienceById } from "@/fixtures";
 import {
@@ -89,6 +90,8 @@ export function AddWizard() {
   }
   const scrollRef = useRef<ScrollViewInstance>(null);
   const scrollY = useRef(0);
+  // The scroll view's last height: the keyboard's padding shrinks it.
+  const viewH = useRef(0);
   // A section opened under the keyboard showed no change (critique
   // 2026-12-16): bring its top up under the header.
   const reveal = useCallback((node: HostInstance | null) => {
@@ -373,6 +376,12 @@ export function AddWizard() {
               scrollY.current = e.nativeEvent.contentOffset.y;
             }}
             scrollEventThrottle={32}
+            onLayout={(e) => {
+              const h = e.nativeEvent.layout.height;
+              if (h < viewH.current)
+                keepFocusedInView(scrollRef.current, h, scrollY.current);
+              viewH.current = h;
+            }}
           >
             <RevealContext.Provider value={reveal}>
               <StepBody

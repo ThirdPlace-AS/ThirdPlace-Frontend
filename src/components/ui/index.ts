@@ -55,6 +55,7 @@ export {
   dismissKeyboard,
   KeyboardAvoider,
   KeyboardRoot,
+  onKeyboardShown,
 } from "./KeyboardAvoider";
 export { FormPage, Page, pageBody, type PageDensity } from "./Page";
 export { Field, Section } from "./Section";

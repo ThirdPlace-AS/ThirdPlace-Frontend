@@ -53,6 +53,20 @@ export function dismissKeyboard() {
   else Keyboard.dismiss();
 }
 
+/**
+ * Calls `cb` once the keyboard has finished opening. The library's event
+ * comes at the end of its animation, after the last frame of padding;
+ * React Native's own came before the padding had grown (walk 2026-12-23,
+ * W3: a scroll there landed short and the newest line stayed under the
+ * composer). Returns the unsubscribe.
+ */
+export function onKeyboardShown(cb: () => void): () => void {
+  const sub = library
+    ? library.KeyboardEvents.addListener("keyboardDidShow", cb)
+    : Keyboard.addListener("keyboardDidShow", cb);
+  return () => sub.remove();
+}
+
 const FILL = { flex: 1 } as const;
 
 /**

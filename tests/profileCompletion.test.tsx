@@ -248,25 +248,37 @@ describe("Rediger profil", () => {
     expect(guard().blocked).toBe(false);
     fireEvent.changeText(screen.getByDisplayValue("Ola Nordmann"), "Ola N.");
     expect(guard().blocked).toBe(true);
-    act(() => guard().tryLeave!({ data: { action: BACK }, repeat: jest.fn() }));
+    // Leaving goes through the guard's repeat(), which lifts the block first:
+    // dispatching the action by hand is blocked again (expo-router 58, 0966).
+    const repeat = jest.fn();
+    act(() => guard().tryLeave!({ data: { action: BACK }, repeat }));
     expect(screen.getByText("Forkaste endringene?")).toBeTruthy();
     fireEvent.press(screen.getByText("Forkast"));
+    expect(repeat).not.toHaveBeenCalled();
     act(() => jest.advanceTimersByTime(300));
-    expect(dispatch).toHaveBeenCalledWith(BACK);
+    expect(repeat).toHaveBeenCalledTimes(1);
+    expect(dispatch).not.toHaveBeenCalled();
     expect(getMyProfile().name).toBe("Ola Nordmann");
   });
 
   it("stays on Fortsett å redigere; Lagre leaves without asking", () => {
     render(<EditProfileScreen />, { wrapper });
     fireEvent.changeText(screen.getByDisplayValue("Ola Nordmann"), "Ola N.");
-    act(() => guard().tryLeave!({ data: { action: BACK }, repeat: jest.fn() }));
+    const first = jest.fn();
+    act(() => guard().tryLeave!({ data: { action: BACK }, repeat: first }));
     fireEvent.press(screen.getByText("Fortsett å redigere"));
-    expect(dispatch).not.toHaveBeenCalled();
+    expect(first).not.toHaveBeenCalled();
+    const disablePrevention = preventRemove.mock.results.at(-1)!
+      .value as jest.Mock;
+    disablePrevention.mockClear();
     fireEvent.press(screen.getByText("Lagre"));
+    expect(disablePrevention).toHaveBeenCalledTimes(1);
     expect(mockBack).toHaveBeenCalledTimes(1);
     // The back from Lagre reaches the guard before the next render: it goes.
-    act(() => guard().tryLeave!({ data: { action: BACK }, repeat: jest.fn() }));
-    expect(dispatch).toHaveBeenCalledWith(BACK);
+    const again = jest.fn();
+    act(() => guard().tryLeave!({ data: { action: BACK }, repeat: again }));
+    expect(again).toHaveBeenCalledTimes(1);
+    expect(dispatch).not.toHaveBeenCalled();
     expect(getMyProfile().name).toBe("Ola N.");
   });
   it("edits Kjønn, Nasjonalitet and whether the age shows", () => {

@@ -507,6 +507,26 @@ export const MapDetailSheet = memo(
       },
       [clearShown, tryScrollBack, pageCapable, onCollapse],
     );
+    // Closed while the map lost focus (Android back from a page picked on
+    // Søk closes it and opens Søk in the same frame): the portal unmounted
+    // mid-slide, so the -1 snap above never came. Settle as if it had, or the
+    // sheet came back closed with its full-screen backdrop still catching
+    // every touch on the map and the tab bar (emulator walk 2026-12-23, W2).
+    const settleClosed = useCallback(() => {
+      if (openRef.current) return;
+      lastSnap.current = -1;
+      setBackdropTouchable(false);
+      scrollY.current = 0;
+      pendingScroll.current = null;
+      preOpened.current = false;
+      setRestore(null);
+      clearShown();
+    }, [clearShown]);
+    useEffect(() => {
+      if (focused || open) return;
+      const t = setTimeout(settleClosed, 0);
+      return () => clearTimeout(t);
+    }, [focused, open, settleClosed]);
     useEffect(() => {
       if (!open) return;
       const key = rootKey;

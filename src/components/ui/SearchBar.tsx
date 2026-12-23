@@ -2,8 +2,13 @@
 // shape (PDF p5/p9/p26), leading magnifier, built-in clear button when there
 // is text, optional trailing control. Local filtering only — no network search
 // (that needs an approved contract).
-import { type ReactNode, useState } from "react";
-import { Pressable, TextInput, View } from "react-native";
+import { type ReactNode, useEffect, useRef, useState } from "react";
+import {
+  Pressable,
+  TextInput,
+  View,
+  type TextInputInstance,
+} from "react-native";
 
 import { fontFamilyFor } from "@/theme/fonts";
 import { useThemeColors } from "@/theme";
@@ -23,6 +28,7 @@ export function SearchBar({
   onBlur,
   onSubmit,
   autoFocus = false,
+  focusAfterMs,
   editable = true,
   size = "md",
   outline = false,
@@ -42,6 +48,10 @@ export function SearchBar({
   onBlur?: () => void;
   onSubmit?: (t: string) => void;
   autoFocus?: boolean;
+  /** Focus this long after mount instead of at mount: inside a Modal sheet,
+   *  Android gives the field the cursor but shows no keyboard while the
+   *  dialog window is still taking focus (walk 2026-12-23 W6). */
+  focusAfterMs?: number;
   editable?: boolean;
   /** "sm" for pickers inside sheets. */
   size?: "sm" | "md";
@@ -60,6 +70,12 @@ export function SearchBar({
   const [focused, setFocused] = useState(false);
   const ring = focusRing && focused;
   const hasText = !!value && value.length > 0 && !!onChangeText;
+  const inputRef = useRef<TextInputInstance>(null);
+  useEffect(() => {
+    if (focusAfterMs === undefined) return;
+    const t = setTimeout(() => inputRef.current?.focus(), focusAfterMs);
+    return () => clearTimeout(t);
+  }, [focusAfterMs]);
   return (
     <View
       className={
@@ -78,6 +94,7 @@ export function SearchBar({
         <Icon name="search" size={size === "sm" ? "sm" : "md"} tone="muted" />
       )}
       <TextInput
+        ref={inputRef}
         className={searchFieldClass}
         style={{
           fontFamily: fontFamilyFor("regular"),
@@ -102,7 +119,7 @@ export function SearchBar({
         }}
         autoCapitalize={autoCapitalize}
         onSubmitEditing={(e) => onSubmit?.(e.nativeEvent.text)}
-        autoFocus={autoFocus}
+        autoFocus={autoFocus && focusAfterMs === undefined}
         editable={editable}
         returnKeyType="search"
         maxLength={maxLength}

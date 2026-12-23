@@ -2,7 +2,6 @@ import { router, useLocalSearchParams, type Href } from "expo-router";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   FlatList,
-  Keyboard,
   Pressable,
   TextInput,
   View,
@@ -25,6 +24,7 @@ import {
   BACK_ICON,
   IconButton,
   KeyboardAvoider,
+  onKeyboardShown,
   Pressable as UIPressable,
   Screen,
   Text,
@@ -113,14 +113,37 @@ export default function ChatThreadScreen() {
   const sentCount = useRef(0);
   const shownCount = useRef(-1);
   const nearEnd = useRef(true);
+  // The list's last height: it shrinks frame by frame as the keyboard's
+  // padding grows, and the newest line follows it down (walk 2026-12-23 W3:
+  // one scroll at keyboardDidShow landed before the list had shrunk, the
+  // last four messages stayed under the keyboard).
+  const listH = useRef(0);
+  // A new bubble lays out in more than one pass (its time row comes after):
+  // the list keeps following its growth for a moment after it appears, or the
+  // first message sent stayed half under the composer.
+  const followUntil = useRef(0);
+  const kbFollow = useRef(false);
+  // The ScrollView's own scroll to the end, measured natively: FlatList's
+  // works from the height it last heard in onLayout, and the keyboard's
+  // last frame of padding sends none, so it stopped 20 px short.
+  const toEnd = useCallback(
+    (animated: boolean) =>
+      listRef.current?.getNativeScrollRef()?.scrollToEnd({ animated }),
+    [],
+  );
   // The keyboard covers the newest lines unless the list follows it
-  // (review 2026-12-19, Chat #2).
-  useEffect(() => {
-    const sub = Keyboard.addListener("keyboardDidShow", () => {
-      if (nearEnd.current) listRef.current?.scrollToEnd({ animated: true });
-    });
-    return () => sub.remove();
-  }, []);
+  // (review 2026-12-19, Chat #2). Once more when it has finished opening:
+  // the list follows each shrink, but the last frame of padding sent no
+  // layout and the newest bubble stayed 20 px under the composer.
+  useEffect(
+    () =>
+      onKeyboardShown(() => {
+        if (!nearEnd.current && !kbFollow.current) return;
+        kbFollow.current = false;
+        requestAnimationFrame(() => toEnd(true));
+      }),
+    [toEnd],
+  );
   const chatId = chat?.id;
   const canReply = chat?.status !== "archived" && !isGuest;
 
@@ -300,11 +323,27 @@ export default function ChatThreadScreen() {
           // To the end on open and for a new message only: a reaction or
           // an opened menu changes the size too (review 2026-12-19, Chat #1).
           onContentSizeChange={() => {
-            if (messages.length === shownCount.current) return;
+            if (messages.length === shownCount.current) {
+              if (Date.now() < followUntil.current) toEnd(false);
+              return;
+            }
             const first = shownCount.current < 0;
             shownCount.current = messages.length;
-            if (first || nearEnd.current)
-              listRef.current?.scrollToEnd({ animated: !first });
+            if (first || nearEnd.current) {
+              followUntil.current = Date.now() + FOLLOW_MS;
+              toEnd(!first);
+            }
+          }}
+          onLayout={(e) => {
+            const h = e.nativeEvent.layout.height;
+            const shrank = h < listH.current;
+            listH.current = h;
+            // A shrink that starts at the end follows to its end: the
+            // scroll events in between can read as "not near the end".
+            if (!shrank || !(nearEnd.current || kbFollow.current)) return;
+            kbFollow.current = true;
+            // Next frame, or the scroll lands before this height is mounted.
+            requestAnimationFrame(() => toEnd(false));
           }}
           onScroll={(e) => {
             const { contentOffset, contentSize, layoutMeasurement } =
@@ -481,6 +520,8 @@ const REPLY_SWIPE = 56;
 // Within this many points of the end, a new message or the keyboard keeps
 // the list at the newest line; further up, reading is left alone.
 const NEAR_END = 120;
+// How long the list keeps following a new bubble's later layout passes.
+const FOLLOW_MS = 600;
 const REACTION_SIZE = { width: 44, height: 44 };
 const REACTION_SLOP = { top: 2, bottom: 2 };
 
