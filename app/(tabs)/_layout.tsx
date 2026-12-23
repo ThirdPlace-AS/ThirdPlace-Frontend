@@ -166,6 +166,9 @@ export default function TabsLayout() {
         name="map"
         options={{
           title: "Kart",
+          // Android names a tab only from its visible label, and the labels
+          // are hidden (0870): every tab names itself for TalkBack (0938).
+          tabBarAccessibilityLabel: "Kart",
           tabBarIcon: icon("map-outline", "map"),
         }}
       />
@@ -173,6 +176,7 @@ export default function TabsLayout() {
         name="swipe"
         options={{
           title: "Sveip",
+          tabBarAccessibilityLabel: "Sveip",
           // Ionicons' stacked cards, drawn like the other tabs' icons (user
           // 2026-11-26: the tilted custom glyph did not match them).
           tabBarIcon: icon("albums-outline", "albums"),
@@ -185,6 +189,7 @@ export default function TabsLayout() {
         name="add"
         options={{
           title: "Legg til",
+          tabBarAccessibilityLabel: "Legg til",
           // TikTok's stacked button in our colours (founder 2026-11-08); the
           // same look open or not.
           // On Sveip's black bar it takes the dark theme's look (white face).
@@ -234,6 +239,7 @@ export default function TabsLayout() {
         }}
         options={{
           title: "Profil",
+          tabBarAccessibilityLabel: "Profil",
           // Your own photo (user 2026-12-18, 0870); a guest's person glyph.
           tabBarIcon: ProfileTabIcon,
         }}
