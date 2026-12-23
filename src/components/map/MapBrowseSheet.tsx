@@ -498,9 +498,7 @@ export const BrowseCard = memo(function BrowseCard({
           accessibilityElementsHidden
           importantForAccessibility="no-hide-descendants"
           style={{ aspectRatio: 1.05 }}
-          className={`w-full items-center justify-center overflow-hidden rounded-lg bg-surfaceMuted ${
-            selected ? "border-2 border-ink" : ""
-          }`}
+          className="w-full items-center justify-center overflow-hidden rounded-lg bg-surfaceMuted"
         >
           {photos.length > 0 ? (
             <PhotoPager
@@ -509,10 +507,7 @@ export const BrowseCard = memo(function BrowseCard({
               // at the bottom (user 2026-11-29).
               dotsAt="top"
               dotsRow={BOOKMARK_PX}
-              // The selected card's 2 px ink border sits inside the photo box.
-              width={
-                width === undefined ? undefined : width - (selected ? 4 : 0)
-              }
+              width={width}
             />
           ) : (
             <Icon name="image-outline" size="2xl" tone="muted" />
@@ -541,6 +536,17 @@ export const BrowseCard = memo(function BrowseCard({
                 <GoingLine id={item.id} part="faces" onMedia />
               ) : null}
             </View>
+          ) : null}
+          {/* The selected card's 2 px ink ring lies over the photo's edge, so
+              selecting changes no layout (0933): as a border on the photo box,
+              with the photo 4 px narrower, the box's photo, dots and pills
+              stayed unpainted on Android once the place closed and the
+              border came off. */}
+          {selected ? (
+            <View
+              pointerEvents="none"
+              className="absolute inset-0 rounded-lg border-2 border-ink"
+            />
           ) : null}
         </View>
       </GestureDetector>
