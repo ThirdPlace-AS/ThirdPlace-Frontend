@@ -84,6 +84,7 @@ import type { DiscoveryItem } from "./types/mapPresentation";
 import {
   createLevelStore,
   levelFade,
+  pinPriorities,
   revealFor,
   type LevelFade,
   type LevelStore,
@@ -424,26 +425,30 @@ export const MapboxMap = memo(function MapboxMap({
 
   // Each pin: fill by its interest's category, ring by kind, and the
   // interest's glyph (markerIcon) in white or ink, whichever reads on the
-  // fill. `rank` (list order) decides which title wins a collision, and which
-  // pin gets the room first (services/pinReveal.ts): `minLevel` is the level
-  // it first shows at.
+  // fill. `rank` (experiences first, then the list order: pinPriorities)
+  // decides which title wins a collision, and which pin gets the room first
+  // (services/pinReveal.ts): `minLevel` is the level it first shows at.
+  const ranks = useMemo(
+    () => pinPriorities(markers.map((m) => m.kind)),
+    [markers],
+  );
   const reveal = useMemo(
     () =>
       revealFor(
-        markers.map((m, rank) => ({
+        markers.map((m, i) => ({
           id: m.markerId,
           lng: m.coord[0],
           lat: m.coord[1],
-          priority: rank,
+          priority: ranks[i] ?? i,
           title: m.title,
         })),
       ),
-    [markers],
+    [markers, ranks],
   );
   const shape = useMemo(() => {
     const fc: FeatureCollection<Point> = {
       type: "FeatureCollection",
-      features: markers.map((m, rank) => {
+      features: markers.map((m, i) => {
         const glyph = markerIcon(m);
         const look = markerPaint(m, pin);
         const icon = `${glyph}:${look.glyphTone}`;
@@ -458,7 +463,7 @@ export const MapboxMap = memo(function MapboxMap({
             icon,
             fill: look.fill,
             ring: look.ring,
-            rank,
+            rank: ranks[i] ?? i,
             minLevel: reveal.minLevel.get(m.markerId),
           },
           geometry: { type: "Point", coordinates: m.coord },
@@ -466,7 +471,7 @@ export const MapboxMap = memo(function MapboxMap({
       }),
     };
     return fc;
-  }, [markers, reveal]);
+  }, [markers, ranks, reveal]);
 
   // A pin tap. Stable, so the pins source never re-renders for it.
   const handlePinPress = useCallback(

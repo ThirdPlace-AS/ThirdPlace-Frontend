@@ -6,6 +6,7 @@ import {
   LEAF_LEVEL,
   levelFor,
   MIN_LEVEL,
+  pinPriorities,
   projectAt,
   revealFor,
   roomFor,
@@ -168,6 +169,26 @@ describe("buildReveal", () => {
     const rest = pins.filter((p) => !shown.has(p.id));
     expect(shown.size + rest.length).toBe(pins.length);
     expect(rest.length).toBeGreaterThan(0);
+  });
+});
+
+describe("pinPriorities", () => {
+  it("ranks experiences first, each group in list order", () => {
+    expect(
+      pinPriorities(["place", "experience", "place", "experience", "place"]),
+    ).toEqual([2, 0, 3, 1, 4]);
+    expect(pinPriorities([])).toEqual([]);
+  });
+
+  it("gives an experience the room over a place listed before it", () => {
+    const kinds = ["place", "experience"];
+    const [placeRank = 0, expRank = 0] = pinPriorities(kinds);
+    const r = buildReveal([
+      pin("a-place", 10.75, 59.92, placeRank),
+      pin("b-exp", 10.75, 59.92, expRank),
+    ]);
+    expect(r.minLevel.get("b-exp")).toBe(MIN_LEVEL);
+    expect(r.minLevel.get("a-place")).toBeGreaterThan(MIN_LEVEL);
   });
 });
 

@@ -5,9 +5,10 @@
 // MapboxMap). How both apps do it, and why it is done this way here, is in
 // docs/map/MAP_ARCHITECTURE.md "Pin reveal". In short:
 //
-// - Priority comes from the data, not from the screen. Here that is the list
-//   order (`orderItems`: For deg, Trending, Vurdering …), which the caller
-//   passes as `priority`. Nothing here scores a pin by itself; real data can
+// - Priority comes from the data, not from the screen. Here experiences come
+//   first (user 2026-12-23: "experiences should have the highest rank of the
+//   markers"), then the places, each group in the list order (`orderItems`:
+//   For deg, Trending, Vurdering …): `pinPriorities`. Nothing here scores a pin by itself; real data can
 //   send the server's own order in the same field (BLOCKED_CONTRACT_GAP: no
 //   ranking contract yet).
 // - Room is judged per pin: the pin and its name below it, as wide as the
@@ -47,6 +48,21 @@ export type RevealPin = {
   /** The name drawn under the pin; its length sets the pin's room. */
   title: string;
 };
+
+/** Each pin's priority (lower goes first): the experiences in list order,
+ *  then everything else in list order (user 2026-12-23). A grouping, not a
+ *  score: nothing is weighed. */
+export function pinPriorities(kinds: readonly string[]): number[] {
+  const out = new Array<number>(kinds.length);
+  let next = 0;
+  kinds.forEach((k, i) => {
+    if (k === "experience") out[i] = next++;
+  });
+  kinds.forEach((k, i) => {
+    if (k !== "experience") out[i] = next++;
+  });
+  return out;
+}
 
 export type Reveal = {
   /** The level each pin first shows at (MIN_LEVEL … LEAF_LEVEL). */

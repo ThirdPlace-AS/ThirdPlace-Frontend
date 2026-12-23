@@ -233,8 +233,12 @@ composing hooks and components under `src/components/map/`.
     when zooming out. On the phone, Google without a search shows about 5–10
     named pins per screen, more on each zoom step; with a search the top
     results are pins and the rest small red dots.
-  - Here (`services/pinReveal.ts`, pure): the list order (`orderItems`, the
-    `rank` property) is the priority, ties by id; nothing new is scored.
+  - Here (`services/pinReveal.ts`, pure): experiences come first (user
+    2026-12-23: "Experiences should have the highest rank of the markers on
+    the map page"), then places, each group in the list order (`orderItems`);
+    `pinPriorities` turns that into the priority and the `rank` property
+    that decides title collisions, ties by id. A grouping, nothing scored
+    (0958).
     `buildReveal` places pins greedily on half-zoom levels from 4 to 17 in
     world space (web mercator, 512 dp per tile, as Mapbox's zoom), each pin's
     room the pin plus its name below it (`REVEAL_BOX`: about 6.5 dp per
