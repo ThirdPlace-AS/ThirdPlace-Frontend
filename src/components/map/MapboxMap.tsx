@@ -35,12 +35,15 @@ import { motion, palette } from "@/theme";
 import { basemapPlaceholder, type MapStylePeriod } from "./mapStyles";
 import {
   CLUSTER_RADIUS,
+  CLUSTER_TEXT,
   CLUSTER_SHADOW,
   markerPaint,
   PIN_EDGE_RADIUS,
   PIN_SELECTED_RING,
   PIN_SHADOW,
+  PIN_GLYPH,
   PIN_SIZE,
+  PIN_TITLE_OFFSET,
   PIN_ZOOMS,
   pinPaint,
 } from "./pinStyle";
@@ -774,7 +777,7 @@ const PinImages = memo(function PinImages() {
   return (
     <Images>
       <MapImage name="cluster-box">
-        <View style={{ width: 44, height: 44 }} />
+        <View style={{ width: 28, height: 28 }} />
       </MapImage>
       <MapImage name="user-heading">
         <View
@@ -807,16 +810,16 @@ const PinImages = memo(function PinImages() {
           }}
         >
           <View
-            // As wide as the pin circle (r 14): the image is the pin's
+            // As wide as the pin with its ring: the image is the pin's
             // collision box, which keeps titles off neighbouring pins.
             style={{
-              width: 28,
-              height: 28,
+              width: PIN_GLYPH.box,
+              height: PIN_GLYPH.box,
               alignItems: "center",
               justifyContent: "center",
             }}
           >
-            <PinGlyph name={g.glyph} size={16} color={g.color} />
+            <PinGlyph name={g.glyph} size={PIN_GLYPH.size} color={g.color} />
           </View>
         </MapImage>
       ))}
@@ -1260,9 +1263,9 @@ const PinsSource = memo(function PinsSource({
         textHaloBlur: 0,
         textEmissiveStrength: 1,
         textAnchor: "top",
-        // Below the 19 px selection ring, so a title never sits on the
-        // selected pin.
-        textOffset: [0, 1.9],
+        // Below the selection ring, so a title never sits on the selected
+        // pin.
+        textOffset: [0, PIN_TITLE_OFFSET],
         textAllowOverlap: false,
         textOptional: true,
         textOpacity: shown,
@@ -1282,7 +1285,7 @@ const PinsSource = memo(function PinsSource({
         circleColor: paint.clusterFill,
         // Grows smoothly with the count (CLUSTER_RADIUS).
         circleRadius: clusterRadius(),
-        circleStrokeWidth: 2.5,
+        circleStrokeWidth: CLUSTER_TEXT.stroke,
         circleStrokeColor: paint.clusterStroke,
         // The bubble's size depends on its count, which Mapbox cannot
         // transition: clusters fade in on the first view instead.
@@ -1296,7 +1299,7 @@ const PinsSource = memo(function PinsSource({
       },
       clusterCount: {
         textField: ["get", "point_count_abbreviated"],
-        textSize: 13,
+        textSize: CLUSTER_TEXT.size,
         textColor: paint.clusterText,
         // Self-lit like the bubble, so dusk/night never dims the count.
         textEmissiveStrength: 1,
@@ -1343,7 +1346,7 @@ const PinsSource = memo(function PinsSource({
         textHaloBlur: 0,
         textEmissiveStrength: 1,
         textAnchor: "top",
-        textOffset: [0, 1.9],
+        textOffset: [0, PIN_TITLE_OFFSET],
         textAllowOverlap: true,
         textIgnorePlacement: true,
       },
