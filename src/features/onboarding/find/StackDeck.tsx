@@ -483,13 +483,16 @@ function StackEnd({
               <View className="absolute bottom-0 left-0 right-0 bg-scrim/50 px-2 pb-2 pt-1">
                 <Text
                   variant="caption"
-                  weight="semibold"
+                  weight="medium"
                   tone="onMedia"
-                  numberOfLines={1}
-                  className="uppercase"
-                  // 11 px, the smallest size the app uses (HIG review
-                  // DS-10, 0857; it was 9).
-                  style={{ fontSize: 11, lineHeight: 14 }}
+                  // Two lines in plain case, hyphenated: one uppercase line
+                  // cut the long compounds («Sandvolleyballhall») on an
+                  // 80 px card (onboarding walk 2026-12-21). The name's
+                  // size, never larger: a fixed 11 px stood over a long name
+                  // fitted down to 8 px.
+                  numberOfLines={2}
+                  android_hyphenationFrequency="full"
+                  style={nameFit(x.p.name, cw - 16)}
                 >
                   {placeTypeLabel(x.p)}
                 </Text>
