@@ -163,10 +163,4 @@ describe("pin paint", () => {
       contrast(mapPalette.labelLight ?? "", mapPalette.labelHaloDark ?? ""),
     ).toBeGreaterThan(15);
   });
-
-  it("clusters flip to white over a dark basemap", () => {
-    expect(pinPaint(P, false).clusterFill).toBe(P.ink);
-    expect(pinPaint(P, true).clusterFill).toBe(P.surface);
-    expect(pinPaint(P, true).clusterText).toBe(P.ink);
-  });
 });

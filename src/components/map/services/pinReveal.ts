@@ -283,6 +283,26 @@ export function revealFor(pins: readonly RevealPin[]): Reveal {
   return reveal;
 }
 
+/** A level change's fade: the pins first shown above `lo` and up to `hi`
+ *  grow in (zooming in) or shrink out (zooming out); the rest stay still.
+ *  `moving`: false for the start frame, true once the transition runs. */
+export type LevelFade = {
+  lo: number;
+  hi: number;
+  dir: "in" | "out";
+  moving: boolean;
+};
+
+export function levelFade(from: number, to: number): LevelFade | null {
+  if (from === to) return null;
+  return {
+    lo: Math.min(from, to),
+    hi: Math.max(from, to),
+    dir: to > from ? "in" : "out",
+    moving: false,
+  };
+}
+
 /** The camera's level, written on every camera change (no render) and read by
  *  the pins, which render only when the level changes.
  *

@@ -71,19 +71,9 @@ export function firstViewCamera(
   return { center: origin, zoom };
 }
 
-/** Where a cluster tap goes: the zoom at which it splits (Mapbox's
- *  expansion zoom), or two steps in when that is unknown; never past 16. */
-export function clusterZoom(
-  expansion: number | null | undefined,
-  current: number | null | undefined,
-): number {
-  const z = expansion ?? (current ?? 11) + 2;
-  return Math.min(16, z);
-}
-
 /** A pick from the list or a link (not a pin tap): below street level the
- *  map zooms in far enough that the pin leaves its cluster. undefined = keep
- *  the zoom. */
+ *  map zooms in far enough that its pin and the pins around it show
+ *  (services/pinReveal.ts). undefined = keep the zoom. */
 export const SELECT_MIN_ZOOM = 15;
 export function selectionZoom(
   current: number | null | undefined,

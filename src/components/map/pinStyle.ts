@@ -116,24 +116,10 @@ export const REVEAL_BOX = {
   maxLines: 2,
 } as const;
 
-/** Cluster bubble radius (dp) by how many pins it holds: grows smoothly
- *  with the count instead of stepping (user 2026-11-29, "smoother and more
- *  premium"). */
-export const CLUSTER_RADIUS = [
-  [2, 11],
-  [10, 13],
-  [50, 16],
-  [200, 20],
-] as const;
-
-/** The count inside a cluster bubble (sp) and the bubble's white edge (dp),
- *  scaled with the bubbles when the pins went to the basemap's icon size. */
-export const CLUSTER_TEXT = { size: 12, stroke: 2 } as const;
-
-/** Around the bubble: a soft dark shadow like the pins' edge, no halo (user
- *  2026-11-29: "remove the gray around the cluster circle"). Extra radius in
- *  dp. */
-export const CLUSTER_SHADOW = { extra: 3, opacity: 0.22, blur: 0.5 } as const;
+/** A search result with no room for its pin (services/pinReveal.ts) is a
+ *  small dot in its pin group's colour with a white edge, as Google Maps
+ *  draws its lesser results (dp). */
+export const PIN_DOT = { radius: 3.5, edge: 1 } as const;
 
 /** Mapbox style values (expressions where they depend on the feature). */
 export function pinPaint(p: PinPalette, darkBasemap: boolean) {
@@ -142,9 +128,6 @@ export function pinPaint(p: PinPalette, darkBasemap: boolean) {
     pointStroke: ["get", "ring"] as unknown as string,
     edge: p.surface,
     shadow: mapPalette.pinShadow ?? p.ink,
-    clusterFill: darkBasemap ? p.surface : p.ink,
-    clusterStroke: darkBasemap ? p.ink : p.surface,
-    clusterText: darkBasemap ? p.ink : p.onInk,
     // Titles: ink on a white halo by day; light on a dark halo at dusk/night.
     labelText: darkBasemap ? (mapPalette.labelLight ?? p.surface) : p.ink,
     labelHalo: darkBasemap ? (mapPalette.labelHaloDark ?? p.ink) : p.surface,

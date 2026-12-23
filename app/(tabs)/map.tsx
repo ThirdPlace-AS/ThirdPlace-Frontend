@@ -601,6 +601,7 @@ export default function MapScreen() {
         center={initialCenter}
         onReady={handleMapReady}
         initialFocus={initialFocus}
+        searchActive={filters.query.length > 0}
       />
       {/* A soft fade behind the status bar, as Google Maps has, so the clock
           and icons read over streets, labels and pins (0598). */}

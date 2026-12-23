@@ -20,17 +20,17 @@ export function pagePeekHeight(windowH: number): number {
  *  the next markers off screen). That picture was labelled 14.5 but was the
  *  old one-step zoom from the first view, measured afterwards at 13.6, so the
  *  map uses 13.6 (2026-11-11; at 14.5 the first tap also blanked the map on
- *  the emulator while it drew the closer tiles). Titles show from 13. A pick
- *  from the list or a link still zooms past the clusters (`selectionZoom` in
- *  bounds.ts: 15.5 below 15), so its pin can be seen; a tap after it then
+ *  the emulator while it drew the closer tiles). Titles show from 11. A pick
+ *  from the list or a link still zooms in (`selectionZoom` in bounds.ts: 15.5
+ *  below 15), so the pins around it show too; a tap after it then
  *  only pans. */
 export const FOCUS_ZOOM = 13.6;
 
 /** Up to FOCUS_ZOOM once, then the zoom stays: a tap at 13.6 or closer only
  *  pans, and nothing ever zooms out (a pin tapped at 17.4 keeps 17.4). A
  *  change of zoom also makes the map draw its tiles and pins again, which is
- *  slow on a phone; a pan keeps them. A tapped pin is never in a cluster,
- *  and zooming in only splits clusters, so it stays visible. */
+ *  slow on a phone; a pan keeps them. A tapped pin is shown, and zooming
+ *  in only adds pins (services/pinReveal.ts), so it stays visible. */
 export function pinTapZoom(current: number): number {
   return current < FOCUS_ZOOM ? FOCUS_ZOOM : current;
 }

@@ -16,11 +16,10 @@
 // the swap (Mapbox parses a new shape off the main thread).
 //
 // The first view grows every pin (all are new) once the style has loaded. A
-// set that only re-sorts (a GPS fix) stays still. Clusters do not pop: a
-// bubble's count changes with the data and Mapbox cannot animate it, so on a
-// switch they swap with the pins, and only fade in on the first view (a zoom's
-// splits and merges slide instead: services/clusterSlide.ts). Reduce motion:
-// the set swaps at once.
+// set that only re-sorts (a GPS fix) stays still. The pins compared are the
+// ones on screen at the zoom level (`shown`, services/pinReveal.ts): a pin the
+// new set gives room grows in, one it takes room from shrinks out. A zoom's
+// own changes fade in MapboxMap. Reduce motion: the set swaps at once.
 
 /** How long arriving pins take to grow in. */
 export const POP_MS = 320;
@@ -32,6 +31,9 @@ export const POP_DELAY_MS = 40;
 export const SETTLE_MS = 60;
 
 type Shape = { features: readonly { id?: string | number }[] };
+
+/** The pins of a shape the map shows (default: all of them). */
+export type ShownIds<S> = (shape: S) => string[];
 
 export type PopStep = "idle" | "out" | "in";
 
@@ -83,6 +85,7 @@ export function popNewPins<S extends Shape>(
   s: PinPop<S>,
   shape: S,
   reduced: boolean,
+  shown: ShownIds<S> = idsOf,
 ): PinPop<S> {
   if (reduced)
     return {
@@ -95,7 +98,7 @@ export function popNewPins<S extends Shape>(
     };
   // Leaving pins are shrinking: the swap picks up the newest shape.
   if (s.step === "out") return { ...s, latest: shape };
-  const { enter, leave } = pinDiff(idsOf(s.drawn), idsOf(shape));
+  const { enter, leave } = pinDiff(shown(s.drawn), shown(shape));
   // Same pins (a re-sort): drawn at once, a running pop goes on.
   if (enter.length === 0 && leave.length === 0)
     return { ...s, drawn: shape, latest: shape };
@@ -124,10 +127,13 @@ export function popMove<S extends Shape>(s: PinPop<S>): PinPop<S> {
 }
 
 /** A step's transition is done: "out" swaps to the newest shape, "in" ends. */
-export function popSettle<S extends Shape>(s: PinPop<S>): PinPop<S> {
+export function popSettle<S extends Shape>(
+  s: PinPop<S>,
+  shown: ShownIds<S> = idsOf,
+): PinPop<S> {
   if (s.step === "out") {
-    const { enter, leave } = pinDiff(idsOf(s.drawn), idsOf(s.latest));
-    const now = new Set(idsOf(s.latest));
+    const { enter, leave } = pinDiff(shown(s.drawn), shown(s.latest));
+    const now = new Set(shown(s.latest));
     // A shrunk pin the newest shape brings back grows in again.
     const back = s.leave.filter((id) => now.has(id));
     return {

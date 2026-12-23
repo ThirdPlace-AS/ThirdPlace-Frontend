@@ -6,7 +6,6 @@
 import { describe, expect, it } from "@jest/globals";
 
 import {
-  clusterZoom,
   firstViewCamera,
   SELECT_MIN_ZOOM,
   selectionZoom,
@@ -67,14 +66,7 @@ describe("the first view", () => {
   });
 });
 
-describe("cluster taps and list picks", () => {
-  it("a cluster opens at its expansion zoom, never past 16", () => {
-    expect(clusterZoom(12.4, 10)).toBe(12.4);
-    expect(clusterZoom(18, 10)).toBe(16);
-    expect(clusterZoom(undefined, 10)).toBe(12);
-    expect(clusterZoom(null, undefined)).toBe(13);
-  });
-
+describe("list picks", () => {
   it("a pick below street level zooms in; at street level it stays", () => {
     expect(selectionZoom(11)).toBe(15.5);
     expect(selectionZoom(undefined)).toBe(15.5);
