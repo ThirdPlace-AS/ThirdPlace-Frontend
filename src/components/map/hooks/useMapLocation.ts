@@ -212,59 +212,70 @@ export function useMapLocation() {
       }
       const mine = ++locateGen.current;
       const live = () => locateGen.current === mine;
+      // The button spins from the press (review 2026-12-22, F10): on a cold
+      // start the permission check and the cached position alone took
+      // seconds with nothing on screen. Every way out clears it.
+      setLocating(true);
       try {
-        const perm = await Location.getForegroundPermissionsAsync();
-        if (perm.status !== "granted") return "needs-permission";
-      } catch {
-        if (live()) setStatus("unavailable");
-        return "unavailable";
+        return await locateNow();
+      } finally {
+        if (live()) setLocating(false);
       }
-      if (!live()) return "located";
 
-      // 1. The best position known now: the app's fix, else the map engine's
-      // (what the dot shows), else the phone's recent cached one.
-      const s = getUserLocation();
-      let known: [number, number] | null = s.coord ?? s.nativeCoord;
-      // The app's own fix keeps its time; the map engine's has none.
-      let knownAt = s.coord ? fixAt.current : 0;
-      if (!known) {
+      async function locateNow(): Promise<LocateResult> {
         try {
-          const last = (await Location.getLastKnownPositionAsync({
-            maxAge: LAST_KNOWN_MAX_AGE_MS,
-            requiredAccuracy: LAST_KNOWN_ACCURACY_M,
-          })) as Position | null;
-          if (last) {
-            known = coordOf(last);
-            knownAt = last.timestamp ?? 0;
-          }
+          const perm = await Location.getForegroundPermissionsAsync();
+          if (perm.status !== "granted") return "needs-permission";
         } catch {
-          // No cached position: the fresh fix decides.
+          if (live()) setStatus("unavailable");
+          return "unavailable";
         }
         if (!live()) return "located";
-      }
-      if (known) {
-        adopt(known, knownAt);
-        onPosition?.(known, false);
-      }
 
-      // 2. A fresh fix.
-      setLocating(true);
-      const fresh = (await freshFix(
-        Location,
-        LOCATE_TIMEOUT_MS,
-      )) as Position | null;
-      if (!live()) return "located";
-      setLocating(false);
-      if (fresh) {
-        const coord = coordOf(fresh);
-        adopt(coord, fresh.timestamp ?? 0, isPrecise(fresh));
-        onPosition?.(coord, true);
-      } else if (!known) {
-        setStatus("unavailable");
-        return "unavailable";
+        // 1. The best position known now: the app's fix, else the map engine's
+        // (what the dot shows), else the phone's recent cached one.
+        const s = getUserLocation();
+        let known: [number, number] | null = s.coord ?? s.nativeCoord;
+        // The app's own fix keeps its time; the map engine's has none.
+        let knownAt = s.coord ? fixAt.current : 0;
+        if (!known) {
+          try {
+            const last = (await Location.getLastKnownPositionAsync({
+              maxAge: LAST_KNOWN_MAX_AGE_MS,
+              requiredAccuracy: LAST_KNOWN_ACCURACY_M,
+            })) as Position | null;
+            if (last) {
+              known = coordOf(last);
+              knownAt = last.timestamp ?? 0;
+            }
+          } catch {
+            // No cached position: the fresh fix decides.
+          }
+          if (!live()) return "located";
+        }
+        if (known) {
+          adopt(known, knownAt);
+          onPosition?.(known, false);
+        }
+
+        // 2. A fresh fix.
+        const fresh = (await freshFix(
+          Location,
+          LOCATE_TIMEOUT_MS,
+        )) as Position | null;
+        if (!live()) return "located";
+        setLocating(false);
+        if (fresh) {
+          const coord = coordOf(fresh);
+          adopt(coord, fresh.timestamp ?? 0, isPrecise(fresh));
+          onPosition?.(coord, true);
+        } else if (!known) {
+          setStatus("unavailable");
+          return "unavailable";
+        }
+        await startWatches(Location);
+        return "located";
       }
-      await startWatches(Location);
-      return "located";
     },
     [adopt, startWatches],
   );
