@@ -466,7 +466,12 @@ clusters them on a 44 dp grid at cell centres and names the towns in view
   (`wordForms`: "parken" → "park"); every query word must match, filler words
   dropped; an area or municipality word counts only next to another word that
   matches ("park bærum"); words of up to three letters match only at a word
-  start; per-item words are built once (WeakMap).
+  start; per-item words are built once (WeakMap), a few at a time while Søk
+  opens (`warmSearch`, 0960). `foldNb` lower-cases plain and Norwegian text
+  itself and calls the locale-aware lower case and `normalize()` only for
+  anything else: on Hermes for Android those go to the platform, and the first
+  letter typed in Søk spent about 3 s of JS on them (now 0.44 s for the whole
+  index, about 0.1 s a letter, emulator).
 - The overlay ranks by match (a type word that is the query or ends with it
   first: "Skatepark" is a park), then nearest first, and offers "Vis alle N på
   kartet" (the submit) when there are more than its rows. No suggestion chips
