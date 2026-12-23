@@ -29,6 +29,8 @@ import { SignupBar } from "@/features/onboarding/SignupBar";
 import { imagePreview, libImage } from "@/fixtures/images";
 import { useKeyboardUp } from "@/hooks/useKeyboardUp";
 import { resetTo } from "@/lib/navigation";
+import { setGuestMode } from "@/components/map/hooks/useGuestMode";
+import { completeOnboarding } from "@/features/onboarding/receipt";
 import { startSession } from "@/lib/startSession";
 import { leaveSignIn, useBackToSignInSpot } from "@/lib/useBackToSignInSpot";
 import {
@@ -148,10 +150,16 @@ export default function Register() {
     router.push({ pathname: "/verify-code", params: { mode: "email" } });
   };
 
-  // A social sign-in creates the account without a code.
+  // A social sign-in creates the account without a code. After onboarding it
+  // ends as the code does: the answers are written and «Du er inne» lists
+  // them before the map. It went straight to the map and wrote nothing (phone
+  // walk 2026-12-23).
   const social = () => {
     const nextHref = markAccountCreated();
-    if (nextHref === "/map") startSession();
+    if (nextHref === "/map" && completeOnboarding()) {
+      setGuestMode(false);
+      resetTo("/onboarding-done" as Href);
+    } else if (nextHref === "/map") startSession();
     else resetTo(nextHref);
   };
 
