@@ -203,7 +203,13 @@ export function ExperienceJoinBar({
         <SignInPrompt
           visible={promptOpen}
           onClose={() => setPromptOpen(false)}
-          action={primary.label.toLowerCase()}
+          // "Du må ha en konto for å …": the button's words, except where
+          // they don't follow "for å" ("meld på venteliste").
+          action={
+            primary.label === "Meld på venteliste"
+              ? "melde deg på ventelisten"
+              : primary.label.toLowerCase()
+          }
         />
       </View>
     </View>
