@@ -216,6 +216,11 @@ function InteresserPage() {
   const listRef = useRef<ScrollView | null>(null);
   const [titleH, setTitleH] = useState(0);
   const [searching, setSearching] = useState(false);
+  // A short hit list («Yoga» alone) left too little to scroll the title
+  // away, so it stopped part way under the progress bar (phone walk
+  // 2026-12-23). While searching, the content is at least the view plus the
+  // title tall, so the dock always goes the whole way.
+  const [viewH, setViewH] = useState(0);
   useEffect(() => {
     if (!searching || !titleH) return;
     const dock = () => listRef.current?.scrollTo({ y: titleH, animated: true });
@@ -282,6 +287,12 @@ function InteresserPage() {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
           stickyHeaderIndices={[1]}
+          onLayout={(e) => setViewH(e.nativeEvent.layout.height)}
+          contentContainerStyle={
+            searching && viewH && titleH
+              ? { minHeight: viewH + titleH }
+              : undefined
+          }
         >
           <View
             className="gap-2 px-4 pt-4"
