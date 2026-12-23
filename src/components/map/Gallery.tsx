@@ -2,16 +2,17 @@
 // a rounded box that pages through the photos with dots (PhotoPager).
 // Bundled fixture photos only (BLOCKED_CONTRACT_GAP: no media contract).
 import { useState } from "react";
-import { type ImageSourcePropType, View } from "react-native";
+import { View } from "react-native";
 
 import { PhotoPager } from "./PhotoPager";
 
+import type { PhotoSource } from "@/fixtures/photoSource";
 export function Gallery({
   photos,
   height = 200,
   label,
 }: {
-  photos: readonly ImageSourcePropType[];
+  photos: readonly PhotoSource[];
   height?: number;
   /** Accessible name, e.g. the place name. */
   label: string;

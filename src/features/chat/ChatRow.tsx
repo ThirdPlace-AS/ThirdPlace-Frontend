@@ -6,7 +6,7 @@
 // for screen readers). The same quick actions sit behind a swipe to the
 // left (ChatSwipe; HIG review CREATE-19), for people who do not hold.
 import { useRef, type ReactNode } from "react";
-import { Pressable, View } from "react-native";
+import { Pressable, View, type HostInstance } from "react-native";
 import ReanimatedSwipeable, {
   type SwipeableMethods,
 } from "react-native-gesture-handler/ReanimatedSwipeable";
@@ -81,7 +81,7 @@ export function ChatRow({
     >
       <Pressable
         onPress={(e) =>
-          measureRect(e.currentTarget as unknown as View, (rect) =>
+          measureRect(e.currentTarget as unknown as HostInstance, (rect) =>
             onPicturePress?.(rect),
           )
         }

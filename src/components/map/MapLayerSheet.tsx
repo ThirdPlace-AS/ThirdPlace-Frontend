@@ -1,6 +1,6 @@
 import { Image } from "expo-image";
 import { useState } from "react";
-import { View, type ImageSourcePropType } from "react-native";
+import { View } from "react-native";
 
 import { IconButton, Pressable, Text, Sheet } from "@/components/ui";
 import { env } from "@/lib/env";
@@ -13,6 +13,7 @@ import {
   type MapType,
 } from "./mapStyles";
 
+import type { PhotoSource } from "@/fixtures/photoSource";
 // Kartlag, laid out after the founder's reference (2026-11-07): a centred
 // title and preview tiles in a three-column grid, the name under each and a
 // pink ring on the one in use.
@@ -31,7 +32,7 @@ import {
 // bottom of the map layer modal"), the way the map's own ⓘ holds its credits. SoftMap (web, Expo Go) has no styles, so
 // a choice only changes the native map.
 
-const STYLE_PREVIEW: Record<MapStylePeriod | "auto", ImageSourcePropType> = {
+const STYLE_PREVIEW: Record<MapStylePeriod | "auto", PhotoSource> = {
   auto: require("../../../assets/map-styles/auto.webp"),
   dawn: require("../../../assets/map-styles/dawn.webp"),
   day: require("../../../assets/map-styles/day.webp"),
@@ -39,10 +40,7 @@ const STYLE_PREVIEW: Record<MapStylePeriod | "auto", ImageSourcePropType> = {
   night: require("../../../assets/map-styles/night.webp"),
 };
 
-const TYPE_PREVIEW: Record<
-  Exclude<MapType, "satellite">,
-  ImageSourcePropType
-> = {
+const TYPE_PREVIEW: Record<Exclude<MapType, "satellite">, PhotoSource> = {
   standard: require("../../../assets/map-styles/type-standard.webp"),
   terrain: require("../../../assets/map-styles/type-terrain.webp"),
 };
@@ -184,7 +182,7 @@ export function MapLayerSheet({
 type Tile = {
   key: string;
   label: string;
-  image: ImageSourcePropType | null;
+  image: PhotoSource | null;
   selected: boolean;
   onPress: () => void;
 };
@@ -229,7 +227,7 @@ function StyleTile({
   onPress,
 }: {
   label: string;
-  image: ImageSourcePropType | null;
+  image: PhotoSource | null;
   selected: boolean;
   width: number;
   onPress: () => void;

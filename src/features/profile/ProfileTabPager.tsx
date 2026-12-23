@@ -32,9 +32,9 @@ import {
   type LayoutChangeEvent,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
-  type ScrollView,
   useWindowDimensions,
   View,
+  type ScrollViewInstance,
 } from "react-native";
 
 import { Icon, type IconName, LINK_TARGET, Pressable } from "@/components/ui";
@@ -67,7 +67,7 @@ export function useTabPager(
   // The list the page rests on; the others ride with the page's scroll.
   const [settled, setSettled] = useState(0);
   const [x] = useState(() => new Animated.Value(0));
-  const ref = useRef<ScrollView>(null);
+  const ref = useRef<ScrollViewInstance>(null);
   // While a tap glides, the tab it is going to (the swipe listener leaves
   // the icons alone until it lands).
   const target = useRef<number | null>(null);

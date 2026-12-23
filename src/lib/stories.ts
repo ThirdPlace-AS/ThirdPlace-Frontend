@@ -1,4 +1,3 @@
-import type { ImageSourcePropType } from "react-native";
 import { createStore, useStore } from "zustand";
 
 import {
@@ -19,6 +18,7 @@ import {
 } from "@/fixtures/images";
 import { onNewAccount, keepWithAccount } from "@/lib/newAccount";
 
+import type { PhotoSource } from "@/fixtures/photoSource";
 // Stories (user 2026-12-18): a photo or video with a short line of text and,
 // if you want, a place or experience it was taken at. A story shows for 24
 // hours, then it is gone unless its owner pinned it to a highlight on their
@@ -53,7 +53,7 @@ const HOUR = 3_600_000;
 const STORY_MS = STORY_HOURS * HOUR;
 
 export type StoryMedia =
-  | { kind: "photo"; source: ImageSourcePropType }
+  | { kind: "photo"; source: PhotoSource }
   | { kind: "video"; uri: string };
 
 /** What a story was taken at; its chip opens that page. */
@@ -382,7 +382,7 @@ export type StoryOwnerInfo = {
   kind: "person" | "place" | "group" | "enterprise" | "community";
   id: string;
   name: string;
-  photo?: ImageSourcePropType;
+  photo?: PhotoSource;
   href: string;
 };
 export function storyOwner(ownerId: string): StoryOwnerInfo | undefined {

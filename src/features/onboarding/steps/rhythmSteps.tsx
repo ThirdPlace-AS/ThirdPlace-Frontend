@@ -7,7 +7,7 @@
 // stored words are Preferanser's (src/lib/preferences.ts), so finish.ts
 // writes valid values. Decorative drawings hide at Større tekst (.mood).
 import { useRef, useState, type ReactNode } from "react";
-import { ScrollView, View } from "react-native";
+import { View, type ScrollViewInstance } from "react-native";
 
 import { SteppedSlider } from "@/components/SteppedSlider";
 import {
@@ -246,7 +246,7 @@ function BrukPage({ n }: StepPageProps) {
   // one of them is already picked, its badge counting them while closed.
   const [more, setMore] = useState(hidden > 0);
   const note = noteFor(use);
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const reduced = useReducedMotion();
   const toggleMore = () => {
     const open = !more;

@@ -1,12 +1,7 @@
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { router, type Href } from "expo-router";
-import {
-  StyleSheet,
-  useWindowDimensions,
-  View,
-  type ImageSourcePropType,
-} from "react-native";
+import { StyleSheet, useWindowDimensions, View } from "react-native";
 
 import { MiniPin } from "@/components/map/MiniPin";
 import { Stars } from "@/components/reviews/ReviewCard";
@@ -29,6 +24,7 @@ import { media } from "@/theme/media";
 
 import { styles, TicketStub } from "./ProfileCards";
 
+import type { PhotoSource } from "@/fixtures/photoSource";
 // The tile icon names what the experience is (camera for a photo walk, cup for
 // coffee), not the user's role in it. Broad tags only win when nothing more
 // specific maps.
@@ -82,7 +78,7 @@ type Memory = {
   key: string;
   href: Href;
   title: string;
-  photo?: ImageSourcePropType;
+  photo?: PhotoSource;
   icon: IconName;
   /** «Arrangert» or «Deltok», on the tile's top left. */
   role: string;
@@ -322,7 +318,7 @@ export function HostingList({
             >
               {h.photo ? (
                 <Image
-                  source={h.photo as ImageSourcePropType}
+                  source={h.photo as PhotoSource}
                   style={StyleSheet.absoluteFill}
                   contentFit="cover"
                   accessible={false}

@@ -3,7 +3,7 @@ import { useNavigation, usePreventRemove } from "expo-router/react-navigation";
 
 // The action that tried to remove the page (back, Android back, a swipe).
 type LeaveAction = Parameters<
-  Parameters<typeof usePreventRemove>[1]
+  NonNullable<Parameters<typeof usePreventRemove>[1]>
 >[0]["data"]["action"];
 
 // Sheets close in 200 ms; leave after that so the page does not go while its

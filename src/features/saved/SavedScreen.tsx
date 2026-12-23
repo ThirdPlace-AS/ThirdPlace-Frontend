@@ -1,10 +1,6 @@
 import { router, type Href } from "expo-router";
 import { useMemo, useState } from "react";
-import {
-  type ImageSourcePropType,
-  useWindowDimensions,
-  View,
-} from "react-native";
+import { useWindowDimensions, View } from "react-native";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 
 import {
@@ -39,6 +35,7 @@ import { Illustration } from "@/components/illustrations/Illustration";
 import { formatRating } from "@/lib/format";
 import { whenLabel } from "@/lib/whenLabel";
 
+import type { PhotoSource } from "@/fixtures/photoSource";
 // The list's padding and gaps as a style (review of the speed pass: no
 // className on an animated component); the values the classes
 // "gap-2 px-gutter pb-12 flex-grow" resolve to (true px since 0427).
@@ -66,7 +63,7 @@ type Row = {
   meta: string;
   placeId?: string;
   /** The tile's photo: the experience's own, else its place's cover. */
-  photo?: ImageSourcePropType;
+  photo?: PhotoSource;
   // Phase 19: every saved thing opens a page, and "Vis på kartet" focuses a
   // pin (a saved business shows its place).
   href: Href;

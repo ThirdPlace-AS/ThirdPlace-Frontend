@@ -1,5 +1,10 @@
 import { useRef, useState } from "react";
-import { AccessibilityInfo, ScrollView, TextInput, View } from "react-native";
+import {
+  AccessibilityInfo,
+  ScrollView,
+  View,
+  type TextInputInstance,
+} from "react-native";
 
 import {
   Button,
@@ -26,7 +31,7 @@ export default function ResetPassword() {
   const [pw, setPw] = useState("");
   const [again, setAgain] = useState("");
   const [tried, setTried] = useState(false);
-  const againRef = useRef<TextInput>(null);
+  const againRef = useRef<TextInputInstance>(null);
   const shortErr = tried && pw.length < PW_MIN ? PW_SHORT : undefined;
   const diffErr =
     (tried || again.length > 0) && again !== pw ? PW_DIFF : undefined;

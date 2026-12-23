@@ -13,8 +13,9 @@ import {
   useRef,
   useState,
   type ReactNode,
+  type ComponentRef,
 } from "react";
-import { TextInput, View } from "react-native";
+import { TextInput, View, type HostInstance } from "react-native";
 
 import { foldText } from "@/components/map/services/mapSearch";
 import { InterestPicker } from "@/components/pickers/InterestPicker";
@@ -836,7 +837,7 @@ export function IdeaTiles({
 // over), so nothing filled in is hidden.
 // The wizard's way to scroll a just-opened section into view (critique
 // 2026-12-16); a no-op outside the wizard.
-export const RevealContext = createContext<(node: View | null) => void>(
+export const RevealContext = createContext<(node: HostInstance | null) => void>(
   () => {},
 );
 
@@ -860,7 +861,7 @@ export function MoreOptions({
     if (filled) setOpen(true);
   }
   const reveal = useContext(RevealContext);
-  const box = useRef<View>(null);
+  const box = useRef<ComponentRef<typeof View>>(null);
   return (
     <View ref={box} className="gap-gutter">
       <Pressable

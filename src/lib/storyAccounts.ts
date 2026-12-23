@@ -1,5 +1,3 @@
-import type { ImageSourcePropType } from "react-native";
-
 import {
   OWNED_COMMUNITY_IDS,
   OWNED_ENTERPRISE_IDS,
@@ -26,6 +24,7 @@ import {
   type Story,
 } from "@/lib/stories";
 
+import type { PhotoSource } from "@/fixtures/photoSource";
 // Who you can post a story as (user 2026-12-19: «Let businesses and groups
 // post stories too»): yourself, each business you run (it posts as its
 // place page, the same businesses the account switcher and Arbeidsflate
@@ -43,7 +42,7 @@ import {
 export type StoryAccount = {
   ownerId: string;
   name: string;
-  photo?: ImageSourcePropType;
+  photo?: PhotoSource;
   /** What the account is, under its name in «Del som». */
   kind:
     | "Deg"

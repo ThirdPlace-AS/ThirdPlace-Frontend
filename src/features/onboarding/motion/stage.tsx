@@ -6,6 +6,7 @@ import {
   useEffect,
   useRef,
   type ReactNode,
+  type ComponentRef,
 } from "react";
 import {
   View,
@@ -70,7 +71,7 @@ export const OnbStage = memo(function OnbStage({
 }: Props) {
   const ctx = useContext(StageCtx);
   const step = useContext(StepCtx);
-  const ref = useRef<View>(null);
+  const ref = useRef<ComponentRef<typeof View>>(null);
   const props = useRef<Omit<StageInfo, "x" | "y" | "w" | "h">>({ name });
   props.current = { name, on, dim, xmlFor, overlay: children };
 

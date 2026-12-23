@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, jest } from "@jest/globals";
 // review PAGES-02 / CREATE-08, 0835).
 const mockShare = jest.fn();
 const mockToast = jest.fn();
-const mockSet = jest.fn(async () => true);
+const mockSet = jest.fn(async (_text: string) => true);
 jest.mock("@/components/Toast", () => ({
   showToast: (...a: unknown[]) => mockToast(...a),
   showToastAfterSheet: (...a: unknown[]) => mockToast(...a),
@@ -14,7 +14,7 @@ jest.mock("react-native/Libraries/Share/Share", () => ({
   default: { share: (...a: unknown[]) => mockShare(...a) },
 }));
 jest.mock("expo-clipboard", () => ({
-  setStringAsync: (...a: unknown[]) => mockSet(...(a as [])),
+  setStringAsync: (...a: unknown[]) => mockSet(...(a as [string])),
 }));
 
 type Clip = typeof import("@/lib/clipboard");

@@ -7,7 +7,8 @@ import {
   Pressable,
   ScrollView,
   View,
-  type TextInput,
+  type TextInputInstance,
+  type ScrollViewInstance,
 } from "react-native";
 
 import {
@@ -71,8 +72,8 @@ export default function Register() {
   const [emailErr, setEmailErr] = useState("");
   const [pwErr, setPwErr] = useState("");
   const [show, setShow] = useState(false);
-  const emailRef = useRef<TextInput>(null);
-  const pwRef = useRef<TextInput>(null);
+  const emailRef = useRef<TextInputInstance>(null);
+  const pwRef = useRef<TextInputInstance>(null);
   // The photo takes the room the form leaves (user: «Photo, shrinks to fit»).
   const [viewH, setViewH] = useState(0);
   const [formH, setFormH] = useState(0);
@@ -85,7 +86,7 @@ export default function Register() {
   // With the keyboard up, both fields and their error lines are kept in
   // view where they fit: the page scrolls toward the form's end, never past
   // the top of the field being typed in (parity audit 2026-12-13 M1).
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const [formY, setFormY] = useState(0);
   const [pwY, setPwY] = useState(0);
   const [focused, setFocused] = useState<"email" | "pw" | null>(null);

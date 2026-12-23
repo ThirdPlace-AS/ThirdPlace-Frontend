@@ -6,8 +6,6 @@
 // `coord` values are MOCK demo points near Oslo for map markers — NOT authoritative
 // places or real geodata.
 
-import type { ImageSourcePropType } from "react-native";
-
 import { buildCatalog } from "./catalog/build";
 import type { InterestId } from "./catalog/interests";
 import { CATALOG_PEOPLE } from "./catalog/people";
@@ -15,6 +13,7 @@ import { RESTAURANTS } from "./catalog/restaurants";
 import { SEEDS } from "./catalog/seeds";
 import { libImage, swipeImage, type LibraryKey, type PhotoRef } from "./images";
 
+import type { PhotoSource } from "@/fixtures/photoSource";
 export const PLACE_CATEGORIES = [
   "Alle",
   "Kafé",
@@ -1023,7 +1022,7 @@ export type MockMeetingPoint = {
 export type MockItineraryStep = {
   title: string;
   text: string;
-  photo: ImageSourcePropType;
+  photo: PhotoSource;
 };
 
 export type MockExperience = {
@@ -1047,7 +1046,7 @@ export type MockExperience = {
   about: string;
   // Bundled sample photos for the swipe-card carousel (MOCK demo art — not real
   // venue media, no canonical asset contract). First is the card's cover.
-  photos: ImageSourcePropType[];
+  photos: PhotoSource[];
   // Per-photo scrim tint (parallel to `photos`): a darkened sample of each
   // photo's lower region, so the swipe card's bottom gradient blends with the
   // image it covers. MOCK/presentational — not a contract field, no canonical

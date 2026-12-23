@@ -10,7 +10,14 @@
 // of what was typed is held only in this module's memory while that page is
 // open: «Rett opp datoen» (and system back) puts it back and returns to the
 // boxes; «Avslutt» forgets it and goes to Welcome.
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ComponentRef,
+} from "react";
 import {
   AccessibilityInfo,
   Keyboard,
@@ -18,6 +25,9 @@ import {
   TextInput,
   View,
   type LayoutChangeEvent,
+  type TextInputInstance,
+  type ScrollViewInstance,
+  type HostInstance,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { create } from "zustand";
@@ -429,7 +439,7 @@ function NamePage(_: StepPageProps) {
   const name = useOnbDraft((s) => s.name);
   const patch = useOnbDraft((s) => s.patch);
   const tried = useTried((s) => s.name);
-  const field = useRef<TextInput | null>(null);
+  const field = useRef<TextInputInstance | null>(null);
   useEffect(() => {
     if (tried) field.current?.focus();
   }, [tried]);
@@ -606,7 +616,7 @@ function AgePage(_: StepPageProps) {
   const [w, onLayout] = useWidth();
   const [p, setP] = useState<BdParts>(() => partsOf(bday));
   const [focus, setFocus] = useState<BdKey | null>(null);
-  const refs = useRef<Record<BdKey, TextInput | null>>({
+  const refs = useRef<Record<BdKey, TextInputInstance | null>>({
     d: null,
     m: null,
     y: null,
@@ -953,8 +963,8 @@ function AreaPage(_: StepPageProps) {
   const [q, setQ] = useState("");
   // While typing, the field moves up so its hits clear the keyboard (as
   // Nasjonalitet, parity audit 2026-12-13 Low: the hit sat on its edge).
-  const scrollRef = useRef<ScrollView | null>(null);
-  const barRef = useRef<View | null>(null);
+  const scrollRef = useRef<ScrollViewInstance | null>(null);
+  const barRef = useRef<ComponentRef<typeof View> | null>(null);
   useScrollToWhileTyping(scrollRef, barRef, !!q.trim());
   const [w, onLayout] = useWidth();
   const a = areaBySlug(slug);
@@ -1105,9 +1115,9 @@ function PausePage(_: StepPageProps) {
     () => sayBack({ kinds, picks, area, saved }),
     [kinds, picks, area, saved],
   );
-  const scroll = useRef<ScrollView>(null);
+  const scroll = useRef<ScrollViewInstance>(null);
   const view = useCallback(
-    () => rectOf(scroll.current as unknown as View | null),
+    () => rectOf(scroll.current as unknown as HostInstance | null),
     [],
   );
   // Laid out by hand, not with OnbPage: the scene comes first and the title

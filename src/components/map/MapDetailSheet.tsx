@@ -15,6 +15,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type ComponentRef,
 } from "react";
 import { useFocusEffect } from "expo-router";
 import {
@@ -24,6 +25,7 @@ import {
   View,
   useWindowDimensions,
   type LayoutChangeEvent,
+  type HostInstance,
 } from "react-native";
 import Animated, {
   Easing,
@@ -310,9 +312,9 @@ export const MapDetailSheet = memo(
     // A link on the page brings one of its sections into view (pageScroll.ts):
     // at the top snap it scrolls there; lower, the sheet rises first and the
     // scroll follows once it rests (tryScrollBack).
-    const pageBox = useRef<View>(null);
+    const pageBox = useRef<ComponentRef<typeof View>>(null);
     const scrollToAnchor = useCallback(
-      (anchor: View | null) =>
+      (anchor: HostInstance | null) =>
         scrollAnchorIn(pageBox.current, anchor, 16, (y) => {
           if (Math.round(animatedIndex.get()) >= 2) {
             scrollRef.current?.scrollTo({ y, animated: true });

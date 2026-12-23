@@ -20,17 +20,19 @@ import {
   useSyncExternalStore,
   type ReactNode,
   type RefObject,
+  type ComponentRef,
 } from "react";
 import {
   AccessibilityInfo,
-  ScrollView,
   StyleSheet,
   TextInput,
   View,
   type StyleProp,
   type ViewStyle,
-  type NativeSyntheticEvent,
-  type TextInputSelectionChangeEventData,
+  type TextInputSelectionChangeEvent,
+  type TextInputInstance,
+  type ScrollViewInstance,
+  type HostInstance,
 } from "react-native";
 import Animated, {
   Easing,
@@ -297,10 +299,10 @@ function FoldGroups({
   onToggle: (v: string) => void;
   /** The page's scroll view: an opened group is brought to the top of it,
    *  so its rows show (prototype toggleFold; parity audit 2026-12-13). */
-  scrollRef?: RefObject<ScrollView | null>;
+  scrollRef?: RefObject<ScrollViewInstance | null>;
 }) {
   const [open, setOpen] = useState<ReadonlySet<number>>(() => new Set(OPEN[q]));
-  const boxes = useRef<(View | null)[]>([]);
+  const boxes = useRef<(HostInstance | null)[]>([]);
   const [opened, setOpened] = useState(-1);
   useEffect(() => {
     if (opened < 0) return;
@@ -615,17 +617,15 @@ function BioPage({ n }: StepPageProps) {
   const answer = useAnswer();
   const c = useThemeColors();
   const scale = useTextScale();
-  const input = useRef<TextInput>(null);
+  const input = useRef<TextInputInstance>(null);
   const sel = useRef({ start: bio.length, end: bio.length });
   const [focused, setFocused] = useState(false);
   // While typing, the card goes to the top of the view so its end (the
   // counter) shows above the keyboard (parity audit 2026-12-13, Low).
-  const scrollRef = useRef<ScrollView>(null);
-  const cardRef = useRef<View>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const cardRef = useRef<ComponentRef<typeof View>>(null);
   useScrollToWhileTyping(scrollRef, cardRef, focused);
-  const onSel = (
-    e: NativeSyntheticEvent<TextInputSelectionChangeEventData>,
-  ) => {
+  const onSel = (e: TextInputSelectionChangeEvent) => {
     sel.current = e.nativeEvent.selection;
   };
   const start = (s: string) => {
@@ -872,8 +872,8 @@ function LangPage({ n }: StepPageProps) {
   const art = useArtShown();
   const [q, setQ] = useState("");
   const f = foldNb(q.trim());
-  const scrollRef = useRef<ScrollView | null>(null);
-  const barRef = useRef<View | null>(null);
+  const scrollRef = useRef<ScrollViewInstance | null>(null);
+  const barRef = useRef<ComponentRef<typeof View> | null>(null);
   useScrollToWhileTyping(scrollRef, barRef, !!f);
   const list = LANGS.filter(
     (l) => !f || foldNb(l).includes(f) || langs.includes(l),
@@ -974,7 +974,7 @@ function DietPage({ n }: StepPageProps) {
   const answer = useAnswer();
   const art = useArtShown();
   const on = useMemo(() => dietOn(diet), [diet]);
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const toggle = useCallback(
     (v: string) =>
       answer({
@@ -1158,7 +1158,7 @@ function AccessPage({ n }: StepPageProps) {
   const answer = useAnswer();
   const art = useArtShown();
   const on = useMemo(() => entOn(access), [access]);
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const toggle = useCallback(
     (v: string) =>
       answer({
@@ -1385,8 +1385,8 @@ function NatPage({ n }: StepPageProps) {
   const qt = q.trim();
   const f = foldNb(qt);
   const list = natList(f, nats);
-  const scrollRef = useRef<ScrollView | null>(null);
-  const barRef = useRef<View | null>(null);
+  const scrollRef = useRef<ScrollViewInstance | null>(null);
+  const barRef = useRef<ComponentRef<typeof View> | null>(null);
   useScrollToWhileTyping(scrollRef, barRef, !!f);
   useAnnounceHits(q, f ? list.length : 0);
   const full = nats.length >= NAT_MAX;

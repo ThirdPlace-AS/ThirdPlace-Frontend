@@ -28,6 +28,17 @@ import {
 } from "@/hooks/useNotificationReads";
 import { followerPeople, resetFollowing } from "@/lib/following";
 
+// The first row's «…» or Slett. Gesture Handler 3 keeps a closed row's swipe
+// buttons untouchable (pointerEvents "none" until it is swiped open), which
+// Jest cannot do; the row's accessibility actions call the same handlers.
+function rowAction(actionName: "more" | "delete") {
+  const row = screen.UNSAFE_root.findAll(
+    (n) =>
+      typeof n.type === "string" && Array.isArray(n.props.accessibilityActions),
+  )[0]!;
+  fireEvent(row, "accessibilityAction", { nativeEvent: { actionName } });
+}
+
 jest.mock("expo-router", () => ({
   router: {
     push: jest.fn(),
@@ -117,12 +128,12 @@ describe("Varsler swipe actions", () => {
     const reads = renderHook(() => useNotificationReads());
     const before = reads.result.current.items.length;
     render(<NotificationsScreen />, { wrapper });
-    fireEvent.press(screen.getAllByLabelText("Slett")[0]!);
+    rowAction("delete");
     expect(screen.getByText("Vil du slette dette varselet?")).toBeTruthy();
     fireEvent.press(screen.getByRole("button", { name: "Avbryt" }));
     reads.rerender({});
     expect(reads.result.current.items.length).toBe(before);
-    fireEvent.press(screen.getAllByLabelText("Slett")[0]!);
+    rowAction("delete");
     // The sheet's confirm, after every row's swipe action.
     fireEvent.press(screen.getAllByRole("button", { name: "Slett" }).at(-1)!);
     reads.rerender({});
@@ -133,7 +144,7 @@ describe("Varsler swipe actions", () => {
     const reads = renderHook(() => useNotificationReads());
     const before = reads.result.current.items.length;
     render(<NotificationsScreen />, { wrapper });
-    fireEvent.press(screen.getAllByLabelText("Flere valg")[0]!);
+    rowAction("more");
     fireEvent.press(screen.getByRole("button", { name: "Ikke interessert" }));
     reads.rerender({});
     expect(reads.result.current.items.length).toBeLessThan(before);
@@ -143,12 +154,12 @@ describe("Varsler swipe actions", () => {
     const before = followerPeople().length;
     render(<NotificationsScreen />, { wrapper });
     // The first row is Maria Movik's join under «Nye»; she follows you.
-    fireEvent.press(screen.getAllByLabelText("Flere valg")[0]!);
+    rowAction("more");
     fireEvent.press(screen.getByRole("button", { name: "Fjern følger" }));
     expect(followerPeople().length).toBe(before - 1);
     // No Følg tilbake once they no longer follow you.
     expect(screen.queryByLabelText("Følg tilbake Jonas Berg")).toBeNull();
-    fireEvent.press(screen.getAllByLabelText("Flere valg")[0]!);
+    rowAction("more");
     expect(screen.queryByRole("button", { name: "Fjern følger" })).toBeNull();
   });
 });

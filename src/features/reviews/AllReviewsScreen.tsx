@@ -159,7 +159,7 @@ export function AllReviewsScreen({ kind }: { kind: "experience" | "place" }) {
                 Prøv et annet ord.
               </Text>
             </View>
-          ) : null
+          ) : undefined
         }
       />
       <SortSheet

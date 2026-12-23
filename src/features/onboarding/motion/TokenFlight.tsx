@@ -9,8 +9,19 @@
 // at 84 % through a JS timer, so a dropped frame never keeps a word blank.
 // A token cut short (its page left) lands at once. Reduced motion: no tokens,
 // every word shows at rest.
-import { useCallback, useEffect, useRef, useState } from "react";
-import { type LayoutChangeEvent, StyleSheet, View } from "react-native";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ComponentRef,
+} from "react";
+import {
+  type LayoutChangeEvent,
+  StyleSheet,
+  View,
+  type HostInstance,
+} from "react-native";
 import Animated, {
   cancelAnimation,
   Easing,
@@ -37,7 +48,7 @@ import {
 type Point = { x: number; y: number };
 
 /** A view's rectangle in window coordinates, or null if it has none. */
-export function rectOf(view: View | null): Promise<Rect | null> {
+export function rectOf(view: HostInstance | null): Promise<Rect | null> {
   return new Promise((resolve) => {
     if (!view) return resolve(null);
     view.measureInWindow((x, y, w, h) =>
@@ -154,7 +165,7 @@ export function TokenFlight({
 }) {
   const reduced = useReducedMotion();
   const colorOf = useGroupColor();
-  const ref = useRef<View>(null);
+  const ref = useRef<ComponentRef<typeof View>>(null);
   const [origin, setOrigin] = useState<Point | null>(null);
 
   const measure = useCallback(() => {

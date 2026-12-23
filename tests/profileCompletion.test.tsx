@@ -248,7 +248,7 @@ describe("Rediger profil", () => {
     expect(guard().blocked).toBe(false);
     fireEvent.changeText(screen.getByDisplayValue("Ola Nordmann"), "Ola N.");
     expect(guard().blocked).toBe(true);
-    act(() => guard().tryLeave({ data: { action: BACK } }));
+    act(() => guard().tryLeave!({ data: { action: BACK }, repeat: jest.fn() }));
     expect(screen.getByText("Forkaste endringene?")).toBeTruthy();
     fireEvent.press(screen.getByText("Forkast"));
     act(() => jest.advanceTimersByTime(300));
@@ -259,13 +259,13 @@ describe("Rediger profil", () => {
   it("stays on Fortsett å redigere; Lagre leaves without asking", () => {
     render(<EditProfileScreen />, { wrapper });
     fireEvent.changeText(screen.getByDisplayValue("Ola Nordmann"), "Ola N.");
-    act(() => guard().tryLeave({ data: { action: BACK } }));
+    act(() => guard().tryLeave!({ data: { action: BACK }, repeat: jest.fn() }));
     fireEvent.press(screen.getByText("Fortsett å redigere"));
     expect(dispatch).not.toHaveBeenCalled();
     fireEvent.press(screen.getByText("Lagre"));
     expect(mockBack).toHaveBeenCalledTimes(1);
     // The back from Lagre reaches the guard before the next render: it goes.
-    act(() => guard().tryLeave({ data: { action: BACK } }));
+    act(() => guard().tryLeave!({ data: { action: BACK }, repeat: jest.fn() }));
     expect(dispatch).toHaveBeenCalledWith(BACK);
     expect(getMyProfile().name).toBe("Ola N.");
   });

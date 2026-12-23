@@ -7,6 +7,7 @@ import {
   Text as RNText,
   useWindowDimensions,
   type TextProps as RNTextProps,
+  type TextInstance,
 } from "react-native";
 
 import { useTextScale } from "@/lib/a11yPrefs";
@@ -115,7 +116,7 @@ const HEADING: ReadonlySet<TextVariant> = new Set(["display", "h1", "h2"]);
 
 export type TextProps = RNTextProps & {
   /** The native text, e.g. to send a screen reader to it (useFocusOnMount). */
-  ref?: Ref<RNText>;
+  ref?: Ref<TextInstance>;
   variant?: TextVariant;
   weight?: FontWeight;
   tone?: TextTone;

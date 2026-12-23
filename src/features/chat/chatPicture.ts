@@ -2,7 +2,6 @@
 // place's cover or the group's cover. The chat row draws it small (review
 // 2026-12-22, F8: groups and places showed initials or a glyph) and the peek
 // draws it large.
-import type { ImageSourcePropType } from "react-native";
 
 import {
   experienceById,
@@ -13,8 +12,9 @@ import {
 } from "@/fixtures";
 import { coverForPlace, libImage } from "@/fixtures/images";
 
+import type { PhotoSource } from "@/fixtures/photoSource";
 /** The chat's own picture, when it has one. */
-export function chatPicture(chat: MockChat): ImageSourcePropType | undefined {
+export function chatPicture(chat: MockChat): PhotoSource | undefined {
   if (chat.personId) {
     const avatar = personById(chat.personId)?.avatar;
     return avatar ? libImage(avatar) : undefined;

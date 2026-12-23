@@ -5,10 +5,10 @@
 // Bundled demo art only (no media contract).
 import { useRef, useState } from "react";
 import {
-  type ImageSourcePropType,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
   View,
+  type ScrollViewInstance,
 } from "react-native";
 // Gesture-handler ScrollView: a plain RN one lost the horizontal pan to the
 // browse sheet's gesture handler, so photos never paged.
@@ -18,6 +18,7 @@ import { LoadingImage } from "@/components/ui/LoadingImage";
 import { pageAfterDrag } from "@/components/ui/pageAfterDrag";
 import { ON_MEDIA_HALO } from "@/theme";
 
+import type { PhotoSource } from "@/fixtures/photoSource";
 export {
   PAGE_TURN_SHARE,
   PAGE_TURN_SPEED,
@@ -33,7 +34,7 @@ export function PhotoPager({
   dotsAt = "bottom",
   dotsRow,
 }: {
-  photos: ImageSourcePropType[];
+  photos: PhotoSource[];
   /** The pager's width when the parent already knows it (the browse list
    * measures its cards once), so no layout pass is needed before the first
    * photo paints. Measured with onLayout when left out. */
@@ -53,7 +54,7 @@ export function PhotoPager({
   // was decoded up front, ~100 bitmaps after scrolling the browse list).
   // The pages not yet mounted keep their width, so paging lines up.
   const [allPages, setAllPages] = useState(false);
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const dragFrom = useRef(0);
   const show = (i: number) => {
     setIndex(i);

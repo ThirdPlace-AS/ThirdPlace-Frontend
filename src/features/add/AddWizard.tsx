@@ -1,6 +1,12 @@
 import { useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Keyboard, ScrollView, View } from "react-native";
+import {
+  Keyboard,
+  ScrollView,
+  View,
+  type ScrollViewInstance,
+  type HostInstance,
+} from "react-native";
 
 import {
   FadeSwap,
@@ -81,12 +87,12 @@ export function AddWizard() {
     setNudgeKind(draft.kind);
     setNudgedAt(null);
   }
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const scrollY = useRef(0);
   // A section opened under the keyboard showed no change (critique
   // 2026-12-16): bring its top up under the header.
-  const reveal = useCallback((node: View | null) => {
-    const list = scrollRef.current as unknown as View | null;
+  const reveal = useCallback((node: HostInstance | null) => {
+    const list = scrollRef.current as unknown as HostInstance | null;
     if (!node || !list) return;
     setTimeout(() => {
       list.measureInWindow((_x, listTop) => {

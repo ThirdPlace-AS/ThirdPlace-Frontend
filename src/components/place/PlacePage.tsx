@@ -7,7 +7,7 @@
 // vite (tilgjengelighet, spesielle åpningstider, kilde); footer links. Every
 // fact once. MOCK fixture data; no booking or ranking (BLOCKED_CONTRACT_GAP).
 import type { Href } from "expo-router";
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState, type ComponentRef } from "react";
 import {
   useSheetStageFirst,
   useSheetStageReady,
@@ -217,7 +217,7 @@ export function PlacePage({
   // The rating link brings the page's own reviews into view (Airbnb
   // tap-through 2026-11-26); without a scrolling host, or before they have
   // mounted, it opens all reviews as before.
-  const reviewsAnchor = useRef<View>(null);
+  const reviewsAnchor = useRef<ComponentRef<typeof View>>(null);
   const pageScroll = usePageScroll();
   const toReviews = () => {
     if (!pageScroll?.scrollToAnchor(reviewsAnchor.current))

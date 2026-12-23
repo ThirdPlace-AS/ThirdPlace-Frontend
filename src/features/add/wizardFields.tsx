@@ -1,5 +1,5 @@
 import { type ReactNode, useMemo, useState } from "react";
-import { Pressable, View, type ImageSourcePropType } from "react-native";
+import { Pressable, View } from "react-native";
 
 import {
   Chip,
@@ -24,6 +24,7 @@ import { durationMinutes } from "@/fixtures/created";
 import { MoreOptions } from "./controls";
 import { formatDate, MONTHS, WEEKDAYS } from "./wizardData";
 
+import type { PhotoSource } from "@/fixtures/photoSource";
 // The picked spot as a pin on a drawn map tile, with its address or area.
 export function WherePreview({
   name,
@@ -120,7 +121,7 @@ export function PhotoOrder({
   onChange,
 }: {
   photos: number[];
-  sourceOf: (i: number) => ImageSourcePropType;
+  sourceOf: (i: number) => PhotoSource;
   onChange: (photos: number[]) => void;
 }) {
   const move = (from: number, to: number) => {

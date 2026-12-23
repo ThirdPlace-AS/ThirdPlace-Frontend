@@ -1,6 +1,11 @@
 import { router, type Href } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Animated, ScrollView, View } from "react-native";
+import {
+  Animated,
+  ScrollView,
+  View,
+  type ScrollViewInstance,
+} from "react-native";
 
 import {
   Header,
@@ -118,7 +123,7 @@ export default function ProfileScreen() {
   // bar's backdrop and the lists riding down during a tab switch.
   const [scrollY] = useState(() => new Animated.Value(0));
   const pageY = useRef(0);
-  const pageRef = useRef<ScrollView>(null);
+  const pageRef = useRef<ScrollViewInstance>(null);
   const onScroll = useMemo(
     () =>
       Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], {

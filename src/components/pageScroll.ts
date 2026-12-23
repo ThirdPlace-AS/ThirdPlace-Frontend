@@ -4,12 +4,12 @@
 // scrolls to the reviews instead of leaving the page). Without a host (Sveip's
 // details) the caller keeps its old link.
 import { createContext, useContext } from "react";
-import type { View } from "react-native";
+import type { HostInstance } from "react-native";
 
 export type PageScroller = {
   /** Scrolls the page so `anchor` sits just below the top bar. False when
    *  it cannot (the caller falls back). */
-  scrollToAnchor: (anchor: View | null) => boolean;
+  scrollToAnchor: (anchor: HostInstance | null) => boolean;
 };
 
 export const PageScrollContext = createContext<PageScroller | null>(null);
@@ -27,8 +27,8 @@ export const ANCHOR_GAP = 16;
  * `scrollTo`. Call from an event, never during render.
  */
 export function scrollAnchorIn(
-  box: View | null,
-  anchor: View | null,
+  box: HostInstance | null,
+  anchor: HostInstance | null,
   padTop: number,
   scrollTo: (y: number) => void,
 ): boolean {

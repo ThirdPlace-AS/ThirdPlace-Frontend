@@ -7,7 +7,6 @@
 // Experiences show a places-left line, never a status word (founder
 // 2026-11-06: no open/closed indicators on experiences); places keep their
 // opening hours ("Åpent nå" / "Stengt nå") because that is what they are.
-import type { ImageSourcePropType } from "react-native";
 
 import type { IconName } from "@/components/ui";
 import { goingLine } from "@/lib/going";
@@ -44,6 +43,7 @@ import { distanceLabelFor, getOrigin, type Origin } from "@/lib/origin";
 import { media } from "@/theme";
 import { whenLabel } from "@/lib/whenLabel";
 
+import type { PhotoSource } from "@/fixtures/photoSource";
 export type DeckKind = "experience" | "place";
 
 /** An info line. `goingId`: the experience whose "who is going" the card
@@ -55,7 +55,7 @@ export type DeckItem = {
   kind: DeckKind;
   id: string;
   title: string;
-  photos: ImageSourcePropType[];
+  photos: PhotoSource[];
   /** Per-photo bottom scrim tint (parallel to photos). */
   scrims: string[];
   lines: DeckLine[];

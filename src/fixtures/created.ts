@@ -7,7 +7,6 @@
 // something is added. A reload clears them — persistence and publishing are
 // contract-blocked (BLOCKED_CONTRACT_GAP); nothing is sent anywhere.
 import { createStore, useStore } from "zustand";
-import type { ImageSourcePropType } from "react-native";
 
 import { media } from "@/theme/media";
 
@@ -43,6 +42,7 @@ import { getMyProfile } from "@/lib/myProfile";
 import { clockLabel } from "@/lib/format";
 import { isNewAccount, keepWithAccount, viewer } from "@/lib/newAccount";
 
+import type { PhotoSource } from "@/fixtures/photoSource";
 const viewerActivity = () => viewer().activity;
 
 const store = createStore(() => ({ version: 0 }));
@@ -66,7 +66,7 @@ const submittedPlaceDetails: SubmittedPlace[] = [];
 export type PlaceDetails = {
   category: string | null;
   about: string;
-  photos: ImageSourcePropType[];
+  photos: PhotoSource[];
   features: string[];
   season: string;
   /** The street address as typed, or "" (no geocoding). */
@@ -491,7 +491,7 @@ export type NewExperienceInput = {
   /** A place name, or an Oslo area for "Annet sted". */
   area: string;
   meetingPoint: string;
-  photos: ImageSourcePropType[];
+  photos: PhotoSource[];
   date: string; // ISO yyyy-mm-dd
   startTime: string; // HH:MM
   duration: string;
@@ -508,7 +508,7 @@ export type NewExperienceInput = {
   /** What happens in each step, by the steps' index (optional). */
   stepTexts?: string[];
   /** Each step's own photo, by the steps' index (else the photos in turn). */
-  stepPhotos?: (ImageSourcePropType | undefined)[];
+  stepPhotos?: (PhotoSource | undefined)[];
   /** The group it belongs to (optional; one the creator is in). */
   groupId?: string;
   /** Tilgjengelighet at an area (a place keeps its own facts). */

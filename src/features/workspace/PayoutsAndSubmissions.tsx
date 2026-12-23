@@ -1,7 +1,7 @@
 import { router } from "expo-router";
 import { useState } from "react";
 import { Image } from "expo-image";
-import { ScrollView, View, type ImageSourcePropType } from "react-native";
+import { ScrollView, View } from "react-native";
 
 import {
   Badge,
@@ -18,6 +18,7 @@ import { EmptyState } from "@/components/states/StateView";
 import { submittedPlaceList, useCreatedVersion } from "@/fixtures/created";
 import { useIsNewAccount } from "@/lib/newAccount";
 
+import type { PhotoSource } from "@/fixtures/photoSource";
 // Utbetalinger (PDF p21) — STRUCTURE ONLY. Shows the payout method slot, the
 // payout schedule and an empty history. It never asks for or shows bank or
 // account numbers and moves no money (prohibited + BLOCKED_CONTRACT_GAP).
@@ -81,7 +82,7 @@ type Sub = {
   /** What the person sent in (their own submissions only). */
   category?: string | null;
   about?: string;
-  photos?: ImageSourcePropType[];
+  photos?: PhotoSource[];
   details?: string[];
 };
 const SUBS: Sub[] = [

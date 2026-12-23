@@ -19,24 +19,6 @@ const ROOT = path.join(__dirname, "..");
 
 const PATCHES = [
   {
-    // Android SIGSEGV in MountingCoordinator::pullTransaction on a cold
-    // launch (ledger TP-FE-20261110-0351), fixed upstream in 4.28.0.
-    pkg: "react-native-screens",
-    version: "4.26.2",
-    fixedIn: "4.28.0",
-    file: "react-native-screens+4.26.2.patch",
-    markers: [
-      [
-        "android/src/main/cpp/NativeProxy.cpp",
-        "removalListener()->setListener(",
-      ],
-      [
-        "cpp/RNSScreenRemovalListener.cpp",
-        "RNSScreenRemovalListener::setListener(",
-      ],
-    ],
-  },
-  {
     // The map page sheet's lower part went unpainted on a slow drag down
     // (ledger TP-PHASE0-FE-0576): gorhom animated its content mask height on
     // every drag frame; its bottom padding followed the drag too, which laid

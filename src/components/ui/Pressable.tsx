@@ -12,7 +12,13 @@
 //                      flex-row…) + `contentStyle` (sizes, elevation)
 // Keeping the core Pressable outermost keeps hitSlop working (a touchable
 // can't receive touches outside its parent's bounds).
-import { forwardRef, useMemo, useState, type ReactNode } from "react";
+import {
+  forwardRef,
+  useMemo,
+  useState,
+  type ReactNode,
+  type ComponentRef,
+} from "react";
 import {
   Animated as RNAnimated,
   Pressable as RNPressable,
@@ -99,157 +105,158 @@ export function stripInteractive(cls?: string): string | undefined {
 // mounted; Filtre alone mounts dozens, and its open committed about 11 %
 // sooner without them on the emulator (median of 10 runs against 5). The
 // look is the same: a quick spring scale, or a dim under reduced motion.
-export const Pressable = forwardRef<View, PressableProps>(function Pressable(
-  {
-    children,
-    className,
-    style,
-    contentClassName,
-    contentStyle,
-    feedback = "scale",
-    pressedScale = 0.97,
-    dimWhenDisabled = true,
-    fill = false,
-    disabled,
-    onPressIn,
-    onPressOut,
-    onPress,
-    accessibilityState,
-    ...rest
-  },
-  ref,
-) {
-  const reduced = useReducedMotion();
-  const c = useThemeColors();
-  // 0 at rest, 1 while pressed; animated natively once it has started.
-  const [pressed] = useState(() => new RNAnimated.Value(0));
-  // Fades (dim, fill, and every press under reduced motion) run on a timer.
-  const fades = reduced || feedback === "dim" || feedback === "fill";
-  const animated = useMemo(() => {
-    if (feedback === "none" || feedback === "fill") return null;
-    if (feedback === "dim")
-      return {
-        opacity: pressed.interpolate({
-          inputRange: [0, 1],
-          outputRange: [1, 0.6],
-        }),
-      };
-    if (reduced)
-      return {
-        opacity: pressed.interpolate({
-          inputRange: [0, 1],
-          outputRange: [1, 0.7],
-        }),
-      };
-    return {
-      transform: [
-        {
-          scale: pressed.interpolate({
+export const Pressable = forwardRef<ComponentRef<typeof View>, PressableProps>(
+  function Pressable(
+    {
+      children,
+      className,
+      style,
+      contentClassName,
+      contentStyle,
+      feedback = "scale",
+      pressedScale = 0.97,
+      dimWhenDisabled = true,
+      fill = false,
+      disabled,
+      onPressIn,
+      onPressOut,
+      onPress,
+      accessibilityState,
+      ...rest
+    },
+    ref,
+  ) {
+    const reduced = useReducedMotion();
+    const c = useThemeColors();
+    // 0 at rest, 1 while pressed; animated natively once it has started.
+    const [pressed] = useState(() => new RNAnimated.Value(0));
+    // Fades (dim, fill, and every press under reduced motion) run on a timer.
+    const fades = reduced || feedback === "dim" || feedback === "fill";
+    const animated = useMemo(() => {
+      if (feedback === "none" || feedback === "fill") return null;
+      if (feedback === "dim")
+        return {
+          opacity: pressed.interpolate({
             inputRange: [0, 1],
-            outputRange: [1, pressedScale],
+            outputRange: [1, 0.6],
           }),
-        },
-      ],
-    };
-  }, [feedback, reduced, pressed, pressedScale]);
-
-  const tint = useMemo(
-    () =>
-      feedback === "fill"
-        ? {
-            backgroundColor: c.ink,
-            opacity: pressed.interpolate({
+        };
+      if (reduced)
+        return {
+          opacity: pressed.interpolate({
+            inputRange: [0, 1],
+            outputRange: [1, 0.7],
+          }),
+        };
+      return {
+        transform: [
+          {
+            scale: pressed.interpolate({
               inputRange: [0, 1],
-              outputRange: [0, 0.06],
+              outputRange: [1, pressedScale],
             }),
-          }
-        : null,
-    [feedback, c.ink, pressed],
-  );
-  const moves = !!animated || !!tint;
+          },
+        ],
+      };
+    }, [feedback, reduced, pressed, pressedScale]);
 
-  const to = (v: number) =>
-    (fades
-      ? RNAnimated.timing(pressed, {
-          toValue: v,
-          duration: duration.fast,
-          useNativeDriver: true,
-        })
-      : RNAnimated.spring(pressed, {
-          toValue: v,
-          useNativeDriver: true,
-          ...spring.snappy,
-        })
-    ).start();
+    const tint = useMemo(
+      () =>
+        feedback === "fill"
+          ? {
+              backgroundColor: c.ink,
+              opacity: pressed.interpolate({
+                inputRange: [0, 1],
+                outputRange: [0, 0.06],
+              }),
+            }
+          : null,
+      [feedback, c.ink, pressed],
+    );
+    const moves = !!animated || !!tint;
 
-  const handleIn = (e: GestureResponderEvent) => {
-    // A Sheet or Overlay this press opens grows from here (0457).
-    notePressOrigin(e.nativeEvent.pageX, e.nativeEvent.pageY);
-    if (moves) to(1);
-    onPressIn?.(e);
-  };
-  const handleOut = (e: GestureResponderEvent) => {
-    if (moves) to(0);
-    onPressOut?.(e);
-  };
-  // Always hand RN a handler, so a press without onPress (a busy Button)
-  // ends here instead of reaching a parent's onPress.
-  const handlePress = (e: GestureResponderEvent) => {
-    onPress?.(e);
-  };
+    const to = (v: number) =>
+      (fades
+        ? RNAnimated.timing(pressed, {
+            toValue: v,
+            duration: duration.fast,
+            useNativeDriver: true,
+          })
+        : RNAnimated.spring(pressed, {
+            toValue: v,
+            useNativeDriver: true,
+            ...spring.snappy,
+          })
+      ).start();
 
-  return (
-    <RNPressable
-      ref={ref}
-      disabled={disabled}
-      accessibilityState={{ ...accessibilityState, disabled: !!disabled }}
-      onPressIn={handleIn}
-      onPressOut={handleOut}
-      onPress={handlePress}
-      className={className}
-      style={style}
-      {...rest}
-    >
-      <RNAnimated.View
-        style={[
-          animated,
-          disabled && dimWhenDisabled ? { opacity: 0.4 } : null,
-          fill ? { flexGrow: 1 } : null,
-        ]}
+    const handleIn = (e: GestureResponderEvent) => {
+      // A Sheet or Overlay this press opens grows from here (0457).
+      notePressOrigin(e.nativeEvent.pageX, e.nativeEvent.pageY);
+      if (moves) to(1);
+      onPressIn?.(e);
+    };
+    const handleOut = (e: GestureResponderEvent) => {
+      if (moves) to(0);
+      onPressOut?.(e);
+    };
+    // Always hand RN a handler, so a press without onPress (a busy Button)
+    // ends here instead of reaching a parent's onPress.
+    const handlePress = (e: GestureResponderEvent) => {
+      onPress?.(e);
+    };
+
+    return (
+      <RNPressable
+        ref={ref}
+        disabled={disabled}
+        accessibilityState={{ ...accessibilityState, disabled: !!disabled }}
+        onPressIn={handleIn}
+        onPressOut={handleOut}
+        onPress={handlePress}
+        className={className}
+        style={style}
+        {...rest}
       >
-        <View
-          className={stripInteractive(contentClassName)}
-          style={[fill ? { flexGrow: 1 } : null, contentStyle]}
+        <RNAnimated.View
+          style={[
+            animated,
+            disabled && dimWhenDisabled ? { opacity: 0.4 } : null,
+            fill ? { flexGrow: 1 } : null,
+          ]}
         >
-          {children}
-        </View>
-        {tint ? (
-          <RNAnimated.View
-            pointerEvents="none"
-            style={[StyleSheet.absoluteFill, tint]}
-          />
-        ) : null}
-      </RNAnimated.View>
-    </RNPressable>
-  );
-});
+          <View
+            className={stripInteractive(contentClassName)}
+            style={[fill ? { flexGrow: 1 } : null, contentStyle]}
+          >
+            {children}
+          </View>
+          {tint ? (
+            <RNAnimated.View
+              pointerEvents="none"
+              style={[StyleSheet.absoluteFill, tint]}
+            />
+          ) : null}
+        </RNAnimated.View>
+      </RNPressable>
+    );
+  },
+);
 
 /** A text link: its own 44 pt box, the link slop, and a dim while pressed
  *  (the raw React Native Pressable showed nothing, HIG review DS-18). Works
  *  under expo-router's `<Link asChild>`; layout goes in `style`, since a
  *  className there was dropped (0743). */
-export const TextLink = forwardRef<View, PressableProps>(function TextLink(
-  { style, ...rest },
-  ref,
-) {
-  return (
-    <Pressable
-      ref={ref}
-      accessibilityRole="link"
-      hitSlop={LINK_SLOP}
-      feedback="dim"
-      style={[LINK_TARGET, style]}
-      {...rest}
-    />
-  );
-});
+export const TextLink = forwardRef<ComponentRef<typeof View>, PressableProps>(
+  function TextLink({ style, ...rest }, ref) {
+    return (
+      <Pressable
+        ref={ref}
+        accessibilityRole="link"
+        hitSlop={LINK_SLOP}
+        feedback="dim"
+        style={[LINK_TARGET, style]}
+        {...rest}
+      />
+    );
+  },
+);

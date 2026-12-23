@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from "react";
-import { Pressable, View } from "react-native";
+import { Pressable, View, type HostInstance } from "react-native";
 
 import { Screen, Text } from "@/components/ui";
 import type { SceneName } from "@/features/onboarding/art/scenes.generated";
@@ -91,7 +91,7 @@ export default function OnboardingMotion() {
   );
   const renderStep = useCallback((n: StepId) => <Page n={n} />, []);
   const nx = nextOf(step, ALL);
-  const wordRefs = useRef<(View | null)[]>([]);
+  const wordRefs = useRef<(HostInstance | null)[]>([]);
   const run = useRef(0);
   const [tokens, setTokens] = useState<TokenSpec[]>(NO_TOKENS);
   const [blank, setBlank] = useState<ReadonlySet<string>>(new Set());

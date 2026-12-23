@@ -1,6 +1,13 @@
 import { router, useLocalSearchParams, type Href } from "expo-router";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { FlatList, Keyboard, Pressable, TextInput, View } from "react-native";
+import {
+  FlatList,
+  Keyboard,
+  Pressable,
+  TextInput,
+  View,
+  type TextInputInstance,
+} from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
   FadeInDown,
@@ -321,7 +328,7 @@ export default function ChatThreadScreen() {
           ListFooterComponent={
             joinedHere && !firstSentId && messages.length > 0 ? (
               <JoinedLine />
-            ) : null
+            ) : undefined
           }
         />
 
@@ -375,7 +382,7 @@ function Composer({
   onSend: (text: string) => void;
 }) {
   const colors = useThemeColors();
-  const input = useRef<TextInput>(null);
+  const input = useRef<TextInputInstance>(null);
   const [initial] = useState(() => chatDraft(chatId));
   const text = useRef(initial);
   const [ready, setReady] = useState(initial.trim().length > 0);

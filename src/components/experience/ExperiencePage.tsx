@@ -7,17 +7,20 @@
 // appears twice; everything a creator enters in Legg til shows once. The join
 // action lives in the host's floating ExperienceJoinBar card.
 import type { Href } from "expo-router";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+  type ComponentRef,
+} from "react";
 import {
   useSheetStageFirst,
   useSheetStageReady,
 } from "@/components/map/sheetStage";
 import { useSharedValue } from "react-native-reanimated";
-import {
-  View,
-  useWindowDimensions,
-  type ImageSourcePropType,
-} from "react-native";
+import { View, useWindowDimensions } from "react-native";
 import { MomentsRow } from "@/components/stories/StoryRows";
 import {
   Gesture,
@@ -85,6 +88,7 @@ import { ExperienceRailCard, RAIL_CARD_STEP } from "./ExperienceRailCard";
 import { JoinedCard } from "./JoinedCard";
 import { hostPerson, moreExperiences } from "./experienceMeta";
 
+import type { PhotoSource } from "@/fixtures/photoSource";
 /** Height of the page top bar below the status bar (the route page and the
  *  map sheet's top snap share it so both pages line up). */
 export const PAGE_BAR_ROW = 52;
@@ -226,7 +230,7 @@ export function ExperiencePage({
   // The rating link brings the page's own reviews into view (Airbnb
   // tap-through 2026-11-26); without a scrolling host, or before they have
   // mounted, it opens all reviews as before.
-  const reviewsAnchor = useRef<View>(null);
+  const reviewsAnchor = useRef<ComponentRef<typeof View>>(null);
   const pageScroll = usePageScroll();
   const toReviews = () => {
     if (!pageScroll?.scrollToAnchor(reviewsAnchor.current))
@@ -750,7 +754,7 @@ export function HeroGallery({
   photos,
 }: {
   title: string;
-  photos: ImageSourcePropType[];
+  photos: PhotoSource[];
 }) {
   const { width } = useWindowDimensions();
   const [page, setPage] = useState(0);

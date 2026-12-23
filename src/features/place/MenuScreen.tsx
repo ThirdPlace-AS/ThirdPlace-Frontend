@@ -20,6 +20,7 @@ import {
   type NativeSyntheticEvent,
   ScrollView,
   View,
+  type ScrollViewInstance,
 } from "react-native";
 
 import {
@@ -146,8 +147,8 @@ export default function MenuScreen() {
   // A tapped photo pages through its section's photographed items (0458).
   const photos = useMenuPhotos();
 
-  const page = useRef<ScrollView>(null);
-  const bar = useRef<ScrollView>(null);
+  const page = useRef<ScrollViewInstance>(null);
+  const bar = useRef<ScrollViewInstance>(null);
   // Where each section starts on the page, and each chip in the row.
   const sectionY = useRef<number[]>([]);
   const chipX = useRef<number[]>([]);

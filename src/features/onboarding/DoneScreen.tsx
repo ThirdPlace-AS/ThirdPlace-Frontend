@@ -8,7 +8,12 @@
 // motion the tags show at rest.
 import { type Href } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ScrollView, View } from "react-native";
+import {
+  ScrollView,
+  View,
+  type ScrollViewInstance,
+  type HostInstance,
+} from "react-native";
 
 import {
   Button,
@@ -64,7 +69,7 @@ function Row({
   first: boolean;
   /** Tags waiting for their token. */
   hidden: ReadonlySet<string>;
-  tagRef: (key: string, v: View | null) => void;
+  tagRef: (key: string, v: HostInstance | null) => void;
 }) {
   const max = row.max ?? row.tags.length;
   const shown = row.tags.slice(0, max);
@@ -183,8 +188,8 @@ export default function DoneScreen() {
     [shown, waits],
   );
   const [tokens, setTokens] = useState<readonly TokenSpec[]>([]);
-  const tags = useRef(new Map<string, View | null>());
-  const scroll = useRef<ScrollView>(null);
+  const tags = useRef(new Map<string, HostInstance | null>());
+  const scroll = useRef<ScrollViewInstance>(null);
   // WORKAROUND, cause unknown: in dark on Android (emulator) the page under
   // the scroll area stayed about 12 % lighter after the token run until the
   // next redraw (a scroll cleared it). Not the token layer, the tags' opacity
@@ -203,7 +208,7 @@ export default function DoneScreen() {
     const id = setTimeout(() => setPaint(1), end + 50);
     return () => clearTimeout(id);
   }, [plays, paint, candidates.length, tokens, shown]);
-  const tagRef = useCallback((key: string, v: View | null) => {
+  const tagRef = useCallback((key: string, v: HostInstance | null) => {
     tags.current.set(key, v);
   }, []);
   const land = useCallback((key: string) => {
@@ -221,7 +226,7 @@ export default function DoneScreen() {
         r.tags.map((t) => tagKey(r.label, t)),
       );
       void Promise.all([
-        rectOf(scroll.current as unknown as View | null),
+        rectOf(scroll.current as unknown as HostInstance | null),
         ...all.map((k) => rectOf(tags.current.get(k) ?? null)),
       ]).then(([box, ...rects]) => {
         if (!live) return;

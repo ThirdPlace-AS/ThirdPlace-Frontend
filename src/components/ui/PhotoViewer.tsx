@@ -11,7 +11,6 @@ import { useRef, useState } from "react";
 import {
   FlatList,
   Image,
-  type ImageSourcePropType,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
   View,
@@ -38,10 +37,11 @@ import { pageAfterDrag } from "./pageAfterDrag";
 import { StatusBarStyle } from "./StatusBarStyle";
 import { Text } from "./Text";
 
+import type { PhotoSource } from "@/fixtures/photoSource";
 /** The photo's size inside the box, keeping its proportions (a bundled
  *  photo knows its size); the whole box when it does not. */
 function fitted(
-  source: ImageSourcePropType,
+  source: PhotoSource,
   maxW: number,
   maxH: number,
 ): { width: number; height: number } {
@@ -62,7 +62,7 @@ export function PhotoViewer({
   label,
   from,
 }: {
-  photos: readonly ImageSourcePropType[];
+  photos: readonly PhotoSource[];
   /** Photo to open at; null = closed. */
   index: number | null;
   onClose: () => void;
@@ -108,7 +108,7 @@ function ViewerBody({
   onClose,
   onPage,
 }: {
-  photos: readonly ImageSourcePropType[];
+  photos: readonly PhotoSource[];
   start: number;
   onClose: () => void;
   onPage: (index: number) => void;
@@ -117,7 +117,7 @@ function ViewerBody({
   const { width, height } = useWindowDimensions();
   const [current, setCurrent] = useState(start);
   const n = photos.length;
-  const listRef = useRef<FlatList<ImageSourcePropType>>(null);
+  const listRef = useRef<FlatList<PhotoSource>>(null);
   const dragFrom = useRef(0);
   const show = (i: number) => {
     setCurrent(i);
@@ -179,7 +179,7 @@ function ViewerBody({
         <Animated.View style={[{ flex: 1 }, photoStyle]}>
           <FlatList
             ref={listRef}
-            data={photos as ImageSourcePropType[]}
+            data={photos as PhotoSource[]}
             horizontal
             // No momentum of its own: the drag's end picks the page.
             decelerationRate={0}

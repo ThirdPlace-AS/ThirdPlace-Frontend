@@ -8,7 +8,7 @@
 // the viewer, which pages through the list's other photographed items (0458).
 import type { Href } from "expo-router";
 import { useCallback, useState } from "react";
-import { type ImageSourcePropType, View } from "react-native";
+import { View, type HostInstance } from "react-native";
 
 import {
   Badge,
@@ -32,6 +32,7 @@ import {
 } from "@/fixtures/menus";
 import { formatMoney } from "@/lib/format";
 
+import type { PhotoSource } from "@/fixtures/photoSource";
 /** Thumbnail sizes in px: the menu page, and the page section's short list. */
 const THUMB = 64;
 const THUMB_COMPACT = 48;
@@ -121,7 +122,7 @@ export function OfferingChips({
 /** The viewer for menu photos: `open(list, item, from)` shows every
  *  photographed item of `list`, starting at `item`, grown out of `from`. */
 export function useMenuPhotos() {
-  const [photos, setPhotos] = useState<ImageSourcePropType[]>([]);
+  const [photos, setPhotos] = useState<PhotoSource[]>([]);
   const [index, setIndex] = useState<number | null>(null);
   const [from, setFrom] = useState<Rect | null>(null);
   const open = useCallback(
@@ -184,7 +185,7 @@ export function MenuItemRow({
           hitSlop={8}
           disabled={!onPhoto}
           onPress={(e) =>
-            measureRect(e.currentTarget as unknown as View, (rect) =>
+            measureRect(e.currentTarget as unknown as HostInstance, (rect) =>
               onPhoto?.(rect),
             )
           }

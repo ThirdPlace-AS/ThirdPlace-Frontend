@@ -9,7 +9,6 @@
 // an enterprise's page draw it; a person's page keeps its own
 // (PersonProfileBody). Nothing here counts followers: no such data.
 import type { ReactNode } from "react";
-import type { ImageSourcePropType } from "react-native";
 import { View } from "react-native";
 
 import { Avatar } from "@/components/Avatar";
@@ -18,6 +17,7 @@ import { StoryRing, ringedSize } from "@/components/stories/StoryRing";
 import { Pressable, Text } from "@/components/ui";
 import { liveStoriesOf, ringOf, useStoriesState } from "@/lib/stories";
 
+import type { PhotoSource } from "@/fixtures/photoSource";
 /** The Avatar's sizes (lg, xl) for the ring around it. */
 const PHOTO_PX = { lg: 56, xl: 88 } as const;
 
@@ -37,7 +37,7 @@ export function AccountHeader({
   line: string;
   about?: string;
   /** Its logo or photo; without one, its initials. */
-  logo?: ImageSourcePropType;
+  logo?: PhotoSource;
   /** Who posts its stories (`place.<id>`, `community.<id>`…): the ring and
    *  the tap that plays them. */
   ownerId?: string;

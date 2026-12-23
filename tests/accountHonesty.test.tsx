@@ -128,9 +128,10 @@ describe("Totrinnsbekreftelse (ACCOUNT-23)", () => {
 
 describe("Inviter kontakter (ACCOUNT-24)", () => {
   it("shares the invitation link and claims no contacts", () => {
-    const share = jest
-      .spyOn(Share, "share")
-      .mockResolvedValue({ action: Share.sharedAction });
+    const share = jest.spyOn(Share, "share").mockResolvedValue({
+      action: Share.sharedAction,
+      activityType: undefined,
+    });
     try {
       wrap(<InviteContactsScreen />);
       expect(screen.queryByText("Gi tilgang til kontakter")).toBeNull();

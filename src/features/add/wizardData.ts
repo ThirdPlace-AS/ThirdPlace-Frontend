@@ -1,5 +1,3 @@
-import { type ImageSourcePropType } from "react-native";
-
 import { type IconName, type PinGlyphName } from "@/components/ui";
 import { interestById } from "@/fixtures/catalog/interests";
 import { getMyProfile } from "@/lib/myProfile";
@@ -22,6 +20,7 @@ import { libThumb, type LibraryKey } from "@/fixtures/images";
 import { type AddDraft } from "./types";
 import { type Choice, type Idea } from "./controls";
 
+import type { PhotoSource } from "@/fixtures/photoSource";
 // Bundled sample art reused as the demo photo pool (MOCK — no media contract).
 export const PHOTO_POOL = experiences.flatMap((e) => e.photos).slice(0, 9);
 
@@ -192,12 +191,12 @@ export const OTHER_TIME = "Annet tidspunkt";
 // The library photos a kind offers: a group's gallery keeps library keys.
 const GROUP_THUMBS = GROUP_POOL.map((k) => libThumb(k));
 
-export function photoPool(kind: AddDraft["kind"]): ImageSourcePropType[] {
+export function photoPool(kind: AddDraft["kind"]): PhotoSource[] {
   return kind === "group" ? GROUP_THUMBS : PHOTO_POOL;
 }
 
 // A draft photo by index: the kind's pool first, then the phone's picks.
-export function draftPhoto(draft: AddDraft, i: number): ImageSourcePropType {
+export function draftPhoto(draft: AddDraft, i: number): PhotoSource {
   const pool = photoPool(draft.kind);
   return i < pool.length
     ? pool[i]!
@@ -206,7 +205,7 @@ export function draftPhoto(draft: AddDraft, i: number): ImageSourcePropType {
 
 // An experience's photos back into draft indexes: pool photos by their
 // place in the pool, picked ones (a file uri) after it.
-export function draftPhotosOf(photos: readonly ImageSourcePropType[]) {
+export function draftPhotosOf(photos: readonly PhotoSource[]) {
   const own: string[] = [];
   const idx: number[] = [];
   for (const p of photos) {

@@ -27,7 +27,7 @@ What is built:
 
 ### Stack
 
-- Expo SDK 57 · React Native 0.86 · React 19.2 · TypeScript (strict)
+- Expo SDK 58 · React Native 0.88 · React 19.3 · TypeScript 6 (strict)
 - Expo Router (file-based routing, typed routes)
 - NativeWind v4 + Tailwind CSS
 - React Native Reanimated + Gesture Handler, `@gorhom/bottom-sheet`

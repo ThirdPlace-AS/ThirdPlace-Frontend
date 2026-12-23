@@ -3,11 +3,11 @@ import { createStore, useStore } from "zustand";
 import { keepWithAccount, onNewAccount } from "@/lib/newAccount";
 
 import { profile } from "@/fixtures";
-import type { ImageSourcePropType } from "react-native";
 
 import { libImage, type LibraryKey } from "@/fixtures/images";
 import { sameSocials, type SocialLinks } from "@/lib/socialLinks";
 
+import type { PhotoSource } from "@/fixtures/photoSource";
 // The signed-in user's own profile (PDF p12–p13): onboarding fills it,
 // Rediger profil edits it, and Profil, Kontoinformasjon, the account switcher
 // and the business hub show it. In memory like the other demo stores: a
@@ -22,7 +22,7 @@ export type ProfilePhoto = LibraryKey | { uri: string } | null;
 /** The image source for a profile photo, or undefined for initials. */
 export function photoSource(
   photo: ProfilePhoto | undefined,
-): ImageSourcePropType | undefined {
+): PhotoSource | undefined {
   if (!photo) return undefined;
   return typeof photo === "string" ? libImage(photo) : { uri: photo.uri };
 }

@@ -1,10 +1,5 @@
 import { useRef, useState } from "react";
-import {
-  Pressable,
-  TextInput,
-  View,
-  type ImageSourcePropType,
-} from "react-native";
+import { Pressable, View, type TextInputInstance } from "react-native";
 
 import {
   Chip,
@@ -106,6 +101,7 @@ import {
 } from "./StartFrom";
 import { ReviewStep } from "./ReviewSteps";
 
+import type { PhotoSource } from "@/fixtures/photoSource";
 export function StepBody({
   step,
   draft,
@@ -145,8 +141,8 @@ export function StepBody({
   // The return key says where it goes (HIG review CREATE-01, 0838): from a
   // name to the text under it, from a step to its description; a field
   // with nothing typed after it says «Ferdig» and puts the keyboard away.
-  const summaryRef = useRef<TextInput>(null);
-  const stepTextRefs = useRef<(TextInput | null)[]>([]);
+  const summaryRef = useRef<TextInputInstance>(null);
+  const stepTextRefs = useRef<(TextInputInstance | null)[]>([]);
   const fresh = useIsNewAccount();
   // «Betalt» picked before an amount is typed; a typed amount is paid too.
   const paid = draft.paid;
@@ -484,7 +480,7 @@ export function StepBody({
       // photos first, the library folded under «Eksempelbilder» for when
       // you have none yet; one photo is enough.
       const pool = photoPool(draft.kind);
-      const tile = (src: ImageSourcePropType, i: number, label: string) => {
+      const tile = (src: PhotoSource, i: number, label: string) => {
         const pos = draft.photos.indexOf(i);
         return (
           <Pressable

@@ -1,6 +1,11 @@
 import { Link } from "expo-router";
 import { useRef, useState } from "react";
-import { ScrollView, TextInput, useWindowDimensions, View } from "react-native";
+import {
+  ScrollView,
+  useWindowDimensions,
+  View,
+  type TextInputInstance,
+} from "react-native";
 
 import {
   BACK_ICON,
@@ -41,7 +46,7 @@ export default function Login() {
   const signIn = startSession;
   // Return on the e-mail goes to the password, return there signs in (HIG
   // review CREATE-01, 0838).
-  const passwordRef = useRef<TextInput>(null);
+  const passwordRef = useRef<TextInputInstance>(null);
   // The same address check as Lag kontoen din (review 2026-12-19 #6).
   const emailErr = tried ? emailError(email, true) || undefined : undefined;
   const passwordError =

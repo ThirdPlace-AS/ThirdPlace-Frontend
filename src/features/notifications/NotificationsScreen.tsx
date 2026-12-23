@@ -35,7 +35,7 @@
 // BLOCKED_CONTRACT_GAP: no push, inbox or notification feed exists.
 import { router } from "expo-router";
 import { useCallback, useRef, useState } from "react";
-import { Pressable, View, type ImageSourcePropType } from "react-native";
+import { Pressable, View } from "react-native";
 import ReanimatedSwipeable, {
   type SwipeableMethods,
 } from "react-native-gesture-handler/ReanimatedSwipeable";
@@ -97,6 +97,7 @@ import {
 } from "./notificationFilters";
 import { GuestPage } from "@/components/GuestPage";
 
+import type { PhotoSource } from "@/fixtures/photoSource";
 export default function NotificationsScreen() {
   return (
     <GuestPage
@@ -589,7 +590,7 @@ function NotificationRow({
   onMore?: () => void;
   follow?: { following: boolean; onPress: () => void };
 }) {
-  const thumb: ImageSourcePropType | undefined = follow
+  const thumb: PhotoSource | undefined = follow
     ? undefined
     : notificationThumb(n);
   // A row about one person: holding it peeks at their profile, as

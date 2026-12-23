@@ -4,8 +4,19 @@
 // same PlacePage in the map's page sheet (2026-11-09), Sveip's arrow in place
 // (SwipeDetails, 2026-11-18).
 import { router, useLocalSearchParams, type Href } from "expo-router";
-import { useCallback, useMemo, useRef, useState } from "react";
-import { ScrollView, View } from "react-native";
+import {
+  useCallback,
+  useMemo,
+  useRef,
+  useState,
+  type ComponentRef,
+} from "react";
+import {
+  ScrollView,
+  View,
+  type ScrollViewInstance,
+  type HostInstance,
+} from "react-native";
 
 import { PageScrollContext, scrollAnchorIn } from "@/components/pageScroll";
 import { SheetStageContext, useRouteStage } from "@/components/map/sheetStage";
@@ -62,10 +73,10 @@ export function PlacePageBody({
   const edge = useRaisedEdge();
   // The rating link scrolls to the page's reviews (pageScroll.ts).
   const stage = useRouteStage();
-  const scrollRef = useRef<ScrollView>(null);
-  const boxRef = useRef<View>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const boxRef = useRef<ComponentRef<typeof View>>(null);
   const scrollToAnchor = useCallback(
-    (anchor: View | null) =>
+    (anchor: HostInstance | null) =>
       scrollAnchorIn(boxRef.current, anchor, 16, (y) =>
         scrollRef.current?.scrollTo({ y, animated: true }),
       ),

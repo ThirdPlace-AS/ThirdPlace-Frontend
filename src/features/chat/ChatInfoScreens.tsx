@@ -7,7 +7,7 @@
 import { Image } from "expo-image";
 import { router, useLocalSearchParams, type Href } from "expo-router";
 import { useState } from "react";
-import { Pressable, View } from "react-native";
+import { Pressable, View, type HostInstance } from "react-native";
 
 import { LeaveSheet, ReportSheet } from "@/components/actions/ActionSheets";
 import { SearchField } from "@/components/pickers/Pickers";
@@ -214,10 +214,13 @@ export function ChatInfoScreen() {
                 accessibilityLabel={`Delt bilde ${i + 1}`}
                 onPress={(e) =>
                   // The photo grows out of the tapped thumbnail (0457).
-                  measureRect(e.currentTarget as unknown as View, (rect) => {
-                    setViewerFrom(rect);
-                    setViewer(i);
-                  })
+                  measureRect(
+                    e.currentTarget as unknown as HostInstance,
+                    (rect) => {
+                      setViewerFrom(rect);
+                      setViewer(i);
+                    },
+                  )
                 }
                 className="flex-1"
               >

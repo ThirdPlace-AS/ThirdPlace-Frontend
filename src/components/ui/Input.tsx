@@ -2,7 +2,12 @@
 // error and helper states. Inert unless `onChangeText` is passed (Phase 0
 // shell: no backend behaviour is implied either way).
 import { useId, useState, type ReactNode, type Ref } from "react";
-import { TextInput, View, type TextInputProps } from "react-native";
+import {
+  TextInput,
+  View,
+  type TextInputProps,
+  type TextInputInstance,
+} from "react-native";
 
 import { fontFamilyFor } from "@/theme/fonts";
 import { useThemeColors } from "@/theme";
@@ -91,7 +96,7 @@ export type InputProps = {
   onSubmitEditing?: () => void;
   returnKeyType?: TextInputProps["returnKeyType"];
   editableOverride?: boolean;
-  inputRef?: Ref<TextInput>;
+  inputRef?: Ref<TextInputInstance>;
   /** Something inside the field at its right edge (e.g. «Vis»). */
   trailing?: ReactNode;
   /** Room kept for `trailing` at the right of the text (default 72). */

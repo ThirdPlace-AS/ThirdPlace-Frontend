@@ -16,6 +16,7 @@ import {
   StyleSheet,
   View,
   useWindowDimensions,
+  type ScrollViewInstance,
 } from "react-native";
 
 import { placeTypeLabel } from "@/components/map/services/itemType";
@@ -213,7 +214,7 @@ function InteresserPage() {
   // With the keyboard up the search field docks under the header, the title
   // scrolled away whole: a partial scroll left half the title as a sliver
   // under the progress bar (parity audit 2026-12-13, Low).
-  const listRef = useRef<ScrollView | null>(null);
+  const listRef = useRef<ScrollViewInstance | null>(null);
   const [titleH, setTitleH] = useState(0);
   const [searching, setSearching] = useState(false);
   // A short hit list («Yoga» alone) left too little to scroll the title
