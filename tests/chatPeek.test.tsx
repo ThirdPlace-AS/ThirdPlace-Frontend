@@ -6,7 +6,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import ChatScreen from "../app/(tabs)/chat";
-import { chatPicture } from "@/features/chat/ChatPeek";
+import { chatPicture } from "@/features/chat/chatPicture";
 import { chatById, chats } from "@/fixtures";
 import { resetThreads } from "@/lib/chatThreads";
 
@@ -71,6 +71,15 @@ describe("a chat's picture", () => {
     const exp = chats.find((c) => c.pinnedExperienceId);
     if (dm) expect(chatPicture(dm)).toBeDefined();
     if (exp) expect(chatPicture(exp)).toBeDefined();
+  });
+
+  it("place and group chats have a photo for their row (F8)", () => {
+    const place = chats.find((c) => c.placeId);
+    expect(place).toBeDefined();
+    expect(chatPicture(place!)).toBeDefined();
+    const group = chats.find((c) => c.id === "c-g1");
+    expect(group).toBeDefined();
+    expect(chatPicture(group!)).toBeDefined();
   });
 
   it("a tap on the picture shows it with Åpne samtalen and Info", () => {

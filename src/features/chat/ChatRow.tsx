@@ -24,6 +24,8 @@ import {
 import type { MockChat } from "@/fixtures";
 import { unreadOf, useChatReads } from "@/lib/chatReads";
 
+import { chatPicture } from "./chatPicture";
+
 /** The glyph a chat without a face shows (experience or place). */
 export function chatIcon(chat: MockChat): IconName | undefined {
   return chat.type === "experience"
@@ -94,6 +96,9 @@ export function ChatRow({
         <Avatar
           name={chat.name}
           initials={chat.initials}
+          // Its own photo where it has one (review 2026-12-22, F8), as
+          // WhatsApp and Instagram show on every row.
+          source={chatPicture(chat)}
           icon={icon}
           size="md"
           decorative
