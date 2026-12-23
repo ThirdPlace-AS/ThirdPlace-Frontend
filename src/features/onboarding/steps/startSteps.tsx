@@ -265,47 +265,54 @@ function IntroPage(_: StepPageProps) {
               importantForAccessibility="no-hide-descendants"
             >
               <OnbStage name="journey" on={on} xmlFor={xmlFor}>
-                {JPILLS.map(([k, label, x, y]) => {
-                  const third = k === "cafe";
-                  if (!third && w > 0 && w <= 230) return null;
-                  return (
-                    <View
-                      key={k}
-                      pointerEvents="none"
-                      className="absolute items-center justify-center"
-                      style={{
-                        left: `${(x / JR.w) * 100}%`,
-                        top: `${(y / JR.h) * 100}%`,
-                        // A box centred on the anchor, wide enough for the
-                        // longest label: a zero-size anchor left Android's Text
-                        // no width and the pills came out empty (audit 0673).
-                        width: PILL_BOX_W,
-                        height: PILL_BOX_H,
-                        marginLeft: -PILL_BOX_W / 2,
-                        marginTop: -PILL_BOX_H / 2,
-                        opacity: on[k] ? 1 : 0,
-                      }}
-                    >
+                {/* The pills are part of the drawing: they keep its size when
+                    the phone's text is larger, or «Ditt tredje sted» grew over
+                    the café's awning (onboarding walk 2026-12-21, 1.3). */}
+                <TextScaleCap.Provider value={1}>
+                  {JPILLS.map(([k, label, x, y]) => {
+                    const third = k === "cafe";
+                    if (!third && w > 0 && w <= 230) return null;
+                    return (
                       <View
-                        className={`rounded-full border px-3 py-1 ${
-                          third ? "border-ink bg-ink" : "border-line bg-surface"
-                        }`}
+                        key={k}
+                        pointerEvents="none"
+                        className="absolute items-center justify-center"
+                        style={{
+                          left: `${(x / JR.w) * 100}%`,
+                          top: `${(y / JR.h) * 100}%`,
+                          // A box centred on the anchor, wide enough for the
+                          // longest label: a zero-size anchor left Android's Text
+                          // no width and the pills came out empty (audit 0673).
+                          width: PILL_BOX_W,
+                          height: PILL_BOX_H,
+                          marginLeft: -PILL_BOX_W / 2,
+                          marginTop: -PILL_BOX_H / 2,
+                          opacity: on[k] ? 1 : 0,
+                        }}
                       >
-                        <Text
-                          variant="caption"
-                          weight="semibold"
-                          tone={third ? "onInk" : "ink"}
-                          numberOfLines={1}
-                          style={{
-                            fontSize: third && w <= 230 ? 10 : pillSize,
-                          }}
+                        <View
+                          className={`rounded-full border px-3 py-1 ${
+                            third
+                              ? "border-ink bg-ink"
+                              : "border-line bg-surface"
+                          }`}
                         >
-                          {label}
-                        </Text>
+                          <Text
+                            variant="caption"
+                            weight="semibold"
+                            tone={third ? "onInk" : "ink"}
+                            numberOfLines={1}
+                            style={{
+                              fontSize: third && w <= 230 ? 10 : pillSize,
+                            }}
+                          >
+                            {label}
+                          </Text>
+                        </View>
                       </View>
-                    </View>
-                  );
-                })}
+                    );
+                  })}
+                </TextScaleCap.Provider>
                 {INTRO_PARTS.map(([g, icon], i) => {
                   const pt = JR_PTS[i + 1];
                   if (!pt || !on[`s${i}`]) return null;
