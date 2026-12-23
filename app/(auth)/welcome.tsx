@@ -1,7 +1,7 @@
 import { Image } from "expo-image";
 import { Link, router } from "expo-router";
 import { useEffect, useState } from "react";
-import { View } from "react-native";
+import { Dimensions, useWindowDimensions, View } from "react-native";
 import Animated, { Keyframe } from "react-native-reanimated";
 import {
   SafeAreaView,
@@ -35,6 +35,7 @@ const CENTRE = { alignSelf: "center" } as const;
 export default function Welcome() {
   const { setGuest } = useGuestMode();
   const insets = useSafeAreaInsets();
+  const win = useWindowDimensions();
   // Up: the splash's fade is done with (src/lib/splashHandoff.ts). Gone: the
   // decoded photo is not needed any more (src/lib/welcomePhoto.ts).
   useEffect(() => {
@@ -70,10 +71,16 @@ export default function Welcome() {
             (prototype .card; audit 0680). */}
         <View
           className="items-stretch gap-2 rounded-t-xl bg-background px-6 pt-6"
-          // A floor under the inset: a Huawei phone (VOG-L29, Android 10)
-          // reports 0 while its 25 dp nav bar covers the window's bottom, and
-          // «Logg inn» lost 1 dp of its 44 under it (walk 2026-12-12).
-          style={{ paddingBottom: Math.max(insets.bottom, NAV_FLOOR) + 24 }}
+          // Under the inset, or under a nav bar the inset misses: a Huawei
+          // phone (VOG-L29, Android 10) reports 0 while its nav bar covers the
+          // window's bottom, and «Logg inn» lost 1 dp of its 44 under it (walk
+          // 2026-12-12). A fixed 32 dp floor for that left 71 dp empty under
+          // «Logg inn» once the phone hid the bar (gesture navigation, walk
+          // 2026-12-23), so the floor is the bar itself: Android leaves a
+          // visible nav bar out of the window's size, never out of the screen's.
+          style={{
+            paddingBottom: Math.max(insets.bottom, navBarGap(win.height)) + 16,
+          }}
         >
           <Headline />
           <Text variant="body" tone="muted" className="mb-3 text-center">
@@ -121,8 +128,15 @@ export default function Welcome() {
   );
 }
 
-// Room for a nav bar the inset misses (that phone: 25 dp), on the 8 pt grid.
-const NAV_FLOOR = 32;
+/** How much of the screen's bottom a nav bar takes that the window leaves
+ *  out (0 with gesture navigation, on iOS, and where the window is the whole
+ *  screen). */
+function navBarGap(windowHeight: number): number {
+  return Math.max(
+    0,
+    Math.round(Dimensions.get("screen").height - windowHeight),
+  );
+}
 
 // The line under «Møt folk» (prototype WORDS): three swaps at 1.5, 2.7 and
 // 3.9 s, ending where it began, on the word the photo shows (under 5 s, WCAG
