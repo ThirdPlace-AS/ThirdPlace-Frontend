@@ -124,7 +124,13 @@ export const INTERESTS = [
     glyph: "hiking",
     synonyms: ["Natur", "Tur & friluft"],
   },
-  { id: "sopp-tur", label: "Sopp-tur", category: "natur", glyph: "mushroom" },
+  {
+    id: "sopp-tur",
+    label: "Sopptur",
+    category: "natur",
+    glyph: "mushroom",
+    synonyms: ["Sopp-tur"],
+  },
   { id: "dyreliv", label: "Dyreliv", category: "natur", glyph: "binoculars" },
   { id: "fiske", label: "Fiske", category: "natur", glyph: "fish" },
   {

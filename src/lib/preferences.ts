@@ -43,7 +43,7 @@ export const INTEREST_OPTIONS: readonly string[] = [
   "Fotball",
   "Kunst",
   "Padel",
-  "Sopp-tur",
+  "Sopptur",
   "Strikking",
   "Film",
   "Tech",

@@ -184,7 +184,7 @@ export const CATALOG_PEOPLE: MockPerson[] = [
     area: "Vestby",
     bio: "Biolog med sopp som lidenskap. Holder kurs om arter og vekststeder, og går aldri forbi soppkontrollen.",
     mutuals: 0,
-    interests: ["Sopp-tur", "Friluftsliv", "Matlaging"],
+    interests: ["Sopptur", "Friluftsliv", "Matlaging"],
   },
   {
     id: "u27",
