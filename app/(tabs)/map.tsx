@@ -57,7 +57,10 @@ import type {
   DiscoveryMode,
 } from "@/components/map/types/mapPresentation";
 import { locateFly, useMapCamera } from "@/components/map/hooks/useMapCamera";
-import { focusPadding } from "@/components/map/services/pinCamera";
+import {
+  focusPadding,
+  pageMidHeight,
+} from "@/components/map/services/pinCamera";
 import { preOpenSheet } from "@/components/map/services/sheetPreOpen";
 import { isPageKind } from "@/components/map/pageTarget";
 import { useTimeOfDayStyle } from "@/components/map/hooks/useTimeOfDayStyle";
@@ -411,6 +414,26 @@ export default function MapScreen() {
     const id = selection.selectedMarkerId;
     return id ? (itemByMarker.get(id)?.coord ?? null) : null;
   }, [selection.selectedMarkerId, itemByMarker]);
+
+  // Back, ← or a drag from the full-screen page lands at the middle snap,
+  // which used to cover the pin (it was centred above the peek). While the
+  // page still hides the map, pan the pin into the strip left above the
+  // sheet, keeping the zoom, as Google Maps does on the way back from a place.
+  const midPadding = useMemo(
+    () =>
+      focusPadding({
+        windowH: windowHeight,
+        mapH: screenH ?? windowHeight,
+        top: topH ?? insets.top,
+        sheetH: pageMidHeight(windowHeight),
+      }),
+    [windowHeight, screenH, topH, insets.top],
+  );
+  const { panTo } = camera;
+  // Changes only with the selection, when the sheet renders anyway.
+  const handleCollapse = useCallback(() => {
+    if (focusCoord) panTo(focusCoord, midPadding);
+  }, [focusCoord, midPadding, panTo]);
 
   // Handlers passed to memoized children are stabilized so the memo holds.
   // Tapping a marker opens the detail sheet at the 16% peek (see useMapSelection).
@@ -872,6 +895,7 @@ export default function MapScreen() {
           ref={detailRef}
           position={detailPosition}
           onPageChange={handlePageChange}
+          onCollapse={handleCollapse}
           stack={selection.sheetStack}
           openIndex={selection.openIndex}
           openNonce={selection.openNonce}

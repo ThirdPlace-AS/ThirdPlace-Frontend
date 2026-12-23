@@ -337,6 +337,13 @@ composing hooks and components under `src/components/map/`.
     height and top controls; the peek's 35 % / 300 dp live there too). Nothing
     moves for the pin already open, and the selection's focus effect skips the
     pin the tap flew to.
+  - Back from the full page (0962, map walk 2026-12-23): back, ← or a drag
+    lands the page at the middle snap (60 %, `pageMidHeight`), which covered
+    the pin centred above the peek. `MapDetailSheet` calls `onCollapse` on
+    the move from the top snap to the middle one, and the map screen pans the
+    pin into the strip above the sheet while the page still hides the map
+    (`useMapCamera().panTo`, keeping the zoom, `focusPadding` with
+    `sheetH`).
 - Posisjon (user 2026-11-10: "the location button must take the user to
   their current location"): `useMapLocation().locate(onPosition)` hands the map
   the best position known at once (the app's fix, else the map engine's

@@ -14,6 +14,13 @@ export function pagePeekHeight(windowH: number): number {
   return Math.max(Math.round(windowH * 0.35), PAGE_PEEK_MIN);
 }
 
+/** The page sheet's middle snap: 60 % of the window (MapDetailSheet). */
+export const PAGE_MID = 0.6;
+
+export function pageMidHeight(windowH: number): number {
+  return Math.round(windowH * PAGE_MID);
+}
+
 /** How close a pin tap takes the map: once there, taps only pan. The user
  *  picked, from three device screenshots, the one "about 1 km across" with
  *  several markers and their names in view (16 showed about 250 m and left
@@ -70,13 +77,16 @@ export function focusPadding({
   windowH,
   mapH,
   top,
+  sheetH = pagePeekHeight(windowH),
 }: {
   windowH: number;
   mapH: number;
   top: number;
+  /** The sheet's height from the window's bottom: the peek by default. */
+  sheetH?: number;
 }): FocusPadding {
   const belowMap = Math.max(0, windowH - mapH);
-  const covered = Math.max(0, pagePeekHeight(windowH) - belowMap);
+  const covered = Math.max(0, sheetH - belowMap);
   const paddingTop = Math.max(0, Math.round(top));
   // Mapbox refuses padding that leaves no room: keep at least a third of the
   // map in view whatever the measurements say.

@@ -333,12 +333,16 @@ export const MapboxMap = memo(function MapboxMap({
       return;
     flown.set(cameraTarget.seq, Date.now());
     if (flown.size > 8) flown.delete(flown.keys().next().value as number);
-    levels.aim(cameraTarget.zoom);
+    const { zoom } = cameraTarget;
+    if (zoom !== undefined) levels.aim(zoom);
     cameraRef.current?.setCamera({
       centerCoordinate: cameraTarget.coord,
-      zoomLevel: cameraTarget.zoom,
+      ...(zoom !== undefined ? { zoomLevel: zoom } : {}),
       ...(cameraTarget.padding ? { padding: cameraTarget.padding } : {}),
-      animationMode: cameraTarget.followUp !== undefined ? "easeTo" : "flyTo",
+      animationMode:
+        cameraTarget.followUp !== undefined || zoom === undefined
+          ? "easeTo"
+          : "flyTo",
       animationDuration: reducedRef.current ? 0 : motion.duration.recenter,
     });
   }, [cameraTarget, levels]);
