@@ -71,6 +71,58 @@ export function firstViewCamera(
   return { center: origin, zoom };
 }
 
+// ── New results (user 2026-12-23: "works like a modern" map) ───────────────
+
+/** A search, a filter or a mode that leaves fewer than this many of its
+ *  results in view brings them into view, as Google Maps does with a new
+ *  search. With enough of them in view the camera stays: a mode switch over
+ *  the same places does not move the map. */
+export const RESULTS_IN_VIEW = 3;
+
+/** How many coordinates lie inside the visible bounds (rnmapbox's
+ *  `getVisibleBounds`: [[east, north], [west, south]]) once the parts the
+ *  controls cover are taken off, as fractions of the view's height and
+ *  width. Linear in latitude, which is close enough at city scale. */
+export function countInView(
+  coords: readonly [number, number][],
+  [[east, north], [west, south]]: [[number, number], [number, number]],
+  inset: { top: number; bottom: number; left: number; right: number },
+): number {
+  const latSpan = north - south;
+  const lngSpan = east - west;
+  const n = north - latSpan * inset.top;
+  const s = south + latSpan * inset.bottom;
+  const e = east - lngSpan * inset.right;
+  const w = west + lngSpan * inset.left;
+  let count = 0;
+  for (const [lng, lat] of coords)
+    if (lat <= n && lat >= s && lng <= e && lng >= w) count++;
+  return count;
+}
+
+export function needsResultsFrame(inView: number, total: number): boolean {
+  return inView < Math.min(RESULTS_IN_VIEW, total);
+}
+
+/** Where new results are framed: around the person (or the area picked in
+ *  Hvor), as the list orders them, just wide enough for the RESULTS_IN_VIEW
+ *  nearest, the least move that answers needsResultsFrame. Wider, one far
+ *  result pulled the camera out to the county, where the near ones hid each
+ *  other (emulator, Kaffe: four in Oslo, one in Bærum). Farther out than the
+ *  first view allows, never closer than street level. */
+export function resultsCamera(
+  origin: [number, number],
+  coords: readonly [number, number][],
+  view: { width: number; height: number },
+  padding: CameraPadding,
+): { center: [number, number]; zoom: number } {
+  return firstViewCamera(origin, coords, view, padding, {
+    count: RESULTS_IN_VIEW,
+    minZoom: 8,
+    maxZoom: 14,
+  });
+}
+
 /** A pick from the list or a link (not a pin tap): below street level the
  *  map zooms in far enough that its pin and the pins around it show
  *  (services/pinReveal.ts). undefined = keep the zoom. */

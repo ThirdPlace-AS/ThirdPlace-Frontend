@@ -82,6 +82,10 @@ type MapProps = {
   // A search is typed: the native map draws the results that have no room
   // for a pin as small dots, as Google Maps does. SoftMap ignores it.
   searchActive?: boolean;
+  // Bumped with new results (a search, filters, a mode): the native map
+  // frames them when too few are in view. SoftMap ignores it (it frames
+  // its markers itself).
+  frameRequest?: number;
 };
 
 // User-location puck for the SoftMap fallback: an ember dot with a white ring
@@ -394,6 +398,7 @@ export const MapCanvas = memo(function MapCanvas({
   onReady,
   initialFocus,
   searchActive,
+  frameRequest,
   height = 160,
   fill = false,
 }: MapProps & { height?: number; fill?: boolean }) {
@@ -434,6 +439,7 @@ export const MapCanvas = memo(function MapCanvas({
           onReady={onReady}
           initialFocus={initialFocus}
           searchActive={searchActive}
+          frameRequest={frameRequest}
         />
       ) : (
         <SoftMap

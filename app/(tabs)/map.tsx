@@ -227,10 +227,15 @@ export default function MapScreen() {
   // The query submitted on /search: back returns there with it while the
   // map still shows it (phone sweep 2026-11-26).
   const [submitted, setSubmitted] = useState<string | null>(null);
+  // New results ask the map to bring them into view when too few of them
+  // are (MapboxMap frameRequest): a submitted search, applied filters, a
+  // mode, set in the same commit as the results.
+  const [frameRequest, setFrameRequest] = useState(0);
   if (queryKey && queryKey !== queriedKey) {
     setQueriedKey(queryKey);
     filters.setQuery(q ?? "");
     setSubmitted(q ?? "");
+    setFrameRequest((n) => n + 1);
   }
   const searchQuery =
     submitted && submitted === filters.query ? submitted : null;
@@ -469,7 +474,10 @@ export default function MapScreen() {
     (m: DiscoveryMode) => {
       // A transition (0585): the pill strip shows the pick on its own first,
       // then the map, list and pins render the new mode.
-      startTransition(() => setDiscoveryMode(m));
+      startTransition(() => {
+        setDiscoveryMode(m);
+        setFrameRequest((n) => n + 1);
+      });
     },
     [setDiscoveryMode],
   );
@@ -552,6 +560,8 @@ export default function MapScreen() {
         // Clearing Hvor goes back to your position when the phone may share
         // it (review 2026-12-19, Map #7); without permission it stays put.
         void locate(flyOnPosition());
+      } else {
+        setFrameRequest((n) => n + 1);
       }
       setFilters(next);
     },
@@ -602,6 +612,7 @@ export default function MapScreen() {
         onReady={handleMapReady}
         initialFocus={initialFocus}
         searchActive={filters.query.length > 0}
+        frameRequest={frameRequest}
       />
       {/* A soft fade behind the status bar, as Google Maps has, so the clock
           and icons read over streets, labels and pins (0598). */}

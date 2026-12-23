@@ -292,6 +292,16 @@ composing hooks and components under `src/components/map/`.
   (`firstViewCamera` in `services/bounds.ts`: centred on the origin, the
   nearest 30 pins in view, zoom 11.5–14). In Grünerløkka on the emulator it is
   about 12.6.
+- New results (0959, map walk 2026-12-23): a submitted search, applied
+  filters (without a Hvor fly) or a new mode bump `frameRequest` in the same
+  commit as the new markers. When fewer than `RESULTS_IN_VIEW` (3) of them lie
+  in the view minus the top controls and the browse peek (`countInView` on
+  `getVisibleBounds`), the camera frames them once (`resultsCamera`: centred
+  on the origin, just wide enough for the 3 nearest, zoom 8–14), as Google
+  Maps does with a new search. With enough in view nothing moves, and a touch
+  on the map before the bounds come back cancels it. Before, Kaffe (5 treff)
+  and Live (13) left one result on screen and the rest out of sight. Framing
+  all of them pulled one far result in and the near ones hid each other.
 - List pick or `/map?focus=` link: zooms to 15.5 when the map is below 15, so
   the pins around it show too (`focusZoomIn`, `selectionZoom`); the picked
   pin itself draws at any level.

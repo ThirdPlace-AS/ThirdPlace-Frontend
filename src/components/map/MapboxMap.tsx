@@ -52,7 +52,13 @@ import {
   terrainPaint,
   type TerrainPaint,
 } from "./terrainStyle";
-import { firstViewCamera, selectionZoom } from "./services/bounds";
+import {
+  countInView,
+  firstViewCamera,
+  needsResultsFrame,
+  resultsCamera,
+  selectionZoom,
+} from "./services/bounds";
 import {
   focusPadding as paddingFor,
   pinTapDuration,
@@ -202,6 +208,7 @@ export const MapboxMap = memo(function MapboxMap({
   onReady,
   initialFocus = null,
   searchActive = false,
+  frameRequest = 0,
 }: {
   markers: DiscoveryItem[];
   selectedMarkerId?: string | null;
@@ -237,6 +244,10 @@ export const MapboxMap = memo(function MapboxMap({
   initialFocus?: [number, number] | null;
   /** A search is typed: results with no room for a pin show as dots. */
   searchActive?: boolean;
+  /** Bumped with a submitted search, applied filters or a new mode: when
+   *  too few of the new results are in view, the camera frames them once
+   *  (services/bounds.ts, needsResultsFrame). */
+  frameRequest?: number;
 }) {
   const paint = useMemo(() => pinPaint(pin, darkBasemap), [darkBasemap]);
   const relief = useMemo(() => terrainPaint(darkBasemap), [darkBasemap]);
@@ -350,6 +361,60 @@ export const MapboxMap = memo(function MapboxMap({
       animationDuration: motion.duration.recenter,
     });
   }, [loadedStyle, markers, levels]);
+
+  // New results (a search, filters, a mode) mostly out of view: frame them
+  // once, around the person, as Google Maps does with a new search. Asked by
+  // the screen in the same commit as the new markers, so this effect sees
+  // them; a mode over the same places leaves the camera where it is.
+  const framedRef = useRef(frameRequest);
+  useEffect(() => {
+    if (frameRequest === framedRef.current) return;
+    framedRef.current = frameRequest;
+    const coords = markers.map((m) => m.coord);
+    if (coords.length === 0) return;
+    const map = mapRef.current;
+    if (!map) return;
+    const touched = touchedAt.current;
+    map
+      .getVisibleBounds()
+      .then((b) => {
+        // A newer request, or the user took the map meanwhile.
+        if (framedRef.current !== frameRequest) return;
+        if (touchedAt.current !== touched) return;
+        const { width, height } = Dimensions.get("window");
+        const inView = countInView(
+          coords,
+          b as [[number, number], [number, number]],
+          {
+            top: FIT_PADDING.top / height,
+            bottom: FIT_PADDING.bottom / height,
+            left: 0,
+            right: 0,
+          },
+        );
+        if (!needsResultsFrame(inView, coords.length)) return;
+        const cam = resultsCamera(
+          getOrigin().coord,
+          coords,
+          { width, height },
+          FIT_PADDING,
+        );
+        levels.aim(cam.zoom);
+        cameraRef.current?.setCamera({
+          centerCoordinate: cam.center,
+          zoomLevel: cam.zoom,
+          padding: {
+            paddingTop: FIT_PADDING.top,
+            paddingRight: FIT_PADDING.right,
+            paddingBottom: FIT_PADDING.bottom,
+            paddingLeft: FIT_PADDING.left,
+          },
+          animationMode: "flyTo",
+          animationDuration: reducedRef.current ? 0 : motion.duration.recenter,
+        });
+      })
+      .catch(() => {});
+  }, [frameRequest, markers, levels]);
 
   // The zoom at rest, for the next pin tap.
   const handleMapIdle = useCallback(
