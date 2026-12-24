@@ -66,17 +66,49 @@ describe("Switch", () => {
     expect(onValueChange).toHaveBeenCalledWith(true);
   });
 
-  // 0467: in dark mode the off track was the border grey (about 1.5:1 on
-  // the page); it is the muted grey there, with a surface-coloured thumb.
-  it("off in dark mode: muted track, surface thumb", () => {
+  const colours = (value: boolean) => {
+    render(<Switch value={value} onValueChange={jest.fn()} label="Varsler" />);
+    const sw = screen.UNSAFE_getByType(RNSwitch);
+    return {
+      track: value ? sw.props.trackColor.true : sw.props.trackColor.false,
+      thumb: sw.props.thumbColor,
+    };
+  };
+
+  // 0995: Android's thumb overhangs the track, so in dark mode the thumb is
+  // light in both states (a surface-coloured or near-black thumb had no
+  // edge against the card, 0990).
+  it("dark mode: a light thumb off and on", () => {
     act(() => setSchemePreference("dark"));
     try {
-      render(
-        <Switch value={false} onValueChange={jest.fn()} label="Varsler" />,
-      );
-      const sw = screen.UNSAFE_getByType(RNSwitch);
-      expect(sw.props.trackColor.false).toBe(palette.dark.muted);
-      expect(sw.props.thumbColor).toBe(palette.dark.surface);
+      expect(colours(false)).toEqual({
+        track: palette.dark.line,
+        thumb: palette.dark.edge,
+      });
+      screen.unmount();
+      expect(colours(true)).toEqual({
+        track: palette.dark.muted,
+        thumb: palette.dark.ink,
+      });
+    } finally {
+      act(() => setSchemePreference("system"));
+    }
+  });
+
+  // HIG review DS-02 (0839): the edge grey track with a white thumb off, the
+  // ink track with a white thumb on.
+  it("light mode: edge track off, ink track on, white thumb", () => {
+    act(() => setSchemePreference("light"));
+    try {
+      expect(colours(false)).toEqual({
+        track: palette.light.edge,
+        thumb: palette.light.surface,
+      });
+      screen.unmount();
+      expect(colours(true)).toEqual({
+        track: palette.light.ink,
+        thumb: palette.light.onInk,
+      });
     } finally {
       act(() => setSchemePreference("system"));
     }
