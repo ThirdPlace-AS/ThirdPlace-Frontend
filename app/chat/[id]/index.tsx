@@ -53,6 +53,7 @@ import { showToast } from "@/components/Toast";
 import { confirmToast } from "@/copy";
 import { joinChat, useJoinedChats } from "@/lib/joinedChats";
 import { goBackOr } from "@/lib/navigation";
+import { chatPicture } from "@/features/chat/chatPicture";
 import { useStepBack } from "@/lib/useStepBack";
 import { claimHint, markHintSeen, useHintSeen } from "@/lib/hints";
 import { HintBanner } from "@/components/HintBanner";
@@ -246,9 +247,11 @@ export default function ChatThreadScreen() {
           label="Tilbake"
           onPress={() => goBackOr("/chat")}
         />
+        {/* The chat's own picture, as its row in the list shows it. */}
         <Avatar
           name={chat.name}
           initials={chat.initials}
+          source={chatPicture(chat)}
           size="md"
           decorative
         />

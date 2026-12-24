@@ -21,6 +21,7 @@ import { useViewer } from "@/lib/newAccount";
 import { pushSummary, useNotificationPrefs } from "@/lib/notificationPrefs";
 import { signOut } from "@/lib/signOut";
 import { useSchemePreference } from "@/theme";
+import { useStepBack } from "@/lib/useStepBack";
 
 import { ExportSheet } from "./ExportSheet";
 import { PAGE_KEYWORDS, PAGE_ROWS, searchSettings } from "./settingsIndex";
@@ -203,6 +204,8 @@ export default function SettingsScreen() {
   ];
 
   const searching = query.trim().length > 0;
+  // System back clears a typed search before it leaves the page (0454).
+  useStepBack(query.length > 0, () => setQuery(""));
   const hits = searchSettings(sections, query, { guest: guest.isGuest });
 
   return (

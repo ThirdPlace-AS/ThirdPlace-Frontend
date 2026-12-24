@@ -36,6 +36,7 @@ jest.mock("expo-router", () => ({
     canDismiss: () => false,
     dismissAll: jest.fn(),
   },
+  useFocusEffect: () => {},
 }));
 
 const METRICS = {

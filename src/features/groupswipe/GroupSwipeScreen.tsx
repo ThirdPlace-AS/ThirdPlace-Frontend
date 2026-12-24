@@ -289,7 +289,9 @@ export default function GroupSwipeScreen() {
             {title}
           </Text>
           <Text variant="caption" tone="muted">
-            Venter på at alle blir med …
+            {friends.every((f) => ready.includes(f.id))
+              ? "Alle er klare"
+              : "Venter på at alle blir med …"}
           </Text>
           {friends.map((f) => (
             <MemberRow key={f.id} person={f} ready={ready.includes(f.id)} />
