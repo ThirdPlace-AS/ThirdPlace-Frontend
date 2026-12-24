@@ -26,6 +26,11 @@ import { myListingEntries, useCreatedVersion } from "@/fixtures/created";
 // no listing entity, publishing or pricing contract — nothing is published or
 // saved, and no view/request counts are shown (no invented social proof).
 const TABS = ["Aktive", "Utkast", "Avsluttede"] as const;
+const EMPTY_TITLE: Record<(typeof TABS)[number], string> = {
+  Aktive: "Ingen aktive listings",
+  Utkast: "Ingen utkast",
+  Avsluttede: "Ingen avsluttede listings",
+};
 // The same list Marketplace-analyse counts (fixtures `myListingStates`),
 // read again when a listing is published or edited (H-04): newest first.
 function mine() {
@@ -62,11 +67,21 @@ export default function MyListingsScreen() {
           ))}
         </ScrollRow>
         {rows.length === 0 ? (
+          // A button where the text pointed at the unlabelled + (controls
+          // review 2026-12-24, item 25); Utkast fills from «Lagre utkast».
           <EmptyState
             fill={false}
             icon="pricetags-outline"
-            title="Ingen listings her ennå"
-            message="Trykk «Ny listing» for å lage en."
+            title={EMPTY_TITLE[tab]}
+            message={
+              tab === "Utkast"
+                ? "Lagre en listing som utkast, så finner du den her."
+                : tab === "Avsluttede"
+                  ? "Listings du har avsluttet, vises her."
+                  : "Del det du tilbyr med andre skapere og bedrifter."
+            }
+            actionLabel="Ny listing"
+            onAction={() => router.push("/my-listings/new" as Href)}
           />
         ) : null}
         {rows.map((l) => (

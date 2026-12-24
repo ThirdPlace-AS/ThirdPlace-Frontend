@@ -288,6 +288,74 @@ export function canAdvance(step: StepKey, d: AddDraft): boolean {
   }
 }
 
+/** A required question on a step, named so «Neste» can scroll to it. */
+export type FieldKey =
+  | "title"
+  | "category"
+  | "interests"
+  | "area"
+  | "photos"
+  | "date"
+  | "startTime"
+  | "capacity"
+  | "price"
+  | "vibes";
+
+/** The required questions still empty on a step, in the order the step
+ *  shows them (same checks as canAdvance; controls review 2026-12-24, item 62:
+ *  «Neste» scrolled to the top instead of to what was missing). */
+export function missingFields(step: StepKey, d: AddDraft): FieldKey[] {
+  const out: FieldKey[] = [];
+  switch (step) {
+    case "about":
+      if (d.title.trim().length < 3) out.push("title");
+      if (d.kind !== "group" && d.category === null) out.push("category");
+      break;
+    case "topic":
+      if (d.interests.length === 0) out.push("interests");
+      break;
+    case "where":
+      if (d.area === null) out.push("area");
+      break;
+    case "photos":
+      if (d.photos.length < minPhotos(d.kind)) out.push("photos");
+      break;
+    case "when":
+      if (d.date === null) out.push("date");
+      if (d.startTime === null || startsInPast(d)) out.push("startTime");
+      break;
+    case "frame":
+      if (!capacityOk(d)) out.push("capacity");
+      if (!canAdvance("price", d)) out.push("price");
+      break;
+    case "price":
+      if (!canAdvance("price", d)) out.push("price");
+      break;
+    case "mood":
+      if (d.vibes.length === 0) out.push("vibes");
+      break;
+    default:
+      break;
+  }
+  return out;
+}
+
+/** The line under a required question left empty, for questions whose
+ *  control has no error line of its own. Said as the field's state, so it
+ *  does not repeat the footer's instruction (advanceHint) word for word. */
+export const FIELD_ERRORS: Record<FieldKey, string> = {
+  title: "Minst 3 tegn.",
+  category: "Ingen kategori valgt.",
+  interests: "Ingen interesse valgt.",
+  area: "Ikke noe sted eller område valgt.",
+  photos: "Ingen bilder ennå.",
+  date: "Ingen dato valgt.",
+  startTime: "Ikke noe starttidspunkt valgt.",
+  capacity: "Velg hvor mange som kan bli med.",
+  price: "Skriv beløpet i kroner.",
+  vibes: "Ingen stemning valgt.",
+};
+
 // Why "Neste" is off, in one line (same checks as canAdvance), so a disabled
 // button never leaves the user guessing. Null when the step can advance.
 export function advanceHint(step: StepKey, d: AddDraft): string | null {

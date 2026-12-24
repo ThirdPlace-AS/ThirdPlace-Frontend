@@ -2,7 +2,6 @@ import { useRef, useState } from "react";
 import { View, type TextInputInstance } from "react-native";
 
 import {
-  Chip,
   Field,
   Icon,
   type IconName,
@@ -17,7 +16,6 @@ import { foldText } from "@/components/map/services/mapSearch";
 import { showToast } from "@/components/Toast";
 import { nextQuarter, TimeSteppers } from "@/components/pickers/TimeSteppers";
 import { SteppedSlider } from "@/components/SteppedSlider";
-import { pickGalleryPhoto } from "@/lib/photoPicker";
 import { useIsNewAccount } from "@/lib/newAccount";
 import { InterestPicker } from "@/components/pickers/InterestPicker";
 import { PlacePicker } from "@/components/pickers/Pickers";
@@ -35,6 +33,7 @@ import {
   canAdvance,
   EMPTY_DRAFT,
   capacityOk,
+  startsInPast,
   type StepKey,
 } from "./types";
 import {
@@ -42,6 +41,7 @@ import {
   ChoiceCards,
   ChoiceTiles,
   CountStepper,
+  FieldAnchor,
   IdeaTiles,
   LevelMeter,
   MoreOptions,
@@ -100,8 +100,12 @@ import {
   StepPhotoRow,
 } from "./StartFrom";
 import { ReviewStep } from "./ReviewSteps";
+import { pickGalleryPhotos } from "./galleryPick";
 
 import type { PhotoSource } from "@/fixtures/photoSource";
+
+const ACCESSIBILITY_CHOICES = ACCESSIBILITY_OPTIONS.map((a) => ({ value: a }));
+
 export function StepBody({
   step,
   draft,
@@ -153,6 +157,11 @@ export function StepBody({
     draft.area && !pickedPlace
       ? AREAS.find((a) => a.name === draft.area)
       : undefined;
+  // A place picked through the search (not one of yours, not an area).
+  const searchedPlace =
+    !!draft.area &&
+    !HOST_PLACES.some((p) => p.name === draft.area) &&
+    !AREAS.some((a) => a.name === draft.area);
   switch (step) {
     case "about":
       if (isGroup)
@@ -198,17 +207,19 @@ export function StepBody({
                 />
               </Field>
             ) : null}
-            <Input
-              label="Navn"
-              clearable
-              placeholder="F.eks. «Løpegjengen på Løkka»"
-              value={draft.title}
-              onChangeText={(t) => patch({ title: t })}
-              maxLength={50}
-              error={nameError}
-              returnKeyType="next"
-              onSubmitEditing={() => summaryRef.current?.focus()}
-            />
+            <FieldAnchor field="title" ownError>
+              <Input
+                label="Navn"
+                clearable
+                placeholder="F.eks. «Løpegjengen på Løkka»"
+                value={draft.title}
+                onChangeText={(t) => patch({ title: t })}
+                maxLength={50}
+                error={nameError}
+                returnKeyType="next"
+                onSubmitEditing={() => summaryRef.current?.focus()}
+              />
+            </FieldAnchor>
             <Input
               label="Beskrivelse"
               placeholder="Hva gjør dere sammen?"
@@ -264,31 +275,35 @@ export function StepBody({
               patch(copyOf(e));
             }}
           />
-          <Input
-            label="Navn"
-            clearable
-            placeholder={
-              isPlace
-                ? "F.eks. «Hemmelig takterrasse»"
-                : "F.eks. «Kaffekurs: Latte art for nybegynnere»"
-            }
-            value={draft.title}
-            onChangeText={(t) => patch({ title: t })}
-            maxLength={60}
-            error={nameError}
-            returnKeyType="next"
-            onSubmitEditing={() => summaryRef.current?.focus()}
-          />
+          <FieldAnchor field="title" ownError>
+            <Input
+              label="Navn"
+              clearable
+              placeholder={
+                isPlace
+                  ? "F.eks. «Hemmelig takterrasse»"
+                  : "F.eks. «Kaffekurs: Latte art for nybegynnere»"
+              }
+              value={draft.title}
+              onChangeText={(t) => patch({ title: t })}
+              maxLength={60}
+              error={nameError}
+              returnKeyType="next"
+              onSubmitEditing={() => summaryRef.current?.focus()}
+            />
+          </FieldAnchor>
           {/* Kategori as tiles with the category's drawing (user
               2026-12-16), then every other kind or one of your own (A2). */}
-          <Field label="Kategori">
-            <CategoryTiles
-              common={isPlace ? PLACE_CATEGORIES : EXPERIENCE_CATEGORIES}
-              kinds={isPlace ? placeKinds() : undefined}
-              value={draft.category}
-              onChange={(c) => patch({ category: c })}
-            />
-          </Field>
+          <FieldAnchor field="category">
+            <Field label="Kategori">
+              <CategoryTiles
+                common={isPlace ? PLACE_CATEGORIES : EXPERIENCE_CATEGORIES}
+                kinds={isPlace ? placeKinds() : undefined}
+                value={draft.category}
+                onChange={(c) => patch({ category: c })}
+              />
+            </Field>
+          </FieldAnchor>
           <Input
             label="Beskrivelse"
             placeholder={
@@ -329,10 +344,12 @@ export function StepBody({
           title="Hva samles dere om?"
           subtitle="Velg én eller flere interesser."
         >
-          <InterestPicker
-            value={draft.interests}
-            onToggle={(i) => patch({ interests: toggle(draft.interests, i) })}
-          />
+          <FieldAnchor field="interests">
+            <InterestPicker
+              value={draft.interests}
+              onToggle={(i) => patch({ interests: toggle(draft.interests, i) })}
+            />
+          </FieldAnchor>
         </Shell>
       );
 
@@ -360,11 +377,13 @@ export function StepBody({
           {/* One area control in all three flows (critique 2026-12-16:
               the 48 chips took several screens here, one row on
               Opplevelse). */}
-          <AreaField
-            label="Område"
-            value={draft.area}
-            onChange={(name) => patch({ area: name })}
-          />
+          <FieldAnchor field="area" message="Ikke noe område valgt.">
+            <AreaField
+              label="Område"
+              value={draft.area}
+              onChange={(name) => patch({ area: name })}
+            />
+          </FieldAnchor>
           {isPlace ? (
             <Input
               label="Adresse"
@@ -394,46 +413,63 @@ export function StepBody({
               }
             />
           ) : null}
-          {/* Sample venues only for the demo person: a new account has
-              no places of its own (Add review 2026-12-15). */}
-          {(fresh ? [] : HOST_PLACES).map((p) => (
-            <SelectRow
-              key={p.id}
-              icon="cafe-outline"
-              title={p.name}
-              hint={p.address}
-              selected={draft.area === p.name}
-              onPress={() => patch({ area: p.name })}
-            />
-          ))}
-          <UIPressable
-            accessibilityRole="button"
-            onPress={() => setPicker(true)}
-            contentClassName="flex-row items-center gap-2 rounded-md border border-line bg-surface p-4"
-            press="card"
-          >
-            <Icon name="search" size="sm" tone="muted" />
-            <Text variant="caption" tone="muted" className="flex-1">
-              {draft.area &&
-              !HOST_PLACES.some((p) => p.name === draft.area) &&
-              !AREAS.some((a) => a.name === draft.area)
-                ? `Valgt: ${draft.area}`
-                : "Søk etter et sted …"}
-            </Text>
-          </UIPressable>
+          {/* One answer, three ways to give it (controls review
+              2026-12-24, item 70): your places, a search over every place, or
+              an area. They sit under one heading as one group, and each
+              pick replaces the last. */}
+          <FieldAnchor field="area">
+            <Field label="Sted eller område">
+              <View
+                className="gap-3"
+                accessibilityRole="radiogroup"
+                accessibilityLabel="Sted eller område"
+              >
+                {/* Sample venues only for the demo person: a new account
+                    has no places of its own (Add review 2026-12-15). */}
+                {(fresh ? [] : HOST_PLACES).map((p) => (
+                  <SelectRow
+                    key={p.id}
+                    icon="cafe-outline"
+                    title={p.name}
+                    hint={p.address}
+                    selected={draft.area === p.name}
+                    onPress={() => patch({ area: p.name })}
+                  />
+                ))}
+                <UIPressable
+                  accessibilityRole="button"
+                  accessibilityLabel={
+                    searchedPlace
+                      ? `Søk etter et sted. Valgt: ${draft.area}`
+                      : "Søk etter et sted"
+                  }
+                  onPress={() => setPicker(true)}
+                  contentClassName="flex-row items-center gap-2 rounded-md border border-line bg-surface p-4"
+                  press="card"
+                >
+                  <Icon name="search" size="sm" tone="muted" />
+                  <Text variant="caption" tone="muted" className="flex-1">
+                    {searchedPlace
+                      ? `Valgt: ${draft.area}`
+                      : "Søk etter et sted …"}
+                  </Text>
+                </UIPressable>
+                {/* Hvor stays short (phone check of 0792: the 48 area
+                    chips took several screens; of 0804: they pushed Flere
+                    valg far down): one row opening them. */}
+                <AreaField
+                  value={draft.area}
+                  onChange={(name) => patch({ area: name })}
+                />
+              </View>
+            </Field>
+          </FieldAnchor>
           {picker ? (
             <PlacePicker
               onPick={(pl) => patch({ area: pl.name })}
               onClose={() => setPicker(false)}
             />
           ) : null}
-          {/* Hvor stays short (phone check of 0792: the 48 area chips took
-              several screens; of 0804: they pushed Flere valg far down):
-              one row opening them, on the steps too. */}
-          <AreaField
-            value={draft.area}
-            onChange={(name) => patch({ area: name })}
-          />
           <MoreOptions
             names={["Eget oppmøtested"]}
             filled={!!draft.meetingPoint}
@@ -455,20 +491,20 @@ export function StepBody({
               names={["Tilgjengelighet"]}
               filled={draft.accessibility.length > 0}
             >
+              {/* The same tiles as Fasiliteter, Vibes and Språk: one look
+                  for every «pick several» (controls review 2026-12-24
+                  item 76; it was a row of chips). */}
               <Field label="Tilgjengelighet">
-                <View className="flex-row flex-wrap gap-2">
-                  {ACCESSIBILITY_OPTIONS.map((a) => (
-                    <Chip
-                      key={a}
-                      role="checkbox"
-                      label={a}
-                      selected={draft.accessibility.includes(a)}
-                      onPress={() =>
-                        patch({ accessibility: toggle(draft.accessibility, a) })
-                      }
-                    />
-                  ))}
-                </View>
+                <ChoiceTiles
+                  label="Tilgjengelighet"
+                  multiple
+                  columns={2}
+                  choices={ACCESSIBILITY_CHOICES}
+                  selected={draft.accessibility}
+                  onPress={(a) =>
+                    patch({ accessibility: toggle(draft.accessibility, a) })
+                  }
+                />
               </Field>
             </MoreOptions>
           ) : null}
@@ -534,42 +570,49 @@ export function StepBody({
           title={isPlace ? "Vis det frem" : "Bilder"}
           subtitle="Legg til minst ett bilde. Første bilde blir hovedbildet."
         >
-          <View className="flex-row flex-wrap gap-2">
-            <UIPressable
-              accessibilityRole="button"
-              accessibilityLabel="Legg til bilde fra telefonen"
-              onPress={() => {
-                void pickGalleryPhoto().then((r) => {
-                  if (r.status === "picked") {
-                    const i = pool.length + draft.ownPhotos.length;
-                    patch({
-                      ownPhotos: [...draft.ownPhotos, r.uri],
-                      photos: [...draft.photos, i],
-                    });
-                  } else if (r.status === "unavailable") {
-                    showToast({
-                      title: "Fikk ikke åpnet bildene på telefonen",
-                      icon: "alert-circle-outline",
-                    });
-                  }
-                });
-              }}
-              className="w-[31.5%]"
-            >
-              <View
-                className="items-center justify-center gap-1 rounded-sm border border-dashed border-line"
-                style={{ aspectRatio: 1, width: "100%" }}
+          <FieldAnchor field="photos">
+            <View className="flex-row flex-wrap gap-2">
+              <UIPressable
+                accessibilityRole="button"
+                accessibilityLabel="Legg til bilder fra telefonen"
+                onPress={() => {
+                  // Several at once, in tap order (controls review
+                  // 2026-12-24, item 64).
+                  void pickGalleryPhotos().then((r) => {
+                    if (r.status === "picked") {
+                      const first = pool.length + draft.ownPhotos.length;
+                      patch({
+                        ownPhotos: [...draft.ownPhotos, ...r.uris],
+                        photos: [
+                          ...draft.photos,
+                          ...r.uris.map((_, k) => first + k),
+                        ],
+                      });
+                    } else if (r.status === "unavailable") {
+                      showToast({
+                        title: "Fikk ikke åpnet bildene på telefonen",
+                        icon: "alert-circle-outline",
+                      });
+                    }
+                  });
+                }}
+                className="w-[31.5%]"
               >
-                <Icon name="camera-outline" size="lg" />
-                <Text variant="caption" weight="semibold">
-                  Fra telefonen
-                </Text>
-              </View>
-            </UIPressable>
-            {draft.ownPhotos.map((uri, j) =>
-              tile({ uri }, pool.length + j, `Ditt bilde ${j + 1}`),
-            )}
-          </View>
+                <View
+                  className="items-center justify-center gap-1 rounded-sm border border-dashed border-line"
+                  style={{ aspectRatio: 1, width: "100%" }}
+                >
+                  <Icon name="camera-outline" size="lg" />
+                  <Text variant="caption" weight="semibold">
+                    Fra telefonen
+                  </Text>
+                </View>
+              </UIPressable>
+              {draft.ownPhotos.map((uri, j) =>
+                tile({ uri }, pool.length + j, `Ditt bilde ${j + 1}`),
+              )}
+            </View>
+          </FieldAnchor>
           <MoreOptions
             title="Eksempelbilder"
             names={["Til du har egne bilder"]}
@@ -635,54 +678,73 @@ export function StepBody({
     case "when":
       return (
         <Shell title="Når skjer det?">
-          <QuickDate value={draft.date} onChange={(d) => patch({ date: d })} />
-          <Field label="Starter">
-            {/* The four usual times as times of day, then «Annet
-                tidspunkt» for any time in 15-minute steps (A2). */}
-            <ChoiceTiles
-              label="Starter"
-              columns={2}
-              choices={START_CHOICES}
-              selected={customTime || !draft.startTime ? [] : [draft.startTime]}
-              onPress={(t) => {
-                setCustomTime(false);
-                patch({ startTime: t });
-              }}
+          <FieldAnchor field="date">
+            <QuickDate
+              value={draft.date}
+              onChange={(d) => patch({ date: d })}
             />
-            <UIPressable
-              accessibilityRole="radio"
-              accessibilityState={{ checked: customTime }}
-              onPress={() => {
-                setCustomTime(true);
-                if (!draft.startTime || START_TIMES.includes(draft.startTime))
-                  patch({ startTime: nextQuarter(draft.startTime) });
-              }}
-              press="card"
-              contentClassName={`flex-row items-center gap-3 rounded-md border px-4 py-3 ${
-                customTime
-                  ? "border-ink bg-surfaceMuted"
-                  : "border-line bg-surface"
-              }`}
-            >
-              <Icon name="time-outline" size="md" tone="ink" />
-              <Text variant="body" weight="semibold" className="flex-1">
-                {OTHER_TIME}
-              </Text>
-              {customTime && draft.startTime ? (
-                <Text variant="body" weight="semibold">
-                  {draft.startTime}
-                </Text>
-              ) : (
-                <Icon name="chevron-forward" size="md" tone="muted" />
-              )}
-            </UIPressable>
-            {customTime && draft.startTime ? (
-              <TimeSteppers
-                value={draft.startTime}
-                onChange={(t) => patch({ startTime: t })}
+          </FieldAnchor>
+          <FieldAnchor
+            field="startTime"
+            message={
+              startsInPast(draft) ? "Tidspunktet har passert." : undefined
+            }
+          >
+            <Field label="Starter">
+              {/* The four usual times as times of day, then «Annet
+                tidspunkt» for any time in 15-minute steps (A2). */}
+              <ChoiceTiles
+                label="Starter"
+                columns={2}
+                choices={START_CHOICES}
+                // A time already gone today cannot be picked (controls
+                // review 2026-12-24, item 69).
+                disabled={START_TIMES.filter((t) =>
+                  startsInPast({ date: draft.date, startTime: t }),
+                )}
+                selected={
+                  customTime || !draft.startTime ? [] : [draft.startTime]
+                }
+                onPress={(t) => {
+                  setCustomTime(false);
+                  patch({ startTime: t });
+                }}
               />
-            ) : null}
-          </Field>
+              <UIPressable
+                accessibilityRole="radio"
+                accessibilityState={{ checked: customTime }}
+                onPress={() => {
+                  setCustomTime(true);
+                  if (!draft.startTime || START_TIMES.includes(draft.startTime))
+                    patch({ startTime: nextQuarter(draft.startTime) });
+                }}
+                press="card"
+                contentClassName={`flex-row items-center gap-3 rounded-md border px-4 py-3 ${
+                  customTime
+                    ? "border-ink bg-surfaceMuted"
+                    : "border-line bg-surface"
+                }`}
+              >
+                <Icon name="time-outline" size="md" tone="ink" />
+                <Text variant="body" weight="semibold" className="flex-1">
+                  {OTHER_TIME}
+                </Text>
+                {customTime && draft.startTime ? (
+                  <Text variant="body" weight="semibold">
+                    {draft.startTime}
+                  </Text>
+                ) : (
+                  <Icon name="chevron-forward" size="md" tone="muted" />
+                )}
+              </UIPressable>
+              {customTime && draft.startTime ? (
+                <TimeSteppers
+                  value={draft.startTime}
+                  onChange={(t) => patch({ startTime: t })}
+                />
+              ) : null}
+            </Field>
+          </FieldAnchor>
           <Field label="Varighet">
             <SteppedSlider
               label="Varighet"
@@ -725,20 +787,22 @@ export function StepBody({
           title="Plasser og pris"
           subtitle="Hvor mange, hvem som kan bli med, og hva det koster."
         >
-          <Field label="Kapasitet">
-            <CountStepper
-              label="Kapasitet"
-              unit="plasser"
-              presets={CAPACITY_PRESETS}
-              value={draft.capacity}
-              onChange={(t) => patch({ capacity: t })}
-              error={
-                nudged && !capacityOk(draft)
-                  ? "Velg hvor mange som kan bli med."
-                  : undefined
-              }
-            />
-          </Field>
+          <FieldAnchor field="capacity" ownError>
+            <Field label="Kapasitet">
+              <CountStepper
+                label="Kapasitet"
+                unit="plasser"
+                presets={CAPACITY_PRESETS}
+                value={draft.capacity}
+                onChange={(t) => patch({ capacity: t })}
+                error={
+                  nudged && !capacityOk(draft)
+                    ? "Velg hvor mange som kan bli med."
+                    : undefined
+                }
+              />
+            </Field>
+          </FieldAnchor>
           {/* What each choice means sits on its card (it was a legend under
               the chips). */}
           <Field label="Hvem kan bli med?">
@@ -752,32 +816,34 @@ export function StepBody({
           {/* Gratis or Betalt first, the amount only for Betalt (Add review
               2026-12-15: «leave it empty if free» was the only way to say
               free). */}
-          <Field label="Pris">
-            <Segmented
-              label="Pris"
-              options={PRICE_KINDS}
-              index={paid ? 1 : 0}
-              onChange={(i) =>
-                patch(i === 1 ? { paid: true } : { paid: false, price: "" })
-              }
-            />
-            {paid ? (
-              <Input
-                label="Pris per person"
-                placeholder="F.eks. 350"
-                keyboardType="number-pad"
-                value={draft.price}
-                error={
-                  nudged && !canAdvance("price", draft)
-                    ? "Skriv beløpet i kroner."
-                    : undefined
+          <FieldAnchor field="price" ownError>
+            <Field label="Pris">
+              <Segmented
+                label="Pris"
+                options={PRICE_KINDS}
+                index={paid ? 1 : 0}
+                onChange={(i) =>
+                  patch(i === 1 ? { paid: true } : { paid: false, price: "" })
                 }
-                onChangeText={(t) => patch({ price: t.replace(/\D/g, "") })}
-                maxLength={5}
-                trailing={<Unit>kr</Unit>}
               />
-            ) : null}
-          </Field>
+              {paid ? (
+                <Input
+                  label="Pris per person"
+                  placeholder="F.eks. 350"
+                  keyboardType="number-pad"
+                  value={draft.price}
+                  error={
+                    nudged && !canAdvance("price", draft)
+                      ? "Skriv beløpet i kroner."
+                      : undefined
+                  }
+                  onChangeText={(t) => patch({ price: t.replace(/\D/g, "") })}
+                  maxLength={5}
+                  trailing={<Unit>kr</Unit>}
+                />
+              ) : null}
+            </Field>
+          </FieldAnchor>
           {/* Refund terms only mean something when it costs money. */}
           {paid ? (
             <Field label="Avbestilling">
@@ -798,22 +864,24 @@ export function StepBody({
           title="Sett stemningen"
           subtitle="Vibes hjelper folk å finne opplevelser som passer dem."
         >
-          <Field label="Vibes">
-            <ChoiceTiles
-              label="Vibes"
-              multiple
-              choices={VIBES.map((v) => ({ value: v, icon: VIBE_ICONS[v] }))}
-              selected={draft.vibes}
-              onPress={(v) => patch({ vibes: toggle(draft.vibes, v) })}
-            />
-            <OwnTags
-              base={VIBES}
-              selected={draft.vibes}
-              onChange={(vibes) => patch({ vibes })}
-              label="Egen vibe"
-              placeholder="F.eks. «Lekent»"
-            />
-          </Field>
+          <FieldAnchor field="vibes">
+            <Field label="Vibes">
+              <ChoiceTiles
+                label="Vibes"
+                multiple
+                choices={VIBES.map((v) => ({ value: v, icon: VIBE_ICONS[v] }))}
+                selected={draft.vibes}
+                onPress={(v) => patch({ vibes: toggle(draft.vibes, v) })}
+              />
+              <OwnTags
+                base={VIBES}
+                selected={draft.vibes}
+                onChange={(vibes) => patch({ vibes })}
+                label="Egen vibe"
+                placeholder="F.eks. «Lekent»"
+              />
+            </Field>
+          </FieldAnchor>
           <MoreOptions
             names={["Energinivå", "Språk"]}
             filled={

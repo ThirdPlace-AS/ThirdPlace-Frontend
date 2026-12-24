@@ -44,6 +44,8 @@ import {
 import { useThemeColors } from "@/theme";
 import { fontFamilyFor } from "@/theme/fonts";
 
+import { FIELD_ERRORS, type FieldKey } from "./types";
+
 export type Choice = {
   value: string;
   /** What the card or tile says; the value when left out. */
@@ -146,6 +148,7 @@ export function ChoiceTiles({
   columns = 3,
   art = false,
   label,
+  disabled = [],
 }: {
   choices: readonly Choice[];
   selected: readonly string[];
@@ -155,6 +158,9 @@ export function ChoiceTiles({
   /** Draw the category art for a choice that has one. */
   art?: boolean;
   label: string;
+  /** Choices that cannot be picked now (a start time already gone today,
+   *  controls review 2026-12-24, item 69): dimmed, announced as unavailable. */
+  disabled?: readonly string[];
 }) {
   const rows: Choice[][] = [];
   for (let i = 0; i < choices.length; i += columns)
@@ -169,6 +175,7 @@ export function ChoiceTiles({
         <View key={r} className="flex-row gap-2">
           {row.map((c) => {
             const on = selected.includes(c.value);
+            const off = disabled.includes(c.value);
             const drawn = art && hasCategoryArt(c.value);
             return (
               <Pressable
@@ -179,7 +186,8 @@ export function ChoiceTiles({
                 accessibilityLabel={
                   c.hint ? `${titleOf(c)}. ${c.hint}` : titleOf(c)
                 }
-                accessibilityState={{ checked: on }}
+                accessibilityState={{ checked: on, disabled: off }}
+                disabled={off}
                 onPress={() => onPress(c.value)}
                 press="card"
                 contentClassName={`items-center justify-center gap-2 rounded-md border px-2 py-3 ${
@@ -848,6 +856,54 @@ export function IdeaTiles({
 export const RevealContext = createContext<(node: HostInstance | null) => void>(
   () => {},
 );
+
+// Required questions mark themselves for «Neste» (controls review
+// 2026-12-24, item 62): each registers where it sits, so an unfinished step
+// scrolls to the first one missing, and after a nudge it says what is
+// missing under it. A no-op outside the wizard.
+export type FieldAnchors = {
+  register: (key: FieldKey, node: HostInstance | null) => void;
+  /** The step's empty required questions after a «Neste»; else none. */
+  missing: readonly FieldKey[];
+};
+
+export const FieldAnchorContext = createContext<FieldAnchors>({
+  register: () => {},
+  missing: [],
+});
+
+export function FieldAnchor({
+  field,
+  message,
+  ownError = false,
+  children,
+}: {
+  field: FieldKey;
+  /** The error line, when the generic one does not fit this step. */
+  message?: string;
+  /** The control already shows its own error line (Input, CountStepper). */
+  ownError?: boolean;
+  children: ReactNode;
+}) {
+  const { register, missing } = useContext(FieldAnchorContext);
+  const show = !ownError && missing.includes(field);
+  return (
+    <View ref={(node) => register(field, node)} className="gap-2">
+      {children}
+      {show ? (
+        <View
+          accessibilityLiveRegion="polite"
+          className="flex-row items-center gap-2"
+        >
+          <Icon name="alert-circle-outline" size="sm" tone="danger" />
+          <Text variant="caption" tone="danger" className="flex-1">
+            {message ?? FIELD_ERRORS[field]}
+          </Text>
+        </View>
+      ) : null}
+    </View>
+  );
+}
 
 export function MoreOptions({
   names,

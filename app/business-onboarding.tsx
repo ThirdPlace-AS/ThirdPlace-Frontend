@@ -1,11 +1,16 @@
 import { router, useLocalSearchParams } from "expo-router";
-import { useEffect, useMemo, useState } from "react";
-import { AccessibilityInfo, ScrollView, View } from "react-native";
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  AccessibilityInfo,
+  ScrollView,
+  View,
+  type TextInputInstance,
+} from "react-native";
 
 import {
   Button,
   Card,
-  Chip,
+  ChipGroup,
   dismissKeyboard,
   FadeSwap,
   Field,
@@ -23,10 +28,10 @@ import {
 import { DiscardChangesSheet } from "@/components/DiscardChangesSheet";
 import { showToast } from "@/components/Toast";
 import { PinPreview } from "@/components/map/PinPreview";
-import { AreaChips } from "@/components/pickers/AreaChips";
 import { confirmToast } from "@/copy";
 import { checkBirthday, formatBirthdayInput } from "@/features/onboarding/age";
-import { places, type MockPlace } from "@/fixtures";
+import { AreaField } from "@/features/add/wizardFields";
+import { areaFor, places, type MockPlace } from "@/fixtures";
 import { createOwnBusiness, setOrganization } from "@/fixtures/created";
 import { UnderageScreen } from "@/features/onboarding/UnderageScreen";
 import { switchToBusiness } from "@/lib/activeAccount";
@@ -133,7 +138,6 @@ export default function BusinessOnboarding() {
   const [web, setWeb] = useState("");
   const [phone, setPhone] = useState("");
   const [area, setArea] = useState<string | null>(null);
-  const [areaQuery, setAreaQuery] = useState("");
   const [street, setStreet] = useState("");
   const [contact, setContact] = useState("");
   const [insta, setInsta] = useState("");
@@ -144,11 +148,28 @@ export default function BusinessOnboarding() {
   const [find, setFind] = useState("");
   const [filledFrom, setFilledFrom] = useState<string | null>(null);
   const matches = useMemo(() => placeMatches(find), [find]);
+  // «Endre» on the preview opens a step and «Tilbake til oversikten»
+  // returns to it (controls review 2026-12-24, item 68).
+  const [fromReview, setFromReview] = useState(false);
+  // Each field's keyboard key moves on to the next one, the last says
+  // Ferdig (controls review 2026-12-24, item 117).
+  const orgRef = useRef<TextInputInstance>(null);
+  const birthdayRef = useRef<TextInputInstance>(null);
+  const emailRef = useRef<TextInputInstance>(null);
+  const aboutRef = useRef<TextInputInstance>(null);
+  const webRef = useRef<TextInputInstance>(null);
+  const phoneRef = useRef<TextInputInstance>(null);
+  const instaRef = useRef<TextInputInstance>(null);
+  const fbRef = useRef<TextInputInstance>(null);
+  const menuRef = useRef<TextInputInstance>(null);
 
   const fillFrom = (p: MockPlace) => {
     setName(p.name);
     setAbout(p.about || p.blurb);
     setStreet(p.address);
+    // The place's area comes with it (controls review 2026-12-24, item 67:
+    // the autofill left Område empty).
+    setArea(areaFor(p.coord).name);
     const cat = CATEGORIES.find((c) => fold(c) === fold(p.category));
     if (cat) setCategory(cat);
     setFilledFrom(p.name);
@@ -180,7 +201,15 @@ export default function BusinessOnboarding() {
           : "";
   const shown = (e: string) => (tried && e ? e : undefined);
 
-  const back = () => (step === first ? router.back() : setStep((s) => s - 1));
+  const back = () => {
+    if (fromReview) {
+      setFromReview(false);
+      setStep(last);
+      return;
+    }
+    if (step === first) router.back();
+    else setStep((s) => s - 1);
+  };
   // System back goes to the step before, like the header ← (0454).
   useStepBack(step > first && !blocked, back);
   // Leaving the form with anything filled in asks first (review 2026-11-18
@@ -203,6 +232,11 @@ export default function BusinessOnboarding() {
       setBlocked(true);
       return;
     }
+    if (fromReview && step < last) {
+      setFromReview(false);
+      setStep(last);
+      return;
+    }
     if (step < last) {
       setStep((s) => s + 1);
       return;
@@ -222,7 +256,23 @@ export default function BusinessOnboarding() {
     // after the code (or at once when the account came first).
     const ownerName = owner.trim();
     const ownerAge = age.status === "ok" ? age.age : undefined;
-    const draft = { name, category, about, street, area };
+    // Steps 5–6 stay with the business (controls review 2026-12-24, item
+    // 3: they were asked for, then dropped).
+    const draft = {
+      name,
+      category,
+      about,
+      street,
+      area,
+      web,
+      phone,
+      contactEmail: contact,
+      instagram: insta,
+      facebook: fb,
+      menuUrl: menu,
+      goals,
+      tags,
+    };
     const orgName = enterprise ? org : null;
     deferUntilAccount(() => {
       const id = createOwnBusiness(draft);
@@ -248,7 +298,22 @@ export default function BusinessOnboarding() {
     if (nextHref === "/map") startSession();
     else router.push(nextHref);
   };
-  const cta = step === 4 ? "Bekreft plassering" : "Fortsett";
+  // Steps 5–6 are optional: «Hopp over» while nothing on them is filled in
+  // (controls review 2026-12-24, item 3).
+  const emptyOptional =
+    (step === 5 && [contact, insta, fb, menu].every((v) => !v.trim())) ||
+    (step === 6 && goals.length === 0 && tags.length === 0);
+  const cta = fromReview
+    ? "Tilbake til oversikten"
+    : step === 4
+      ? "Bekreft plassering"
+      : emptyOptional
+        ? "Hopp over"
+        : "Fortsett";
+  const edit = (s: number) => {
+    setFromReview(true);
+    setStep(s);
+  };
 
   if (blocked) return <UnderageScreen />;
 
@@ -288,6 +353,13 @@ export default function BusinessOnboarding() {
                   value={owner}
                   onChangeText={setOwner}
                   error={shown(ownerErr)}
+                  autoComplete="name"
+                  autoCapitalize="words"
+                  autoCorrect={false}
+                  returnKeyType="next"
+                  onSubmitEditing={() =>
+                    (enterprise ? orgRef : birthdayRef).current?.focus()
+                  }
                 />
                 {enterprise ? (
                   <Input
@@ -296,6 +368,10 @@ export default function BusinessOnboarding() {
                     value={org}
                     onChangeText={setOrg}
                     error={shown(orgErr)}
+                    inputRef={orgRef}
+                    autoCapitalize="words"
+                    returnKeyType="next"
+                    onSubmitEditing={() => birthdayRef.current?.focus()}
                   />
                 ) : null}
                 <View className="gap-1">
@@ -307,6 +383,9 @@ export default function BusinessOnboarding() {
                     onChangeText={(t) => setBirthday(formatBirthdayInput(t))}
                     maxLength={10}
                     error={shown(birthdayErr)}
+                    inputRef={birthdayRef}
+                    returnKeyType="next"
+                    onSubmitEditing={() => emailRef.current?.focus()}
                   />
                   <Text variant="caption" tone={underage ? "danger" : "muted"}>
                     Du må være minst 18 år for å administrere en bedrift.
@@ -319,6 +398,9 @@ export default function BusinessOnboarding() {
                   value={email}
                   onChangeText={setEmail}
                   error={shown(mailErr)}
+                  inputRef={emailRef}
+                  returnKeyType="done"
+                  onSubmitEditing={next}
                 />
               </Shell>
             ) : null}
@@ -368,18 +450,18 @@ export default function BusinessOnboarding() {
                   placeholder="F.eks. Oslo Kaffebar"
                   value={name}
                   onChangeText={setName}
+                  autoCapitalize="words"
+                  returnKeyType="next"
+                  onSubmitEditing={() => aboutRef.current?.focus()}
                 />
+                {/* One choice (controls review 2026-12-24, item 112). */}
                 <Field label="Kategori">
-                  <View className="flex-row flex-wrap gap-2">
-                    {CATEGORIES.map((c) => (
-                      <Chip
-                        key={c}
-                        label={c}
-                        selected={category === c}
-                        onPress={() => setCategory(c)}
-                      />
-                    ))}
-                  </View>
+                  <ChipGroup
+                    label="Kategori"
+                    options={CATEGORIES}
+                    value={category}
+                    onChange={setCategory}
+                  />
                 </Field>
                 <Input
                   label="Beskrivelse"
@@ -387,6 +469,7 @@ export default function BusinessOnboarding() {
                   value={about}
                   onChangeText={setAbout}
                   multiline
+                  inputRef={aboutRef}
                 />
                 {adding ? null : (
                   <>
@@ -396,6 +479,9 @@ export default function BusinessOnboarding() {
                       type="url"
                       value={web}
                       onChangeText={setWeb}
+                      inputRef={webRef}
+                      returnKeyType="next"
+                      onSubmitEditing={() => phoneRef.current?.focus()}
                     />
                     <Input
                       label="Telefon"
@@ -403,6 +489,8 @@ export default function BusinessOnboarding() {
                       type="phone"
                       value={phone}
                       onChangeText={setPhone}
+                      inputRef={phoneRef}
+                      returnKeyType="done"
                     />
                   </>
                 )}
@@ -419,18 +507,13 @@ export default function BusinessOnboarding() {
                   placeholder="Gate og nummer"
                   value={street}
                   onChangeText={setStreet}
+                  autoComplete="street-address"
+                  autoCapitalize="words"
+                  returnKeyType="done"
                 />
-                <Input
-                  label="Område"
-                  placeholder="Søk etter området"
-                  value={areaQuery}
-                  onChangeText={setAreaQuery}
-                />
-                <AreaChips
-                  value={area || null}
-                  onChange={(a) => setArea(a.name)}
-                  query={areaQuery}
-                />
+                {/* One picker row with its own search (controls review
+                    2026-12-24, item 67: a plain field over every chip). */}
+                <AreaField label="Område" value={area} onChange={setArea} />
               </Shell>
             ) : null}
 
@@ -445,6 +528,8 @@ export default function BusinessOnboarding() {
                   type="email"
                   value={contact}
                   onChangeText={setContact}
+                  returnKeyType="next"
+                  onSubmitEditing={() => instaRef.current?.focus()}
                 />
                 <Input
                   label="Instagram"
@@ -452,6 +537,9 @@ export default function BusinessOnboarding() {
                   type="handle"
                   value={insta}
                   onChangeText={setInsta}
+                  inputRef={instaRef}
+                  returnKeyType="next"
+                  onSubmitEditing={() => fbRef.current?.focus()}
                 />
                 <Input
                   label="Facebook"
@@ -459,6 +547,9 @@ export default function BusinessOnboarding() {
                   type="url"
                   value={fb}
                   onChangeText={setFb}
+                  inputRef={fbRef}
+                  returnKeyType="next"
+                  onSubmitEditing={() => menuRef.current?.focus()}
                 />
                 <Input
                   label="Meny-URL (valgfritt)"
@@ -466,6 +557,8 @@ export default function BusinessOnboarding() {
                   type="url"
                   value={menu}
                   onChangeText={setMenu}
+                  inputRef={menuRef}
+                  returnKeyType="done"
                 />
               </Shell>
             ) : null}
@@ -475,29 +568,25 @@ export default function BusinessOnboarding() {
                 title="Hva vil dere oppnå?"
                 subtitle="Velg det som passer best for dere."
               >
+                {/* Many-of, read as checkboxes (controls review 2026-12-24,
+                    item 112). */}
                 <Field label="Mål">
-                  <View className="flex-row flex-wrap gap-2">
-                    {GOALS.map((g) => (
-                      <Chip
-                        key={g}
-                        label={g}
-                        selected={goals.includes(g)}
-                        onPress={() => setGoals((s) => toggle(s, g))}
-                      />
-                    ))}
-                  </View>
+                  <ChipGroup
+                    multiple
+                    label="Mål"
+                    options={GOALS}
+                    value={goals}
+                    onChange={(g) => setGoals((s) => toggle(s, g))}
+                  />
                 </Field>
                 <Field label="Stikkord">
-                  <View className="flex-row flex-wrap gap-2">
-                    {TAGS.map((t) => (
-                      <Chip
-                        key={t}
-                        label={t}
-                        selected={tags.includes(t)}
-                        onPress={() => setTags((s) => toggle(s, t))}
-                      />
-                    ))}
-                  </View>
+                  <ChipGroup
+                    multiple
+                    label="Stikkord"
+                    options={TAGS}
+                    value={tags}
+                    onChange={(t) => setTags((s) => toggle(s, t))}
+                  />
                 </Field>
               </Shell>
             ) : null}
@@ -526,6 +615,45 @@ export default function BusinessOnboarding() {
                     {[category, street, area].filter(Boolean).join(" · ")}
                   </Text>
                 </Card>
+                {/* Everything the steps asked for, each part with «Endre»
+                    (controls review 2026-12-24, items 3 and 68). */}
+                <ReviewPart
+                  title={enterprise ? "Stedet" : "Bedriften"}
+                  onEdit={() => edit(3)}
+                  rows={[
+                    ["Navn", name.trim()],
+                    ["Kategori", category ?? ""],
+                    ["Beskrivelse", about.trim()],
+                    ["Nettside", web.trim()],
+                    ["Telefon", phone.trim()],
+                  ]}
+                />
+                <ReviewPart
+                  title="Plassering"
+                  onEdit={() => edit(4)}
+                  rows={[
+                    ["Adresse", street.trim()],
+                    ["Område", area ?? ""],
+                  ]}
+                />
+                <ReviewPart
+                  title="Kontakt og sosialt"
+                  onEdit={() => edit(5)}
+                  rows={[
+                    ["Kontakt-e-post", contact.trim()],
+                    ["Instagram", insta.trim()],
+                    ["Facebook", fb.trim()],
+                    ["Meny", menu.trim()],
+                  ]}
+                />
+                <ReviewPart
+                  title="Mål og stikkord"
+                  onEdit={() => edit(6)}
+                  rows={[
+                    ["Mål", goals.join(", ")],
+                    ["Stikkord", tags.join(", ")],
+                  ]}
+                />
                 {/* What comes next, said plainly (not a row that looks
                     tappable before the account exists). */}
                 <View className="flex-row items-start gap-3">
@@ -569,3 +697,50 @@ export default function BusinessOnboarding() {
 
 // Wizard step body (design-system StepContent).
 const Shell = StepContent;
+
+// One part of the preview: its filled-in rows and «Endre», which opens the
+// step. An empty part says so.
+function ReviewPart({
+  title,
+  rows,
+  onEdit,
+}: {
+  title: string;
+  rows: [string, string][];
+  onEdit: () => void;
+}) {
+  const filled = rows.filter(([, v]) => v.length > 0);
+  return (
+    <Card className="gap-2">
+      <View className="flex-row items-center justify-between gap-3">
+        <Text variant="label" accessibilityRole="header">
+          {title}
+        </Text>
+        <Button
+          label="Endre"
+          variant="ghost"
+          size="sm"
+          fullWidth={false}
+          accessibilityLabel={`Endre ${title.toLocaleLowerCase("nb")}`}
+          onPress={onEdit}
+        />
+      </View>
+      {filled.length === 0 ? (
+        <Text variant="caption" tone="muted">
+          Ikke fylt ut
+        </Text>
+      ) : (
+        filled.map(([k, v]) => (
+          <View key={k} className="gap-1">
+            <Text variant="caption" tone="muted">
+              {k}
+            </Text>
+            <Text variant="label" weight="regular">
+              {v}
+            </Text>
+          </View>
+        ))
+      )}
+    </Card>
+  );
+}

@@ -139,9 +139,11 @@ export function resetCreated() {
   drop(chats, createdIds.chats);
   createdChatMembers.clear();
   for (const id of createdIds.listings) delete myListingStates[id];
+  listingOwnPhotos.clear();
   drop(listings, createdIds.listings);
   drop(experiences, createdIds.experiences);
   drop(businesses, createdIds.businesses);
+  businessExtras.clear();
   organization = null;
   submittedPlaceNames.length = 0;
   submittedPlaceDetails.length = 0;
@@ -166,6 +168,8 @@ keepWithAccount(
       listingStates: Object.fromEntries(
         [...createdIds.listings].map((id) => [id, myListingStates[id]]),
       ),
+      listingPhotos: Object.fromEntries(listingOwnPhotos),
+      businessExtras: Object.fromEntries(businessExtras),
       organization,
       submitted: [...submittedPlaceNames],
       submittedDetails: [...submittedPlaceDetails],
@@ -190,6 +194,10 @@ keepWithAccount(
     put(experiences, s.experiences, createdIds.experiences);
     put(listings, s.listings, createdIds.listings);
     Object.assign(myListingStates, s.listingStates);
+    for (const [id, uris] of Object.entries(s.listingPhotos ?? {}))
+      listingOwnPhotos.set(id, uris);
+    for (const [id, extras] of Object.entries(s.businessExtras ?? {}))
+      businessExtras.set(id, extras);
     organization = s.organization;
     submittedPlaceNames.push(...s.submitted);
     submittedPlaceDetails.push(...s.submittedDetails);
@@ -241,17 +249,59 @@ export function submitPlace(
 // business contract exists (BLOCKED_CONTRACT_GAP). Waiting on verification.
 let organization: string | null = null;
 
+/** What business onboarding's later steps asked (contact, links, goals,
+ *  tags; controls review 2026-12-24, item 3: they were asked, then dropped).
+ *  Kept for the session beside the business record; nothing is sent. */
+export type BusinessExtras = {
+  web?: string;
+  phone?: string;
+  contactEmail?: string;
+  instagram?: string;
+  facebook?: string;
+  menuUrl?: string;
+  goals?: string[];
+  tags?: string[];
+};
+
+const businessExtras = new Map<string, BusinessExtras>();
+
 export type NewBusinessInput = {
   name: string;
   category: string | null;
   about: string;
   street: string;
   area: string | null;
-};
+} & BusinessExtras;
+
+/** The extras a business set up this session was given, if any. */
+export function businessExtrasFor(id: string): BusinessExtras | undefined {
+  return businessExtras.get(id);
+}
+
+/** Only the extras that hold something (blank text and empty lists out). */
+export function filledExtras(input: BusinessExtras): BusinessExtras {
+  const out: BusinessExtras = {};
+  for (const key of [
+    "web",
+    "phone",
+    "contactEmail",
+    "instagram",
+    "facebook",
+    "menuUrl",
+  ] as const) {
+    const v = input[key]?.trim();
+    if (v) out[key] = v;
+  }
+  if (input.goals?.length) out.goals = [...input.goals];
+  if (input.tags?.length) out.tags = [...input.tags];
+  return out;
+}
 
 export function createOwnBusiness(input: NewBusinessInput): string {
   seq += 1;
   const id = `b-own-${seq}`;
+  const extras = filledExtras(input);
+  if (Object.keys(extras).length > 0) businessExtras.set(id, extras);
   businesses.push({
     id,
     name: input.name.trim(),
@@ -300,24 +350,59 @@ export type ListingDraft = {
   title: string;
   type: MockListingType;
   about: string;
+  /** Photos picked from the phone, in order, the first the cover (file
+   *  uris; they stay on the phone, BLOCKED_CONTRACT_GAP: no upload). */
+  photos?: string[];
 };
 
+// A created listing's own photos (controls review 2026-12-24, item 2: a new
+// listing showed the photos of the first listing of its type). Kept beside
+// the record because MockListing's photos are library keys.
+const listingOwnPhotos = new Map<string, string[]>();
+
+/** A listing's photos as drawn: a created listing's own (maybe none), else
+ *  the fixture's library photos. */
+export function listingPhotos(l: MockListing): PhotoRef[] {
+  if (createdIds.listings.has(l.id))
+    return (listingOwnPhotos.get(l.id) ?? []).map((uri) => ({ uri }));
+  return l.photos;
+}
+
+/** The card's photo, or null for a created listing without photos (the
+ *  card then draws a neutral placeholder). */
+export function listingCover(l: MockListing): PhotoRef | null {
+  if (createdIds.listings.has(l.id)) return listingPhotos(l)[0] ?? null;
+  return l.cover;
+}
+
+/** Whether a listing is one of the viewer's drafts: it stays out of
+ *  Marketplace until it is published. */
+export function isListingDraft(id: string): boolean {
+  return myListingStates[id] === "Utkast";
+}
+
 /** Publishes a listing from Ny listing (review 2026-11-18 H-04: Publiser
- *  only showed a toast). It goes first in Marketplace and under Aktive in
- *  Mine listings, owned by the viewer. Its photos are the first listing of
- *  the same type's (no upload yet); no price, details or tags are made up,
- *  so the listing page shows only what was written. Returns its id. */
-export function createListing(draft: ListingDraft): string {
+ *  only showed a toast), or keeps it as a draft («Lagre utkast», controls
+ *  review, item 25: Utkast had nothing in it). Published, it goes first in
+ *  Marketplace and under Aktive in Mine listings; a draft only under Utkast.
+ *  Its photos are the ones picked, or none; no price, details or tags are
+ *  made up, so the listing page shows only what was written. Returns its
+ *  id. */
+export function createListing(
+  draft: ListingDraft,
+  state: "Aktive" | "Utkast" = "Aktive",
+): string {
   seq += 1;
   const id = `l-new-${seq}`;
-  const like = listings.find((l) => l.type === draft.type) ?? listings[0]!;
   const listing: MockListing = {
     id,
     title: draft.title.trim(),
     type: draft.type,
     terms: "",
-    cover: like.cover,
-    photos: like.photos,
+    // MockListing needs a library key here; a created listing's cover is
+    // never drawn from it (listingCover reads its own photos).
+    cover: listings[0]!.cover,
+    photos: [],
     owner: getMyProfile().name,
     ownerMeta: "",
     tags: [],
@@ -325,20 +410,40 @@ export function createListing(draft: ListingDraft): string {
     description: draft.about.trim(),
   };
   listings.unshift(listing);
-  myListingStates[id] = "Aktive";
+  listingOwnPhotos.set(id, [...(draft.photos ?? [])]);
+  myListingStates[id] = state;
   createdIds.listings.add(id);
   bump();
   return id;
 }
 
-/** Saves Rediger listing's title, type and description onto the listing. */
-export function updateListing(id: string, draft: ListingDraft) {
+/** Saves Rediger listing's title, type, description and (for a listing
+ *  made here) photos onto the listing; `publish` moves a draft to Aktive. */
+export function updateListing(
+  id: string,
+  draft: ListingDraft,
+  publish = false,
+) {
   const l = listings.find((x) => x.id === id);
   if (!l) return;
   l.title = draft.title.trim();
   l.type = draft.type;
   l.description = draft.about.trim();
+  if (createdIds.listings.has(id) && draft.photos)
+    listingOwnPhotos.set(id, [...draft.photos]);
+  if (publish && myListingStates[id] === "Utkast")
+    myListingStates[id] = "Aktive";
   bump();
+}
+
+/** Whether a listing was made this session (its photos are the viewer's). */
+export function isCreatedListing(id: string): boolean {
+  return createdIds.listings.has(id);
+}
+
+/** The photos picked for a listing made here, for Rediger listing. */
+export function listingOwnPhotoUris(id: string): string[] {
+  return [...(listingOwnPhotos.get(id) ?? [])];
 }
 
 export type NewGroupInput = {

@@ -15,6 +15,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import BusinessOnboarding from "../app/business-onboarding";
 import {
+  businessExtrasFor,
   organizationName,
   resetCreated,
   isCreatedBusiness,
@@ -70,6 +71,12 @@ afterEach(() => {
 const type = (label: string, text: string) =>
   fireEvent.changeText(screen.getByLabelText(label), text);
 const next = (label = "Fortsett") => fireEvent.press(screen.getByText(label));
+// Område is one picker row with its own search (controls review
+// 2026-12-24, item 67).
+const pickArea = (name: string) => {
+  fireEvent.press(screen.getByLabelText("Område, ikke valgt"));
+  fireEvent.press(screen.getByLabelText(name));
+};
 
 describe("business onboarding (0638)", () => {
   it("Bedrift: sets up the person's own business and lands in Arbeidsflate", () => {
@@ -81,10 +88,10 @@ describe("business onboarding (0638)", () => {
     type("Bedriftsnavn", "Test Kafé");
     fireEvent.press(screen.getByText("Kafé"));
     next();
-    fireEvent.press(screen.getByText("Grünerløkka"));
+    pickArea("Grünerløkka");
     next("Bekreft plassering");
-    next();
-    next();
+    next("Hopp over");
+    next("Hopp over");
     expect(screen.getByText("Se bedriften på kartet")).toBeTruthy();
     next();
     // Nothing is written before the account exists (review 2026-12-19 #1).
@@ -125,10 +132,10 @@ describe("business onboarding (0638)", () => {
     type("Stedets navn", "Byens Kaffe Torget");
     fireEvent.press(screen.getByText("Kafé"));
     next();
-    fireEvent.press(screen.getByText("Grünerløkka"));
+    pickArea("Grünerløkka");
     next("Bekreft plassering");
-    next();
-    next();
+    next("Hopp over");
+    next("Hopp over");
     next();
     expect(organizationName()).toBeNull();
     act(() => {
@@ -146,10 +153,10 @@ describe("business onboarding (0638)", () => {
     type("Bedriftsnavn", "To Ganger");
     fireEvent.press(screen.getByText("Kafé"));
     next();
-    fireEvent.press(screen.getByText("Grünerløkka"));
+    pickArea("Grünerløkka");
     next("Bekreft plassering");
-    next();
-    next();
+    next("Hopp over");
+    next("Hopp over");
     next();
     next();
     act(() => {
@@ -182,7 +189,7 @@ describe("business onboarding (0638)", () => {
     type("Stedets navn", "Andre sted");
     fireEvent.press(screen.getByText("Bar"));
     next();
-    fireEvent.press(screen.getByText("Grünerløkka"));
+    pickArea("Grünerløkka");
     next("Legg til lokasjon");
     expect(ownedBusinesses().map((b) => b.name)).toEqual(["Andre sted"]);
     expect(mockBack).toHaveBeenCalledTimes(1);
@@ -202,8 +209,70 @@ describe("business onboarding (0638)", () => {
     type("Stedets navn", "Et sted");
     fireEvent.press(screen.getByText("Bar"));
     next();
-    type("Område", "grüner");
-    expect(screen.getByText("Grünerløkka")).toBeTruthy();
-    expect(screen.queryByText("Frogner")).toBeNull();
+    fireEvent.press(screen.getByLabelText("Område, ikke valgt"));
+    type("Søk etter område", "grüner");
+    expect(screen.getByLabelText("Grünerløkka")).toBeTruthy();
+    expect(screen.queryByLabelText("Frogner")).toBeNull();
+  });
+
+  // Controls review 2026-12-24, items 3, 67 and 68.
+  it("steps 5–6 stay with the business and show on the preview with «Endre»", () => {
+    render(<BusinessOnboarding />, { wrapper });
+    type("Ditt navn", "Kari Eier");
+    type("Fødselsdag", "01011990");
+    type("E-postadresse", "kari@bedrift.test");
+    next();
+    type("Bedriftsnavn", "Med Ekstra");
+    fireEvent.press(screen.getByText("Kafé"));
+    type("Nettside", "medekstra.no");
+    next();
+    pickArea("Grünerløkka");
+    next("Bekreft plassering");
+    expect(screen.getByText("Hopp over")).toBeTruthy();
+    type("Instagram", "@medekstra");
+    next();
+    fireEvent.press(screen.getByText("Brunsj"));
+    next();
+    expect(screen.getByText("@medekstra")).toBeTruthy();
+    expect(screen.getByText("Brunsj")).toBeTruthy();
+    expect(screen.getByText("medekstra.no")).toBeTruthy();
+    // «Endre» opens the step and comes back to the preview.
+    fireEvent.press(screen.getByLabelText("Endre kontakt og sosialt"));
+    expect(screen.getByText("Kontakt og sosialt")).toBeTruthy();
+    type("Facebook", "facebook.com/medekstra");
+    next("Tilbake til oversikten");
+    expect(screen.getByText("facebook.com/medekstra")).toBeTruthy();
+    next();
+    act(() => {
+      markAccountCreated();
+    });
+    const mine = ownedBusinesses().find((b) => b.name === "Med Ekstra")!;
+    expect(businessExtrasFor(mine.id)).toEqual({
+      web: "medekstra.no",
+      instagram: "@medekstra",
+      facebook: "facebook.com/medekstra",
+      tags: ["Brunsj"],
+    });
+  });
+
+  it("«Finn stedet ditt» fills in the area too", () => {
+    mockParams = { add: "1" };
+    render(<BusinessOnboarding />, { wrapper });
+    type("Finn stedet ditt", "Oslo Kaffe");
+    fireEvent.press(screen.getAllByLabelText(/^Fyll inn fra /)[0]!);
+    next();
+    expect(screen.queryByLabelText("Område, ikke valgt")).toBeNull();
+    expect(screen.getByLabelText(/^Område, /)).toBeTruthy();
+  });
+
+  it("Kategori reads as one choice (item 112)", () => {
+    mockParams = { add: "1" };
+    render(<BusinessOnboarding />, { wrapper });
+    const kafe = screen.getByRole("radio", { name: "Kafé" });
+    fireEvent.press(kafe);
+    expect(
+      screen.getByRole("radio", { name: "Kafé" }).props.accessibilityState
+        ?.checked,
+    ).toBe(true);
   });
 });

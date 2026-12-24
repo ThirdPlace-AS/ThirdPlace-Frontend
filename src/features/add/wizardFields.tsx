@@ -13,6 +13,7 @@ import {
   RadioMark,
   SearchBar,
   Sheet,
+  SortableList,
   StepContent,
   Text,
 } from "@/components/ui";
@@ -116,32 +117,40 @@ export function AreaField({
   );
 }
 
-// The picked photos in their order, with up and down (Add review
-// 2026-12-15: the order was the order of taps, so changing the main photo
-// meant unpicking them all). The first is the main photo.
-export function PhotoOrder({
+// The picked photos in their order (Add review 2026-12-15: the order was
+// the order of taps). Controls review 2026-12-24, item 71: dragged by the handle
+// like Festet chats (SortableList; a screen reader gets Flytt opp / ned),
+// with «Gjør til hovedbilde» and «Fjern» on each row. The first is the
+// main photo and says so. Generic over what a photo is: the wizard's
+// photo numbers, Ny listing's file uris.
+export function PhotoOrder<T extends string | number>({
   photos,
   sourceOf,
   onChange,
+  label = "Rekkefølge",
 }: {
-  photos: number[];
-  sourceOf: (i: number) => PhotoSource;
-  onChange: (photos: number[]) => void;
+  photos: readonly T[];
+  sourceOf: (p: T) => PhotoSource;
+  onChange: (photos: T[]) => void;
+  label?: string;
 }) {
-  const move = (from: number, to: number) => {
-    const next = [...photos];
-    [next[from], next[to]] = [next[to]!, next[from]!];
-    onChange(next);
+  const nameOf = (p: T) => {
+    const pos = photos.indexOf(p);
+    return pos === 0 ? "hovedbildet" : `bilde ${pos + 1}`;
   };
   return (
-    <Field label="Rekkefølge">
-      <View className="gap-2">
-        {photos.map((i, pos) => {
-          const name = pos === 0 ? "Hovedbilde" : `Bilde ${pos + 1}`;
+    <Field label={label}>
+      <SortableList
+        data={photos}
+        keyOf={(p) => String(p)}
+        nameOf={nameOf}
+        onReorder={onChange}
+        renderItem={(p) => {
+          const pos = photos.indexOf(p);
           return (
-            <View key={i} className="flex-row items-center gap-3">
+            <View className="flex-row items-center gap-3">
               <LoadingImage
-                source={sourceOf(i)}
+                source={sourceOf(p)}
                 thumb
                 contentFit="cover"
                 style={{ width: 56, height: 56, borderRadius: 8 }}
@@ -151,30 +160,28 @@ export function PhotoOrder({
                 weight={pos === 0 ? "semibold" : undefined}
                 className="flex-1"
               >
-                {name}
+                {pos === 0 ? "Hovedbilde" : `Bilde ${pos + 1}`}
               </Text>
+              {pos > 0 ? (
+                <IconButton
+                  icon="star-outline"
+                  label={`Gjør bilde ${pos + 1} til hovedbilde`}
+                  size="sm"
+                  onPress={() =>
+                    onChange([p, ...photos.filter((x) => x !== p)])
+                  }
+                />
+              ) : null}
               <IconButton
-                icon="arrow-up"
-                label={
-                  pos === 1
-                    ? "Gjør til hovedbilde"
-                    : `Flytt ${name.toLowerCase()} opp`
-                }
+                icon="close"
+                label={`Fjern ${nameOf(p)}`}
                 size="sm"
-                disabled={pos === 0}
-                onPress={() => move(pos, pos - 1)}
-              />
-              <IconButton
-                icon="arrow-down"
-                label={`Flytt ${name.toLowerCase()} ned`}
-                size="sm"
-                disabled={pos === photos.length - 1}
-                onPress={() => move(pos, pos + 1)}
+                onPress={() => onChange(photos.filter((x) => x !== p))}
               />
             </View>
           );
-        })}
-      </View>
+        }}
+      />
     </Field>
   );
 }

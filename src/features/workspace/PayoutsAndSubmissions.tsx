@@ -1,4 +1,4 @@
-import { router } from "expo-router";
+import { router, type Href } from "expo-router";
 import { useState } from "react";
 import { Image } from "expo-image";
 import { ScrollView, View } from "react-native";
@@ -80,14 +80,19 @@ type Sub = {
   about?: string;
   photos?: PhotoSource[];
   details?: string[];
+  /** The place it duplicates, opened by «Se stedet». */
+  existingPlaceId?: string;
 };
 const SUBS: Sub[] = [
   { name: "Skjult hage, Kampen", status: "Godkjent", meta: "Sendt 12. juli" },
   { name: "Utsiktspunkt, Ekeberg", status: "Ventende" },
+  // Controls review 2026-12-24, item 73: «Se stedet» was text; the example
+  // now names a place the app has, and the link opens it.
   {
-    name: "Gatefotogalleri, Tøyen",
+    name: "Galleri Kveldslys, Bjørvika",
     status: "Avvist",
-    meta: "Finnes allerede. Se stedet.",
+    meta: "Finnes allerede.",
+    existingPlaceId: "p11",
   },
 ];
 const TABS = ["Alle", "Ventende", "Godkjent", "Avvist"] as const;
@@ -189,6 +194,17 @@ export function SubmissionsScreen() {
                 {s.meta}
               </Text>
             ) : null}
+            {s.existingPlaceId ? (
+              <Button
+                label="Se stedet"
+                variant="outline"
+                size="sm"
+                fullWidth={false}
+                onPress={() =>
+                  router.push(`/place/${s.existingPlaceId}` as Href)
+                }
+              />
+            ) : null}
           </Card>
         ))}
         {list.length === 0 ? (
@@ -202,7 +218,13 @@ export function SubmissionsScreen() {
         <Button
           label="Send inn nytt sted"
           variant="ink"
-          onPress={() => router.navigate("/add")}
+          // Straight to the place flow (controls review 2026-12-24, item 65).
+          onPress={() =>
+            router.navigate({
+              pathname: "/add",
+              params: { kind: "place", at: String(Date.now()) },
+            } as Href)
+          }
         />
       </ScrollView>
     </Screen>

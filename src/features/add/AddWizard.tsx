@@ -9,11 +9,13 @@ import {
 } from "react-native";
 
 import {
+  BACK_ICON,
   FadeSwap,
   Icon,
+  IconButton,
   pageBody,
+  ProgressBar,
   Screen,
-  StepHeader,
   StickyFooter,
   Text,
   KeyboardAvoider,
@@ -36,13 +38,16 @@ import {
 
 import {
   type AddDraft,
+  type AddKind,
   advanceHint,
   EMPTY_DRAFT,
+  type FieldKey,
+  missingFields,
   type StepKey,
   stepsFor,
 } from "./types";
-import { RevealContext } from "./controls";
-import { saveAddDraft, takeAddDraft } from "./draftStore";
+import { FieldAnchorContext, RevealContext } from "./controls";
+import { saveAddDraft, takeAddDraft, useAddDraft } from "./draftStore";
 import {
   type DraftPatch,
   draftPhoto,
@@ -110,6 +115,16 @@ export function AddWizard() {
       });
     }, 50);
   }, []);
+  // Where each required question sits, for «Neste» (controls review
+  // 2026-12-24, item 62).
+  const anchors = useRef(new Map<FieldKey, HostInstance>());
+  const registerAnchor = useCallback(
+    (key: FieldKey, node: HostInstance | null) => {
+      if (node) anchors.current.set(key, node);
+      else anchors.current.delete(key);
+    },
+    [],
+  );
   useEffect(() => {
     Keyboard.dismiss();
   }, [stepIndex]);
@@ -132,16 +147,23 @@ export function AddWizard() {
   // Importer innhold → /add?link=<url>&at=<stamp>: a new experience draft
   // with the link in Beskrivelse (Add review 2026-12-15: it toasted
   // «Importert» and opened the menu with nothing filled in).
-  const { edit, link, at } = useLocalSearchParams<{
+  // «Send inn nytt sted» / «Legg til en opplevelse» → /add?kind=<kind>:
+  // that flow's first step (controls review 2026-12-24, item 65: the links
+  // opened the menu).
+  const { edit, link, kind, at } = useLocalSearchParams<{
     edit?: string;
     link?: string;
+    kind?: string;
     at?: string;
   }>();
+  const kindParam = isAddKind(kind) ? kind : undefined;
   const editKey = edit
     ? `${edit}:${at ?? ""}`
     : link
       ? `link:${link}:${at ?? ""}`
-      : undefined;
+      : kindParam
+        ? `kind:${kindParam}:${at ?? ""}`
+        : undefined;
   const [seeded, setSeeded] = useState<string | undefined>(undefined);
   const [editing, setEditing] = useState(false);
   // What the draft started as (a kind just picked, or the experience being
@@ -158,7 +180,12 @@ export function AddWizard() {
   const [pendingSeed, setPendingSeed] = useState<SeedRequest | null>(null);
   const seed = (req: SeedRequest) => {
     const source = req.edit ? experienceById(req.edit) : undefined;
-    if (!req.edit && req.link) {
+    if (!req.edit && !req.link && req.kind) {
+      const start: AddDraft = { ...EMPTY_DRAFT, kind: req.kind };
+      setDraft(start);
+      setBaseline(start);
+      setEditing(false);
+    } else if (!req.edit && req.link) {
       const start: AddDraft = { ...EMPTY_DRAFT, kind: "experience" };
       setDraft({ ...start, summary: req.link });
       setBaseline(start);
@@ -182,10 +209,11 @@ export function AddWizard() {
       !submitted &&
       !!draft.kind &&
       JSON.stringify(draft) !== JSON.stringify(baseline);
-    if (dirty) setPendingSeed({ edit, link });
-    else seed({ edit, link });
+    if (dirty) setPendingSeed({ edit, link, kind: kindParam });
+    else seed({ edit, link, kind: kindParam });
   }
 
+  const savedDraft = useAddDraft();
   const steps = stepsFor(draft.kind);
   const step = steps[Math.min(stepIndex, steps.length - 1)] ?? "kind";
   const patch = (p: DraftPatch) => {
@@ -308,10 +336,26 @@ export function AddWizard() {
     draft.included.length === 0 &&
     draft.steps.every((x) => !x.trim());
   const hint = advanceHint(step, draft);
+  const missing = nudged ? missingFields(step, draft) : NO_FIELDS;
+  const dirty = JSON.stringify(draft) !== JSON.stringify(baseline);
+  // «Lagre og lukk» (controls review 2026-12-24, item 63): a new listing can be
+  // kept from any step, not only by backing out of the first. It asks only
+  // when it would replace the draft already kept.
+  const saveAndClose = () => {
+    if (!dirty) return leaveFirstStep();
+    if (savedDraft) return setAskSave(true);
+    saveAddDraft(draft);
+    leaveFirstStep();
+  };
   const next = () => {
     if (hint) {
       setNudgedAt(nudgeKey);
-      scrollRef.current?.scrollTo({ y: 0, animated: true });
+      // To the first question still missing, else the step's top.
+      const first = missingFields(step, draft)
+        .map((k) => anchors.current.get(k))
+        .find(Boolean);
+      if (first) reveal(first);
+      else scrollRef.current?.scrollTo({ y: 0, animated: true });
       return;
     }
     if (!isLast && fromReview) return toReview();
@@ -356,12 +400,27 @@ export function AddWizard() {
 
   return (
     <Screen edges={["top"]}>
-      <StepHeader
-        current={stepIndex}
-        total={steps.length}
-        onBack={back}
-        label={`Steg ${stepIndex + 1} av ${steps.length}`}
-      />
+      {/* StepHeader's look, with «Lagre og lukk» at the right. */}
+      <View className="gap-3 px-gutter pb-2 pt-1">
+        <View className="flex-row items-center justify-between">
+          <IconButton icon={BACK_ICON} label="Tilbake" onPress={back} />
+          {!editing && dirty ? (
+            <Button
+              label="Lagre og lukk"
+              variant="ghost"
+              size="sm"
+              fullWidth={false}
+              onPress={saveAndClose}
+            />
+          ) : null}
+        </View>
+        <ProgressBar
+          fill={steps.length > 0 ? (stepIndex + 1) / steps.length : 0}
+          label={`Steg ${stepIndex + 1} av ${steps.length}`}
+          valueText={null}
+          inset={0}
+        />
+      </View>
 
       {/* Edge-to-edge Android does not resize for the keyboard, so the step
           and its footer move up themselves (padding on both platforms). */}
@@ -385,13 +444,17 @@ export function AddWizard() {
             }}
           >
             <RevealContext.Provider value={reveal}>
-              <StepBody
-                step={step}
-                draft={draft}
-                patch={patch}
-                onEdit={editPart}
-                nudged={nudged}
-              />
+              <FieldAnchorContext.Provider
+                value={{ register: registerAnchor, missing }}
+              >
+                <StepBody
+                  step={step}
+                  draft={draft}
+                  patch={patch}
+                  onEdit={editPart}
+                  nudged={nudged}
+                />
+              </FieldAnchorContext.Provider>
             </RevealContext.Provider>
           </ScrollView>
         </FadeSwap>
@@ -485,7 +548,12 @@ export function AddWizard() {
   );
 }
 
-type SeedRequest = { edit?: string; link?: string };
+type SeedRequest = { edit?: string; link?: string; kind?: AddKind };
+
+const NO_FIELDS: readonly FieldKey[] = [];
+
+const isAddKind = (k: string | undefined): k is AddKind =>
+  k === "place" || k === "experience" || k === "group";
 
 // Draft fields set by a pick (chips, tiles, cards, steppers), never by
 // typing: patching one closes the keyboard.

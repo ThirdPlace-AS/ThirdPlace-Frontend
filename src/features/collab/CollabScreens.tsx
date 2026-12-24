@@ -18,10 +18,11 @@ import {
   pageBody,
   Pressable as UIPressable,
   Screen,
+  Sheet,
   StickyFooter,
   Text,
 } from "@/components/ui";
-import { showToast } from "@/components/Toast";
+import { showToast, showToastAfterSheet } from "@/components/Toast";
 import { confirmToast } from "@/copy";
 import { RouteHeader } from "@/components/RouteHeader";
 import { listingById, listings } from "@/fixtures";
@@ -36,6 +37,7 @@ import { useStepBack } from "@/lib/useStepBack";
 import { useConfirmLeave } from "@/lib/useConfirmLeave";
 import { DiscardChangesSheet } from "@/components/DiscardChangesSheet";
 import { GuestPage } from "@/components/GuestPage";
+import { presentation } from "@/theme";
 
 // Collaboration flow, per the design (PDF p16–p18): Nytt samarbeid →
 // Innkommende tilbud (Godta / Avslå / Mottilbud) → Samarbeid (parter,
@@ -255,6 +257,9 @@ function CollabDetailScreenContent() {
 function CollabOfferScreenContent() {
   const deal = useCollabDeal();
   const [counter, setCounter] = useState(false);
+  // Avslå asks first (controls review 2026-12-24, item 74): it answered at
+  // once, with no way back.
+  const [askDecline, setAskDecline] = useState(false);
   // System back leaves the counter-offer form for the offer (0454).
   useStepBack(counter, () => setCounter(false));
   const [split, setSplit] = useState("50 / 50");
@@ -281,11 +286,7 @@ function CollabOfferScreenContent() {
               <Button
                 label="Avslå"
                 variant="secondary"
-                onPress={() => {
-                  answerOffer("Avslått");
-                  goBackOr("/collab" as Href);
-                  showToast(confirmToast.offerDeclined);
-                }}
+                onPress={() => setAskDecline(true)}
               />
             </View>
             <View className="flex-1">
@@ -318,6 +319,9 @@ function CollabOfferScreenContent() {
         </View>
       ) : counter ? (
         <>
+          {/* What the offer says, so the counter-offer is made against it
+              (item 74: the terms were hidden here). */}
+          <OfferTerms />
           <Field label="Din inntektsdeling">
             <ChipRow options={SPLITS} value={split} onChange={setSplit} />
           </Field>
@@ -333,7 +337,64 @@ function CollabOfferScreenContent() {
           </Text>
         </UIPressable>
       )}
+      <Sheet
+        visible={askDecline}
+        onClose={() => setAskDecline(false)}
+        title="Avslå tilbudet?"
+      >
+        <Text variant="label" weight="regular">
+          Maria Movik får svaret ditt. Du kan ikke angre det etterpå.
+        </Text>
+        <View className="mt-1 gap-2">
+          <Button
+            label="Avslå tilbudet"
+            variant="danger"
+            onPress={() => {
+              setAskDecline(false);
+              answerOffer("Avslått");
+              // After the sheet's exit: the page leaves and the toast
+              // shows over it (Toast renders under Modals).
+              setTimeout(
+                () => goBackOr("/collab" as Href),
+                presentation.afterExit,
+              );
+              showToastAfterSheet(confirmToast.offerDeclined);
+            }}
+          />
+          <Button
+            label="Behold tilbudet"
+            variant="secondary"
+            onPress={() => setAskDecline(false)}
+          />
+        </View>
+      </Sheet>
     </FormPage>
+  );
+}
+
+// The offer's terms as the collab page lists them.
+function OfferTerms() {
+  return (
+    <Card className="overflow-hidden" padding="none">
+      {[
+        ["Type", "Co-hosting (primær/sekundær)"],
+        ["Opplevelse", "Jazzkveld"],
+        ["Startdato", "1. august"],
+        ["Betaling", "Gratis mot eksponering"],
+      ].map(([k, v]) => (
+        <View
+          key={k}
+          className="flex-row justify-between border-b border-line px-4 py-3"
+        >
+          <Text variant="caption" tone="muted">
+            {k}
+          </Text>
+          <Text variant="label" weight="medium">
+            {v}
+          </Text>
+        </View>
+      ))}
+    </Card>
   );
 }
 
@@ -342,21 +403,43 @@ function CollabContractScreenContent() {
   const deal = useCollabDeal();
   const [name, setName] = useState("");
   const [read, setRead] = useState(false);
-  const canSign = isFullName(name) && read;
+  // Signer stays pressable and says what is missing (controls review
+  // 2026-12-24, item 74: it was greyed out with no reason).
+  const [tried, setTried] = useState(false);
+  const [nameTouched, setNameTouched] = useState(false);
+  const nameOk = isFullName(name);
+  const canSign = nameOk && read;
+  const nameError =
+    (tried || nameTouched) && !nameOk
+      ? "Skriv fornavn og etternavn"
+      : undefined;
   return (
     <FormPage
       title="Kontrakt"
       footer={
         deal.signedBy ? null : (
-          <Button
-            label="Signer"
-            variant="ink"
-            disabled={!canSign}
-            onPress={() => {
-              signContract(name);
-              showToast(confirmToast.contractSigned);
-            }}
-          />
+          <>
+            <Button
+              label="Signer"
+              variant="ink"
+              softDisabled={!canSign}
+              accessibilityHint={
+                canSign
+                  ? undefined
+                  : "Skriv fullt navn og bekreft at du har lest avtalen"
+              }
+              onPress={() => {
+                if (!canSign) return setTried(true);
+                signContract(name.trim());
+                showToast(confirmToast.contractSigned);
+              }}
+            />
+            {tried && !read ? (
+              <Text variant="caption" tone="danger" className="text-center">
+                Bekreft at du har lest avtalen.
+              </Text>
+            ) : null}
+          </>
         )
       }
     >
@@ -392,7 +475,12 @@ function CollabContractScreenContent() {
             placeholder="Fornavn Etternavn"
             value={name}
             onChangeText={setName}
+            onBlur={() => setNameTouched(name.trim().length > 0)}
+            error={nameError}
             autoCapitalize="words"
+            autoComplete="name"
+            autoCorrect={false}
+            returnKeyType="done"
           />
           <UIPressable
             accessibilityRole="checkbox"

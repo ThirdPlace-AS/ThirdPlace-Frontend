@@ -54,7 +54,7 @@ describe("the photo step", () => {
     // The library waits behind its row.
     expect(screen.queryByLabelText("Bilde 1")).toBeNull();
     await act(async () => {
-      fireEvent.press(screen.getByLabelText("Legg til bilde fra telefonen"));
+      fireEvent.press(screen.getByLabelText("Legg til bilder fra telefonen"));
     });
     // Picked at once, so it names its place (walk 0996).
     expect(screen.getByLabelText("Ditt bilde 1, hovedbilde")).toBeTruthy();

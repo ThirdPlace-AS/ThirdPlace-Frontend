@@ -143,6 +143,9 @@ describe("collab pages", () => {
     first.unmount();
     const offer = render(<CollabOfferScreen />, { wrapper });
     fireEvent.press(screen.getByText("Avslå"));
+    // Controls review 2026-12-24, item 74: Avslå asks first.
+    expect(getCollabDeal().answer).toBeNull();
+    fireEvent.press(screen.getByText("Avslå tilbudet"));
     offer.unmount();
     render(<CollabDetailScreen />, { wrapper });
     expect(screen.getByText("Avslått")).toBeTruthy();
@@ -152,16 +155,41 @@ describe("collab pages", () => {
     render(<CollabContractScreen />, { wrapper });
     expect(screen.queryByText(/Inntektsdeling/)).toBeNull();
     const signer = () => screen.getByRole("button", { name: "Signer" });
-    expect(signer().props.accessibilityState?.disabled).toBe(true);
+    // Signer stays pressable and says what is missing (controls review
+    // 2026-12-24, item 74): its hint names it, a press signs nothing.
+    expect(signer().props.accessibilityHint).toBeTruthy();
     const name = screen.getByPlaceholderText("Fornavn Etternavn");
     fireEvent.changeText(name, "Ola");
     fireEvent.press(screen.getByLabelText("Jeg har lest avtalen"));
-    expect(signer().props.accessibilityState?.disabled).toBe(true);
+    fireEvent.press(signer());
+    expect(getCollabDeal().signedBy).toBeNull();
+    expect(screen.getByText("Skriv fornavn og etternavn")).toBeTruthy();
     fireEvent.changeText(name, "Ola Nordmann");
-    expect(signer().props.accessibilityState?.disabled).toBe(false);
+    expect(signer().props.accessibilityHint).toBeFalsy();
     fireEvent.press(signer());
     expect(getCollabDeal().signedBy).toBe("Ola Nordmann");
     expect(screen.getByText("Signert av Ola Nordmann")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Signer" })).toBeNull();
+  });
+
+  // Controls review 2026-12-24, item 74.
+  it("Signer says what is missing, and a counter-offer shows the terms", () => {
+    const contract = render(<CollabContractScreen />, { wrapper });
+    fireEvent.press(screen.getByRole("button", { name: "Signer" }));
+    expect(getCollabDeal().signedBy).toBeNull();
+    expect(screen.getByText("Skriv fornavn og etternavn")).toBeTruthy();
+    expect(screen.getByText("Bekreft at du har lest avtalen.")).toBeTruthy();
+    contract.unmount();
+    render(<CollabOfferScreen />, { wrapper });
+    fireEvent.press(screen.getByText("Send mottilbud"));
+    expect(screen.getByText("Gratis mot eksponering")).toBeTruthy();
+    expect(screen.getByText("Jazzkveld")).toBeTruthy();
+  });
+
+  it("Behold tilbudet in the decline sheet keeps the offer open", () => {
+    render(<CollabOfferScreen />, { wrapper });
+    fireEvent.press(screen.getByText("Avslå"));
+    fireEvent.press(screen.getByText("Behold tilbudet"));
+    expect(getCollabDeal().answer).toBeNull();
   });
 });

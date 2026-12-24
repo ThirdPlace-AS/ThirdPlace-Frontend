@@ -23,7 +23,7 @@ import {
   Text,
 } from "@/components/ui";
 import { listingById } from "@/fixtures";
-import { myListingEntries } from "@/fixtures/created";
+import { listingPhotos, myListingEntries } from "@/fixtures/created";
 import { libImage } from "@/fixtures/images";
 import { goBackOr } from "@/lib/navigation";
 
@@ -52,6 +52,7 @@ export default function ListingScreen() {
     ...listing.details,
   ];
   const own = !isGuest && myListingEntries().some(([id]) => id === listing.id);
+  const photos = listingPhotos(listing).map(libImage);
   return (
     <FormPage
       title={listing.title}
@@ -94,11 +95,11 @@ export default function ListingScreen() {
         )
       }
     >
-      <Gallery
-        photos={listing.photos.map(libImage)}
-        height={200}
-        label={listing.title}
-      />
+      {/* Its own photos; a listing made without any shows none
+          (controls review 2026-12-24, item 2). */}
+      {photos.length > 0 ? (
+        <Gallery photos={photos} height={200} label={listing.title} />
+      ) : null}
       <Badge kind="status" label={listing.type} />
       <Text variant="label" weight="regular">
         {listing.description}

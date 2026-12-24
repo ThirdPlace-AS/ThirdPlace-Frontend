@@ -1,7 +1,7 @@
 import { Image } from "expo-image";
 import { router, type Href } from "expo-router";
 import { useMemo, useState } from "react";
-import { FlatList, ScrollView, View } from "react-native";
+import { FlatList, View } from "react-native";
 
 import {
   Badge,
@@ -10,6 +10,7 @@ import {
   pageBody,
   Pressable as UIPressable,
   Screen,
+  ScrollRow,
   SearchBar,
   Text,
   Button,
@@ -23,9 +24,12 @@ import {
   type MockListing,
   type MockListingType,
 } from "@/fixtures";
-import { useCreatedVersion } from "@/fixtures/created";
+import {
+  isListingDraft,
+  listingCover,
+  useCreatedVersion,
+} from "@/fixtures/created";
 import { libThumb } from "@/fixtures/images";
-import { gutterPx } from "@/theme";
 
 // Marketplace, per the design (PDF p15–p16) and master spec §13: a B2B
 // collaboration space where creators, businesses and enterprises offer
@@ -48,6 +52,8 @@ export default function MarketplaceScreen() {
     () =>
       listings.filter(
         (l) =>
+          // A draft stays in Mine listings until it is published.
+          !isListingDraft(l.id) &&
           (!type || l.type === type) &&
           (!freeOnly || l.terms.toLowerCase().includes("gratis")) &&
           (!q ||
@@ -112,14 +118,11 @@ export default function MarketplaceScreen() {
               placeholder="Søk listings, samarbeid …"
               accessibilityLabel="Søk i Marketplace"
             />
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              // -mx-gutter generates nothing for the custom token; bleed explicitly.
-              style={{ marginHorizontal: -gutterPx }}
-              contentContainerClassName="gap-2 px-gutter"
-            >
+            {/* Type lives here only, one at a time (controls review
+                2026-12-24, items 66 and 112: it was also in Filtre, as buttons). */}
+            <ScrollRow radio>
               <Chip
+                role="radio"
                 label="Alle"
                 selected={type === null}
                 onPress={() => setType(null)}
@@ -127,12 +130,13 @@ export default function MarketplaceScreen() {
               {LISTING_TYPES.map((t) => (
                 <Chip
                   key={t}
+                  role="radio"
                   label={t}
                   selected={type === t}
                   onPress={() => setType(t)}
                 />
               ))}
-            </ScrollView>
+            </ScrollRow>
           </View>
         }
         ListEmptyComponent={
@@ -141,9 +145,12 @@ export default function MarketplaceScreen() {
             icon="search-outline"
             title="Ingen listings matcher søket"
             actionLabel="Nullstill søk"
+            // Everything that narrows the list, Kun gratis too (item 10: the
+            // list could stay empty after «Nullstill søk»).
             onAction={() => {
               setQuery("");
               setType(null);
+              setFreeOnly(false);
             }}
           />
         }
@@ -161,32 +168,17 @@ export default function MarketplaceScreen() {
         title="Filtre"
       >
         <View className="gap-3">
-          <Text variant="label">Type</Text>
-          <View className="flex-row flex-wrap gap-2">
-            <Chip
-              label="Alle"
-              selected={type === null}
-              onPress={() => setType(null)}
-            />
-            {LISTING_TYPES.map((t) => (
-              <Chip
-                key={t}
-                label={t}
-                selected={type === t}
-                onPress={() => setType(t)}
-              />
-            ))}
-          </View>
           <Text variant="label">Vilkår</Text>
           <View className="flex-row flex-wrap gap-2">
             <Chip
+              role="checkbox"
               label="Kun gratis / eksponering"
               selected={freeOnly}
               onPress={() => setFreeOnly((f) => !f)}
             />
           </View>
           <Button
-            label={`Vis ${data.length} resultater`}
+            label={`Vis ${data.length} ${data.length === 1 ? "resultat" : "resultater"}`}
             variant="ink"
             onPress={() => setFilterOpen(false)}
           />
@@ -203,6 +195,7 @@ function ListingCard({
   listing: MockListing;
   onPress: () => void;
 }) {
+  const cover = listingCover(listing);
   return (
     <UIPressable
       accessibilityRole="button"
@@ -210,14 +203,25 @@ function ListingCard({
       contentClassName="flex-row gap-3 rounded-md border border-line bg-surface p-3"
       press="card"
     >
-      <Image
-        source={libThumb(listing.cover)}
-        contentFit="cover"
-        transition={150}
-        style={{ height: 88, width: 88, borderRadius: 14 }}
-        className="bg-surfaceMuted"
-        accessibilityLabel={listing.title}
-      />
+      {/* A listing made here shows its own photo, or a plain tile when it
+          has none (controls review 2026-12-24, item 2). */}
+      {cover ? (
+        <Image
+          source={libThumb(cover)}
+          contentFit="cover"
+          transition={150}
+          style={{ height: 88, width: 88, borderRadius: 14 }}
+          className="bg-surfaceMuted"
+          accessibilityLabel={listing.title}
+        />
+      ) : (
+        <View
+          style={{ height: 88, width: 88 }}
+          className="items-center justify-center rounded-md bg-surfaceMuted"
+        >
+          <Icon name="pricetags-outline" size="lg" tone="muted" />
+        </View>
+      )}
       <View className="flex-1 gap-1">
         <Text variant="body" weight="semibold" numberOfLines={1}>
           {listing.title}

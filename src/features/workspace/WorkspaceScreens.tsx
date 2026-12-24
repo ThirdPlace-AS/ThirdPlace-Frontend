@@ -6,6 +6,7 @@ import {
   Badge,
   Card,
   Chart,
+  EmptyState,
   ChipGroup,
   Icon,
   IconDisc,
@@ -394,14 +395,21 @@ function WorkspaceCalendarContent() {
           Kommende
         </Text>
         {upcoming.length === 0 ? (
-          <Text
-            variant="label"
-            weight="medium"
-            tone="muted"
-            className="py-4 text-center"
-          >
-            Opplevelser du legger til, vises her.
-          </Text>
+          // A way on from the empty list (controls review 2026-12-24,
+          // item 72): straight to the experience flow.
+          <EmptyState
+            fill={false}
+            icon="calendar-outline"
+            title="Ingen kommende opplevelser"
+            message="Opplevelser du legger til, vises her."
+            actionLabel="Legg til en opplevelse"
+            onAction={() =>
+              router.navigate({
+                pathname: "/add",
+                params: { kind: "experience", at: String(Date.now()) },
+              })
+            }
+          />
         ) : null}
         {upcoming.map((e) => (
           <Card
@@ -409,7 +417,16 @@ function WorkspaceCalendarContent() {
             className="flex-row items-center gap-3"
             padding="compact"
           >
-            <View className="flex-1">
+            {/* The row opens the experience's page (controls review
+                2026-12-24, item 72); Rediger stays its own target. */}
+            <UIPressable
+              className="flex-1"
+              accessibilityRole="button"
+              accessibilityLabel={`${e.title}, ${e.when}, ${e.capacity} plasser`}
+              accessibilityHint="Åpner opplevelsen"
+              onPress={() => router.push(`/experience/${e.id}` as Href)}
+              press="card"
+            >
               <Text variant="caption" tone="muted">
                 {e.when}
               </Text>
@@ -419,7 +436,7 @@ function WorkspaceCalendarContent() {
               <Text variant="caption" tone="muted">
                 {e.capacity} plasser
               </Text>
-            </View>
+            </UIPressable>
             {/* The link's own box fills the row's height (three lines, over
                 48), so the target does not hang on hitSlop alone: on the
                 emulator the slop below the text reached only ~11 dp. */}

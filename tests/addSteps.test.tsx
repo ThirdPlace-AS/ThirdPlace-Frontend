@@ -194,7 +194,9 @@ describe("Legg til, an experience step by step", () => {
 });
 
 // Add review 2026-12-15: the photo order was the order of taps; the picked
-// photos now list in order with up and down, the first being the main one.
+// photos now list in order (dragged by a handle since controls review
+// 2026-12-24 #71, with «Gjør til hovedbilde» and «Fjern» per row), the
+// first being the main one.
 describe("Legg til, photo order (0796)", () => {
   it("moves a photo up to become the main photo", () => {
     render(<AddWizard />, { wrapper });
@@ -215,7 +217,7 @@ describe("Legg til, photo order (0796)", () => {
     fireEvent.press(screen.getByLabelText("Bilde 3"));
     expect(screen.getByText("Rekkefølge")).toBeTruthy();
     // The grid's badges follow: photo 3 is second until moved up.
-    fireEvent.press(screen.getByLabelText("Gjør til hovedbilde"));
+    fireEvent.press(screen.getByLabelText("Gjør bilde 2 til hovedbilde"));
     // A picked photo says its place to a screen reader (walk 0996).
     const third = screen.getByLabelText("Bilde 3, hovedbilde");
     expect(third.props.accessibilityState).toMatchObject({ checked: true });

@@ -5,6 +5,11 @@ import { ScrollView, Share, View } from "react-native";
 import { Icon, pageBody, Screen, Text, Button, Input } from "@/components/ui";
 import { RouteHeader } from "@/components/RouteHeader";
 import { INVITE_MESSAGE } from "@/features/people/inviteLink";
+import {
+  canPaste,
+  normalizeLink,
+  pasteText,
+} from "@/features/people/pasteLink";
 
 // Importer innhold (PDF p26): paste a link (event page, Instagram post) to
 // start an experience. Importer opens Legg til's experience draft with the
@@ -13,7 +18,32 @@ import { INVITE_MESSAGE } from "@/features/people/inviteLink";
 // content-import contract; the link is not opened or parsed.
 export function ImportContentScreen() {
   const [url, setUrl] = useState("");
-  const valid = /^https?:\/\/\S+\.\S+/.test(url.trim());
+  // Checked when the field is left or Importer is pressed, not from the
+  // first letter (controls review 2026-12-24, item 75).
+  const [checked, setChecked] = useState(false);
+  const link = normalizeLink(url);
+  const showError = checked && url.trim().length > 0 && link === null;
+  const submit = () => {
+    setChecked(true);
+    if (!link) return;
+    setUrl(link);
+    // Back to the Legg til it was opened from (0582): the form leaves the
+    // stack, so back from there does not reopen it (0454), and no second
+    // Legg til lands on top of the first.
+    router.dismissTo({
+      pathname: "/add",
+      params: { link, at: String(Date.now()) },
+    } as Href);
+  };
+  const paste = canPaste()
+    ? () => {
+        void pasteText().then((t) => {
+          if (!t.trim()) return;
+          setUrl(normalizeLink(t) ?? t.trim());
+          setChecked(true);
+        });
+      }
+    : null;
   return (
     <Screen edges={["top"]}>
       <RouteHeader title="Importer innhold" />
@@ -29,14 +59,36 @@ export function ImportContentScreen() {
           label="Lenke"
           placeholder="https://…"
           value={url}
-          onChangeText={setUrl}
+          onChangeText={(t) => {
+            setUrl(t);
+            // A fixed link clears the error at once; a new one waits.
+            if (checked && normalizeLink(t)) setChecked(false);
+          }}
+          onBlur={() => {
+            if (!url.trim()) return;
+            setChecked(true);
+            // A bare address gets its https:// (eventbrite.no/…).
+            if (link && link !== url) setUrl(link);
+          }}
+          onSubmitEditing={submit}
+          returnKeyType="go"
           type="url"
+          error={
+            showError ? "Skriv inn en hel lenke, f.eks. https://…" : undefined
+          }
+          trailing={
+            paste ? (
+              <Button
+                label="Lim inn"
+                variant="ghost"
+                size="sm"
+                fullWidth={false}
+                onPress={paste}
+              />
+            ) : undefined
+          }
+          trailingWidth={paste ? 96 : undefined}
         />
-        {url.length > 0 && !valid ? (
-          <Text variant="caption" tone="danger">
-            Skriv inn en hel lenke som starter med https://
-          </Text>
-        ) : null}
         <View className="gap-2 rounded-md bg-surfaceMuted p-3">
           {[
             "Arrangementssider",
@@ -55,16 +107,8 @@ export function ImportContentScreen() {
         <Button
           label="Importer"
           variant="ink"
-          disabled={!valid}
-          onPress={() => {
-            // Back to the Legg til it was opened from (0582): the form leaves
-            // the stack, so back from there does not reopen it (0454), and no
-            // second Legg til lands on top of the first.
-            router.dismissTo({
-              pathname: "/add",
-              params: { link: url.trim(), at: String(Date.now()) },
-            } as Href);
-          }}
+          softDisabled={link === null}
+          onPress={submit}
         />
       </ScrollView>
     </Screen>

@@ -114,11 +114,14 @@ function VerificationBody({
         {name}
       </Text>
       {sent ? null : (
+        // Said plainly (controls review 2026-12-24, item 24): it told the
+        // person to send documents with no way to do it. No upload is
+        // invented (BLOCKED_CONTRACT_GAP: no verification contract).
         <Card accessible className="gap-1">
           <Text variant="label">Ikke sendt inn ennå</Text>
           <Text variant="caption" tone="muted">
-            Når du har sendt inn dokumentene, ser du dem og hvor langt
-            vurderingen har kommet her.
+            Dokumenter kan ikke sendes inn i appen ennå. Når det går, ser du dem
+            og hvor langt vurderingen har kommet her.
           </Text>
         </Card>
       )}
