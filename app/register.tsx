@@ -24,7 +24,7 @@ import {
   Pressable,
 } from "@/components/ui";
 import { SocialAuthButtons } from "@/components/auth/SocialAuthButtons";
-import { LogoLockup } from "@/components/Logo";
+import { LogoWordmark } from "@/components/Logo";
 import { reopenQuestions, useOnbDraft } from "@/features/onboarding/draft";
 import { SignupBar } from "@/features/onboarding/SignupBar";
 import { imagePreview, libImage } from "@/fixtures/images";
@@ -176,7 +176,8 @@ export default function Register() {
   return (
     <Screen edges={["top"]}>
       <KeyboardAvoider>
-        <View className="flex-row items-center px-2">
+        {/* pt-1 puts the wordmark at Logg inn's height. */}
+        <View className="flex-row items-center px-2 pt-1">
           <View className="w-11">
             {/* Shown on every entry, not only after onboarding: iOS has no
                 system back (HIG review NAV-02, 0834). */}
@@ -191,7 +192,8 @@ export default function Register() {
             </Pressable>
           </View>
           <View className="flex-1 items-center">
-            <LogoLockup height={24} />
+            {/* The wordmark alone on the sign-in pages (user 2026-12-24). */}
+            <LogoWordmark height={22} />
           </View>
           <View className="w-11" />
         </View>
@@ -203,7 +205,9 @@ export default function Register() {
         <ScrollView
           ref={scrollRef}
           className="flex-1"
-          contentContainerClassName="gap-4 px-6 pb-6 pt-4"
+          // The gutter, so the fields line up with «Opprett konto» in the
+          // footer (layout review 2026-12-24).
+          contentContainerClassName="gap-4 px-gutter pb-6 pt-4"
           keyboardShouldPersistTaps="handled"
           onLayout={(e) => setViewH(e.nativeEvent.layout.height)}
         >
@@ -307,8 +311,21 @@ export default function Register() {
             </View>
           </View>
           <SocialAuthButtons verb="Fortsett med" onContinue={social} grid />
+        </ScrollView>
+        <StickyFooter safeBottom surface>
+          {/* BLOCKED: the terms and privacy texts do not exist yet (F36), so
+              the line names them without links to empty pages. It stays with
+              the keyboard up, over the button it belongs to (audit 0683). */}
+          <Text variant="caption" tone="muted" className="text-center">
+            Ved å opprette konto godtar du vilkårene og personvernerklæringen
+            vår.
+            {/* [F] */}
+          </Text>
+          <Button label="Opprett konto" variant="ember" onPress={create} />
+          {/* Pinned under the button, as on Logg inn (layout review
+              2026-12-24). */}
           <View className="flex-row flex-wrap items-center justify-center">
-            <Text variant="caption" tone="muted">
+            <Text variant="label" weight="regular" tone="muted">
               Allerede medlem?{" "}
             </Text>
             <Link href="/login" replace asChild>
@@ -321,23 +338,12 @@ export default function Register() {
                 // className was dropped (emulator check 0743).
                 style={LINK_TARGET}
               >
-                <Text variant="caption" weight="semibold" tone="ember">
+                <Text variant="label" tone="ember">
                   Logg inn
                 </Text>
               </Pressable>
             </Link>
           </View>
-        </ScrollView>
-        <StickyFooter safeBottom surface>
-          {/* BLOCKED: the terms and privacy texts do not exist yet (F36), so
-              the line names them without links to empty pages. It stays with
-              the keyboard up, over the button it belongs to (audit 0683). */}
-          <Text variant="caption" tone="muted" className="text-center">
-            Ved å opprette konto godtar du vilkårene og personvernerklæringen
-            vår.
-            {/* [F] */}
-          </Text>
-          <Button label="Opprett konto" variant="ember" onPress={create} />
         </StickyFooter>
       </KeyboardAvoider>
     </Screen>

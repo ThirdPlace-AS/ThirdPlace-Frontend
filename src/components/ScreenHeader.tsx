@@ -15,6 +15,9 @@ export function ScreenHeader({
 }) {
   return (
     <TitleBlock
+      // The sign-in pages' one title size (display), as Logg inn, Lag
+      // kontoen din and the code page (layout review 2026-12-24).
+      size="display"
       title={title}
       subtitle={subtitle}
       back={showBack}

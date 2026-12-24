@@ -16,7 +16,6 @@ import { ScreenHeader } from "@/components/ScreenHeader";
 import { showToast } from "@/components/Toast";
 import { takeForgotEmail } from "@/features/settings/forgotEmail";
 import { emailError } from "@/lib/emailShape";
-import { goBackOr } from "@/lib/navigation";
 import { canOpenMail, openMail } from "@/lib/openMail";
 
 // "Glemt passord?" (PDF p1). The address is checked for its shape before the
@@ -82,12 +81,17 @@ export default function ForgotPassword() {
         >
           <ScreenHeader
             title="Glemt passord?"
-            subtitle="Skriv inn e-posten din, så sender vi deg en lenke for å tilbakestille passordet."
+            // Once sent, the box below says what happened; the ask goes.
+            subtitle={
+              sentTo
+                ? undefined
+                : "Skriv inn e-posten din, så sender vi deg en lenke for å tilbakestille passordet."
+            }
             showBack
           />
           {sentTo ? (
             <View className="gap-4">
-              <View className="flex-row gap-3 rounded-md bg-muted p-4">
+              <View className="flex-row gap-3 rounded-md bg-surfaceMuted p-4">
                 <Icon name="mail-outline" size="lg" />
                 <View className="flex-1 gap-1">
                   <Text variant="body" weight="semibold">
@@ -176,14 +180,6 @@ export default function ForgotPassword() {
               />
             </View>
           )}
-          <Pressable
-            accessibilityRole="link"
-            hitSlop={LINK_SLOP}
-            className="self-start"
-            onPress={() => goBackOr("/login")}
-          >
-            <Text variant="label">Tilbake til innlogging</Text>
-          </Pressable>
         </ScrollView>
       </KeyboardAvoider>
     </Screen>

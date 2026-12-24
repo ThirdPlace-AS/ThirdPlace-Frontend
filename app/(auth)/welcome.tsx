@@ -9,7 +9,7 @@ import {
 } from "react-native-safe-area-context";
 
 import { StatusBarStyle } from "@/components/ui/StatusBarStyle";
-import { LogoLockup } from "@/components/Logo";
+import { LogoWordmark } from "@/components/Logo";
 import { useGuestMode } from "@/components/map/hooks/useGuestMode";
 import { imagePreview } from "@/fixtures/images";
 import { resetTo } from "@/lib/navigation";
@@ -63,14 +63,15 @@ export default function Welcome() {
           {/* The logo's pink i-dot must never match what is under it (user
               2026-12-03, 0650): on this photo's dark top it measures at
               least 5.3:1 at 360–430 dp wide. Check again if the photo
-              changes. */}
-          <LogoLockup height={22} surface="photo" />
+              changes. The wordmark alone on the sign-in pages (user
+              2026-12-24). */}
+          <LogoWordmark height={24} surface="photo" />
         </View>
 
         {/* The sheet sits flush on the bottom edge with xl top corners
             (prototype .card; audit 0680). */}
         <View
-          className="items-stretch gap-2 rounded-t-xl bg-background px-6 pt-6"
+          className="items-stretch gap-2 rounded-t-xl bg-background px-gutter pt-6"
           // Under the inset, or under a nav bar the inset misses: a Huawei
           // phone (VOG-L29, Android 10) reports 0 while its nav bar covers the
           // window's bottom, and «Logg inn» lost 1 dp of its 44 under it (walk
@@ -107,14 +108,14 @@ export default function Welcome() {
             <Text variant="label">Fortsett som gjest</Text>
           </TextLink>
           <View className="flex-row flex-wrap items-center justify-center">
-            <Text variant="caption" tone="muted">
+            <Text variant="label" weight="regular" tone="muted">
               Allerede medlem?{" "}
             </Text>
             <Link href="/login" asChild>
               {/* TextLink: a 44 pt tall target of its own, not only the
                   slop (walk 2026-12-12 S7, emulator check 0743). */}
               <TextLink>
-                <Text variant="caption" weight="semibold" tone="ember">
+                <Text variant="label" tone="ember">
                   Logg inn
                 </Text>
               </TextLink>

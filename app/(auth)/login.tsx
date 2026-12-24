@@ -14,13 +14,13 @@ import {
   Input,
   KeyboardAvoider,
   Screen,
+  StickyFooter,
   Text,
   TextLink,
 } from "@/components/ui";
 import { SocialAuthButtons } from "@/components/auth/SocialAuthButtons";
-import { LogoLockup } from "@/components/Logo";
+import { LogoWordmark } from "@/components/Logo";
 import { setForgotEmail } from "@/features/settings/forgotEmail";
-import { ScreenHeader } from "@/components/ScreenHeader";
 import { restoreParkedAccount } from "@/lib/newAccount";
 import { emailError } from "@/lib/emailShape";
 import { setSignupEmail } from "@/lib/signupProgress";
@@ -65,13 +65,15 @@ export default function Login() {
     signIn();
   };
   return (
-    <Screen>
+    <Screen edges={["top"]}>
       {/* Edge-to-edge Android does not resize for the keyboard: pad instead,
           so the button under the fields can be scrolled to. */}
       <KeyboardAvoider>
         <ScrollView
           contentContainerClassName={
-            short ? "gap-4 px-gutter pb-gutter pt-1" : "gap-6 p-gutter"
+            short
+              ? "gap-4 px-gutter pb-gutter pt-1"
+              : "gap-6 px-gutter pb-gutter pt-2"
           }
           // The first tap on a button lands while the keyboard is open.
           keyboardShouldPersistTaps="handled"
@@ -87,14 +89,22 @@ export default function Login() {
               />
             </View>
             <View className="flex-1 items-center">
-              <LogoLockup height={short ? 24 : 28} />
+              {/* The wordmark alone on the sign-in pages (user
+                  2026-12-24). */}
+              <LogoWordmark height={short ? 20 : 22} />
             </View>
             <View className="w-11" />
           </View>
-          <ScreenHeader
-            title="Velkommen tilbake"
-            subtitle="Godt å se deg igjen."
-          />
+          {/* One title in the same size as Lag kontoen din's (display),
+              then the fields, the button, and the other ways in. */}
+          <View className="gap-2">
+            <Text variant="display" accessibilityRole="header">
+              Velkommen tilbake
+            </Text>
+            <Text variant="body" tone="muted">
+              Godt å se deg igjen.
+            </Text>
+          </View>
           <View className="gap-4">
             <Input
               label="E-postadresse"
@@ -136,21 +146,27 @@ export default function Login() {
             {/* The brand's main button, as «Opprett konto» on Lag kontoen
                 din (HIG review PHONE-18). */}
             <Button label="Logg inn" variant="ember" onPress={submit} />
-            <SocialAuthButtons verb="Logg inn med" onContinue={signIn} />
           </View>
+          {/* The same grid as Lag kontoen din: Apple and Google wide, the
+              other two side by side. */}
+          <SocialAuthButtons verb="Logg inn med" onContinue={signIn} grid />
+        </ScrollView>
+        {/* The way to the other page sits at the foot, as in most apps'
+            sign-in (user 2026-12-24: layout and hierarchy). */}
+        <StickyFooter safeBottom>
           <View className="flex-row flex-wrap items-center justify-center">
-            <Text variant="caption" tone="muted">
+            <Text variant="label" weight="regular" tone="muted">
               Har du ikke konto?{" "}
             </Text>
             <Link href="/register" replace asChild>
               <TextLink>
-                <Text variant="caption" weight="semibold" tone="ember">
+                <Text variant="label" tone="ember">
                   Registrer deg
                 </Text>
               </TextLink>
             </Link>
           </View>
-        </ScrollView>
+        </StickyFooter>
       </KeyboardAvoider>
     </Screen>
   );

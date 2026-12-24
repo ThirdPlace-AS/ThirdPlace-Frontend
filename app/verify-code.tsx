@@ -199,7 +199,9 @@ function VerifyCode() {
         ) : null}
         <ScrollView
           className="flex-1"
-          contentContainerClassName="gap-6 px-6 pb-6 pt-4"
+          // The gutter, so the text lines up with the button in the footer
+          // (layout review 2026-12-24).
+          contentContainerClassName="gap-6 px-gutter pb-6 pt-4"
           keyboardShouldPersistTaps="handled"
         >
           <View className="gap-2">
