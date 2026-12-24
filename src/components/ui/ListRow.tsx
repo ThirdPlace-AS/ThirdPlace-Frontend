@@ -127,7 +127,7 @@ export function ListRow({
         ) : null}
       </View>
       {value ? (
-        <Text variant="caption" tone="muted">
+        <Text variant="label" weight="regular" tone="muted">
           {value}
         </Text>
       ) : null}

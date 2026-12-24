@@ -193,7 +193,6 @@ export function SheetHeader({
       ) : (
         <Text
           variant="h2"
-          weight="bold"
           tone={dark ? "onMedia" : "ink"}
           {...titleWrap}
           // Two lines at any size: a title built from a name («Avlyse

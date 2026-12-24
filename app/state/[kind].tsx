@@ -115,9 +115,6 @@ export default function SystemStateRoute() {
               {/* No «Vi gjennomgår saken og svarer deg» (whole-app review
                   2026-12-19, honesty): the spec sets no review or reply for
                   a complaint yet. */}
-              <Text variant="title" accessibilityRole="header">
-                Hva kan du gjøre
-              </Text>
               {/* The complaint is written on the support form, which
                   comes back here; once sent the button is off and says so,
                   so it cannot be sent twice (controls review 2026-12-24,
@@ -168,7 +165,7 @@ function State({
         <View className="h-20 w-20 items-center justify-center rounded-full bg-surfaceMuted">
           <Icon name={icon} size="2xl" tone="ink" />
         </View>
-        <Text variant="h1" weight="bold" className="text-center">
+        <Text variant="h1" className="text-center">
           {title}
         </Text>
         <Text variant="body" tone="muted" className="px-4 text-center">
@@ -185,9 +182,6 @@ function Invite() {
   const exp = experienceById("e1");
   return (
     <View className="gap-4">
-      <Text variant="caption" tone="muted" className="text-center">
-        thirdplace.app/join/{exp?.id ?? "e1"}
-      </Text>
       <Text variant="h1" className="text-center" accessibilityRole="text">
         {exp?.title ?? "Opplevelse"}
       </Text>

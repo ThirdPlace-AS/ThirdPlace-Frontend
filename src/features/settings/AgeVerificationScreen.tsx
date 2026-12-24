@@ -56,8 +56,7 @@ export default function AgeVerificationScreen() {
       <RouteHeader title="Aldersverifisering" />
       <ScrollView contentContainerClassName={pageBody.sections}>
         <Text variant="caption" tone="muted">
-          Noen opplevelser krever verifisert alder. Bekreft alderen din for
-          tilgang.
+          Noen opplevelser krever verifisert alder.
         </Text>
 
         {/* HIG review ACCOUNT-21 (0847): the rows showed a chevron ("goes

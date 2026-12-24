@@ -71,9 +71,6 @@ function TwoFactorPage() {
     <Screen edges={["top"]}>
       <RouteHeader title="Totrinnsbekreftelse" />
       <ScrollView contentContainerClassName={pageBody.sections}>
-        <Text variant="caption" tone="muted">
-          Legg til et ekstra sikkerhetslag på kontoen din.
-        </Text>
         <Card
           accessible
           accessibilityLabel={`Status: ${inUse ? `på, ${inUse.label}` : "av"}`}

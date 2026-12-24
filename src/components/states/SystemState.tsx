@@ -73,12 +73,7 @@ export function SystemState({
           </View>
         )}
         <View className="max-w-sm items-center gap-2">
-          <Text
-            variant="h1"
-            weight="bold"
-            className="text-center"
-            accessibilityRole="header"
-          >
+          <Text variant="h1" className="text-center" accessibilityRole="header">
             {title}
           </Text>
           <Text variant="body" tone="muted" className="text-center">

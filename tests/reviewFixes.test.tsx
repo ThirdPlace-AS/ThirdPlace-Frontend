@@ -260,11 +260,20 @@ describe("active account (G-Q8)", () => {
 
   it("Koblede kontoer marks the active account", () => {
     const { rerender } = render(<LinkedAccountsScreen />, { wrapper });
-    expect(screen.getByText("Utforsker · aktiv nå")).toBeTruthy();
+    // The ✓ (selected) moves with the switch; no «aktiv nå» text beside it.
+    const personal = () =>
+      screen.getByRole("button", { name: /, Utforsker$/ }).props
+        .accessibilityState;
+    const business = () =>
+      screen.getByRole("button", { name: /, Bedrift$/ }).props
+        .accessibilityState;
+    expect(personal()).toMatchObject({ selected: true });
+    expect(business()).toMatchObject({ selected: false });
     act(() => switchToBusiness(businesses[0]!.id));
     rerender(<LinkedAccountsScreen />);
-    expect(screen.getByText("Bedrift · aktiv nå")).toBeTruthy();
-    expect(screen.queryByText("Utforsker · aktiv nå")).toBeNull();
+    expect(business()).toMatchObject({ selected: true });
+    expect(personal()).toMatchObject({ selected: false });
+    expect(screen.queryByText(/aktiv nå/)).toBeNull();
   });
 });
 

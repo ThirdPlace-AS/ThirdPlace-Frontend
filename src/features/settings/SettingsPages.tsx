@@ -484,7 +484,7 @@ export function ChangePasswordScreen() {
 // Koblede kontoer (PDF p20).
 export function LinkedAccountsScreen() {
   const me = useMyProfile();
-  // "aktiv nå" follows the account switch (G-Q8), not always Utforsker.
+  // The ✓ follows the account switch (G-Q8), not always Utforsker.
   const activeBiz = useActiveBusinessId();
   // The business this person runs, if any (0638: a new account runs only
   // what it set up; one without a business has no row for it).
@@ -492,7 +492,14 @@ export function LinkedAccountsScreen() {
   const biz = acct?.business;
   const bizActive = !!biz && activeBiz === biz.id;
   // The active account is selected with a ✓, as in Bytt konto, not a
-  // disabled row (controls review 2026-12-24, item 102).
+  // disabled row (controls review 2026-12-24, item 102); no «aktiv nå»
+  // beside it, the ✓ says it (layout review 2026-12-24).
+  // «Bytt til» is named only when there is a row that shows it.
+  const how = `Har du en bedrift eller er Skaper, kan du koble kontoene her.${
+    acct && biz
+      ? " Du bytter med «Bytt til», eller ved å holde inne Profil-fanen."
+      : ""
+  }`;
   return (
     <Page title="Koblede kontoer">
       <UIPressable
@@ -508,7 +515,7 @@ export function LinkedAccountsScreen() {
         <View className="flex-1">
           <Text variant="label">{me.name}</Text>
           <Text variant="caption" tone="muted">
-            {bizActive ? "Utforsker" : "Utforsker · aktiv nå"}
+            Utforsker
           </Text>
         </View>
         {bizActive ? (
@@ -537,7 +544,7 @@ export function LinkedAccountsScreen() {
           <View className="flex-1">
             <Text variant="label">{acct.title}</Text>
             <Text variant="caption" tone="muted">
-              {bizActive ? `${acct.kind} · aktiv nå` : acct.kind}
+              {acct.kind}
             </Text>
           </View>
           {bizActive ? (
@@ -553,8 +560,7 @@ export function LinkedAccountsScreen() {
           above. Profil keeps its long hold as the quick way (user
           2026-11-26, 0537: no chip on Profil). */}
       <Text variant="caption" tone="muted">
-        Har du en bedrift eller er Skaper, kan du koble kontoene her. Du bytter
-        med «Bytt til», eller ved å holde inne Profil-fanen.
+        {how}
       </Text>
     </Page>
   );
@@ -602,7 +608,7 @@ export function NotificationSettingsScreen() {
   return (
     <Page title="Varsler" density="sections">
       <PhonePermissionCard />
-      <Section title="Push" rows>
+      <SettingsSection title="Push">
         <ToggleList
           values={prefs}
           onChange={setNotificationPref}
@@ -633,14 +639,14 @@ export function NotificationSettingsScreen() {
             },
           ]}
         />
-      </Section>
-      <Section title="Stille timer" rows>
+      </SettingsSection>
+      <SettingsSection title="Stille timer">
         <ToggleList
           values={prefs}
           onChange={setNotificationPref}
           items={[{ label: "Ikke forstyrr 23–08", icon: "moon-outline" }]}
         />
-      </Section>
+      </SettingsSection>
     </Page>
   );
 }
@@ -798,11 +804,7 @@ export function BlockedUsersScreen() {
           message="Når du blokkerer noen, ser du dem her."
           fill={false}
         />
-      ) : (
-        <Text variant="caption" tone="muted">
-          Personer du har blokkert. Du kan oppheve en blokkering her.
-        </Text>
-      )}
+      ) : null}
       {list.map((b) => (
         <Card
           key={b.key}

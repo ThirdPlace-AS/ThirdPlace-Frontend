@@ -70,7 +70,11 @@ export function Field({
 }) {
   return (
     <View className={cn("gap-2", className)}>
-      <Text variant="label">{label}</Text>
+      {/* 14/500, the same as Input's label, so a form's labels match
+          (layout review 2026-12-24). */}
+      <Text variant="label" weight="medium">
+        {label}
+      </Text>
       {children}
     </View>
   );

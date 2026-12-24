@@ -68,7 +68,7 @@ export function StateView({
         {message ? (
           <Text
             variant="label"
-            weight="medium"
+            weight="regular"
             tone="muted"
             className="text-center"
           >

@@ -38,9 +38,6 @@ export function ExportSheet({
   const none = !ITEMS.some((i) => picked[i.label]);
   return (
     <Sheet visible={visible} onClose={onClose} title="Eksporter data">
-      <Text variant="caption" tone="muted">
-        Få en kopi av alt ThirdPlace vet om deg (GDPR).
-      </Text>
       <View>
         {ITEMS.map((i, n) => (
           <CheckboxRow
