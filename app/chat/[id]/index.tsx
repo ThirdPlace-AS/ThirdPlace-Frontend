@@ -319,7 +319,11 @@ export default function ChatThreadScreen() {
           data={messages}
           keyExtractor={(m) => m.id}
           // Short threads sit just above the composer, like any chat.
-          contentContainerClassName="grow justify-end gap-3 p-gutter"
+          // Space between messages is a separator inside each cell, never
+          // the container's gap: with a gap the list found no cell between
+          // two bubbles and rendered the whole thread (0967).
+          contentContainerClassName="grow justify-end p-gutter"
+          ItemSeparatorComponent={MessageGap}
           // To the end on open and for a new message only: a reaction or
           // an opened menu changes the size too (review 2026-12-19, Chat #1).
           onContentSizeChange={() => {
@@ -366,7 +370,9 @@ export default function ChatThreadScreen() {
           renderItem={renderItem}
           ListFooterComponent={
             joinedHere && !firstSentId && messages.length > 0 ? (
-              <JoinedLine />
+              <View className="pt-3">
+                <JoinedLine />
+              </View>
             ) : undefined
           }
         />
@@ -495,6 +501,11 @@ function Composer({
 }
 
 // Where the viewer joined, in this session (C2).
+// 12 px between messages (pt-3 is real px).
+function MessageGap() {
+  return <View className="pt-3" />;
+}
+
 function JoinedLine() {
   return (
     <Text variant="caption" tone="muted" className="py-1 text-center">

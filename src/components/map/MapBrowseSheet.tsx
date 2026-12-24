@@ -336,7 +336,13 @@ export const MapBrowseSheet = memo(function MapBrowseSheet({
           <BottomSheetFlatList
             data={items}
             keyExtractor={(i) => i.markerId}
-            contentContainerClassName="gap-6 px-gutter pb-28"
+            // The space between cards is a separator, never the container's
+            // gap: a separator is part of its cell, so the cells meet. With a
+            // gap, an offset that falls between two cards finds no cell, the
+            // list reads it as past the end and renders every card (all 428
+            // at launch, about 600 MB of images; 0967).
+            contentContainerClassName="px-gutter pb-28"
+            ItemSeparatorComponent={CARD_GAP}
             showsVerticalScrollIndicator={false}
             ListEmptyComponent={
               loading ? (
@@ -385,6 +391,9 @@ export const MapBrowseSheet = memo(function MapBrowseSheet({
 // it is faded out. It lives in its own component (0931): when that state sat
 // in MapBrowseSheet, flipping it mid-drag re-rendered the whole sheet and its
 // list, a long React commit in the middle of the drag.
+// 24 px between cards (pt-6 is real px), inside the cell above.
+const CARD_GAP = <View className="pt-6" />;
+
 const MapPill = memo(function MapPill({
   index,
   onPress,
