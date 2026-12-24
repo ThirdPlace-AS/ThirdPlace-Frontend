@@ -35,12 +35,16 @@ export function HighlightSheet({
   const name = title.trim();
 
   return (
-    <Sheet visible onClose={onClose} title="Fest til høydepunkt">
+    <Sheet
+      visible
+      onClose={onClose}
+      title="Fest til høydepunkt"
+      // The explanation in the sheet's description slot (sheets review
+      // 2026-12-24).
+      description="Et høydepunkt blir liggende på profilen din etter 24 timer."
+    >
       {(close) => (
         <View className="gap-4">
-          <Text variant="label" weight="regular" tone="muted">
-            Et høydepunkt blir liggende på profilen din etter 24 timer.
-          </Text>
           {mine.length > 0 ? (
             <View className="gap-1">
               {mine.map((h) => {

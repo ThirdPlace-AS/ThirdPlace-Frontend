@@ -6,7 +6,7 @@
 // gets the sign-in sheet in its place.
 import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { Share } from "react-native";
+import { Share, View } from "react-native";
 
 import { ReportSheet } from "@/components/actions/ActionSheets";
 import {
@@ -15,7 +15,7 @@ import {
 } from "@/components/map/content/GroupContent";
 import { useGuestMode } from "@/components/map/hooks/useGuestMode";
 import { SignInPrompt } from "@/components/SignInPrompt";
-import { IconButton, ListRow, Sheet } from "@/components/ui";
+import { Divider, IconButton, ListRow, Sheet } from "@/components/ui";
 import { groupById } from "@/fixtures";
 import { EntityPage } from "@/features/entity/EntityPage";
 import { presentation } from "@/theme";
@@ -60,24 +60,36 @@ export default function GroupScreen() {
               onClose={() => setMenu(false)}
               title={group.name}
             >
-              <ListRow
-                icon="share-outline"
-                title="Del"
-                onPress={() =>
-                  afterMenu(() => {
-                    void Share.share({
-                      message: `${group.name} på ThirdPlace: thirdplace.app/group/${group.id}`,
-                    }).catch(() => {});
-                  })
-                }
-              />
-              <ListRow
-                icon="flag-outline"
-                title="Rapporter gruppen"
-                onPress={() =>
-                  afterMenu(() => (isGuest ? setSignIn(true) : setReport(true)))
-                }
-              />
+              {/* Rows with no gap; Rapporter red and last, under a line
+                  (sheets review 2026-12-24). */}
+              <View>
+                <ListRow
+                  variant="sheet"
+                  icon="share-outline"
+                  title="Del"
+                  chevron={false}
+                  onPress={() =>
+                    afterMenu(() => {
+                      void Share.share({
+                        message: `${group.name} på ThirdPlace: thirdplace.app/group/${group.id}`,
+                      }).catch(() => {});
+                    })
+                  }
+                />
+                <Divider />
+                <ListRow
+                  variant="sheet"
+                  icon="flag-outline"
+                  title="Rapporter gruppen"
+                  danger
+                  chevron={false}
+                  onPress={() =>
+                    afterMenu(() =>
+                      isGuest ? setSignIn(true) : setReport(true),
+                    )
+                  }
+                />
+              </View>
             </Sheet>
           ) : null}
           {report ? <ReportSheet onClose={() => setReport(false)} /> : null}

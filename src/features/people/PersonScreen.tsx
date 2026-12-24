@@ -21,6 +21,7 @@ import {
   EmptyState,
   FollowButton,
   BACK_ICON,
+  Divider,
   Header,
   IconButton,
   Text,
@@ -284,34 +285,50 @@ export default function PersonScreen() {
       />
 
       <Sheet visible={menu} onClose={() => setMenu(false)} title={person.name}>
-        <ListRow
-          icon="flag-outline"
-          title="Rapporter"
-          onPress={() => openSub("report")}
-        />
-        {followsYou && !isGuest ? (
+        {/* One list with no gap (rows carry their own padding); Rapporter
+            and Blokker red and last, under a line (sheets review 2026-12-24). */}
+        <View>
+          {followsYou && !isGuest ? (
+            <ListRow
+              variant="sheet"
+              icon="person-remove-outline"
+              title="Fjern følger"
+              chevron={false}
+              onPress={dropFollower}
+            />
+          ) : null}
+          {blocked ? (
+            <ListRow
+              variant="sheet"
+              icon="ban-outline"
+              title="Opphev blokkering"
+              chevron={false}
+              onPress={() => {
+                setMenu(false);
+                unblock(true);
+              }}
+            />
+          ) : null}
+          {(followsYou && !isGuest) || blocked ? <Divider /> : null}
           <ListRow
-            icon="person-remove-outline"
-            title="Fjern følger"
-            onPress={dropFollower}
+            variant="sheet"
+            icon="flag-outline"
+            title="Rapporter"
+            danger
+            chevron={false}
+            onPress={() => openSub("report")}
           />
-        ) : null}
-        {blocked ? (
-          <ListRow
-            icon="ban-outline"
-            title="Opphev blokkering"
-            onPress={() => {
-              setMenu(false);
-              unblock(true);
-            }}
-          />
-        ) : (
-          <ListRow
-            icon="ban-outline"
-            title="Blokker"
-            onPress={() => openSub("block")}
-          />
-        )}
+          {blocked ? null : (
+            <ListRow
+              variant="sheet"
+              icon="ban-outline"
+              title="Blokker"
+              danger
+              chevron={false}
+              onPress={() => openSub("block")}
+            />
+          )}
+        </View>
       </Sheet>
       {sub === "report" ? (
         <ReportSheet target={firstName} onClose={() => setSub(null)} />

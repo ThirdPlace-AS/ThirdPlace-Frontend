@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { FlatList, View } from "react-native";
 
 import { SearchField } from "@/components/pickers/Pickers";
-import { Icon, Pressable, Segmented, Sheet, Text } from "@/components/ui";
+import { ListRow, Segmented, Sheet, Text } from "@/components/ui";
 import { experiences, places } from "@/fixtures";
 import { distanceFromOrigin, useOrigin } from "@/lib/origin";
 import type { StoryTag } from "@/lib/stories";
@@ -81,39 +81,27 @@ export function StoryTagPicker({
             keyboardShouldPersistTaps="handled"
             keyboardDismissMode="on-drag"
             initialNumToRender={12}
-            contentContainerClassName="gap-3 pb-4"
+            // Plain sheet rows with no gap, as the pickers list them; the
+            // sheet pads the bottom itself (sheets review 2026-12-24).
             ListEmptyComponent={
-              <Text variant="caption" tone="muted" className="py-6 text-center">
+              <Text variant="body" tone="muted" className="py-6 text-center">
                 Ingen treff på «{q}».
               </Text>
             }
             renderItem={({ item: r }) => (
-              <Pressable
-                accessibilityRole="button"
+              <ListRow
+                variant="sheet"
+                icon={
+                  r.tag.kind === "place" ? "location-outline" : "tp-experience"
+                }
+                title={r.title}
+                subtitle={r.sub}
+                chevron={false}
                 onPress={() => {
                   onPick(r.tag);
                   close();
                 }}
-                press="card"
-                contentClassName="flex-row items-center gap-3 rounded-md border border-line bg-surface p-3"
-              >
-                <Icon
-                  name={
-                    r.tag.kind === "place"
-                      ? "location-outline"
-                      : "tp-experience"
-                  }
-                  size="md"
-                />
-                <View className="flex-1">
-                  <Text variant="label" numberOfLines={1}>
-                    {r.title}
-                  </Text>
-                  <Text variant="caption" tone="muted" numberOfLines={1}>
-                    {r.sub}
-                  </Text>
-                </View>
-              </Pressable>
+              />
             )}
           />
         </View>

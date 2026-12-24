@@ -136,7 +136,7 @@ function PeekCard({
           </Text>
         </View>
         <View className="gap-1">
-          <Text variant="h2" weight="bold" accessibilityRole="header">
+          <Text variant="h2" accessibilityRole="header">
             {person.name}
           </Text>
           <Text variant="label" weight="regular" tone="muted" numberOfLines={1}>

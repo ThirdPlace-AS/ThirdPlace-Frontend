@@ -19,6 +19,7 @@ import {
   Pressable as UIPressable,
   Screen,
   Sheet,
+  SheetActions,
   StickyFooter,
   Text,
 } from "@/components/ui";
@@ -343,11 +344,10 @@ function CollabOfferScreenContent() {
         visible={askDecline}
         onClose={() => setAskDecline(false)}
         title="Avslå tilbudet?"
+        // Line and buttons in the shared sheet slots (sheets review 2026-12-24).
+        description="Maria Movik får svaret ditt. Du kan ikke angre det etterpå."
       >
-        <Text variant="label" weight="regular">
-          Maria Movik får svaret ditt. Du kan ikke angre det etterpå.
-        </Text>
-        <View className="mt-1 gap-2">
+        <SheetActions>
           <Button
             label="Avslå tilbudet"
             variant="danger"
@@ -368,7 +368,7 @@ function CollabOfferScreenContent() {
             variant="secondary"
             onPress={() => setAskDecline(false)}
           />
-        </View>
+        </SheetActions>
       </Sheet>
     </FormPage>
   );

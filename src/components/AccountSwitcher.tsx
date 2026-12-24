@@ -131,7 +131,8 @@ export function AccountSheet() {
             contentClassName="flex-row items-center gap-3 rounded-sm py-3"
           >
             {r.avatar}
-            <View className="flex-1">
+            {/* Name and role 4 apart, as ListRow's title and subtitle. */}
+            <View className="flex-1 gap-1">
               <Text variant="body" weight="semibold" numberOfLines={1}>
                 {r.title}
               </Text>

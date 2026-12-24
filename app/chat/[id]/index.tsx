@@ -22,6 +22,8 @@ import {
   EmptyState,
   Icon,
   BACK_ICON,
+  Card,
+  Divider,
   IconButton,
   KeyboardAvoider,
   onKeyboardShown,
@@ -952,9 +954,10 @@ function Quote({
   );
 }
 
-// Long press: a reaction row over the message, «Svar» and «Kopier» under it
-// (one row did not fit a 360 pt phone with both), and «Rapporter» under
-// those on someone else's message.
+// Long press: a reaction row over the message and, under it, one card with
+// «Svar», «Kopier» and (on someone else's message) «Rapporter», one per
+// line, so nothing wraps on a 360 pt phone. Both sit over the bubble so the
+// latest message's menu stays above the composer.
 function ReactionBar({
   current,
   onReact,
@@ -1003,9 +1006,14 @@ function ReactionBar({
           ))}
         </View>
       ) : null}
-      {onReply || onCopy ? (
-        <View
-          className={`flex-row items-center rounded-full border border-line bg-surface px-2 ${side}`}
+      {/* One card, one action per line, right under the reactions and over
+          the message (sheets review 2026-12-24: pill rows wrapped
+          «Rapporter» onto a row of its own). Rapporter last, in red. */}
+      {onReply || onCopy || onReport ? (
+        <Card
+          padding="none"
+          className={`overflow-hidden ${side}`}
+          style={ACTION_CARD}
         >
           {onReply ? (
             <BarAction
@@ -1017,43 +1025,49 @@ function ReactionBar({
           {onCopy ? (
             <BarAction icon="copy-outline" label="Kopier" onPress={onCopy} />
           ) : null}
-        </View>
-      ) : null}
-      {/* On its own row: three did not fit beside each other on a 360 pt
-          phone (controls review 2026-12-24 item 27). */}
-      {onReport ? (
-        <View
-          className={`flex-row items-center rounded-full border border-line bg-surface px-2 ${side}`}
-        >
-          <BarAction icon="flag-outline" label="Rapporter" onPress={onReport} />
-        </View>
+          {onReport ? (
+            <>
+              {onReply || onCopy ? <Divider /> : null}
+              <BarAction
+                icon="flag-outline"
+                label="Rapporter"
+                onPress={onReport}
+                danger
+              />
+            </>
+          ) : null}
+        </Card>
       ) : null}
     </View>
   );
 }
 
+const ACTION_CARD = { minWidth: 200 } as const;
+
 function BarAction({
   icon,
   label,
   onPress,
+  danger = false,
 }: {
   icon: IconName;
   label: string;
   onPress: () => void;
+  danger?: boolean;
 }) {
+  const tone = danger ? "danger" : "ink";
   return (
     <UIPressable
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
-      hitSlop={REACTION_SLOP}
-      style={{ height: REACTION_SIZE.height }}
       press="small"
-      fill
-      contentClassName="flex-row items-center justify-center gap-2 rounded-full px-3"
+      contentClassName="min-h-target flex-row items-center gap-3 px-4"
     >
-      <Icon name={icon} size="sm" tone="ink" />
-      <Text variant="label">{label}</Text>
+      <Icon name={icon} size="md" tone={tone} />
+      <Text variant="body" tone={tone} className="flex-1" numberOfLines={1}>
+        {label}
+      </Text>
     </UIPressable>
   );
 }

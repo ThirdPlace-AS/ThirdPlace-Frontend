@@ -25,6 +25,7 @@ import {
   Screen,
   ScrollRow,
   Sheet,
+  SheetActions,
   StatusBarStyle,
   StickyFooter,
   Text,
@@ -257,12 +258,12 @@ export default function GroupSwipeScreen() {
           visible={leaveOpen}
           onClose={() => setLeaveOpen(false)}
           title="Avslutte økten?"
+          // The question's line in the sheet's own description slot, the
+          // buttons through SheetActions (sheets review 2026-12-24).
+          description="Kortene og stemmene i denne økten forsvinner."
         >
           {(close) => (
-            <View className="gap-3">
-              <Text variant="caption" tone="muted">
-                Kortene og stemmene i denne økten forsvinner.
-              </Text>
+            <SheetActions>
               <Button
                 label="Avslutt"
                 variant="danger"
@@ -276,7 +277,7 @@ export default function GroupSwipeScreen() {
                 variant="secondary"
                 onPress={close}
               />
-            </View>
+            </SheetActions>
           )}
         </Sheet>
       </View>

@@ -16,6 +16,7 @@ import {
   Button,
   Chip,
   Sheet,
+  SheetActions,
 } from "@/components/ui";
 import { RouteHeader } from "@/components/RouteHeader";
 import {
@@ -167,8 +168,10 @@ export default function MarketplaceScreen() {
         onClose={() => setFilterOpen(false)}
         title="Filtre"
       >
+        {/* Section title, then the button 16 below through the sheet's own
+            gap (sheets review 2026-12-24). */}
         <View className="gap-3">
-          <Text variant="label">Vilkår</Text>
+          <Text variant="title">Vilkår</Text>
           <View className="flex-row flex-wrap gap-2">
             <Chip
               role="checkbox"
@@ -177,12 +180,14 @@ export default function MarketplaceScreen() {
               onPress={() => setFreeOnly((f) => !f)}
             />
           </View>
+        </View>
+        <SheetActions>
           <Button
             label={`Vis ${data.length} ${data.length === 1 ? "resultat" : "resultater"}`}
             variant="ink"
             onPress={() => setFilterOpen(false)}
           />
-        </View>
+        </SheetActions>
       </Sheet>
     </Screen>
   );

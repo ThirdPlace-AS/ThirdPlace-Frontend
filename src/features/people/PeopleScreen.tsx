@@ -15,6 +15,7 @@ import {
   Chip,
   SearchBar,
   Sheet,
+  SheetActions,
 } from "@/components/ui";
 import { foldNb } from "@/lib/foldNb";
 import { SignInPrompt } from "@/components/SignInPrompt";
@@ -180,8 +181,10 @@ export default function PeopleScreen() {
         onClose={() => setFilterOpen(false)}
         title="Filter folk"
       >
+        {/* Heading as a section title; the sheet's gap-4 parts the section
+            from the buttons (sheets review 2026-12-24). */}
         <View className="gap-3">
-          <Text variant="label">Interesser</Text>
+          <Text variant="title">Interesser</Text>
           <View className="flex-row flex-wrap gap-2">
             {allTags.map((t) => (
               <Chip
@@ -196,6 +199,8 @@ export default function PeopleScreen() {
               />
             ))}
           </View>
+        </View>
+        <SheetActions>
           <Button
             label={`Vis ${list.length} personer`}
             variant="ink"
@@ -208,7 +213,7 @@ export default function PeopleScreen() {
               onPress={() => setFilterTags([])}
             />
           ) : null}
-        </View>
+        </SheetActions>
       </Sheet>
       <SignInPrompt
         visible={signIn}
