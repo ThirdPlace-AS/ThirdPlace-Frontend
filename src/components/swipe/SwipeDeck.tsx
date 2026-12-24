@@ -9,6 +9,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type ReactNode,
 } from "react";
 import {
   Platform,
@@ -105,13 +106,31 @@ const FLY_EASE = Easing.bezier(1 / 3, 2 / 9, 2 / 3, 5 / 9);
 // turned half a turn, x(t) = 4/3·t − 1/3·t², so the card enters at twice the
 // speed it ends with and settles, over the fly-off's own duration.
 const UNDO_EASE = Easing.bezier(1 / 3, 4 / 9, 2 / 3, 7 / 9);
+const NO_DECK_ITEMS: DeckItem[] = [];
 
 // The Tinder-style swipe deck: a full-bleed 3-card stack with a velocity-
 // committing pan, clamped swing rotation, drag stamps, haptics, one-level undo,
 // a top filter bar and an in-place scroll detail (reusing the map's detail
 // rendering). Left = Hopp over, right = Bli med, up = Lagre (save). All local
 // state (BLOCKED_CONTRACT_GAP).
-export function SwipeDeck() {
+
+/** Gruppe-sveip's deck (PDF p8–p9, user 2026-12-24: «fits better with the
+ *  swipe page»): the same cards, gestures and buttons as Sveip over a fixed
+ *  deck, with the group's header in place of the tabs, no Filtre and no
+ *  gesture tip, a like counted as the person's vote (no chat toast) and the
+ *  group's own end screen. */
+export type GroupDeck = {
+  /** Memoised by the caller: a new array resets the deck. */
+  items: DeckItem[];
+  /** Changes when the session starts again (a new deck from the top). */
+  deckKey: string;
+  header: (opts: { onLight: boolean; current: DeckItem | null }) => ReactNode;
+  /** Runs once the liked card has flown off. */
+  onLike: (item: DeckItem) => void;
+  end: (opts: { restart: () => void }) => ReactNode;
+};
+
+export function SwipeDeck({ group }: { group?: GroupDeck } = {}) {
   const insets = useSafeAreaInsets();
   const { width: screenW, height: screenH } = useWindowDimensions();
 
@@ -147,7 +166,9 @@ export function SwipeDeck() {
   // For deg puts what matches a picked interest first (D3); a change in
   // the picks rebuilds the deck like a filter change.
   const liked = useLikedInterests();
-  const filterKey = `${mode}:${JSON.stringify(filters)}:${[...liked].join(",")}`;
+  const filterKey = group
+    ? `group:${group.deckKey}`
+    : `${mode}:${JSON.stringify(filters)}:${[...liked].join(",")}`;
   // What is saved: Lagret is built from this when the tab is chosen, and not
   // rebuilt by a swipe-save.
   const { savedIds } = useMapSaved();
@@ -158,13 +179,16 @@ export function SwipeDeck() {
   );
   // Nearest first from where the person is when the deck is built (Phase 19);
   // the origin is read, not tracked, so a move never reshuffles the deck.
+  // A group's deck is its own: nothing is built for Sveip's tabs.
   const built = useMemo(
-    () => deckForMode(mode, filters, savedIds, undefined, liked),
+    () =>
+      group ? null : deckForMode(mode, filters, savedIds, undefined, liked),
     [filterKey], // eslint-disable-line react-hooks/exhaustive-deps
   );
-  const items = built.items;
+  const items = group ? group.items : (built?.items ?? NO_DECK_ITEMS);
 
   const deck = useSwipeDeck({ items, filterKey });
+  const isGroup = group !== undefined;
   const reduced = useReducedMotion();
   const hintSeen = useHintSeen("swipeGestures");
   // One tip per session across the app (Phase 18): the deck claims it when
@@ -174,8 +198,10 @@ export function SwipeDeck() {
   const [hintClaimed, setHintClaimed] = useState(false);
   useFocusEffect(
     useCallback(() => {
-      if (claimHint("swipeGestures")) setHintClaimed(true);
-    }, []),
+      // The group deck shows no tip: it is reached from Sveip, where the
+      // gestures were met.
+      if (!isGroup && claimHint("swipeGestures")) setHintClaimed(true);
+    }, [isGroup]),
   );
   const { isGuest } = useGuestMode();
   const [size, setSize] = useState({ w: screenW, h: screenH });
@@ -274,8 +300,11 @@ export function SwipeDeck() {
     [],
   );
   const advance = (action: SwipeAction) => {
+    const card = deck.getCurrent();
     deck.commit(action);
     inFlight.current = false;
+    // A group counts the like as this person's vote once the card is gone.
+    if (group && action === "like" && card) group.onLike(card);
     // A button tap made while the card was flying off is replayed on the card
     // that has arrived (R27, latest wins).
     const queued = pendingTap.value;
@@ -360,7 +389,8 @@ export function SwipeDeck() {
     // item has a chat, one toast offers it as a separate, optional step
     // (PDF p8's "Bli med i samtalen"; joining a chat is its own choice,
     // spec §12). A place is also saved, as before.
-    if (action === "like") offerChat(card);
+    // In a group the like is a vote: no chat offer (the match page has it).
+    if (action === "like" && !group) offerChat(card);
 
     // Once the card has left: hide it by key and reset the drag values in the
     // same UI frame (the next card, grown to full size, sits underneath), then
@@ -731,7 +761,14 @@ export function SwipeDeck() {
   return (
     <>
       <View className="flex-1" style={{ backgroundColor: media.black }}>
-        {deck.done ? (
+        {deck.done && group ? (
+          <View
+            className="flex-1 justify-center bg-background"
+            style={{ paddingTop: insets.top + TOP_BAR_H }}
+          >
+            {group.end({ restart: deck.restart })}
+          </View>
+        ) : deck.done ? (
           // PDF p8 "Du har sett alt for nå" — light screen, two actions.
           <View
             className="flex-1 justify-center bg-background"
@@ -744,7 +781,7 @@ export function SwipeDeck() {
                 <EmptyState
                   icon="albums-outline"
                   title="Ingen treff"
-                  message={built.emptyMessage}
+                  message={built?.emptyMessage}
                   actionLabel="Nullstill filtre"
                   onAction={() =>
                     setFilters(withWheelchair(DEFAULT_FILTERS, wheelchairOnly))
@@ -756,7 +793,7 @@ export function SwipeDeck() {
                 <EmptyState
                   icon="albums-outline"
                   title="Ingen treff"
-                  message={built.emptyMessage}
+                  message={built?.emptyMessage}
                   actionLabel="Utforsk kartet"
                   onAction={() => router.navigate("/map")}
                 />
@@ -903,30 +940,36 @@ export function SwipeDeck() {
             display: shown ? "none" : "flex",
           }}
         >
-          <SwipeFilterBar
-            mode={mode}
-            touchH={HEAD_BAND_H - 4}
-            onSelectMode={setMode}
-            onOpenFilters={openFilters}
-            filterActive={activeExtraFilterCount(filters) > 0}
-            onOpenNotifications={() => router.push("/notifications" as Href)}
-            // A guest has no notifications of their own: no count (as on the
-            // map, phone check 2026-11-26).
-            unreadCount={isGuest ? 0 : unreadNotifs}
-            onLight={deck.done}
-            onOpenGroup={() => router.push("/group-swipe")}
-          />
+          {group ? (
+            group.header({ onLight: deck.done, current: deck.current })
+          ) : (
+            <SwipeFilterBar
+              mode={mode}
+              touchH={HEAD_BAND_H - 4}
+              onSelectMode={setMode}
+              onOpenFilters={openFilters}
+              filterActive={activeExtraFilterCount(filters) > 0}
+              onOpenNotifications={() => router.push("/notifications" as Href)}
+              // A guest has no notifications of their own: no count (as on the
+              // map, phone check 2026-11-26).
+              unreadCount={isGuest ? 0 : unreadNotifs}
+              onLight={deck.done}
+              onOpenGroup={() => router.push("/group-swipe")}
+            />
+          )}
         </View>
 
         {/* Filtre — looks like the map's Filtre sheet (muted sheet, white Section
           cards, "Fjern alt + Vis N" footer), carrying the swipe's own modes +
           interests plus the data-backed Når/availability facets. */}
-        <DeckFiltre
-          openRef={openFiltersRef}
-          filters={filters}
-          count={countFor}
-          onApply={setFilters}
-        />
+        {group ? null : (
+          <DeckFiltre
+            openRef={openFiltersRef}
+            filters={filters}
+            count={countFor}
+            onApply={setFilters}
+          />
+        )}
 
         {/* Notifications — the same demo sheet the map uses (bell in the top bar). */}
 

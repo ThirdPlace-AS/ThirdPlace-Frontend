@@ -78,7 +78,7 @@ The Map is a thin screen ([app/(tabs)/map.tsx](<app/(tabs)/map.tsx>)) composing 
 - **Filtre:** applied filters show on the map only as the number on the Filtre button; the eight categories are picked only in Filtre's Kategori (no chips on the map or the search page). Each section renders from a `useMemo` keyed on its own filters, with stable callbacks; keep new sections that way. Sveip opens the same `MapFilterSheet`, and experiences go through `applyExperienceFilters` on both surfaces.
 - **Labels and search:** item types and their labels come from `services/itemType.ts` (on the map a business, city space or experience says its own kind, also at the detail sheet's top left; Filtre's Type keeps Bedrift/Byrom/Opplevelse/Arrangement). One matcher (`services/mapSearch.ts`) serves the overlay, the map list and `countResults`.
 
-Swipe ([src/components/swipe/](src/components/swipe)): `SwipeDeck` (gesture engine, tabs For deg/Opplevelser/Steder) over pure, tested `deckLogic.ts` / `deckItems.ts` / `useSwipeDeck.ts`; every tab is the same deck over `DeckItem`s. Group swipe is `src/features/groupswipe`.
+Swipe ([src/components/swipe/](src/components/swipe)): `SwipeDeck` (gesture engine, tabs For deg/Opplevelser/Steder) over pure, tested `deckLogic.ts` / `deckItems.ts` / `useSwipeDeck.ts`; every tab is the same deck over `DeckItem`s. Group swipe (`src/features/groupswipe`) runs on the same deck: `<SwipeDeck group>` swaps the tabs for its header, drops Filtre and the tip, counts a like as the vote and ends on its own screen; the match opens over the deck (0979).
 
 ## Verifying changes
 
