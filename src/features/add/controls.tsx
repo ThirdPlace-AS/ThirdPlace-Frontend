@@ -251,7 +251,6 @@ export function CountStepper({
   error?: string;
   max?: number;
 }) {
-  const c = useThemeColors();
   const doneBarId = useId();
   const doneBar = needsDoneBar("number-pad");
   const n = value ? Number(value) : 0;
@@ -273,18 +272,36 @@ export function CountStepper({
           onPress={() => set(n - 1)}
         />
         <View className="flex-1 items-center">
-          <TextInput
-            accessibilityLabel={label}
-            value={value}
-            onChangeText={(t) => onChange(t.replace(/\D/g, "").slice(0, 4))}
-            keyboardType="number-pad"
-            inputAccessoryViewID={doneBar ? doneBarId : undefined}
-            placeholder="–"
-            placeholderTextColor={c.muted}
-            maxLength={4}
-            className="min-w-16 text-center text-display text-ink"
-            style={{ fontFamily: fontFamilyFor("bold") }}
-          />
+          {/* The empty field's dash is drawn, not a placeholder: TalkBack
+              reads a placeholder in place of the field's name («En dash.
+              Edit box», walk 0996). */}
+          <View>
+            {value ? null : (
+              <View
+                className="absolute inset-0 items-center justify-center"
+                pointerEvents="none"
+              >
+                <Text
+                  variant="display"
+                  tone="muted"
+                  accessible={false}
+                  importantForAccessibility="no"
+                >
+                  –
+                </Text>
+              </View>
+            )}
+            <TextInput
+              accessibilityLabel={label}
+              value={value}
+              onChangeText={(t) => onChange(t.replace(/\D/g, "").slice(0, 4))}
+              keyboardType="number-pad"
+              inputAccessoryViewID={doneBar ? doneBarId : undefined}
+              maxLength={4}
+              className="min-w-16 text-center text-display text-ink"
+              style={{ fontFamily: fontFamilyFor("bold") }}
+            />
+          </View>
           <Text variant="caption" tone="muted">
             {unit}
           </Text>
@@ -311,9 +328,11 @@ export function CountStepper({
             <Pressable
               key={p}
               className="flex-1"
-              accessibilityRole="button"
+              // One of a few sizes: read as a choice with its state (walk
+              // 0996: «4 plasser. Button» said nothing when picked).
+              accessibilityRole="radio"
               accessibilityLabel={`${p} ${unit}`}
-              accessibilityState={{ selected: on }}
+              accessibilityState={{ checked: on }}
               onPress={() => set(p)}
               // About 36 tall: 6 above and below make 48 (HIG review, 0836).
               hitSlop={{ top: 6, bottom: 6 }}

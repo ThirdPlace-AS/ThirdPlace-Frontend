@@ -263,8 +263,10 @@ export function SubmittedState({
           <Text
             variant="label"
             tone="success"
-            // Said as the page swaps in (HIG review CREATE-14, 0841).
-            accessibilityLiveRegion="polite"
+            // Said as the page swaps in (HIG review CREATE-14, 0841) by the
+            // focus moving here; a live region on top said it three times
+            // (walk 0996). The page's heading.
+            accessibilityRole="header"
             ref={doneRef}
           >
             {editing

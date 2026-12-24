@@ -348,7 +348,11 @@ export function QuickDate({
           : i === 1
             ? "I morgen"
             : `${WEEKDAYS[d.getDay()]!.slice(0, 3)} ${d.getDate()}.`;
-      return { iso, label };
+      // Read whole: TalkBack said «Lør 26.» (walk 0996). Today and tomorrow
+      // name their date too.
+      const full = `${WEEKDAYS[d.getDay()]} ${d.getDate()}. ${MONTHS[d.getMonth()]}`;
+      const spoken = i < 2 ? `${label}, ${full.toLocaleLowerCase("nb")}` : full;
+      return { iso, label, spoken };
     });
   }, []);
   const inWeek = !!value && days.some((d) => d.iso === value);
@@ -361,6 +365,7 @@ export function QuickDate({
             key={d.iso}
             role="radio"
             label={d.label}
+            accessibilityLabel={d.spoken}
             selected={!other && value === d.iso}
             onPress={() => {
               setOther(false);

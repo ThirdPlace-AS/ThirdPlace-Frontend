@@ -45,6 +45,10 @@ export function CodeInput({
       style={HIDDEN_FIELD}
       autoFocus
       accessibilityLabel={`Kode, ${length} siffer`}
+      // The library gives the field the "text" role, which Android presents
+      // as a TextView: TalkBack read the label with no edit box (walk 0996).
+      // Unset, the field keeps its own EditText role.
+      accessibilityRole={undefined}
       render={({ slots }) => (
         // The field reads the code; the boxes are its picture, not read a
         // second time (whole-app review 2026-12-19, a11y #15).
@@ -72,7 +76,10 @@ const HIDDEN_FIELD = {
   right: 0,
   bottom: 0,
   left: 0,
-  opacity: 0,
+  // Not 0: Android leaves a fully transparent view out of the screen
+  // reader's tree, and TalkBack could not reach the field (walk 0996). The
+  // library's own 0.02 draws nothing you can see.
+  opacity: 0.02,
 } as const;
 
 function Slot({ char, isActive, danger }: SlotProps & { danger: boolean }) {

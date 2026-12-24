@@ -56,7 +56,8 @@ describe("the photo step", () => {
     await act(async () => {
       fireEvent.press(screen.getByLabelText("Legg til bilde fra telefonen"));
     });
-    expect(screen.getByLabelText("Ditt bilde 1")).toBeTruthy();
+    // Picked at once, so it names its place (walk 0996).
+    expect(screen.getByLabelText("Ditt bilde 1, hovedbilde")).toBeTruthy();
     expect(screen.getByText("Hovedbilde")).toBeTruthy();
     fireEvent.press(screen.getByText("Neste"));
     fireEvent.press(screen.getByText("Opprett gruppen"));

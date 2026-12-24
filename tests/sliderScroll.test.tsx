@@ -3,7 +3,7 @@
 // the sheet scrolling and must not move a thumb, even a little diagonally;
 // a mostly sideways drag with some drift still moves it.
 import { describe, expect, it, jest } from "@jest/globals";
-import { act, render } from "@testing-library/react-native";
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
 
 import { RangeSlider } from "@/components/RangeSlider";
 import { SteppedSlider } from "@/components/SteppedSlider";
@@ -140,7 +140,12 @@ describe("Avstand / Varighet in a scrolling sheet", () => {
   it("a diagonal scroll neither moves the step nor counts as a tap", () => {
     const onChange = jest.fn();
     const ui = render(
-      <SteppedSlider labels={labels} index={5} onChange={onChange} />,
+      <SteppedSlider
+        label="Avstand"
+        labels={labels}
+        index={5}
+        onChange={onChange}
+      />,
     );
     const track = trackOf(ui);
     // Starts over "10 km" (x 214), goes down more than sideways, ends with
@@ -152,10 +157,62 @@ describe("Avstand / Varighet in a scrolling sheet", () => {
   it("a tap still jumps to the step under the finger", () => {
     const onChange = jest.fn();
     const ui = render(
-      <SteppedSlider labels={labels} index={5} onChange={onChange} />,
+      <SteppedSlider
+        label="Avstand"
+        labels={labels}
+        index={5}
+        onChange={onChange}
+      />,
     );
     const track = trackOf(ui);
     swipe(track, { x: 214, y: 0 }, 0, 0, 0, "release");
     expect(onChange).toHaveBeenCalledWith(2);
+  });
+});
+
+describe("SteppedSlider for a screen reader", () => {
+  const labels = ["1 km", "5 km", "10 km", "25 km", "50 km", "Alle"];
+  // The track carries the slider: TalkBack skipped the transparent thumb
+  // while unset, so Avstand could not be answered (walk 0996).
+  it("the track is the named slider, also while unset", () => {
+    const onChange = jest.fn();
+    render(
+      <SteppedSlider
+        label="Avstand"
+        labels={labels}
+        index={2}
+        onChange={onChange}
+        unset
+      />,
+    );
+    const s = screen.getByRole("adjustable", { name: "Avstand" });
+    expect(s.props.accessibilityValue).toEqual({ text: "Ikke valgt" });
+    expect(typeof s.props.onResponderMove).toBe("function");
+    // From unset the first step answers with the stop shown.
+    fireEvent(s, "accessibilityAction", {
+      nativeEvent: { actionName: "increment" },
+    });
+    expect(onChange).toHaveBeenCalledWith(2);
+  });
+
+  it("steps up and down from an answer", () => {
+    const onChange = jest.fn();
+    render(
+      <SteppedSlider
+        label="Varighet"
+        labels={labels}
+        index={2}
+        onChange={onChange}
+      />,
+    );
+    const s = screen.getByRole("adjustable", { name: "Varighet" });
+    expect(s.props.accessibilityValue).toEqual({ text: "10 km" });
+    fireEvent(s, "accessibilityAction", {
+      nativeEvent: { actionName: "increment" },
+    });
+    fireEvent(s, "accessibilityAction", {
+      nativeEvent: { actionName: "decrement" },
+    });
+    expect(onChange.mock.calls).toEqual([[3], [1]]);
   });
 });

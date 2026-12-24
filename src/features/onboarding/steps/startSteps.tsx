@@ -794,7 +794,11 @@ function AgePage(_: StepPageProps) {
                   className="gap-2"
                   style={k === "y" ? { flex: 1, minWidth: 0 } : { width: 92 }}
                 >
-                  <Text variant="label">{label}</Text>
+                  {/* Linked to the box below, as Input does: TalkBack read
+                      only the placeholder («DD. Edit box», walk 0996). */}
+                  <Text variant="label" nativeID={`onb-bd-${k}`}>
+                    {label}
+                  </Text>
                   <TextInput
                     ref={(r) => {
                       refs.current[k] = r;
@@ -828,6 +832,7 @@ function AgePage(_: StepPageProps) {
                           : "birthdate-year"
                     }
                     accessibilityLabel={label}
+                    accessibilityLabelledBy={`onb-bd-${k}`}
                     placeholder={ph}
                     placeholderTextColor={colors.muted}
                     className={`rounded-sm bg-surface text-ink ${

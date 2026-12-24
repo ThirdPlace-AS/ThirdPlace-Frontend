@@ -216,10 +216,12 @@ describe("Legg til, photo order (0796)", () => {
     expect(screen.getByText("Rekkefølge")).toBeTruthy();
     // The grid's badges follow: photo 3 is second until moved up.
     fireEvent.press(screen.getByLabelText("Gjør til hovedbilde"));
-    const third = screen.getByLabelText("Bilde 3");
+    // A picked photo says its place to a screen reader (walk 0996).
+    const third = screen.getByLabelText("Bilde 3, hovedbilde");
+    expect(third.props.accessibilityState).toMatchObject({ checked: true });
     expect(within(third).getByText("Hovedbilde")).toBeTruthy();
     expect(
-      within(screen.getByLabelText("Bilde 1")).getByText("2"),
+      within(screen.getByLabelText("Bilde 1, nummer 2")).getByText("2"),
     ).toBeTruthy();
   });
 });

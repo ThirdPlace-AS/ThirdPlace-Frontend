@@ -485,9 +485,15 @@ export function StepBody({
         return (
           <UIPressable
             key={i}
-            accessibilityRole="button"
-            accessibilityLabel={label}
-            accessibilityState={{ selected: pos >= 0 }}
+            // Picked on and off, in order: a checkbox that names its place
+            // (TalkBack read «Bilde 1. Button» with no state, walk 0996).
+            accessibilityRole="checkbox"
+            accessibilityLabel={
+              pos < 0
+                ? label
+                : `${label}, ${pos === 0 ? "hovedbilde" : `nummer ${pos + 1}`}` // [F]
+            }
+            accessibilityState={{ checked: pos >= 0 }}
             onPress={() =>
               patch({
                 photos:
@@ -679,6 +685,7 @@ export function StepBody({
           </Field>
           <Field label="Varighet">
             <SteppedSlider
+              label="Varighet"
               labels={[...DURATIONS]}
               index={Math.max(0, DURATIONS.indexOf(draft.duration as never))}
               onChange={(i) =>

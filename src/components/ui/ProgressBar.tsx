@@ -2,6 +2,10 @@
 // onboarding's): a thin grey track with an ember fill that eases to its new
 // width, still under Reduser bevegelse. Moved here from the onboarding's
 // SignupBar so the onboarding, Legg til and the business sign-up share it.
+// TalkBack reads the label and a value text ("Fremdrift, 15 prosent"). No
+// min/max/now range: React Native hands Android a plain integer range, and
+// TalkBack read it as a bare number ahead of the label ("15. Fremdrift",
+// "2. 2 av 8"; TalkBack walk 0996).
 import { useEffect } from "react";
 import { View } from "react-native";
 import Animated, {
@@ -20,14 +24,15 @@ const BAR_EASE = Easing.bezier(x1, y1, x2, y2);
 export function ProgressBar({
   fill,
   label = "Fremdrift",
-  value,
+  valueText,
   inset = 16,
 }: {
   /** 0–1. */
   fill: number;
   label?: string;
-  /** What assistive tech reads; defaults to the percentage. */
-  value?: { min: number; max: number; now: number };
+  /** Read after the label; defaults to the percentage, null reads none
+   *  (when the label already says it, like "2 av 8"). */
+  valueText?: string | null;
   /** Side margin in pt (the onboarding's 16; 0 inside a padded header). */
   inset?: number;
 }) {
@@ -47,7 +52,9 @@ export function ProgressBar({
       accessibilityRole="progressbar"
       accessibilityLabel={label}
       accessibilityValue={
-        value ?? { min: 0, max: 100, now: Math.round(fill * 100) }
+        valueText === null
+          ? undefined
+          : { text: valueText ?? `${Math.round(fill * 100)} prosent` }
       }
       // A style margin: the mx-6 class never reached this view on Android
       // (audit 0686).

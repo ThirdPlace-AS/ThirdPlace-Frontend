@@ -141,7 +141,7 @@ export function StepHeader({
         <ProgressBar
           fill={total > 0 ? (current + 1) / total : 0}
           label={text}
-          value={{ min: 0, max: total, now: current + 1 }}
+          valueText={null}
           inset={0}
         />
       ) : null}

@@ -1131,6 +1131,7 @@ function FilterBody({
         {/* Varighet */}
         <Section title="Varighet">
           <SteppedSlider
+            label="Varighet"
             labels={DURATION_LABELS}
             index={durationIndex}
             onChange={setDuration}
@@ -1153,6 +1154,7 @@ function FilterBody({
           }
         >
           <SteppedSlider
+            label="Avstand"
             labels={DISTANCE_LABELS}
             index={distanceIndex}
             onChange={setDistance}

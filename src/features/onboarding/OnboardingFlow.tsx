@@ -15,7 +15,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { AppState, Keyboard, View } from "react-native";
+import { AccessibilityInfo, AppState, Keyboard, View } from "react-native";
 
 import {
   BACK_ICON,
@@ -245,10 +245,12 @@ export default function OnboardingFlow() {
         def.onBlocked();
         return;
       }
-      setMsg({
-        text: isQuestion ? ASK_MSG : (def.why?.(draft) ?? ""),
-        of: draft,
-      });
+      const text = isQuestion ? ASK_MSG : (def.why?.(draft) ?? "");
+      setMsg({ text, of: draft });
+      // Said aloud as well: the line mounts with its text, and Android's
+      // live region speaks only a change to a view already there, so
+      // TalkBack stayed silent and the button seemed dead (walk 0996).
+      if (text) AccessibilityInfo.announceForAccessibility(text);
       return;
     }
     next();

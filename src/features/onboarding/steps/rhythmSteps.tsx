@@ -111,7 +111,9 @@ function StopSlider({
   labels,
   index,
   onChange,
+  label,
 }: {
+  label: string;
   labels: string[];
   index: number | null;
   onChange: (i: number) => void;
@@ -125,6 +127,7 @@ function StopSlider({
       onChange={onChange}
       tapLabels
       unset={!set}
+      label={label}
     />
   );
 }
@@ -380,6 +383,7 @@ function AvstandPage({ n }: StepPageProps) {
           </Text>
         )}
         <StopSlider
+          label="Avstand" // [F]
           labels={DIST_LABELS}
           index={dist}
           onChange={(i) => answer({ dist: i })}
