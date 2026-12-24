@@ -101,6 +101,8 @@ describe("settings pages", () => {
   });
 
   it("delete needs «SLETT», then signs you out", () => {
+    // Logg ut resets the stack on the next tick (phone check 2026-12-24).
+    jest.useFakeTimers();
     render(<DeleteAccountScreen />, { wrapper });
     fireEvent.press(screen.getByText("Slett kontoen min"));
     expect(mockReplace).not.toHaveBeenCalled();
@@ -109,6 +111,8 @@ describe("settings pages", () => {
       "SLETT",
     );
     fireEvent.press(screen.getByText("Slett kontoen min"));
+    act(() => jest.runAllTimers());
+    jest.useRealTimers();
     expect(mockReplace).toHaveBeenCalledWith("/welcome");
   });
 

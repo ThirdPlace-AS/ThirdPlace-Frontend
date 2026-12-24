@@ -325,9 +325,15 @@ export function CountStepper({
         />
       </View>
       {error ? (
-        <Text variant="caption" tone="danger">
-          {error}
-        </Text>
+        <View
+          accessibilityLiveRegion="polite"
+          className="flex-row items-center gap-2"
+        >
+          <Icon name="alert-circle-outline" size="sm" tone="danger" />
+          <Text variant="caption" tone="danger" className="flex-1">
+            {error}
+          </Text>
+        </View>
       ) : null}
       <View className="flex-row gap-2">
         {presets.map((p) => {

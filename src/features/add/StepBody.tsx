@@ -216,6 +216,7 @@ export function StepBody({
                 onChangeText={(t) => patch({ title: t })}
                 maxLength={50}
                 error={nameError}
+                errorIcon
                 returnKeyType="next"
                 onSubmitEditing={() => summaryRef.current?.focus()}
               />
@@ -288,6 +289,7 @@ export function StepBody({
               onChangeText={(t) => patch({ title: t })}
               maxLength={60}
               error={nameError}
+              errorIcon
               returnKeyType="next"
               onSubmitEditing={() => summaryRef.current?.focus()}
             />
@@ -832,6 +834,7 @@ export function StepBody({
                   placeholder="F.eks. 350"
                   keyboardType="number-pad"
                   value={draft.price}
+                  errorIcon
                   error={
                     nudged && !canAdvance("price", draft)
                       ? "Skriv beløpet i kroner."

@@ -44,6 +44,7 @@ import {
 } from "@/lib/myProfile";
 import { markNewAccount, resetNewAccount } from "@/lib/newAccount";
 import { signOut } from "@/lib/signOut";
+import { restoreLeaveGuards } from "@/lib/useConfirmLeave";
 
 const mockPush = jest.fn();
 const mockBack = jest.fn();
@@ -82,8 +83,9 @@ afterEach(() => {
     resetNewAccount();
     resetCreated();
     resetMyProfile();
-    // signOut() leaves the app a guest.
+    // signOut() leaves the app a guest, its pages unguarded for a moment.
     setGuestMode(false);
+    restoreLeaveGuards();
   });
 });
 
@@ -146,6 +148,20 @@ describe("Kontoinformasjon is a real draft (#7)", () => {
     }) => void;
     act(() => onRemove({ data: { action: { type: "GO_BACK" } } }));
     expect(screen.getByText("Forkaste endringene?")).toBeTruthy();
+  });
+
+  it("Logg ut lets a page with changes go (phone check 2026-12-24)", () => {
+    const preventRemove = jest.mocked(usePreventRemove);
+    preventRemove.mockClear();
+    const dirty = () => preventRemove.mock.calls.at(-1)?.[0];
+    render(<AccountScreen />, { wrapper });
+    fireEvent.changeText(screen.getByDisplayValue(DEMO_PHONE), "+47 99");
+    expect(dirty()).toBe(true);
+    act(() => signOut());
+    expect(dirty()).toBe(false);
+    expect(screen.queryByText("Forkaste endringene?")).toBeNull();
+    act(() => restoreLeaveGuards());
+    expect(dirty()).toBe(true);
   });
 
   it("a phone number is digits, spaces and a leading +, 8 digits or more", () => {

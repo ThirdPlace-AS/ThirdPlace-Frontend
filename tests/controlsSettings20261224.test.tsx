@@ -219,12 +219,16 @@ describe("Glemt passord (items 99/105)", () => {
 
 describe("Slett konto (items 9, 103)", () => {
   it("takes «slett» in any case and spacing", () => {
+    // Logg ut resets the stack on the next tick (phone check 2026-12-24).
+    jest.useFakeTimers();
     render(<DeleteAccountScreen />, { wrapper });
     fireEvent.changeText(
       screen.getByLabelText("Skriv «SLETT» for å bekrefte"),
       " slett ",
     );
     fireEvent.press(screen.getByText("Slett kontoen min"));
+    act(() => jest.runAllTimers());
+    jest.useRealTimers();
     expect(resetTo).toHaveBeenCalledWith("/welcome");
   });
 

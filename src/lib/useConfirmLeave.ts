@@ -1,9 +1,42 @@
-import { useRef, useState } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import { usePreventRemove } from "expo-router/react-navigation";
 
 // Sheets close in 200 ms; leave after that so the page does not go while its
 // sheet is still on screen.
 const AFTER_SHEET_MS = 240;
+
+// Logg ut (and Slett konto) end the session over every page in the stack: a
+// half-filled form under Innstillinger asked «Forkaste endringene?» and,
+// once answered, left the person on a tab as a guest instead of Welcome
+// (phone check 2026-12-24). While the session ends, no page guards.
+let sessionEnding = false;
+const endingListeners = new Set<() => void>();
+const emitEnding = () => endingListeners.forEach((l) => l());
+
+/** Lets every page go without asking (signOut, before it resets the stack). */
+export function releaseLeaveGuards() {
+  if (sessionEnding) return;
+  sessionEnding = true;
+  emitEnding();
+}
+
+/** Pages guard again (signOut, once the stack has been reset). */
+export function restoreLeaveGuards() {
+  if (!sessionEnding) return;
+  sessionEnding = false;
+  emitEnding();
+}
+
+function useSessionEnding() {
+  return useSyncExternalStore(
+    (l) => {
+      endingListeners.add(l);
+      return () => endingListeners.delete(l);
+    },
+    () => sessionEnding,
+    () => sessionEnding,
+  );
+}
 
 /**
  * Ask before a page with unsaved changes is left (Phase 18, screen
@@ -22,9 +55,10 @@ export function useConfirmLeave(dirty: boolean) {
   const [asking, setAsking] = useState(false);
   const pending = useRef<(() => void) | null>(null);
   const allowed = useRef(false);
+  const ending = useSessionEnding();
 
-  const disablePrevention = usePreventRemove(dirty, ({ repeat }) => {
-    if (allowed.current) {
+  const disablePrevention = usePreventRemove(dirty && !ending, ({ repeat }) => {
+    if (allowed.current || sessionEnding) {
       repeat();
       return;
     }
@@ -33,7 +67,7 @@ export function useConfirmLeave(dirty: boolean) {
   });
 
   return {
-    asking,
+    asking: asking && !ending,
     /** "Fortsett å redigere", or the sheet closed. */
     stay: () => {
       pending.current = null;

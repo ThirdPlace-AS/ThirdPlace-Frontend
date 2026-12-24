@@ -40,6 +40,7 @@ import {
   setPrivacyPref,
 } from "@/lib/privacyPrefs";
 import { signOut } from "@/lib/signOut";
+import { restoreLeaveGuards } from "@/lib/useConfirmLeave";
 
 const mockPush = jest.fn();
 const mockBack = jest.fn();
@@ -82,6 +83,7 @@ afterEach(() => {
   act(() => {
     resetPrivacyPrefs();
     setShowMeAsAttendee(false);
+    restoreLeaveGuards();
   });
 });
 
