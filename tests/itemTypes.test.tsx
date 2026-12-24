@@ -238,7 +238,10 @@ describe("search", () => {
     );
     expect(g.groups.map((r) => r.id)).toContain("g-klatring");
     const gym = g.places.find((r) => r.id === "p-klatring-b")!;
-    expect(gym.subtitle).toMatch(/^Buldresenter · Lillestrøm · ★ \d,\d$/);
+    // Each row says how far away it is (controls review 2026-12-24, item 40).
+    expect(gym.subtitle).toMatch(
+      /^Buldresenter · Lillestrøm · [\d,]+ k?m · ★ \d,\d$/,
+    );
     expect(g.groups.find((r) => r.id === "g-klatring")!.subtitle).toBe(
       "Gruppe · 46 medlemmer",
     );

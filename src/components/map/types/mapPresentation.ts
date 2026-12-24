@@ -81,6 +81,8 @@ export type ModeResult = {
   demo: boolean; // non-personalized shell (DEMO_MODES); no UI marker (2026-11-06)
   note?: string;
   emptyMessage: string;
+  /** Lagret: things are saved, but the search or filters hide them all. */
+  hiddenBySearch?: boolean;
 };
 
 export function markerId(kind: SheetKind, id: string): string {

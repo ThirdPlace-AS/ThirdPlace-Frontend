@@ -142,7 +142,7 @@ export const AUDIENCES: MockAudience[] = [
 ];
 export const AUDIENCE_LABELS = AUDIENCES.map((a) => a.label);
 
-// "Varighet" — duration steps in minutes (MOCK). 999 = "Over 5 t" / no upper cap.
+// "Varighet" — duration steps in minutes (MOCK). 999 = "Alle" / no upper cap.
 export type MockDurationStep = { min: number; label: string };
 export const DURATION_STEPS: MockDurationStep[] = [
   { min: 30, label: "30 min" },
@@ -151,7 +151,7 @@ export const DURATION_STEPS: MockDurationStep[] = [
   { min: 120, label: "2 t" },
   { min: 180, label: "3 t" },
   { min: 240, label: "4 t" },
-  { min: 999, label: "Over 5 t" },
+  { min: 999, label: "Alle" },
 ];
 
 // "Tid på dagen" — part-of-day checkboxes (MOCK). Distinct from the `time`

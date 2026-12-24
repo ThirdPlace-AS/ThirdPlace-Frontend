@@ -988,7 +988,10 @@ function ShareSave({ info }: { info: PageInfo }) {
           void Share.share({ message: info.shareMessage }).catch(() => {})
         }
       />
+      {/* Lagre is a bookmark, as on the cards; a heart means a like
+          (controls review 2026-12-24 item 43). */}
       <HeartToggle
+        kind="bookmark"
         selected={saved}
         variant="ghost"
         onToggle={() => (isGuest ? setPromptOpen(true) : toggle(info.savedKey))}

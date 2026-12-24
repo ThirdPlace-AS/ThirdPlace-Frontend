@@ -58,10 +58,17 @@ export function MapSearch({
   const { recent, add, remove, clear } = useRecentSearches();
   const { viewed, clear: clearViewed } = useRecentlyViewed();
   const [query, setQuery] = useState(initialQuery);
+  // «Vis alle N grupper» lists every matching group; a new query folds the
+  // list again (controls review 2026-12-24 item 23).
+  const [allGroupsFor, setAllGroupsFor] = useState<string | null>(null);
+  const allGroups = allGroupsFor !== null && allGroupsFor === query;
 
   // The search words build while the page opens, not on the first letter.
   useEffect(() => warmSearch(), []);
-  const results = useMemo(() => searchFixtures(query), [query]);
+  const results = useMemo(
+    () => searchFixtures(query, { allGroups }),
+    [query, allGroups],
+  );
   const hasQuery = query.trim() !== "";
 
   const submit = (q: string) => {
@@ -78,7 +85,10 @@ export function MapSearch({
   };
 
   const pick = (r: SearchResult) => {
-    add(r.title);
+    // «Nylige søk» keeps what was typed, never the picked title: the item
+    // itself lands in «Nylig sett» (controls review 2026-12-24 item 39).
+    const typed = query.trim();
+    if (typed) add(typed);
     Keyboard.dismiss();
     onSelect(r, query);
   };
@@ -222,6 +232,25 @@ export function MapSearch({
                 items={results.groups}
                 onPick={pick}
               />
+              {results.groupsTotal > results.groups.length ? (
+                <UIPressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Vis alle ${results.groupsTotal} grupper`}
+                  onPress={() => setAllGroupsFor(query)}
+                  contentClassName="flex-row items-center gap-3 rounded-sm py-2"
+                >
+                  <View
+                    style={LEAD}
+                    className="items-center justify-center rounded-full bg-surfaceMuted"
+                  >
+                    <Icon name="people-outline" size="md" tone="ink" />
+                  </View>
+                  <Text variant="body" weight="semibold" className="flex-1">
+                    {`Vis alle ${results.groupsTotal} grupper`}
+                  </Text>
+                  <Icon name="chevron-down" size="md" tone="muted" />
+                </UIPressable>
+              ) : null}
             </>
           )}
         </ScrollView>

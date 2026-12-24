@@ -198,6 +198,12 @@ function whenChipSubtitle(label: string): string {
   return r.end ? `${fmtDate(r.start)} – ${fmtDate(r.end)}` : fmtDate(r.start);
 }
 
+/** A folded row says how many of its options are on (controls review
+ *  2026-12-24 item 19), as Kategori's rows do. */
+export function pickedMeta(n: number): string | undefined {
+  return n > 0 ? `${n} valgt` : undefined;
+}
+
 // A titled block on the flat sheet, split from the one above by a hairline
 // (benchmark F1: PDF p5 and the reference draw flat sections, not cards).
 function Section({
@@ -360,7 +366,11 @@ function ChipGroup({
   visible?: number;
 }) {
   const [expanded, setExpanded] = useState(false);
-  const shown = expanded ? items : items.slice(0, visible);
+  // A pick past the first `visible` stays in view while the group is folded
+  // (controls review 2026-12-24 item 19): a filter that is on is never hidden.
+  const shown = expanded
+    ? items
+    : items.filter((t, i) => i < visible || selected(t.label));
   return (
     <View className="gap-3">
       <View className="flex-row flex-wrap gap-2">
@@ -374,7 +384,9 @@ function ChipGroup({
           />
         ))}
       </View>
-      {items.length > visible ? (
+      {expanded ? (
+        items.length > visible
+      ) : shown.length < items.length ? (
         <UIPressable
           accessibilityRole="button"
           accessibilityState={{ expanded }}
@@ -610,6 +622,7 @@ const PriceRange = memo(function PriceRange({
         low={low}
         high={high}
         reportEveryMs={PRICE_COMMIT_MS}
+        formatValue={spokenPrice}
         onSlide={onSlide}
         onChange={onChange}
       />
@@ -635,6 +648,10 @@ const PriceRange = memo(function PriceRange({
     </>
   );
 });
+
+// The price thumbs' spoken value, as the labels under them read (item 121).
+const spokenPrice = (v: number) =>
+  v >= PRICE_CEIL ? `kr ${v} eller mer` : `kr ${v}`;
 
 const toggleIn = (list: string[], value: string): string[] =>
   list.includes(value) ? list.filter((x) => x !== value) : [...list, value];
@@ -709,8 +726,8 @@ function FilterBody({
   );
 
   const setRatingSort = useCallback(
-    (s: RatingSort) =>
-      setDraft((d) => ({ ...d, ratingSort: d.ratingSort === s ? null : s })),
+    // A radio: picking it again keeps it; «Standard» goes back (item 38).
+    (s: RatingSort) => setDraft((d) => ({ ...d, ratingSort: s })),
     [],
   );
   const changeCategory = useCallback(
@@ -904,7 +921,11 @@ function FilterBody({
             label="Hvem"
             title="Hvem?"
             value={
-              guestTotal > 0 ? `${guestTotal} gjester` : "Legg til gjester"
+              guestTotal === 1
+                ? "1 gjest"
+                : guestTotal > 1
+                  ? `${guestTotal} gjester`
+                  : "Legg til gjester"
             }
             open={openSection === "who"}
             onToggle={() => toggleSection("who")}
@@ -1129,7 +1150,16 @@ function FilterBody({
     () => (
       <>
         {/* Varighet */}
-        <Section title="Varighet">
+        {/* The last stop means no limit: «Alle», said in the subtitle as
+            Avstand does (controls review 2026-12-24 item 32). */}
+        <Section
+          title="Varighet"
+          subtitle={
+            draft.durationMaxMin >= DURATION_NO_CAP
+              ? "Alle varigheter"
+              : `Inntil ${DURATION_STEPS[durationIndex]?.label ?? ""}`
+          }
+        >
           <SteppedSlider
             label="Varighet"
             labels={DURATION_LABELS}
@@ -1139,7 +1169,7 @@ function FilterBody({
         </Section>
       </>
     ),
-    [durationIndex, setDuration],
+    [draft.durationMaxMin, durationIndex, setDuration],
   );
   const distanceSection = useMemo(
     () => (
@@ -1206,44 +1236,59 @@ function FilterBody({
     () => (
       <>
         {/* Vurdering — star thresholds + sort */}
+        {/* One radio group in one look, «Alle» included, and the sort as a
+            second radio group with its default as a choice (controls
+            review 2026-12-24 item 38: three looks for one choice before). */}
         <Section title="Vurdering">
-          <View className="flex-row flex-wrap gap-2">
+          <View
+            className="flex-row flex-wrap gap-2"
+            accessibilityRole="radiogroup"
+            accessibilityLabel="Vurdering"
+          >
             <Chip
               label="Alle"
+              variant="outline"
+              role="radio"
               selected={draft.minRating === null}
               onPress={() => setDraft((d) => ({ ...d, minRating: null }))}
             />
-            {RATING_THRESHOLDS.map((r) => {
-              const selected = draft.minRating === r;
-              return (
-                <UIPressable
-                  key={r}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected }}
-                  accessibilityLabel={`${formatThreshold(r)} stjerner og over`}
-                  onPress={() => setDraft((d) => ({ ...d, minRating: r }))}
-                  contentClassName={`flex-row items-center gap-2 rounded-full bg-surface px-3 py-2 ${
-                    selected ? "border-2 border-ink" : "border border-line"
-                  }`}
-                  press="small"
-                >
-                  <RatingStars value={r} size={13} />
-                  <Text variant="label" weight="regular">
-                    {r === 5 ? "5" : `${formatThreshold(r)}+`}
-                  </Text>
-                </UIPressable>
-              );
-            })}
+            {RATING_THRESHOLDS.map((r) => (
+              <Chip
+                key={r}
+                label={r === 5 ? "5" : `${formatThreshold(r)}+`}
+                accessibilityLabel={`${formatThreshold(r)} stjerner og over`}
+                leading={<RatingStars value={r} size={13} />}
+                variant="outline"
+                role="radio"
+                selected={draft.minRating === r}
+                onPress={() => setDraft((d) => ({ ...d, minRating: r }))}
+              />
+            ))}
           </View>
           <Text variant="label">Sorter etter</Text>
-          <View className="flex-row flex-wrap gap-2">
+          <View
+            className="flex-row flex-wrap gap-2"
+            accessibilityRole="radiogroup"
+            accessibilityLabel="Sorter etter"
+          >
+            <Chip
+              label="Standard"
+              variant="outline"
+              role="radio"
+              selected={draft.ratingSort === null}
+              onPress={() => setDraft((d) => ({ ...d, ratingSort: null }))}
+            />
             <Chip
               label="Høyest vurdert"
+              variant="outline"
+              role="radio"
               selected={draft.ratingSort === "best"}
               onPress={() => setRatingSort("best")}
             />
             <Chip
               label="Flest anmeldelser"
+              variant="outline"
+              role="radio"
               selected={draft.ratingSort === "most"}
               onPress={() => setRatingSort("most")}
             />
@@ -1254,9 +1299,12 @@ function FilterBody({
     [draft.minRating, draft.ratingSort, setRatingSort],
   );
   const languageSection = useMemo(() => {
+    // A picked language stays in view while the list is folded (item 19).
     const visibleLangs = langExpanded
       ? LANGUAGES
-      : LANGUAGES.slice(0, LANGUAGES_VISIBLE);
+      : LANGUAGES.filter(
+          (l, i) => i < LANGUAGES_VISIBLE || draft.languages.includes(l),
+        );
     return (
       <>
         {/* Språk som tilbys — "Vis mer/mindre" anchored at the BOTTOM */}
@@ -1304,6 +1352,7 @@ function FilterBody({
           <Accordion
             title="Tilgjengelighetsfunksjoner"
             subtitle="Oppgitt av stedet"
+            meta={pickedMeta(draft.accessibility.length)}
             lazy
           >
             <View className="gap-4">
@@ -1333,7 +1382,12 @@ function FilterBody({
         {/* Mat (F28): the onboarding's 24 diet answers, read against each
             venue's own menu labels. */}
         <View className="border-t border-line py-2">
-          <Accordion title="Mat" subtitle="Merket av stedet" lazy>
+          <Accordion
+            title="Mat"
+            subtitle="Merket av stedet"
+            meta={pickedMeta(draft.diet.length)}
+            lazy
+          >
             <View className="gap-4">
               {DIET_GROUPS.map((g) => (
                 <View key={g.title}>
@@ -1364,8 +1418,10 @@ function FilterBody({
   const availabilitySection = useMemo(
     () => (
       <>
-        {/* Tilgjengelighet (availability) */}
-        <Section title="Tilgjengelighet">
+        {/* Open now and free spots, first after the search rows (controls
+            review 2026-12-24 item 33): the quickest narrowing, and its title no
+            longer reads like Tilgjengelighetsfunksjoner (accessibility). */}
+        <Section title="Åpent og ledig">
           <View>
             <CheckboxRow
               label="Åpent nå"
@@ -1423,6 +1479,7 @@ function FilterBody({
             timer is not back: the rest waits only for the slide, and a commit
             at rest is safe inside the Modal. */}
         <>
+          {availabilitySection}
           {kategoriSection}
           {typeSection}
           {timeOfDaySection}
@@ -1439,7 +1496,6 @@ function FilterBody({
             {ratingSection}
             {languageSection}
             {accessSection}
-            {availabilitySection}
           </>
         ) : null}
       </ScrollView>

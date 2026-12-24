@@ -251,9 +251,6 @@ function resolveMode({
   origin = getOrigin(),
   now = new Date(),
 }: AdapterInput): ModeResult {
-  // Saved shows everything saved, whatever the filters (below).
-  if (mode === "saved") return savedResult(savedIds, origin, now);
-  const placeItems = places.map((p) => placeToItem(p, origin, now));
   // Experiences after the same filters as the places (H5c: one pipeline
   // for the map and Sveip); without filters, the Når / Ledige plasser /
   // search filters only.
@@ -264,6 +261,10 @@ function resolveMode({
     filters,
     origin,
   );
+  // Lagret goes through the same search and filters (below).
+  if (mode === "saved")
+    return savedResult(savedIds, places, filteredExperiences, origin, now);
+  const placeItems = places.map((p) => placeToItem(p, origin, now));
   // Every bookable experience (not cancelled) for the modes that show all,
   // the open ones for Venner, the ones on now or soon for Live; each item
   // built once.
@@ -349,22 +350,47 @@ function savedExperiences(saved: ReadonlySet<string>): MockExperience[] {
   );
 }
 
+// The saved places and experiences among those the search and filters let
+// through. Controls review 2026-12-24 item 18 (reverses ledger 0104, where Lagret
+// ignored them): the Filtre badge stayed lit while nothing it said applied,
+// and the footer count, the list and the badge disagreed. The empty state
+// tells "nothing saved" from "saved, but hidden by the search or filters".
+function savedWithin(
+  saved: ReadonlySet<string>,
+  places: readonly MockPlace[],
+  exps: readonly MockExperience[],
+): { places: MockPlace[]; experiences: MockExperience[] } {
+  return {
+    places: places.filter((p) => saved.has(markerId("place", p.id))),
+    experiences: exps.filter(
+      (e) => isBookable(e) && saved.has(markerId("experience", e.id)),
+    ),
+  };
+}
+
 function savedResult(
   savedIds: readonly string[],
+  places: readonly MockPlace[],
+  exps: readonly MockExperience[],
   origin: Origin,
   now: Date,
 ): ModeResult {
-  // Everything the user saved, regardless of the active filters/search or
-  // an experience's status — hiding a saved item behind a filter reads as
-  // "not saved". Cancelled experiences still drop out.
   const saved = new Set(savedIds);
+  const shown = savedWithin(saved, places, exps);
+  const items = [
+    ...shown.places.map((p) => placeToItem(p, origin, now)),
+    ...shown.experiences.map((e) => experienceToItem(e, origin)),
+  ];
+  const anySaved =
+    items.length > 0 ||
+    savedPlaces(saved).length + savedExperiences(saved).length > 0;
   return {
-    items: [
-      ...savedPlaces(saved).map((p) => placeToItem(p, origin, now)),
-      ...savedExperiences(saved).map((e) => experienceToItem(e, origin)),
-    ],
+    items,
     demo: false,
-    emptyMessage: "Du har ikke lagret noe ennå.",
+    emptyMessage: anySaved
+      ? "Ingen av de lagrede passer søket eller filtrene."
+      : "Du har ikke lagret noe ennå.",
+    hiddenBySearch: items.length === 0 && anySaved,
   };
 }
 
@@ -395,10 +421,6 @@ export function countResults({
   // Counted without building or sorting the items (speed pass 0347: the
   // footer recounts on every change in Filtre), by the same rules as
   // resolveMode.
-  if (mode === "saved") {
-    const saved = new Set(savedIds);
-    return savedPlaces(saved).length + savedExperiences(saved).length;
-  }
   const exps = filterExperiences(
     query,
     filters.time,
@@ -406,6 +428,14 @@ export function countResults({
     filters,
     origin,
   );
+  if (mode === "saved") {
+    const shown = savedWithin(
+      new Set(savedIds),
+      applyFilters(allPlaces, query, filters, origin),
+      exps,
+    );
+    return shown.places.length + shown.experiences.length;
+  }
   if (mode === "live") {
     const at = now ?? new Date();
     return exps.filter((e) => isLive(e, at)).length;

@@ -1,5 +1,8 @@
 import { Ionicons } from "@expo/vector-icons";
-import BottomSheet, { BottomSheetFlatList } from "@gorhom/bottom-sheet";
+import BottomSheet, {
+  BottomSheetFlatList,
+  type BottomSheetFlatListMethods,
+} from "@gorhom/bottom-sheet";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useFocusEffect } from "expo-router";
 import {
@@ -23,6 +26,7 @@ import {
   Badge,
   HeartToggle,
   Icon,
+  LINK_SLOP,
   Loader,
   Pressable as UIPressable,
   SkeletonList,
@@ -93,6 +97,8 @@ export const MapBrowseSheet = memo(function MapBrowseSheet({
   loading = false,
   loadingSlow = false,
   onPeekHeight,
+  onAreaPress,
+  listKey = "",
   fullHeight,
   screenHeight,
 }: {
@@ -115,6 +121,11 @@ export const MapBrowseSheet = memo(function MapBrowseSheet({
   loadingSlow?: boolean;
   /** Measured peek height, so map tools can sit just above it. */
   onPeekHeight?: (h: number) => void;
+  /** The area line opens Posisjon (controls review 2026-12-24 item 36). */
+  onAreaPress?: () => void;
+  /** Changes with the mode, the search and the filters: the list then
+   *  scrolls back to its top (item 37). */
+  listKey?: string;
   /** Height of the full snap: the map's height less the search bar and
    *  mode chips on top, so the open list never covers them. */
   fullHeight?: number | null;
@@ -145,6 +156,20 @@ export const MapBrowseSheet = memo(function MapBrowseSheet({
     () => sheetRef.current?.snapToIndex(0),
     [],
   );
+  // «N treff» in the peek pulls the list up to the middle (item 36).
+  const showList = useCallback(() => sheetRef.current?.snapToIndex(1), []);
+
+  // A new list (mode, filters, search: `listKey`) starts at its top
+  // (controls review 2026-12-24 item 37): the old offset left the first results
+  // scrolled away. The items alone change on a save or the clock's minute,
+  // which keep the list's place.
+  const listRef = useRef<BottomSheetFlatListMethods>(null);
+  const shownKey = useRef(listKey);
+  useEffect(() => {
+    if (shownKey.current === listKey) return;
+    shownKey.current = listKey;
+    listRef.current?.scrollToOffset({ offset: 0, animated: false });
+  }, [listKey]);
 
   // Collapse to the peek (lowest snap) while a marker detail is open, and
   // restore to it when the detail closes. Never `close()` — the sheet must
@@ -300,16 +325,49 @@ export const MapBrowseSheet = memo(function MapBrowseSheet({
           >
             <View className="flex-row items-center flex-1 gap-2">
               <Icon name="location" size="md" tone="ember" />
-              <View className="flex-1">
-                <Text variant="body" weight="semibold" numberOfLines={1}>
-                  {cityLine}
-                </Text>
+              <View className="flex-1 items-start">
+                {/* The area line opens Posisjon, with a chevron that says
+                    so; «N treff» pulls the list up (controls review
+                    2026-12-24 item 36). Slop, not padding, keeps the peek's
+                    height. */}
+                <UIPressable
+                  accessibilityRole="button"
+                  accessibilityLabel={cityLine}
+                  accessibilityHint="Velg posisjon"
+                  onPress={onAreaPress}
+                  disabled={!onAreaPress}
+                  hitSlop={LINK_SLOP}
+                  feedback="dim"
+                  className="max-w-full"
+                  contentClassName="flex-row items-center gap-1"
+                >
+                  <Text
+                    variant="body"
+                    weight="semibold"
+                    numberOfLines={1}
+                    className="shrink"
+                  >
+                    {cityLine}
+                  </Text>
+                  {onAreaPress ? (
+                    <Icon name="chevron-down" size="sm" tone="ink" />
+                  ) : null}
+                </UIPressable>
                 {/* How many results the list holds (fixture count; benchmark
                   B1). No sort claim: there is no ranking contract. */}
                 {loading ? null : (
-                  <Text variant="caption" tone="muted">
-                    {items.length} treff
-                  </Text>
+                  <UIPressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`${items.length} treff`}
+                    accessibilityHint="Viser listen"
+                    onPress={showList}
+                    hitSlop={LINK_SLOP}
+                    feedback="dim"
+                  >
+                    <Text variant="caption" tone="muted">
+                      {items.length} treff
+                    </Text>
+                  </UIPressable>
                 )}
               </View>
             </View>
@@ -332,6 +390,7 @@ export const MapBrowseSheet = memo(function MapBrowseSheet({
           </View>
 
           <BottomSheetFlatList
+            ref={listRef}
             data={items}
             keyExtractor={(i) => i.markerId}
             // The space between cards is a separator, never the container's

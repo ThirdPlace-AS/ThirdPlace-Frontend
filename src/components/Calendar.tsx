@@ -26,6 +26,34 @@ const MONTHS = [
   "desember",
 ];
 
+const WEEKDAY_NAMES = [
+  "søndag",
+  "mandag",
+  "tirsdag",
+  "onsdag",
+  "torsdag",
+  "fredag",
+  "lørdag",
+];
+
+/** A day as a screen reader says it: «tirsdag 15. desember», then its part
+ *  in the picked range (controls review 2026-12-24, item 122: the cells read
+ *  "15, button"). */
+export function dayLabel(
+  year: number,
+  month: number,
+  day: number,
+  role: { start?: boolean; end?: boolean; inRange?: boolean } = {},
+): string {
+  const weekday = WEEKDAY_NAMES[new Date(year, month, day).getDay()];
+  const parts = [`${weekday} ${day}. ${MONTHS[month]}`];
+  if (role.start && role.end) parts.push("startdato og sluttdato");
+  else if (role.start) parts.push("startdato");
+  else if (role.end) parts.push("sluttdato");
+  else if (role.inRange) parts.push("i valgt periode");
+  return parts.join(", ");
+}
+
 function iso(y: number, m: number, d: number): string {
   return `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
 }
@@ -170,6 +198,11 @@ export function Calendar({
                   >
                     <Pressable
                       accessibilityRole="button"
+                      accessibilityLabel={dayLabel(year, month, c.day, {
+                        start: isStart,
+                        end: isEnd,
+                        inRange,
+                      })}
                       accessibilityState={{
                         selected: endpoint,
                         disabled: past,

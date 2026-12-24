@@ -89,12 +89,16 @@ export function HostContent({ id, push }: { id: string; push: PushFn }) {
           }
         />
 
+        {/* Avlys reads as the destructive one, set apart from Rediger
+            (controls review 2026-12-24 item 61); the sheet still asks first. */}
         {status === "cancelled" ? null : (
-          <Button
-            label="Avlys"
-            variant="secondary"
-            onPress={() => setCancelOpen(true)}
-          />
+          <View className="mt-4 border-t border-line pt-4">
+            <Button
+              label="Avlys"
+              variant="danger"
+              onPress={() => setCancelOpen(true)}
+            />
+          </View>
         )}
       </View>
       {cancelOpen ? (

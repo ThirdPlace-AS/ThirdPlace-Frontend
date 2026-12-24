@@ -331,6 +331,8 @@ export const MapboxMap = memo(function MapboxMap({
   searchActive = false,
   frameRequest = 0,
   frameGoal = "few",
+  onCameraIdle,
+  compassTop,
 }: {
   markers: DiscoveryItem[];
   selectedMarkerId?: string | null;
@@ -372,6 +374,12 @@ export const MapboxMap = memo(function MapboxMap({
   frameRequest?: number;
   /** What that request asks for (services/bounds.ts FrameGoal). */
   frameGoal?: FrameGoal;
+  /** The camera's centre each time it comes to rest: Posisjon is filled
+   *  only while that is the person (controls review 2026-12-24, item 35). */
+  onCameraIdle?: (center: [number, number]) => void;
+  /** Where the compass sits from the map's top edge: below the search bar
+   *  and mode chips (item 31). */
+  compassTop?: number;
 }) {
   const paint = useMemo(() => pinPaint(pin, darkBasemap), [darkBasemap]);
   const relief = useMemo(() => terrainPaint(darkBasemap), [darkBasemap]);
@@ -397,6 +405,7 @@ export const MapboxMap = memo(function MapboxMap({
   // renders.
   const onSelectRef = useRef(onSelectMarker);
   const onMapPressRef = useRef(onMapPress);
+  const onIdleRef = useRef(onCameraIdle);
   const selectedRef = useRef(selectedMarkerId ?? null);
   const paddingRef = useRef(focusPadding ?? windowPadding());
   const reduced = useReducedMotion();
@@ -404,6 +413,7 @@ export const MapboxMap = memo(function MapboxMap({
   useEffect(() => {
     onSelectRef.current = onSelectMarker;
     onMapPressRef.current = onMapPress;
+    onIdleRef.current = onCameraIdle;
     selectedRef.current = selectedMarkerId ?? null;
     paddingRef.current = focusPadding ?? windowPadding();
     reducedRef.current = reduced;
@@ -499,6 +509,13 @@ export const MapboxMap = memo(function MapboxMap({
         zoomRef.current = z;
         levels.settle(z);
       } else levels.release();
+      const c = s?.properties?.center;
+      if (
+        Array.isArray(c) &&
+        typeof c[0] === "number" &&
+        typeof c[1] === "number"
+      )
+        onIdleRef.current?.([c[0], c[1]]);
     },
     [levels],
   );
@@ -770,6 +787,14 @@ export const MapboxMap = memo(function MapboxMap({
     () => ({ bottom: ornamentBottom, left: 92 }),
     [ornamentBottom],
   );
+  // Rotate and tilt stay on, so a turned map shows Mapbox's compass (it
+  // fades out pointing north; a tap turns the map north again), top right
+  // under the search bar and mode chips, clear of Kartlag and Posisjon at
+  // the bottom (controls review 2026-12-24, item 31).
+  const compassPosition = useMemo(
+    () => ({ top: compassTop ?? 120, right: 16 }),
+    [compassTop],
+  );
   const basemapConfig = useMemo(
     () => ({ showPointOfInterestLabels: false, lightPreset }),
     [lightPreset],
@@ -788,6 +813,9 @@ export const MapboxMap = memo(function MapboxMap({
         accessibilityHint="Stedene på kartet står også i listen under."
         styleURL={currentStyle}
         scaleBarEnabled={false}
+        compassEnabled
+        compassFadeWhenNorth
+        compassPosition={compassPosition}
         // Android: a TextureView, drawn with the other views (user
         // 2026-11-29, 0607: Varsler "should slide in from the right"). The
         // GLSurfaceView drew on its own layer, so a page pushed from the map

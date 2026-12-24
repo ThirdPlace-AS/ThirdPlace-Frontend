@@ -120,6 +120,7 @@ function RangeSliderBody({
   onSlide,
   minGap = step,
   reportEveryMs = 0,
+  formatValue = String,
 }: {
   min: number;
   max: number;
@@ -131,6 +132,8 @@ function RangeSliderBody({
   minGap?: number;
   /** During a drag, commit at most this often (fixed at mount; 0 = every step). */
   reportEveryMs?: number;
+  /** A value as the screen reader says it ("kr 200"); keep it stable. */
+  formatValue?: (v: number) => string;
 }) {
   const colors = useThemeColors();
   const elev = useElevation();
@@ -367,11 +370,17 @@ function RangeSliderBody({
           ]}
         />
       ) : null}
+      {/* Each thumb is its own adjustable control for a screen reader:
+          focusable (`accessible`, which they lacked, so TalkBack could pass
+          them by), its value spoken as the label under the slider reads
+          (controls review 2026-12-24, item 121, the SteppedSlider class).
+          The thumbs stay visible, so TalkBack can focus them. */}
       <Animated.View
         pointerEvents="none"
+        accessible
         accessibilityRole="adjustable"
         accessibilityLabel="Minstepris"
-        accessibilityValue={{ min, max, now: low }}
+        accessibilityValue={{ min, max, now: low, text: formatValue(low) }}
         accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
         onAccessibilityAction={(e) => {
           const d = e.nativeEvent.actionName === "increment" ? step : -step;
@@ -381,9 +390,10 @@ function RangeSliderBody({
       />
       <Animated.View
         pointerEvents="none"
+        accessible
         accessibilityRole="adjustable"
         accessibilityLabel="Makspris"
-        accessibilityValue={{ min, max, now: high }}
+        accessibilityValue={{ min, max, now: high, text: formatValue(high) }}
         accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
         onAccessibilityAction={(e) => {
           const d = e.nativeEvent.actionName === "increment" ? step : -step;

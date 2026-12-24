@@ -118,6 +118,12 @@ export function WhereField({
           placeholderTextColor={colors.muted}
           accessibilityLabel="Søk etter område eller kommune"
           returnKeyType="search"
+          // The return key picks the first suggestion (controls review
+          // 2026-12-24 item 41); with none it does nothing.
+          onSubmitEditing={() => {
+            const first = q ? matches[0] : undefined;
+            if (first) choose(first.name);
+          }}
           autoCorrect={false}
           className="flex-1 py-3 text-ink"
           style={{ fontSize: 16 * scale, fontFamily: fontFamilyFor("regular") }}

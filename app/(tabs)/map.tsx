@@ -80,6 +80,8 @@ import {
 import { SignInPrompt } from "@/components/SignInPrompt";
 import { WhatsNewOnFocus } from "@/components/WhatsNewSheet";
 import { MapPinHint } from "@/components/map/MapPinHint";
+import { isCameraOnMe } from "@/components/map/services/cameraOnMe";
+import { getUserLocation } from "@/lib/userLocation";
 import { markHintSeen } from "@/lib/hints";
 import { useGuestMode } from "@/components/map/hooks/useGuestMode";
 import { MapBrowseSheet } from "@/components/map/MapBrowseSheet";
@@ -116,6 +118,17 @@ export default function MapScreen() {
   const browsePeekClearance = peekH ?? Math.round(windowHeight * 0.12);
   const [filterOpen, setFilterOpen] = useState(false);
   const [locationOpen, setLocationOpen] = useState(false);
+  // The browse peek's area line opens Posisjon (controls review item 36).
+  const openLocationSheet = useCallback(() => setLocationOpen(true), []);
+  // Posisjon is filled only while the camera rests on the person (controls
+  // review 2026-12-24, item 35); it followed the permission before. Set
+  // when the camera comes to rest, so a GPS fix renders nothing.
+  const [cameraOnMe, setCameraOnMe] = useState(false);
+  const handleCameraIdle = useCallback((center: [number, number]) => {
+    const { coord, nativeCoord } = getUserLocation();
+    const on = isCameraOnMe(center, [coord, nativeCoord]);
+    setCameraOnMe((was) => (was === on ? was : on));
+  }, []);
   const [layerOpen, setLayerOpen] = useState(false);
   const {
     styleKey,
@@ -252,6 +265,11 @@ export default function MapScreen() {
     submitted && submitted === filters.query ? submitted : null;
   const { setQuery: setMapQuery } = filters;
   const { setMode: setDiscoveryMode } = discovery;
+  // «Fjern søket» in the empty card: the same as the bar's ✕.
+  const clearMapQuery = useCallback(() => {
+    setMapQuery("");
+    setSubmitted(null);
+  }, [setMapQuery]);
 
   // Android back key: an open detail sheet steps back / closes first, so back
   // does not leave the map with the sheet still up. Only while the map is
@@ -370,6 +388,13 @@ export default function MapScreen() {
   };
 
   const items = discovery.items;
+  // What makes the browse list a new list (item 37): a save or the clock's
+  // minute change the items, not this key.
+  const browseListKey = useMemo(
+    () =>
+      `${discovery.mode}|${filters.query}|${JSON.stringify(filters.filters)}`,
+    [discovery.mode, filters.query, filters.filters],
+  );
   const noResults = !loading && !errored && items.length === 0;
 
   // Unread badge on the bell (MOCK — static demo notifications, no real inbox).
@@ -391,6 +416,8 @@ export default function MapScreen() {
   // the search bar and mode chips, both measured once.
   const [screenH, setScreenH] = useState<number | null>(null);
   const [topH, setTopH] = useState<number | null>(null);
+  // The compass sits under the top controls (item 31).
+  const compassTop = topH != null ? topH + 8 : undefined;
   const handleScreenLayout = useCallback((e: LayoutChangeEvent) => {
     const h = Math.round(e.nativeEvent.layout.height);
     setScreenH((prev) => (prev === h ? prev : h));
@@ -640,6 +667,8 @@ export default function MapScreen() {
         searchActive={filters.query.length > 0}
         frameRequest={frame.n}
         frameGoal={frame.goal}
+        onCameraIdle={handleCameraIdle}
+        compassTop={compassTop}
       />
       {/* A soft fade behind the status bar, as Google Maps has, so the clock
           and icons read over streets, labels and pins (0598). */}
@@ -787,7 +816,12 @@ export default function MapScreen() {
           onPress={() => setLayerOpen(true)}
         />
         <IconButton
-          icon={location.status === "granted" ? "locate" : "locate-outline"}
+          icon={
+            location.status === "granted" && cameraOnMe
+              ? "locate"
+              : "locate-outline"
+          }
+          selected={location.status === "granted" && cameraOnMe}
           busy={location.locating}
           label="Posisjon"
           variant="floating"
@@ -828,6 +862,11 @@ export default function MapScreen() {
           message={discovery.emptyMessage}
           onReset={filters.reset}
           onTrending={showTrending}
+          filters={applied}
+          query={filters.query}
+          hiddenBySearch={discovery.hiddenBySearch}
+          onApplyFilters={handleApplyFilters}
+          onClearQuery={clearMapQuery}
         />
       ) : null}
 
@@ -886,6 +925,8 @@ export default function MapScreen() {
           hidden={selection.sheetStack.length > 0}
           expandSignal={browseExpand}
           onPeekHeight={setPeekH}
+          onAreaPress={openLocationSheet}
+          listKey={browseListKey}
           fullHeight={browseFullH}
           screenHeight={screenH}
         />
