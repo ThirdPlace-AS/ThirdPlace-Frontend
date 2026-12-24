@@ -57,6 +57,15 @@ import { shortSessionLabel } from "@/lib/dates";
 import { formatRating } from "@/lib/format";
 import { resetJoinedChats } from "@/lib/joinedChats";
 
+// e1 is in the demo account's plans, and the page follows those plans
+// (0967). These tests start from an account that has not joined it yet.
+jest.mock("@/lib/newAccount", () => {
+  const real =
+    jest.requireActual<typeof import("@/lib/newAccount")>("@/lib/newAccount");
+  const viewer = () => ({ ...real.viewer(), plans: [] });
+  return { ...real, viewer, useViewer: viewer };
+});
+
 const METRICS = {
   frame: { x: 0, y: 0, width: 360, height: 640 },
   insets: { top: 24, left: 0, right: 0, bottom: 0 },

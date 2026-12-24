@@ -113,6 +113,9 @@ export function SortableList<T>({
       overDrag="vertical"
       onDragEnd={({ data: next }) => onReorder(next)}
       {...motion}
+      // Rows stay whole while one is dragged: a dimmed row let what sits
+      // behind it show through (a chat's swipe actions, walk 2026-12-24).
+      inactiveItemOpacity={1}
     />
   );
 }

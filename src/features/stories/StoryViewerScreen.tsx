@@ -7,7 +7,20 @@ import {
   type Href,
 } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Animated, Easing, StyleSheet, View } from "react-native";
+import {
+  Animated,
+  Easing,
+  StyleSheet,
+  View,
+  useWindowDimensions,
+} from "react-native";
+import { Gesture, GestureDetector } from "react-native-gesture-handler";
+import Reanimated, {
+  runOnJS,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ItemActionsSheet } from "@/components/actions/ActionSheets";
@@ -45,11 +58,16 @@ import {
   type Story,
 } from "@/lib/stories";
 import { media } from "@/theme/media";
+import { motion } from "@/theme/motion";
 
 import { HighlightSheet } from "./HighlightSheet";
 
 /** How long a photo story shows. */
 const PHOTO_MS = 5000;
+/** Drag (dp) or downward speed (dp/s) that closes the viewer (as the photo
+ *  viewer's). */
+const CLOSE_DRAG = 120;
+const CLOSE_FLICK = 900;
 const HEAD = media.statusFadeNight;
 const FOOT = [media.statusFadeNight[1], media.statusFadeNight[0]] as const;
 
@@ -57,7 +75,8 @@ const FOOT = [media.statusFadeNight[1], media.statusFadeNight[0]] as const;
 // full screen, a bar per story at the top that fills while it shows, a tap
 // on the right goes on and on the left goes back, holding pauses (and the
 // pause button does the same, so the gesture is never the only way), and ×
-// closes. A story's line sits over the photo; its place or experience is a
+// closes, as does a swipe down (walk 2026-12-24: a swipe down counted as a
+// tap and went on). A story's line sits over the photo; its place or experience is a
 // chip that opens that page. Your own story says how long it still shows
 // and can be pinned to a highlight or deleted. Opened from the Chat tab's
 // row it carries on to the next person's stories (`queue`).
@@ -83,15 +102,54 @@ export default function StoryViewerScreen() {
     else goBackOr("/chat" as Href);
   }, [key, queue]);
 
+  // Swipe down to close: the story follows the finger (a little smaller as
+  // it goes); past CLOSE_DRAG or a quick flick it closes, otherwise it
+  // springs back. Once the drag takes over, the taps underneath are
+  // cancelled, so it never also goes to the next story.
+  const { height } = useWindowDimensions();
+  const drag = useSharedValue(0);
+  const close = useCallback(() => goBackOr("/chat" as Href), []);
+  const pan = useMemo(
+    () =>
+      Gesture.Pan()
+        .activeOffsetY(16)
+        .failOffsetX([-16, 16])
+        .onUpdate((e) => {
+          drag.set(Math.max(0, e.translationY));
+        })
+        .onEnd((e) => {
+          if (e.translationY > CLOSE_DRAG || e.velocityY > CLOSE_FLICK) {
+            runOnJS(close)();
+          } else {
+            drag.set(withTiming(0, { duration: motion.duration.fast }));
+          }
+        }),
+    [close, drag],
+  );
+  const dragStyle = useAnimatedStyle(() => {
+    const v = drag.get();
+    return {
+      flex: 1,
+      transform: [
+        { translateY: v },
+        { scale: 1 - Math.min(v / height, 1) * 0.25 },
+      ],
+    };
+  });
+
   return (
     <View className="flex-1 bg-scrim">
       <StatusBarStyle style="light" />
-      <Player
-        key={key}
-        ownerKey={key}
-        start={key === params.id ? params.start : undefined}
-        onDone={nextOwner}
-      />
+      <GestureDetector gesture={pan}>
+        <Reanimated.View style={dragStyle}>
+          <Player
+            key={key}
+            ownerKey={key}
+            start={key === params.id ? params.start : undefined}
+            onDone={nextOwner}
+          />
+        </Reanimated.View>
+      </GestureDetector>
     </View>
   );
 }

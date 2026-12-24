@@ -131,22 +131,26 @@ export function PhotoPager({
           pointerEvents="none"
           accessibilityElementsHidden
           importantForAccessibility="no-hide-descendants"
-          className={`absolute inset-x-0 flex-row items-center justify-center gap-2 ${
+          className={`absolute inset-x-0 flex-row items-center justify-center ${
             dotsAt === "top" ? "top-3" : "bottom-3"
           }`}
           style={dotsAt === "top" && dotsRow ? { height: dotsRow } : undefined}
         >
-          {photos.slice(0, 5).map((_, i) => (
-            <View
-              key={i}
-              // 8 pt with a soft shadow, so the current dot shows on a bright
-              // photo too (HIG review PAGES-10).
-              style={DOT}
-              className={`rounded-full ${
-                i === Math.min(index, 4) ? "bg-white" : "bg-white/60"
-              }`}
-            />
-          ))}
+          {/* On a soft dark pill, so the dots read on a bright photo too
+              (walk 2026-12-24: the halo alone was not enough on snow and
+              white walls). */}
+          <View className="flex-row items-center gap-2 rounded-full bg-scrim/25 px-2 py-1">
+            {photos.slice(0, 5).map((_, i) => (
+              <View
+                key={i}
+                // 8 pt with a soft shadow (HIG review PAGES-10).
+                style={DOT}
+                className={`rounded-full ${
+                  i === Math.min(index, 4) ? "bg-white" : "bg-white/60"
+                }`}
+              />
+            ))}
+          </View>
         </View>
       ) : null}
     </View>

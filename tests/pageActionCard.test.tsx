@@ -17,6 +17,15 @@ import {
   PAGE_SWAP,
 } from "@/components/map/pageTarget";
 
+// e1 is in the demo account's plans, and the page follows those plans
+// (0967). These tests start from an account that has not joined it yet.
+jest.mock("@/lib/newAccount", () => {
+  const real =
+    jest.requireActual<typeof import("@/lib/newAccount")>("@/lib/newAccount");
+  const viewer = () => ({ ...real.viewer(), plans: [] });
+  return { ...real, viewer, useViewer: viewer };
+});
+
 jest.mock("expo-router", () => ({
   router: {
     push: jest.fn(),

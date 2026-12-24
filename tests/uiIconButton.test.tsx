@@ -18,6 +18,21 @@ describe("IconButton", () => {
     expect(screen.getByRole("button").props.hitSlop).toBe(6);
   });
 
+  it("says it is no longer busy once the spinner stops", () => {
+    // Android keeps a state until told otherwise: dropping `busy` left
+    // "Posisjon, busy" after a locate (walk 2026-12-24).
+    const { rerender } = render(
+      <IconButton icon="locate" label="Posisjon" busy />,
+    );
+    expect(screen.getByRole("button").props.accessibilityState).toMatchObject({
+      busy: true,
+    });
+    rerender(<IconButton icon="locate" label="Posisjon" busy={false} />);
+    expect(screen.getByRole("button").props.accessibilityState).toMatchObject({
+      busy: false,
+    });
+  });
+
   it("needs no slop at 48 px", () => {
     render(<IconButton icon="add" label="Ny" size="lg" />);
     expect(screen.getByRole("button").props.hitSlop).toBe(0);

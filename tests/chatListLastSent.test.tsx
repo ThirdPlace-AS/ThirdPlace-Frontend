@@ -10,6 +10,7 @@ import ChatScreen from "../app/(tabs)/chat";
 import { chatById } from "@/fixtures";
 import {
   byLastSent,
+  labelDaysAgo,
   resetThreads,
   sendMessage,
   useThreads,
@@ -98,5 +99,32 @@ describe("chat list after a send", () => {
     }
     render(<Read />);
     expect(byLastSent(list, threads).map((c) => c.id)).toEqual(["c", "a", "b"]);
+  });
+
+  it("orders the other chats newest first by the time they show", () => {
+    // Thursday 24 December 2026.
+    const now = new Date(2026, 11, 24, 20, 0);
+    expect(labelDaysAgo("18:42", now)).toBeLessThan(
+      labelDaysAgo("09:12", now)!,
+    );
+    expect(labelDaysAgo("09:12", now)).toBeLessThan(1);
+    expect(labelDaysAgo("I går", now)).toBe(1);
+    expect(labelDaysAgo("Man", now)).toBe(3);
+    expect(labelDaysAgo("Tor", now)).toBe(7);
+    expect(labelDaysAgo("12. juli", now)).toBe(8);
+    const list = [
+      { id: "a", time: "I går" },
+      { id: "b", time: "Man" },
+      { id: "c", time: "I går" },
+      { id: "d", time: "Søn" },
+      { id: "e", time: "18:42" },
+    ];
+    expect(byLastSent(list, {}, now).map((c) => c.id)).toEqual([
+      "e",
+      "a",
+      "c",
+      "b",
+      "d",
+    ]);
   });
 });

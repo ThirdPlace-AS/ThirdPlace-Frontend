@@ -106,9 +106,15 @@ export function IconButton({
   const count = typeof badge === "number" && badge > 0 ? badge : null;
   const showBadge = badge === true || count !== null;
   const glyphTone = tone ?? iconButtonTone[variant];
+  // A button that can be busy always says whether it is: Android keeps a
+  // state it was given until told otherwise, so dropping `busy` once the
+  // spinner stopped left "Posisjon, busy" (walk 2026-12-24).
   const state =
-    selected != null || busy
-      ? { ...(selected != null ? { selected } : {}), ...(busy ? { busy } : {}) }
+    selected != null || busy !== undefined
+      ? {
+          ...(selected != null ? { selected } : {}),
+          ...(busy !== undefined ? { busy } : {}),
+        }
       : undefined;
 
   return (
