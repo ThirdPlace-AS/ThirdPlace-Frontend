@@ -9,7 +9,10 @@ import { useState } from "react";
 import { Share } from "react-native";
 
 import { ReportSheet } from "@/components/actions/ActionSheets";
-import { GroupContent } from "@/components/map/content/GroupContent";
+import {
+  GroupContent,
+  GroupJoinBar,
+} from "@/components/map/content/GroupContent";
 import { useGuestMode } from "@/components/map/hooks/useGuestMode";
 import { SignInPrompt } from "@/components/SignInPrompt";
 import { IconButton, ListRow, Sheet } from "@/components/ui";
@@ -44,10 +47,13 @@ export default function GroupScreen() {
           onPress={() => setMenu(true)}
         />
       }
+      // Bli medlem stays in reach as the page scrolls, as an experience's
+      // join card does (controls review 2026-12-24, item 52).
+      footer={group ? <GroupJoinBar id={id} /> : undefined}
     >
       {() => (
         <>
-          <GroupContent id={id} />
+          <GroupContent id={id} actionInCard />
           {group ? (
             <Sheet
               visible={menu}

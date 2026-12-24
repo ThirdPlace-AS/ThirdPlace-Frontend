@@ -540,6 +540,21 @@ export function pinToHighlight(
   return h.id;
 }
 
+/** Fjern fra høydepunkt (controls review 2026-12-24, item 59): the story
+ *  leaves every highlight it was pinned to; a highlight left empty goes.
+ *  The story itself stays while its 24 hours last. */
+export function unpinFromHighlights(storyId: string): void {
+  store.setState(({ highlights }) => ({
+    highlights: highlights
+      .map((h) =>
+        h.storyIds.includes(storyId)
+          ? { ...h, storyIds: h.storyIds.filter((x) => x !== storyId) }
+          : h,
+      )
+      .filter((h) => h.storyIds.length > 0),
+  }));
+}
+
 /** Whether one of your stories is pinned to any highlight. */
 export function isPinned(state: StoriesState, storyId: string): boolean {
   return state.highlights.some((h) => h.storyIds.includes(storyId));

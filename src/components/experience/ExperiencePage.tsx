@@ -2,7 +2,7 @@
 // map's experience sheet/page and the Sveip page. Order, look and behaviour
 // follow the founder's reference video (benchmark only): inset gallery →
 // centred title, description, rating line and chips → icon rows (host, where,
-// duration + language, what's included, latest review, participants, group)
+// duration + language, what's included, participants, group)
 // → Vurderinger → … → footer links. Founder rule (2026-11-06): no fact
 // appears twice; everything a creator enters in Legg til shows once. The join
 // action lives in the host's floating ExperienceJoinBar card.
@@ -37,7 +37,7 @@ import { useGuestGate } from "@/components/useGuestGate";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { usePageScroll } from "@/components/pageScroll";
 import { ReviewsSection } from "@/components/reviews/ReviewsSection";
-import { sortReviews } from "@/components/reviews/reviewSort";
+import { FaceStack } from "@/components/FaceStack";
 import {
   Divider,
   Avatar,
@@ -73,6 +73,7 @@ import { formatRating, membersLabel, reviewCountLabel } from "@/lib/format";
 import { useElevation, useRaisedEdge } from "@/theme";
 
 import { useExperienceJoin } from "../map/hooks/useExperienceJoin";
+import { useGoing } from "../map/hooks/useGoing";
 import { useGuestMode } from "../map/hooks/useGuestMode";
 import { ITEM_TYPE_ICON, experienceTypeLabel } from "../map/services/itemType";
 import { PhotoPager } from "../map/PhotoPager";
@@ -87,6 +88,7 @@ import {
 import { peekProps } from "@/features/people/profilePeek";
 import { ExperienceRailCard, RAIL_CARD_STEP } from "./ExperienceRailCard";
 import { JoinedCard } from "./JoinedCard";
+import { seatsAt, useJoinSession } from "./joinedActions";
 import { hostPerson, moreExperiences } from "./experienceMeta";
 
 import type { PhotoSource } from "@/fixtures/photoSource";
@@ -208,10 +210,14 @@ export function ExperiencePage({
   // The viewer hosts it (0464): Administrer, and no message, report or block
   // aimed at themselves.
   const mine = isHostedByMe(exp.id);
-  const going = exp.going + (user === "joined" ? 1 : 0);
+  // Seats at the picked time, as the join card counts them (controls
+  // review 2026-12-24, item 15).
+  const { session } = useJoinSession(exp);
+  const { taken } = seatsAt(exp, session, user === "joined");
+  const goingFaces = useGoing(exp.id);
+  const cancelled = exp.status === "cancelled";
   const reviews = reviewsForExperience(exp.id);
   const { score, count } = ratingOf(reviews);
-  const latest = sortReviews(reviews, "newest")[0];
   // Lists over every experience and chat: worked out once per page (speed
   // pass 0348), with each suggestion's rating.
   // Something made in Legg til joins the list (review of the speed pass).
@@ -355,9 +361,29 @@ export function ExperiencePage({
           ) : null}
           {preview?.afterTitle ?? null}
 
+          {/* Cancelled (controls review 2026-12-24, item 45): said under the
+              title; the times and the calendar link leave the page. */}
+          {cancelled ? (
+            <View
+              accessible
+              accessibilityRole="alert"
+              className="flex-row items-center gap-3 rounded-md bg-danger/10 p-4"
+            >
+              <Icon name="close-circle-outline" size="md" tone="danger" />
+              <View className="flex-1 gap-1">
+                <Text variant="label" tone="danger">
+                  Avlyst
+                </Text>
+                <Text variant="caption" tone="muted">
+                  Denne opplevelsen blir ikke noe av.
+                </Text>
+              </View>
+            </View>
+          ) : null}
+
           {/* PR-03: once joined, the page says so and keeps the next steps.
-              Not for a guest or the host. */}
-          {user === "joined" && !mine && !isGuest ? (
+              Not for a guest or the host, nor once it is cancelled. */}
+          {user === "joined" && !mine && !isGuest && !cancelled ? (
             <JoinedCard experience={exp} />
           ) : null}
 
@@ -420,21 +446,22 @@ export function ExperiencePage({
               onPress={edit("plan")}
               action={action}
             />
-            {latest ? (
-              <InfoRow
-                icon="chatbox-ellipses-outline"
-                title="Siste anmeldelse"
-                subtitle={`«${latest.text}» · ${latest.when}`}
-                lines={2}
-                onPress={() => onNavigate(reviewsHref)}
-              />
-            ) : null}
+            {/* «Siste anmeldelse» left: it repeated the Vurderinger rail
+                (controls review 2026-12-24, item 50). Who is going shows
+                as faces (item 49). */}
             <InfoRow
               icon="people-outline"
+              leading={
+                !preview && goingFaces.count > 0 ? (
+                  <View className="w-12 items-start">
+                    <FaceStack faces={goingFaces.faces.slice(0, 2)} />
+                  </View>
+                ) : undefined
+              }
               title={
                 preview
                   ? `${exp.capacity} plasser`
-                  : `${going} av ${exp.capacity} plasser tatt`
+                  : `${taken} av ${exp.capacity} plasser tatt`
               }
               subtitle={preview ? undefined : "Se deltakere"}
               onPress={
@@ -503,6 +530,9 @@ export function ExperiencePage({
                 <ReviewsSection
                   reviews={reviews}
                   onShowAll={() => onNavigate(reviewsHref)}
+                  onWrite={gate("skrive en anmeldelse", () =>
+                    onNavigate(`/review/experience/${exp.id}` as Href),
+                  )}
                 />
               </View>
 
@@ -510,11 +540,19 @@ export function ExperiencePage({
             </>
           )}
 
-          <PreviewPart preview={preview} label="tiden" onEdit={edit("when")}>
-            <AvailabilitySection exp={exp} />
-          </PreviewPart>
+          {cancelled ? null : (
+            <>
+              <PreviewPart
+                preview={preview}
+                label="tiden"
+                onEdit={edit("when")}
+              >
+                <AvailabilitySection exp={exp} />
+              </PreviewPart>
 
-          <Divider />
+              <Divider />
+            </>
+          )}
 
           <PreviewPart
             preview={preview}

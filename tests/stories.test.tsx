@@ -50,6 +50,7 @@ import {
   storyOwner,
   storyRowPeople,
   timeLeft,
+  unpinFromHighlights,
 } from "@/lib/stories";
 import { COUNTRIES } from "@/features/onboarding/data/countries";
 
@@ -404,6 +405,65 @@ describe("viewer", () => {
   });
 });
 
+describe("viewer controls (controls review 2026-12-24)", () => {
+  it("back on someone's first story opens the person before at their last", () => {
+    act(() => resetStories());
+    mockParams = { id: "u4", queue: "u3,u4" };
+    render(<StoryViewerScreen />, { wrapper });
+    const theirs = storiesForKey(getStoriesState(), "u3");
+    const last = theirs[theirs.length - 1]!;
+    expect(getStoriesState().seen.has(last.id)).toBe(false);
+    fireEvent.press(screen.getByLabelText("Forrige historie"));
+    expect(
+      screen.getByLabelText(`Historie ${theirs.length} av ${theirs.length}`),
+    ).toBeTruthy();
+    expect(getStoriesState().seen.has(last.id)).toBe(true);
+  });
+
+  it("a person's story offers Rapporter and Blokker in Mer", () => {
+    mockParams = { id: "u1" };
+    render(<StoryViewerScreen />, { wrapper });
+    fireEvent.press(screen.getByLabelText("Mer"));
+    expect(screen.getByText("Rapporter")).toBeTruthy();
+    expect(screen.getByText(/^Blokker /)).toBeTruthy();
+    expect(screen.queryByText("Slett historien")).toBeNull();
+  });
+
+  it("a pinned story of yours can leave its highlight", () => {
+    let id = "";
+    act(() => {
+      id = postStory({
+        media: { kind: "photo", source: { uri: "file:///z.jpg" } },
+      });
+    });
+    act(() => pinToHighlight(id, { title: "Turer" }));
+    expect(isPinned(getStoriesState(), id)).toBe(true);
+    act(() => unpinFromHighlights(id));
+    expect(isPinned(getStoriesState(), id)).toBe(false);
+    // The emptied highlight goes; the story stays while it lasts.
+    expect(
+      highlightsOf(getStoriesState(), ME).map((h) => h.title),
+    ).not.toContain("Turer");
+    expect(liveStoriesOf(getStoriesState(), ME).map((x) => x.id)).toContain(id);
+  });
+
+  it("Mer on a pinned story says Fjern fra høydepunkt", () => {
+    let id = "";
+    act(() => {
+      id = postStory({
+        media: { kind: "photo", source: { uri: "file:///w.jpg" } },
+      });
+      pinToHighlight(id, { title: "Turer" });
+    });
+    mockParams = { id: ME };
+    render(<StoryViewerScreen />, { wrapper });
+    fireEvent.press(screen.getByLabelText("Mer"));
+    expect(screen.queryByText("Fest til høydepunkt")).toBeNull();
+    fireEvent.press(screen.getByText("Fjern fra høydepunkt"));
+    expect(isPinned(getStoriesState(), id)).toBe(false);
+  });
+});
+
 describe("posting as a page (2026-12-19)", () => {
   it("you post as the businesses you run and the groups you are in, nothing else", () => {
     expect(canPostAs(ME)).toBe(true);
@@ -503,12 +563,16 @@ describe("posting as a page (2026-12-19)", () => {
     const mine = getStoriesState().stories.find((s) => s.id === id)!;
     expect(mine.postedBy).toBe(ME);
     expect(canDeleteStory(mine)).toBe(true);
-    // The viewer: Mer on yours, none on the group's other stories.
+    // The viewer: Slett on yours, only Rapporter on the group's other
+    // stories (Mer is always there: controls review 2026-12-24, item 26).
     mockParams = { id: groupOwner("g1") };
     render(<StoryViewerScreen />, { wrapper });
-    expect(screen.queryByLabelText("Mer")).toBeNull();
+    fireEvent.press(screen.getByLabelText("Mer"));
+    expect(screen.queryByText("Slett historien")).toBeNull();
+    expect(screen.getByText("Rapporter")).toBeTruthy();
+    // The open menu follows the story on show.
     fireEvent.press(screen.getByLabelText("Neste historie"));
-    expect(screen.getByLabelText("Mer")).toBeTruthy();
+    expect(screen.getByText("Slett historien")).toBeTruthy();
   });
 
   it("the «Del som» list adds a group once you join it", () => {
@@ -536,10 +600,13 @@ describe("posting as a page (2026-12-19)", () => {
     act(() => resetNewAccount());
   });
 
-  it("someone else's page story has no Mer", () => {
+  it("someone else's page story reports, never deletes or blocks", () => {
     mockParams = { id: groupOwner("g1") };
     render(<StoryViewerScreen />, { wrapper });
-    expect(screen.queryByLabelText("Mer")).toBeNull();
+    fireEvent.press(screen.getByLabelText("Mer"));
+    expect(screen.getByText("Rapporter")).toBeTruthy();
+    expect(screen.queryByText("Slett historien")).toBeNull();
+    expect(screen.queryByText(/^Blokker/)).toBeNull();
   });
 });
 

@@ -469,6 +469,11 @@ export function PlacePage({
             <ReviewsSection
               reviews={reviews}
               onShowAll={() => onNavigate(reviewsHref)}
+              // Beside the reviews, not in the footer (controls review
+              // 2026-12-24, item 51).
+              onWrite={gate("skrive en anmeldelse", () =>
+                onNavigate(`/review/place/${place.id}` as Href),
+              )}
             />
           </View>
 
@@ -594,13 +599,6 @@ export function PlacePage({
           <Divider />
 
           <View className="gap-1">
-            <FooterLink
-              icon="create-outline"
-              label="Skriv en anmeldelse"
-              onPress={gate("skrive en anmeldelse", () =>
-                onNavigate(`/review/place/${place.id}` as Href),
-              )}
-            />
             <FooterLink
               quiet
               icon="flag-outline"

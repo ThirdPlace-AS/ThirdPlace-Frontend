@@ -23,9 +23,14 @@ import Reanimated, {
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { ItemActionsSheet } from "@/components/actions/ActionSheets";
+import {
+  BlockSheet,
+  ItemActionsSheet,
+  ReportSheet,
+  type ItemAction,
+} from "@/components/actions/ActionSheets";
 import { StoryVideo } from "@/components/stories/StoryVideo";
-import { showToast } from "@/components/Toast";
+import { showToast, showToastAfterSheet } from "@/components/Toast";
 import {
   Avatar,
   Icon,
@@ -46,6 +51,7 @@ import {
   deleteStory,
   getStoriesState,
   isPinned,
+  unpinFromHighlights,
   markSeen,
   ME,
   postedAgo,
@@ -68,6 +74,9 @@ const PHOTO_MS = 5000;
  *  viewer's). */
 const CLOSE_DRAG = 120;
 const CLOSE_FLICK = 900;
+// A sideways swipe to the next or previous person: this far or this fast.
+const SIDE_DRAG = 80;
+const SIDE_FLICK = 700;
 const HEAD = media.statusFadeNight;
 const FOOT = [media.statusFadeNight[1], media.statusFadeNight[0]] as const;
 
@@ -91,6 +100,8 @@ export default function StoryViewerScreen() {
     [params.queue],
   );
   const [key, setKey] = useState(params.id);
+  // Back from someone's first story opens the person before at their last.
+  const [atLast, setAtLast] = useState(false);
 
   const nextOwner = useCallback(() => {
     const state = getStoriesState();
@@ -98,9 +109,41 @@ export default function StoryViewerScreen() {
     const next = queue
       .slice(from + 1)
       .find((k) => storiesForKey(state, k).length > 0);
-    if (from >= 0 && next) setKey(next);
-    else goBackOr("/chat" as Href);
+    if (from >= 0 && next) {
+      setAtLast(false);
+      setKey(next);
+    } else goBackOr("/chat" as Href);
   }, [key, queue]);
+
+  // The person before or after in the row (controls review 2026-12-24,
+  // item 53): a sideways swipe, or a tap back on someone's first story.
+  // Returns whether there was one to go to.
+  const stepOwner = useCallback(
+    (d: 1 | -1) => {
+      const state = getStoriesState();
+      const from = queue.indexOf(key);
+      if (from < 0) return false;
+      const rest =
+        d > 0 ? queue.slice(from + 1) : queue.slice(0, from).reverse();
+      const to = rest.find((k) => storiesForKey(state, k).length > 0);
+      if (!to) return false;
+      setAtLast(false);
+      setKey(to);
+      return true;
+    },
+    [key, queue],
+  );
+  const prevOwner = useCallback(() => {
+    const went = stepOwner(-1);
+    if (went) setAtLast(true);
+    return went;
+  }, [stepOwner]);
+  const sideways = useCallback(
+    (d: 1 | -1) => {
+      stepOwner(d);
+    },
+    [stepOwner],
+  );
 
   // Swipe down to close: the story follows the finger (a little smaller as
   // it goes); past CLOSE_DRAG or a quick flick it closes, otherwise it
@@ -126,6 +169,21 @@ export default function StoryViewerScreen() {
         }),
     [close, drag],
   );
+  // Sideways: the next person to the left, the one before to the right.
+  const swipe = useMemo(
+    () =>
+      Gesture.Pan()
+        .activeOffsetX([-24, 24])
+        .failOffsetY([-16, 16])
+        .onEnd((e) => {
+          if (e.translationX < -SIDE_DRAG || e.velocityX < -SIDE_FLICK)
+            runOnJS(sideways)(1);
+          else if (e.translationX > SIDE_DRAG || e.velocityX > SIDE_FLICK)
+            runOnJS(sideways)(-1);
+        }),
+    [sideways],
+  );
+  const gestures = useMemo(() => Gesture.Race(pan, swipe), [pan, swipe]);
   const dragStyle = useAnimatedStyle(() => {
     const v = drag.get();
     return {
@@ -140,13 +198,15 @@ export default function StoryViewerScreen() {
   return (
     <View className="flex-1 bg-scrim">
       <StatusBarStyle style="light" />
-      <GestureDetector gesture={pan}>
+      <GestureDetector gesture={gestures}>
         <Reanimated.View style={dragStyle}>
           <Player
             key={key}
             ownerKey={key}
             start={key === params.id ? params.start : undefined}
+            atLast={atLast}
             onDone={nextOwner}
+            onBackFromFirst={prevOwner}
           />
         </Reanimated.View>
       </GestureDetector>
@@ -158,7 +218,14 @@ function Player({
   ownerKey,
   start,
   onDone,
+  onBackFromFirst,
+  atLast = false,
 }: {
+  /** Opens at the last story (back from the next person's first). */
+  atLast?: boolean;
+  /** Back on the first story: the person before, if any (else it starts
+   *  over). */
+  onBackFromFirst: () => boolean;
   ownerKey: string;
   /** A story to start at (a place's row opens at that person's first). */
   start?: string;
@@ -174,6 +241,7 @@ function Player({
     storiesForKey(getStoriesState(), ownerKey),
   );
   const [index, setIndex] = useState(() => {
+    if (atLast && stories.length > 0) return stories.length - 1;
     const at = start ? stories.findIndex((s) => s.id === start) : -1;
     return at >= 0 ? at : startIndex(stories, getStoriesState().seen, ownerKey);
   });
@@ -188,7 +256,9 @@ function Player({
     setReaderSeen(true);
     setUserPaused(true);
   }
-  const [sheet, setSheet] = useState<null | "menu" | "delete" | "pin">(null);
+  const [sheet, setSheet] = useState<
+    null | "menu" | "delete" | "pin" | "report" | "block"
+  >(null);
   const story = stories[index];
   const paused = held || userPaused || sheet !== null || !focused;
 
@@ -219,13 +289,13 @@ function Player({
 
   const prev = useCallback(() => {
     if (index > 0) setIndex(index - 1);
-    else {
-      // The first story starts over.
+    else if (!onBackFromFirst()) {
+      // The first story of the first person starts over.
       doneFor.current = null;
       progress.setValue(0);
       setRestart((n) => n + 1);
     }
-  }, [index, progress]);
+  }, [index, onBackFromFirst, progress]);
 
   useEffect(() => {
     if (!story) return;
@@ -270,6 +340,7 @@ function Player({
   }
 
   // ── Who posted it ─────────────────────────────────────────────────────
+  const pinned = isPinned(state, story.id);
   // A person, a business's or an organisation's place, or a group.
   const mine = story.ownerId === ME;
   const owner = mine ? undefined : storyOwner(story.ownerId);
@@ -277,6 +348,62 @@ function Player({
   const ownerPhoto = mine ? photoSource(me.avatar) : owner?.photo;
   const tag = story.tag ? tagLabel(story.tag) : null;
   const tagHref = story.tag ? routeFor(story.tag) : null;
+  // Mer (controls review 2026-12-24, items 26 and 59): your own stories pin
+  // or unpin and delete; a page's you run delete; anyone else's report, and
+  // a person's also block.
+  const menuActions: ItemAction[] = [
+    ...(mine
+      ? [
+          pinned
+            ? {
+                label: "Fjern fra høydepunkt",
+                icon: "bookmark" as const,
+                onPress: () => {
+                  unpinFromHighlights(story.id);
+                  showToastAfterSheet({
+                    title: "Fjernet fra høydepunktet",
+                    icon: "bookmark-outline",
+                  });
+                },
+              }
+            : {
+                label: "Fest til høydepunkt",
+                icon: "bookmark-outline" as const,
+                afterClose: true,
+                onPress: () => setSheet("pin"),
+              },
+        ]
+      : []),
+    ...(runs
+      ? [
+          {
+            label: "Slett historien",
+            icon: "trash-outline" as const,
+            destructive: true,
+            afterClose: true,
+            onPress: () => setSheet("delete"),
+          },
+        ]
+      : [
+          {
+            label: "Rapporter",
+            icon: "flag-outline" as const,
+            afterClose: true,
+            onPress: () => setSheet("report"),
+          },
+          ...(owner?.kind === "person"
+            ? [
+                {
+                  label: `Blokker ${ownerName}`,
+                  icon: "ban-outline" as const,
+                  destructive: true,
+                  afterClose: true,
+                  onPress: () => setSheet("block"),
+                },
+              ]
+            : []),
+        ]),
+  ];
 
   return (
     <View className="flex-1">
@@ -404,14 +531,14 @@ function Player({
             variant="media"
             onPress={() => setUserPaused((p) => !p)}
           />
-          {runs ? (
-            <IconButton
-              icon="ellipsis-horizontal"
-              label="Mer"
-              variant="media"
-              onPress={() => setSheet("menu")}
-            />
-          ) : null}
+          {/* Always there (item 26): your own and your pages' stories pin and
+              delete; someone else's can be reported, a person blocked. */}
+          <IconButton
+            icon="ellipsis-horizontal"
+            label="Mer"
+            variant="media"
+            onPress={() => setSheet("menu")}
+          />
           <IconButton
             icon="close"
             label="Lukk"
@@ -469,25 +596,7 @@ function Player({
         <ItemActionsSheet
           title={mine ? "Din historie" : ownerName}
           onClose={() => setSheet(null)}
-          actions={[
-            ...(mine
-              ? [
-                  {
-                    label: "Fest til høydepunkt",
-                    icon: "bookmark-outline" as const,
-                    afterClose: true,
-                    onPress: () => setSheet("pin"),
-                  },
-                ]
-              : []),
-            {
-              label: "Slett historien",
-              icon: "trash-outline",
-              destructive: true,
-              afterClose: true,
-              onPress: () => setSheet("delete"),
-            },
-          ]}
+          actions={menuActions}
         />
       ) : null}
       {sheet === "delete" ? (
@@ -519,6 +628,19 @@ function Player({
       ) : null}
       {sheet === "pin" ? (
         <HighlightSheet storyId={story.id} onClose={() => setSheet(null)} />
+      ) : null}
+      {sheet === "report" ? (
+        <ReportSheet
+          target={`historien fra ${ownerName}`}
+          onClose={() => setSheet(null)}
+        />
+      ) : null}
+      {sheet === "block" && owner?.kind === "person" ? (
+        <BlockSheet
+          name={ownerName}
+          personId={owner.id}
+          onClose={() => setSheet(null)}
+        />
       ) : null}
     </View>
   );

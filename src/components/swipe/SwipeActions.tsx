@@ -176,7 +176,7 @@ export function SwipeActions({
   onLike,
   onShare,
   canUndo,
-  saved,
+  likeLabel = "Lik",
   tx,
   ty,
   held,
@@ -193,7 +193,9 @@ export function SwipeActions({
   onLike: () => void;
   onShare: () => void;
   canUndo: boolean;
-  saved: boolean;
+  /** The heart likes (Sveip) or votes yes (group swipe): «Lik» / «Stem ja»
+   *  (controls review 2026-12-24, item 13; it never joined anything). */
+  likeLabel?: string;
   // Drag signals from the deck so the action discs react/fill with the swipe
   // (held at the release value while the card flies off or springs back).
   tx: SharedValue<number>;
@@ -303,20 +305,21 @@ export function SwipeActions({
         />
       </View>
 
-      {/* Save — small; fills light, bookmark inverts to ink. */}
+      {/* Save — small; fills light, bookmark inverts to ink. It saves and
+          moves on, never unsaves, so it shows no on/off state (controls
+          review 2026-12-24, item 14): a card already in Lagret stays there. */}
       <View pointerEvents="box-none" style={slotStyle}>
         <ReactiveButton
           progress={save}
           fill={SAVE}
           size={SIZE_SM}
           iconSize={24}
-          icon={saved ? "bookmark" : "bookmark-outline"}
+          icon="bookmark-outline"
           baseColor={ACCENT_BLUE}
           overIcon="bookmark"
           overColor={INK}
           reduced={reduced}
-          label={saved ? "Lagret" : "Lagre"}
-          selected={saved}
+          label="Lagre"
           onPress={onSave}
         />
       </View>
@@ -334,7 +337,7 @@ export function SwipeActions({
           overIcon="heart"
           overColor={media.onMedia}
           reduced={reduced}
-          label="Bli med"
+          label={likeLabel}
           onPress={onLike}
         />
       </View>

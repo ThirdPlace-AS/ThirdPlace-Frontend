@@ -3,7 +3,7 @@
 // browse card keeps its vibe pills at the bottom); a single photo renders
 // without dots.
 // Bundled demo art only (no media contract).
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   type NativeScrollEvent,
   type NativeSyntheticEvent,
@@ -12,7 +12,11 @@ import {
 } from "react-native";
 // Gesture-handler ScrollView: a plain RN one lost the horizontal pan to the
 // browse sheet's gesture handler, so photos never paged.
-import { ScrollView } from "react-native-gesture-handler";
+import {
+  Gesture,
+  GestureDetector,
+  ScrollView,
+} from "react-native-gesture-handler";
 
 import { LoadingImage } from "@/components/ui/LoadingImage";
 import { pageAfterDrag } from "@/components/ui/pageAfterDrag";
@@ -26,6 +30,28 @@ export {
 } from "@/components/ui/pageAfterDrag";
 
 const DOT = { width: 8, height: 8, ...ON_MEDIA_HALO };
+// The end dots of a window with more photos beyond them.
+const DOT_SMALL = { width: 5, height: 5, ...ON_MEDIA_HALO };
+/** Most dots in the row; past it they slide with the photo on show. */
+export const MAX_DOTS = 5;
+
+/**
+ * Which photos the dots stand for (controls review 2026-12-24, item 56: past
+ * five photos the last dot stuck while the photos went on). A window of
+ * `max` around the photo on show, kept inside the set; `fadeStart` /
+ * `fadeEnd` mark an end dot with more photos beyond it.
+ */
+export function dotWindow(
+  index: number,
+  count: number,
+  max = MAX_DOTS,
+): { start: number; end: number; fadeStart: boolean; fadeEnd: boolean } {
+  if (count <= max)
+    return { start: 0, end: count, fadeStart: false, fadeEnd: false };
+  const start = Math.max(0, Math.min(index - Math.floor(max / 2), count - max));
+  const end = start + max;
+  return { start, end, fadeStart: start > 0, fadeEnd: end < count };
+}
 
 export function PhotoPager({
   photos,
@@ -33,7 +59,14 @@ export function PhotoPager({
   onIndexChange,
   dotsAt = "bottom",
   dotsRow,
+  page,
+  onPress,
 }: {
+  /** Turns to this photo when it changes (a screen reader's swipe up or
+   *  down on the gallery). */
+  page?: number;
+  /** A tap on the photo, with the photo on show (opens the viewer). */
+  onPress?: (index: number) => void;
   photos: PhotoSource[];
   /** The pager's width when the parent already knows it (the browse list
    * measures its cards once), so no layout pass is needed before the first
@@ -60,6 +93,29 @@ export function PhotoPager({
     setIndex(i);
     onIndexChange?.(i);
   };
+  // A page asked for from outside (a screen reader's swipe): the dots and
+  // the pages follow at once, the strip scrolls there without a drag.
+  const [askedPage, setAskedPage] = useState(page);
+  if (page !== askedPage) {
+    setAskedPage(page);
+    if (page !== undefined) {
+      setIndex(Math.max(0, Math.min(photos.length - 1, page)));
+      setAllPages(true);
+    }
+  }
+  useEffect(() => {
+    if (page === undefined || width <= 0) return;
+    const i = Math.max(0, Math.min(photos.length - 1, page));
+    scrollRef.current?.scrollTo({ x: i * width, animated: true });
+  }, [page, width, photos.length]);
+  // A tap that does not move opens the photo; a drag stays with the pager.
+  const tap = Gesture.Tap()
+    .enabled(!!onPress)
+    .runOnJS(true)
+    .onEnd((_e, ok) => {
+      if (ok) onPress?.(index);
+    });
+  const dots = dotWindow(index, photos.length);
   const onEnd = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
     if (width <= 0) return;
     show(Math.round(e.nativeEvent.contentOffset.x / width));
@@ -94,37 +150,39 @@ export function PhotoPager({
       }
     >
       {width > 0 ? (
-        <ScrollView
-          ref={scrollRef}
-          testID="photo-pager"
-          horizontal
-          nestedScrollEnabled
-          showsHorizontalScrollIndicator={false}
-          // No momentum of its own: the drag's end picks the page.
-          decelerationRate={0}
-          onScrollBeginDrag={onBeginDrag}
-          onScrollEndDrag={onEndDrag}
-          onMomentumScrollEnd={onEnd}
-          accessible={false}
-          // Android still exposes a scroller to TalkBack (it read an empty
-          // label); the gallery or card around it carries the label.
-          importantForAccessibility="no-hide-descendants"
-        >
-          {photos.map((src, i) =>
-            i === 0 || allPages ? (
-              <LoadingImage
-                key={i}
-                source={src}
-                contentFit="cover"
-                transition={150}
-                style={{ width, height: "100%" }}
-                accessible={false}
-              />
-            ) : (
-              <View key={i} testID="photo-page-later" style={{ width }} />
-            ),
-          )}
-        </ScrollView>
+        <GestureDetector gesture={tap}>
+          <ScrollView
+            ref={scrollRef}
+            testID="photo-pager"
+            horizontal
+            nestedScrollEnabled
+            showsHorizontalScrollIndicator={false}
+            // No momentum of its own: the drag's end picks the page.
+            decelerationRate={0}
+            onScrollBeginDrag={onBeginDrag}
+            onScrollEndDrag={onEndDrag}
+            onMomentumScrollEnd={onEnd}
+            accessible={false}
+            // Android still exposes a scroller to TalkBack (it read an empty
+            // label); the gallery or card around it carries the label.
+            importantForAccessibility="no-hide-descendants"
+          >
+            {photos.map((src, i) =>
+              i === 0 || allPages ? (
+                <LoadingImage
+                  key={i}
+                  source={src}
+                  contentFit="cover"
+                  transition={150}
+                  style={{ width, height: "100%" }}
+                  accessible={false}
+                />
+              ) : (
+                <View key={i} testID="photo-page-later" style={{ width }} />
+              ),
+            )}
+          </ScrollView>
+        </GestureDetector>
       ) : null}
       {photos.length > 1 ? (
         <View
@@ -141,16 +199,23 @@ export function PhotoPager({
               white walls; the dots themselves looked alike there
               until the pill went darker and the others dimmer). */}
           <View className="flex-row items-center gap-2 rounded-full bg-scrim/40 px-2 py-1">
-            {photos.slice(0, 5).map((_, i) => (
-              <View
-                key={i}
-                // 8 pt with a soft shadow (HIG review PAGES-10).
-                style={DOT}
-                className={`rounded-full ${
-                  i === Math.min(index, 4) ? "bg-onMedia" : "bg-onMedia/50"
-                }`}
-              />
-            ))}
+            {photos.slice(dots.start, dots.end).map((_, k) => {
+              const i = dots.start + k;
+              const small =
+                (k === 0 && dots.fadeStart) ||
+                (i === dots.end - 1 && dots.fadeEnd);
+              return (
+                <View
+                  key={i}
+                  // 8 pt with a soft shadow (HIG review PAGES-10); an end
+                  // dot with more beyond it is smaller.
+                  style={small ? DOT_SMALL : DOT}
+                  className={`rounded-full ${
+                    i === index ? "bg-onMedia" : "bg-onMedia/50"
+                  }`}
+                />
+              );
+            })}
           </View>
         </View>
       ) : null}

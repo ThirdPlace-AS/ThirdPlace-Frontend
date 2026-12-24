@@ -24,6 +24,7 @@ import {
   Pressable as UIPressable,
   Screen,
   ScrollRow,
+  Sheet,
   StatusBarStyle,
   StickyFooter,
   Text,
@@ -54,17 +55,26 @@ import { photoSource, useMyProfile } from "@/lib/myProfile";
 import { viewer } from "@/lib/newAccount";
 import { useStepBack } from "@/lib/useStepBack";
 import { libImage, libThumb } from "@/fixtures/images";
+import { useOrigin } from "@/lib/origin";
+
+import {
+  GROUP_FILTERS,
+  GROUP_TIMES,
+  groupDeckExperiences,
+} from "./groupFilters";
 import { media, motion, useThemeColors } from "@/theme";
 
 type Phase = "setup" | "lobby" | "swipe";
 
-const FILTERS = ["Rolig", "Kreativt", "Utendørs", "Mat"];
-const TIMES = ["1–2 timer", "Hele kvelden", "Hele dagen"];
+const FILTERS = GROUP_FILTERS;
+const TIMES = GROUP_TIMES;
 // The demo's friends "agree" on this card, so a like on it produces a match.
 const AGREED_ID = "e3";
 const LOBBY_STEP_MS = 500;
 // The faces in the deck's header; the rest are «+N».
 const HEADER_FACES = 4;
+// The simulated friends' swipes on the card in view land one by one.
+const VOTE_STEP_MS = 600;
 
 // Gruppe-sveip, per the design (PDF p8–p9): Start gruppe-sveip
 // lobby (who is ready) → shared deck ("Hvem har sveipet?") → "Dere matcher!".
@@ -115,10 +125,18 @@ export default function GroupSwipeScreen() {
   // The saved deck is taken when the swipe starts: «Lagre» on the match
   // page shrank it under the card (Sveip #3).
   const [frozen, setFrozen] = useState<MockExperience[] | null>(null);
-  const allDeck = useMemo(
-    () => experiences.filter((e) => e.status !== "cancelled"),
-    [],
+  // The lobby's chips and time pick the deck (controls review 2026-12-24
+  // item 5), through the map's own filters. Taken when the swipe starts.
+  const origin = useOrigin();
+  const filteredDeck = useMemo(
+    () => groupDeckExperiences(experiences, filters, time, origin),
+    [filters, time, origin],
   );
+  const [frozenAll, setFrozenAll] = useState<MockExperience[] | null>(null);
+  const allDeck = frozenAll ?? filteredDeck;
+  const emptyFiltered = !fromSaved && filteredDeck.length === 0;
+  // Back in a running session asks first (item 48): the deck and votes go.
+  const [leaveOpen, setLeaveOpen] = useState(false);
   const deck = fromSaved ? (frozen ?? savedDeck) : allDeck;
   const deckItems = useMemo(() => deck.map(experienceToDeckItem), [deck]);
   const emptySaved = fromSaved && deck.length === 0;
@@ -147,25 +165,30 @@ export default function GroupSwipeScreen() {
     if (phase === "setup") router.back();
     else if (phase === "lobby") setPhase("setup");
     else if (matched) setMatched(null);
-    else setPhase("lobby");
+    else setLeaveOpen(true);
   };
   useStepBack(phase !== "setup", back);
 
   if (phase === "swipe") {
+    const agreedInDeck = deck.some((e) => e.id === AGREED_ID);
     const groupDeck: GroupDeck = {
       items: deckItems,
       deckKey: String(run),
       // The simulated friends agree on AGREED_ID, or on the first saved
       // card the person likes.
+      // When the lobby's filters leave AGREED_ID out, they agree on the
+      // first card liked, as on the saved deck.
       onLike: (item) => {
-        if (fromSaved || item.id === AGREED_ID) setMatched(item);
+        if (fromSaved || item.id === AGREED_ID || !agreedInDeck)
+          setMatched(item);
       },
-      header: ({ onLight }) => (
+      header: ({ onLight, current }) => (
         <GroupDeckHeader
           title={title}
           friends={friends}
           onLight={onLight}
           onBack={back}
+          currentId={current?.id ?? null}
         />
       ),
       end: ({ restart }) => (
@@ -230,6 +253,32 @@ export default function GroupSwipeScreen() {
           onClose={() => setSignInOpen(false)}
           action="lagre"
         />
+        <Sheet
+          visible={leaveOpen}
+          onClose={() => setLeaveOpen(false)}
+          title="Avslutte økten?"
+        >
+          {(close) => (
+            <View className="gap-3">
+              <Text variant="caption" tone="muted">
+                Kortene og stemmene i denne økten forsvinner.
+              </Text>
+              <Button
+                label="Avslutt"
+                variant="danger"
+                onPress={() => {
+                  close();
+                  setPhase("lobby");
+                }}
+              />
+              <Button
+                label="Fortsett å sveipe"
+                variant="secondary"
+                onPress={close}
+              />
+            </View>
+          )}
+        </Sheet>
       </View>
     );
   }
@@ -266,6 +315,20 @@ export default function GroupSwipeScreen() {
                 Inviter venner
                 {invited.length ? ` · ${invited.length} valgt` : ""}
               </Text>
+              {network.length === 0 ? (
+                // Nobody to invite yet (item 57): say why and where to find people.
+                <View className="items-start gap-2 rounded-md bg-surfaceMuted p-3">
+                  <Text variant="label" weight="regular">
+                    Du kan invitere folk du følger eller som følger deg.
+                  </Text>
+                  <Button
+                    label="Oppdag folk"
+                    variant="secondary"
+                    size="sm"
+                    onPress={() => router.push("/people" as Href)}
+                  />
+                </View>
+              ) : null}
               <ScrollRow gap="gap-3">
                 {network.map((p) => {
                   const on = invited.includes(p.id);
@@ -344,7 +407,8 @@ export default function GroupSwipeScreen() {
                         role="radio"
                         label={t}
                         selected={time === t}
-                        onPress={() => setTime(t)}
+                        // A second tap clears it (item 5): no time limit.
+                        onPress={() => setTime((cur) => (cur === t ? null : t))}
                       />
                     ))}
                   </ScrollRow>
@@ -362,7 +426,7 @@ export default function GroupSwipeScreen() {
             <Button
               label="Start gruppe-sveip"
               variant="ink"
-              disabled={invited.length === 0 || emptySaved}
+              disabled={invited.length === 0 || emptySaved || emptyFiltered}
               onPress={() => {
                 setReady([]);
                 setPhase("lobby");
@@ -371,6 +435,10 @@ export default function GroupSwipeScreen() {
             {emptySaved ? (
               <Text variant="caption" tone="muted" className="text-center">
                 Lagre minst én opplevelse først.
+              </Text>
+            ) : emptyFiltered ? (
+              <Text variant="caption" tone="muted" className="text-center">
+                Ingen opplevelser passer valgene. Fjern et filter.
               </Text>
             ) : invited.length === 0 ? (
               <Text variant="caption" tone="muted" className="text-center">
@@ -424,6 +492,7 @@ export default function GroupSwipeScreen() {
             disabled={ready.length < friends.length}
             onPress={() => {
               if (fromSaved) setFrozen(savedDeck);
+              else setFrozenAll(filteredDeck);
               setMatched(null);
               setRun((r) => r + 1);
               setPhase("swipe");
@@ -437,23 +506,40 @@ export default function GroupSwipeScreen() {
 
 // The deck's top row, where Sveip has its tabs: back, the session's name,
 // and who has swiped on the card in view (PDF p9 «Hvem har sveipet?»; the
-// friends' votes are simulated, so every face carries its tick).
+// friends' swipes are simulated and land one by one on each card).
 function GroupDeckHeader({
   title,
   friends,
   onLight,
   onBack,
+  currentId,
 }: {
   title: string;
   friends: MockPerson[];
   onLight: boolean;
   onBack: () => void;
+  /** The card in view: its simulated swipes start again from none. */
+  currentId: string | null;
 }) {
   const tone = onLight ? "ink" : "onMedia";
   const c = useThemeColors();
   const shown = friends.slice(0, HEADER_FACES);
   const more = friends.length - shown.length;
-  const names = friends.map((f) => f.name.split(" ")[0]).join(", ");
+  // A face gets its tick once that friend's (simulated) swipe on this card
+  // has landed, one after another (controls review 2026-12-24, item 58: every
+  // face had a tick from the start).
+  const [swiped, setSwiped] = useState({ id: currentId, n: 0 });
+  if (swiped.id !== currentId) setSwiped({ id: currentId, n: 0 });
+  useEffect(() => {
+    if (currentId === null || swiped.n >= friends.length) return;
+    const t = setTimeout(
+      () => setSwiped((s) => (s.id === currentId ? { ...s, n: s.n + 1 } : s)),
+      VOTE_STEP_MS,
+    );
+    return () => clearTimeout(t);
+  }, [currentId, swiped.n, friends.length]);
+  const done = friends.slice(0, swiped.n);
+  const names = done.map((f) => f.name.split(" ")[0]).join(", ");
   const ring = onLight ? c.background : media.white;
   return (
     <View
@@ -482,7 +568,9 @@ function GroupDeckHeader({
       </View>
       <View
         accessible
-        accessibilityLabel={`Hvem har sveipet: ${names}`}
+        accessibilityLabel={
+          done.length ? `Har sveipet: ${names}` : "Ingen har sveipet ennå"
+        }
         pointerEvents="none"
         className="flex-row items-center pr-2"
       >
@@ -504,19 +592,21 @@ function GroupDeckHeader({
                   borderColor: ring,
                 }}
               />
-              <View
-                style={{
-                  position: "absolute",
-                  right: -2,
-                  bottom: -2,
-                  width: 14,
-                  height: 14,
-                  borderRadius: 7,
-                  borderWidth: 2,
-                  borderColor: ring,
-                  backgroundColor: c.success,
-                }}
-              />
+              {friends.indexOf(f) < swiped.n ? (
+                <View
+                  style={{
+                    position: "absolute",
+                    right: -2,
+                    bottom: -2,
+                    width: 14,
+                    height: 14,
+                    borderRadius: 7,
+                    borderWidth: 2,
+                    borderColor: ring,
+                    backgroundColor: c.success,
+                  }}
+                />
+              ) : null}
             </View>
           ))}
         </View>

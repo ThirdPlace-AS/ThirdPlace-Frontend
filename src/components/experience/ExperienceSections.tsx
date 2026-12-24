@@ -24,8 +24,10 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AddToCalendarLink } from "@/components/AddToCalendarLink";
 import { DirectionsButton } from "@/components/DirectionsButton";
+import { useExperienceJoin } from "@/components/map/hooks/useExperienceJoin";
 import { useGuestMode } from "@/components/map/hooks/useGuestMode";
 import { SignInPrompt } from "@/components/SignInPrompt";
+import { showToastAfterSheet } from "@/components/Toast";
 import {
   LINK_SLOP,
   Avatar,
@@ -242,15 +244,124 @@ export function useSessions(exp: MockExperience, count = 8) {
   return { now, sessions };
 }
 
-const placesLeft = (s: MockSession) =>
+// One rule for a full time on the rail and in the sheet (controls review
+// 2026-12-24, item 16): it can be picked, and says it goes to the waiting list.
+export const placesLeft = (s: Pick<MockSession, "spotsLeft">) =>
   s.spotsLeft > 0
     ? `${s.spotsLeft} ${s.spotsLeft === 1 ? "plass" : "plasser"} igjen`
-    : "Fullt";
+    : "Fullt · venteliste";
+
+const joinStateOf = (exp: MockExperience) =>
+  exp.status === "joined" ? ("joined" as const) : ("none" as const);
+
+/**
+ * «Velg tidspunkt» with one rule wherever a time is picked (the rail, «Se
+ * alle tider», the join card's time): before you are in, a pick just
+ * chooses the time; once you are in or on the waiting list, a different
+ * time asks «Bytte tid?» first (controls review 2026-12-24, item 4). Joined: the
+ * place moves to the new time, or to its waiting list when that time is
+ * full. Waiting list: you leave it and the new time is picked, to join
+ * from the card.
+ */
+export function SessionPicker({
+  exp,
+  sessions,
+  now,
+  visible,
+  initial,
+  onClose,
+}: {
+  exp: MockExperience;
+  sessions: readonly MockSession[];
+  now: Date;
+  visible: boolean;
+  initial: string | null;
+  onClose: () => void;
+}) {
+  const [chosenId, choose] = useExperienceSession(exp.id);
+  const [user, setUser] = useExperienceJoin(exp.id, joinStateOf(exp));
+  const [pending, setPending] = useState<MockSession | null>(null);
+  const current = sessions.find((s) => s.id === chosenId) ?? sessions[0];
+  const currentWhen = current ? shortSessionLabel(current.start, now) : "";
+  const pendingWhen = pending ? shortSessionLabel(pending.start, now) : "";
+  const pendingFull = (pending?.spotsLeft ?? 1) <= 0;
+  return (
+    <>
+      <SessionSheet
+        exp={exp}
+        sessions={sessions}
+        now={now}
+        visible={visible}
+        initial={initial}
+        onClose={onClose}
+        onPick={(id) => {
+          const next = sessions.find((s) => s.id === id);
+          onClose();
+          if (user === "none" || !next || next.id === current?.id) {
+            choose(id);
+            return;
+          }
+          // One Modal at a time: the question opens once the sheet is gone.
+          setTimeout(() => setPending(next), presentation.afterExit);
+        }}
+      />
+      <Sheet
+        visible={pending !== null}
+        onClose={() => setPending(null)}
+        title="Bytte tid?"
+      >
+        {(close) => (
+          <View className="gap-3">
+            <Text variant="caption" tone="muted">
+              {user === "waitlisted"
+                ? `Du står på venteliste ${currentWhen}. Bytter du, går du ut av ventelisten og kan bli med ${pendingWhen} i stedet.`
+                : pendingFull
+                  ? `Du er med ${currentWhen}. ${pendingWhen} er fullt, så du står på venteliste der i stedet.`
+                  : `Du er med ${currentWhen}. Vil du bytte til ${pendingWhen}?`}
+            </Text>
+            <Button
+              label={`Bytt til ${pendingWhen}`}
+              variant="ink"
+              onPress={() => {
+                if (!pending) return;
+                choose(pending.id);
+                const when = pendingWhen;
+                if (user === "waitlisted") setUser("none");
+                else if (pendingFull) setUser("waitlisted");
+                close();
+                showToastAfterSheet({
+                  title:
+                    user === "waitlisted"
+                      ? `Tiden er byttet til ${when}`
+                      : pendingFull
+                        ? `Du står på venteliste ${when}`
+                        : `Du er med ${when}`,
+                  icon: "checkmark-circle-outline",
+                });
+              }}
+            />
+            <Button
+              label={`Behold ${currentWhen}`}
+              variant="secondary"
+              onPress={close}
+            />
+          </View>
+        )}
+      </Sheet>
+    </>
+  );
+}
 
 export function AvailabilitySection({ exp }: { exp: MockExperience }) {
   const { now, sessions } = useSessions(exp);
-  const [chosenId, choose] = useExperienceSession(exp.id);
+  const [chosenId] = useExperienceSession(exp.id);
+  const [user] = useExperienceJoin(exp.id, joinStateOf(exp));
   const [sheetAt, setSheetAt] = useState<string | null>(null);
+  const { isGuest } = useGuestMode();
+  // The time you are in (or waiting for): the picked one, else the next.
+  // A guest is in none.
+  const yoursId =
+    user === "none" || isGuest ? null : (chosenId ?? sessions[0]?.id);
   // Who is going belongs to the next time (the join card's «N skal»), so
   // only its card shows faces; later times keep their places left.
   const going = useGoing(exp.id);
@@ -281,12 +392,19 @@ export function AvailabilitySection({ exp }: { exp: MockExperience }) {
         {sessions.slice(0, 4).map((s, i) => {
           const on = s.id === chosenId;
           const social = i === 0 && going.count > 0;
+          // The joined time says so on its card (item 4).
+          const yours =
+            s.id === yoursId
+              ? user === "joined"
+                ? "Din tid"
+                : "På venteliste"
+              : null;
           return (
             <Pressable
               key={s.id}
               accessibilityRole="button"
               accessibilityState={{ selected: on }}
-              accessibilityLabel={`${dayLabel(s.start, now)}, ${timeRange(s.start, s.end)}, ${placesLeft(s)}${social ? `, ${goingLabel(going.count)}` : ""}`}
+              accessibilityLabel={`${dayLabel(s.start, now)}, ${timeRange(s.start, s.end)}, ${yours ?? placesLeft(s)}${social ? `, ${goingLabel(going.count)}` : ""}`}
               onPress={() => setSheetAt(s.id)}
               style={{ width: 200 }}
               contentClassName={`gap-1 rounded-md p-4 ${
@@ -301,10 +419,10 @@ export function AvailabilitySection({ exp }: { exp: MockExperience }) {
               </Text>
               <Text
                 variant="caption"
-                tone={s.spotsLeft > 0 ? "muted" : "ink"}
-                weight={s.spotsLeft > 0 ? "regular" : "semibold"}
+                tone={yours || s.spotsLeft <= 0 ? "ink" : "muted"}
+                weight={yours || s.spotsLeft <= 0 ? "semibold" : "regular"}
               >
-                {placesLeft(s)}
+                {yours ?? placesLeft(s)}
               </Text>
               {social ? (
                 <View className="mt-2 flex-row items-center">
@@ -333,23 +451,20 @@ export function AvailabilitySection({ exp }: { exp: MockExperience }) {
           session={sessions.find((s) => s.id === chosenId) ?? sessions[0]}
         />
       </View>
-      <SessionSheet
+      <SessionPicker
         exp={exp}
         sessions={sessions}
         now={now}
         visible={sheetAt !== null}
         initial={sheetAt}
         onClose={() => setSheetAt(null)}
-        onPick={(id) => {
-          choose(id);
-          setSheetAt(null);
-        }}
       />
     </View>
   );
 }
 
-/** "Velg tidspunkt": every upcoming time grouped by day, full ones disabled. */
+/** "Velg tidspunkt": every upcoming time grouped by day; a full one can be
+ *  picked for its waiting list (item 16). */
 export function SessionSheet({
   exp,
   sessions,
@@ -436,22 +551,15 @@ export function SessionSheet({
                   <Pressable
                     key={s.id}
                     accessibilityRole="radio"
-                    accessibilityState={{ checked: on, disabled: full }}
+                    accessibilityState={{ checked: on }}
                     accessibilityLabel={`${label}, ${timeRange(s.start, s.end)}, ${placesLeft(s)}`}
-                    disabled={full}
-                    dimWhenDisabled={false}
                     onPress={() => setDraft(s.id)}
                     contentClassName={`flex-row items-center justify-between rounded-md p-4 ${
                       on ? "border-2 border-ink" : "border border-line"
                     }`}
                   >
                     <View className="gap-1">
-                      <Text
-                        variant="body"
-                        weight="semibold"
-                        tone={full ? "muted" : "ink"}
-                        className={full ? "line-through" : ""}
-                      >
+                      <Text variant="body" weight="semibold">
                         {timeRange(s.start, s.end)}
                       </Text>
                       <Text variant="caption" tone="muted">

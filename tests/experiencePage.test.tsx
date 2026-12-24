@@ -106,7 +106,7 @@ describe("ExperiencePage", () => {
       languageLabel(e1),
       "Hva er inkludert",
       includedLabel(e1),
-      "Siste anmeldelse",
+      // Seats at the next time, as the join card counts them (item 15).
       `${e1.going} av ${e1.capacity} plasser tatt`,
       "Se deltakere",
       "Morgenkaffe-gjengen",
@@ -120,6 +120,9 @@ describe("ExperiencePage", () => {
       expect(screen.getAllByText(text).length).toBeGreaterThan(0);
     }
     expect(screen.getByText(/^Vert: /)).toBeTruthy();
+    // The rail shows the reviews; no «Siste anmeldelse» row repeats one
+    // (controls review 2026-12-24, item 50).
+    expect(screen.queryByText("Siste anmeldelse")).toBeNull();
     // Review 2026-11-18 C2 (#5): no check-in entry without a GPS check.
     expect(screen.queryByText("Sjekk inn når du er der")).toBeNull();
     // Section title "★ 4,7 · 3 vurderinger".

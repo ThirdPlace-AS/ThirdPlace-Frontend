@@ -40,7 +40,23 @@ export function useJoinSession(experience: MockExperience | undefined) {
   const when = session
     ? shortSessionLabel(session.start, now)
     : (experience?.when ?? "");
-  return { session, when };
+  return { session, sessions, now, when };
+}
+
+/**
+ * Seats at the picked time (controls review 2026-12-24, item 15): the page's
+ * «x av y plasser tatt» and the join card's «N igjen» both come from the
+ * chosen session, the viewer's own seat counted once joined. Without a
+ * session, the experience's own counts.
+ */
+export function seatsAt(
+  experience: Pick<MockExperience, "capacity" | "going">,
+  session: Pick<MockSession, "spotsLeft"> | undefined,
+  joined: boolean,
+): { left: number; taken: number } {
+  const free = session?.spotsLeft ?? experience.capacity - experience.going;
+  const left = Math.max(0, free - (joined ? 1 : 0));
+  return { left, taken: Math.max(0, experience.capacity - left) };
 }
 
 /**

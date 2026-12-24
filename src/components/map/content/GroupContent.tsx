@@ -84,7 +84,9 @@ export function memberFaces(group: MockGroup, max = MAX_FACES) {
   return { faces, others: Math.max(0, group.memberCount - faces.length) };
 }
 
-export function GroupContent({ id }: { id: string }) {
+/** Bli medlem / Medlem with its sign-in prompt and leave sheet, for the
+ *  page's top (map sheet) or the /group page's floating card. */
+function useGroupJoin(id: string) {
   const group = groupById(id);
   const { isGuest } = useGuestMode();
   // The creator of a group (made in Legg til) is already in it; the store
@@ -92,15 +94,6 @@ export function GroupContent({ id }: { id: string }) {
   const member = useIsGroupMember(id);
   const [promptOpen, setPromptOpen] = useState(false);
   const [leaveOpen, setLeaveOpen] = useState(false);
-
-  if (!group) {
-    return (
-      <Text variant="caption" tone="muted">
-        Fant ikke gruppen.
-      </Text>
-    );
-  }
-
   // Joining is an account action: guests get the sign-in prompt, the
   // signed-in demo flips local state only (BLOCKED_CONTRACT_GAP).
   // Leaving asks first, as leaving a chat does (0467).
@@ -111,6 +104,82 @@ export function GroupContent({ id }: { id: string }) {
     // Said in product voice, as joining a chat is (review 2026-12-19).
     showToast(confirmToast.joinedGroup);
   };
+  const button = (
+    <Button
+      label={member ? "Medlem" : "Bli medlem"}
+      icon={member ? "checkmark" : undefined}
+      variant={member ? "secondary" : "ember"}
+      accessibilityHint={
+        member ? "Åpner valget om å forlate gruppen" : undefined
+      }
+      onPress={toggle}
+    />
+  );
+  const sheets = (
+    <>
+      <SignInPrompt
+        visible={promptOpen}
+        onClose={() => setPromptOpen(false)}
+        action="bli medlem"
+      />
+      {leaveOpen && group ? (
+        <LeaveSheet
+          title={`Forlate ${group.name}?`}
+          onClose={() => setLeaveOpen(false)}
+          onConfirm={() => {
+            leaveGroup(id);
+            showToastAfterSheet({
+              title: "Du har forlatt gruppen",
+              icon: "exit-outline",
+            });
+          }}
+        />
+      ) : null}
+    </>
+  );
+  return { member, isGuest, button, sheets };
+}
+
+/** The /group page's floating card (controls review 2026-12-24, item 52):
+ *  the one action stays in reach while the page scrolls. */
+export function GroupJoinBar({ id }: { id: string }) {
+  const group = groupById(id);
+  const { member, button, sheets } = useGroupJoin(id);
+  if (!group) return null;
+  return (
+    <View className="flex-row items-center gap-3">
+      <View className="flex-1">
+        <Text variant="label" numberOfLines={1}>
+          {group.name}
+        </Text>
+        <Text variant="caption" tone="muted" numberOfLines={1}>
+          {member ? "Du er medlem" : membersLabel(group.memberCount)}
+        </Text>
+      </View>
+      <View style={{ minWidth: 150 }}>{button}</View>
+      {sheets}
+    </View>
+  );
+}
+
+export function GroupContent({
+  id,
+  actionInCard = false,
+}: {
+  id: string;
+  /** The host shows Bli medlem in its floating card (the /group page). */
+  actionInCard?: boolean;
+}) {
+  const group = groupById(id);
+  const { member, isGuest, button, sheets } = useGroupJoin(id);
+
+  if (!group) {
+    return (
+      <Text variant="caption" tone="muted">
+        Fant ikke gruppen.
+      </Text>
+    );
+  }
 
   const topics = group.interests.flatMap((i) => {
     const label = interestById(i)?.label;
@@ -167,15 +236,7 @@ export function GroupContent({ id }: { id: string }) {
         {isGuest ? (
           <GuestLock message="Logg inn for å bli medlem og se gruppechatten." />
         ) : null}
-        <Button
-          label={member ? "Medlem" : "Bli medlem"}
-          icon={member ? "checkmark" : undefined}
-          variant={member ? "secondary" : "ember"}
-          accessibilityHint={
-            member ? "Åpner valget om å forlate gruppen" : undefined
-          }
-          onPress={toggle}
-        />
+        {actionInCard ? null : button}
       </View>
 
       <NextMeeting groupId={group.id} />
@@ -266,24 +327,7 @@ export function GroupContent({ id }: { id: string }) {
 
       {chatVisible ? <ChatSection chat={chat} onNavigate={open} /> : null}
 
-      <SignInPrompt
-        visible={promptOpen}
-        onClose={() => setPromptOpen(false)}
-        action="bli medlem"
-      />
-      {leaveOpen ? (
-        <LeaveSheet
-          title={`Forlate ${group.name}?`}
-          onClose={() => setLeaveOpen(false)}
-          onConfirm={() => {
-            leaveGroup(id);
-            showToastAfterSheet({
-              title: "Du har forlatt gruppen",
-              icon: "exit-outline",
-            });
-          }}
-        />
-      ) : null}
+      {actionInCard ? null : sheets}
     </View>
   );
 }

@@ -7,16 +7,23 @@ import {
   PaySheet,
   WaitlistSheet,
 } from "@/components/actions/ActionSheets";
+import { SessionPicker } from "@/components/experience/ExperienceSections";
 import { JoinedSheet } from "@/components/experience/JoinedSheet";
 import { SignInPrompt } from "@/components/SignInPrompt";
-import { Text, Button, useLargeText } from "@/components/ui";
+import {
+  Text,
+  Button,
+  LINK_SLOP,
+  Pressable as UIPressable,
+  useLargeText,
+} from "@/components/ui";
 import { chatForExperience, experienceById } from "@/fixtures";
 import { isHostedByMe } from "@/fixtures/created";
 import { goingLabel } from "@/lib/going";
 import { joinChat } from "@/lib/joinedChats";
 import { presentation } from "@/theme/motion";
 
-import { useJoinSession } from "../../experience/joinedActions";
+import { seatsAt, useJoinSession } from "../../experience/joinedActions";
 
 import { useExperienceJoin } from "../hooks/useExperienceJoin";
 import { useGoing } from "../hooks/useGoing";
@@ -49,7 +56,9 @@ export function ExperienceJoinBar({
   // 0837), as on the place's chat card.
   const large = useLargeText();
   const [promptOpen, setPromptOpen] = useState(false);
-  const { session, when } = useJoinSession(experience);
+  const { session, sessions, now, when } = useJoinSession(experience);
+  // The time line opens «Velg tidspunkt» (controls review 2026-12-24, item 44).
+  const [timesOpen, setTimesOpen] = useState(false);
   // PDF p23: leaving, paying and joining the waitlist confirm in a sheet.
   // Phase 18: "Du er med" after joining (screen benchmark).
   const [confirm, setConfirm] = useState<
@@ -69,12 +78,9 @@ export function ExperienceJoinBar({
     setTimeout(() => setUser("joined"), presentation.enter);
   };
   // Places left at the picked time (the viewer's own seat counts once joined).
-  const left = Math.max(
-    0,
-    (session?.spotsLeft ?? experience.capacity - experience.going) -
-      (user === "joined" ? 1 : 0),
-  );
+  const { left } = seatsAt(experience, session, user === "joined");
   const hosting = isHostedByMe(id);
+  const canPickTime = sessions.length > 0 && experience.status !== "cancelled";
   const chat = chatForExperience(id);
   const primary = (() => {
     if (hosting)
@@ -116,6 +122,18 @@ export function ExperienceJoinBar({
         <View
           className={large ? undefined : "flex-1"}
           accessible
+          // One stop for a screen reader: activating it opens the times.
+          accessibilityRole={canPickTime ? "button" : undefined}
+          accessibilityHint={
+            canPickTime ? "Velg et annet tidspunkt" : undefined
+          }
+          accessibilityActions={
+            canPickTime ? [{ name: "activate", label: "Velg tidspunkt" }] : []
+          }
+          onAccessibilityAction={(e) => {
+            if (canPickTime && e.nativeEvent.actionName === "activate")
+              setTimesOpen(true);
+          }}
           accessibilityLabel={[
             experience.priceNok ? `${experience.priceNok} kr` : "Gratis",
             user === "joined"
@@ -135,13 +153,30 @@ export function ExperienceJoinBar({
           {/* Two lines stay for the longer joined and waitlist texts
               (0461); the places left get their own line (0557: beside the
               date they wrapped on a 360 dp phone). */}
-          <Text variant="caption" tone="muted" numberOfLines={2}>
-            {user === "joined"
-              ? `Du er påmeldt · ${when}`
-              : user === "waitlisted"
-                ? `Venteliste · ${when}`
-                : when}
-          </Text>
+          {canPickTime ? (
+            <UIPressable
+              onPress={() => setTimesOpen(true)}
+              hitSlop={LINK_SLOP}
+              className="self-start"
+            >
+              <Text
+                variant="caption"
+                weight="semibold"
+                className="underline"
+                numberOfLines={2}
+              >
+                {user === "joined"
+                  ? `Du er påmeldt · ${when}`
+                  : user === "waitlisted"
+                    ? `Venteliste · ${when}`
+                    : when}
+              </Text>
+            </UIPressable>
+          ) : (
+            <Text variant="caption" tone="muted" numberOfLines={2}>
+              {when}
+            </Text>
+          )}
           {user === "none" ? (
             <Text variant="caption" tone="muted" numberOfLines={1}>
               {left > 0 ? `${left} igjen` : "Fullt"}
@@ -200,6 +235,14 @@ export function ExperienceJoinBar({
             onConfirm={() => setUser("waitlisted")}
           />
         ) : null}
+        <SessionPicker
+          exp={experience}
+          sessions={sessions}
+          now={now}
+          visible={timesOpen}
+          initial={session?.id ?? null}
+          onClose={() => setTimesOpen(false)}
+        />
         <SignInPrompt
           visible={promptOpen}
           onClose={() => setPromptOpen(false)}

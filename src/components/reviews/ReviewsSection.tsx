@@ -34,9 +34,13 @@ export function ratingTitleSpoken(reviews: readonly ReviewLike[]): string {
 export function ReviewsSection({
   reviews,
   onShowAll,
+  onWrite,
 }: {
   reviews: readonly ReviewLike[];
   onShowAll: () => void;
+  /** «Skriv en anmeldelse» beside the reviews, also when there are none yet
+   *  (controls review 2026-12-24, item 51). */
+  onWrite?: () => void;
 }) {
   const [infoOpen, setInfoOpen] = useState(false);
   const newest = sortReviews(reviews, "newest");
@@ -64,7 +68,7 @@ export function ReviewsSection({
               style={{ width: 292 }}
               className={`pr-4 ${i > 0 ? "border-l border-line pl-4" : ""}`}
             >
-              <ReviewCard review={r} />
+              <ReviewCard review={r} onMore={onShowAll} />
             </View>
           ))}
         </RailScrollView>
@@ -74,6 +78,14 @@ export function ReviewsSection({
           label="Vis alle vurderinger"
           variant="secondary"
           onPress={onShowAll}
+        />
+      ) : null}
+      {onWrite ? (
+        <Button
+          label="Skriv en anmeldelse"
+          icon="create-outline"
+          variant={newest.length > 0 ? "ghost" : "secondary"}
+          onPress={onWrite}
         />
       ) : null}
       <Pressable

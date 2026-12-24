@@ -3,7 +3,7 @@
 // the count with a sort pill ("Nyeste ▾" → sort sheet with radios and
 // "Lagre"), an optional search field and every review in full. Count and
 // score come from the list (founder decision 2026-11-06: MOCK reviews).
-import { useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams, type Href } from "expo-router";
 import { useMemo, useState } from "react";
 import { FlatList, View } from "react-native";
 
@@ -145,6 +145,17 @@ export function AllReviewsScreen({ kind }: { kind: "experience" | "place" }) {
                 ) : null}
               </View>
             ) : null}
+            {/* Writing one is here too, also before the first review
+                (controls review 2026-12-24, item 51); a guest's tap lands
+                on the page's sign-in lock. */}
+            <View className="pt-3">
+              <Button
+                label="Skriv en anmeldelse"
+                icon="create-outline"
+                variant="secondary"
+                onPress={() => router.push(`/review/${kind}/${id}` as Href)}
+              />
+            </View>
           </View>
         }
         ItemSeparatorComponent={() => <View className="my-6 h-px bg-line" />}

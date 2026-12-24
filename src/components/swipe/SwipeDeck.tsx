@@ -39,6 +39,7 @@ import { useGuestMode } from "@/components/map/hooks/useGuestMode";
 import { SignInPrompt } from "@/components/SignInPrompt";
 import { EmptyState } from "@/components/states/StateView";
 import { dismissToast, showToast } from "@/components/Toast";
+import { confirmToast } from "@/copy/confirm";
 import { useNotificationReads } from "@/hooks/useNotificationReads";
 import { markViewed } from "@/components/map/hooks/useRecentlyViewed";
 import { haptics } from "@/lib/haptics";
@@ -364,7 +365,7 @@ export function SwipeDeck({ group }: { group?: GroupDeck } = {}) {
     // is free. Spring the drag back so a *dragged* like/save settles instead of
     // stranding the card behind the sign-in sheet (F1).
     if (isGuest && (action === "like" || action === "save")) {
-      setSignInFor(action === "like" ? "bli med" : "lagre");
+      setSignInFor(action === "save" ? "lagre" : group ? "stemme" : "like");
       tx.value = withTiming(0, RETURN, (fin) => {
         "worklet";
         if (fin) held.value = 0;
@@ -390,7 +391,12 @@ export function SwipeDeck({ group }: { group?: GroupDeck } = {}) {
     // (PDF p8's "Bli med i samtalen"; joining a chat is its own choice,
     // spec §12). A place is also saved, as before.
     // In a group the like is a vote: no chat offer (the match page has it).
-    if (action === "like" && !group) offerChat(card);
+    // A save says so (controls review 2026-12-24, item 47), as a place's like
+    // does: it saves the place too.
+    const wasSaved = deck.isSaved(deck.savedKeyFor(card));
+    if (action === "like" && !group)
+      offerChat(card, card.kind === "place" && !wasSaved);
+    else if (action === "save") savedToast(card, wasSaved);
 
     // Once the card has left: hide it by key and reset the drag values in the
     // same UI frame (the next card, grown to full size, sits underneath), then
@@ -446,7 +452,7 @@ export function SwipeDeck({ group }: { group?: GroupDeck } = {}) {
   const undoAtEnd = () => {
     const action = deck.getLastAction();
     if (!action || busy.value || inFlight.current) return;
-    if (action === "like") dismissToast();
+    if (action === "like" || action === "save") dismissToast();
     pendingTap.value = null;
     goneRef.current = "";
     goneKey.value = "";
@@ -456,8 +462,9 @@ export function SwipeDeck({ group }: { group?: GroupDeck } = {}) {
   const undo = () => {
     const action = deck.getLastAction();
     if (!action || busy.value || inFlight.current) return;
-    // The like's «Du likte …» toast goes with the like (review 2026-12-19).
-    if (action === "like") dismissToast();
+    // The like's «Du likte …» toast goes with the like (review 2026-12-19),
+    // and «Lagret» with the save.
+    if (action === "like" || action === "save") dismissToast();
     pendingTap.value = null;
     goneRef.current = "";
     goneKey.value = "";
@@ -894,11 +901,7 @@ export function SwipeDeck({ group }: { group?: GroupDeck } = {}) {
             >
               <SwipeActions
                 canUndo={deck.canUndo}
-                saved={
-                  deck.current
-                    ? deck.isSaved(deck.savedKeyFor(deck.current))
-                    : false
-                }
+                likeLabel={group ? "Stem ja" : "Lik"}
                 onUndo={undo}
                 onNope={() => commit("nope")}
                 onSave={() => commit("save")}
@@ -1060,9 +1063,11 @@ const DeckCard = memo(function DeckCard({
   // (F11). Measured while the card is still the next one, so the arrow is in
   // place the moment it becomes the top.
   const [infoTop, setInfoTop] = useState<number | null>(null);
-  // A tap anywhere on the card steps the photos: the left half back, the
-  // right half on (user 2026-11-18). A tap on the arrow is the arrow's. (The
-  // gesture is rebuilt only when the title row moves, i.e. on layout.)
+  // A tap on the photo steps the photos: the left half back, the right half
+  // on (user 2026-11-18). A tap on the title and lines below it opens the
+  // details, as the arrow does (controls review 2026-12-24, item 46: it stepped
+  // the photos too). A tap on the arrow is the arrow's. (The gesture is
+  // rebuilt only when the title row moves, i.e. on layout.)
   const tapAt = useCallback(
     (x: number, y: number) => {
       const t = infoTop;
@@ -1072,10 +1077,14 @@ const DeckCard = memo(function DeckCard({
         y > t - 12 &&
         y < t + ARROW + 12;
       if (onArrow) return;
+      if (t != null && y >= t - 12) {
+        onExpand(item, photo, setPhoto);
+        return;
+      }
       const d = x < w / 2 ? -1 : 1;
       setPhoto((p) => Math.max(0, Math.min(count - 1, p + d)));
     },
-    [w, count, infoTop],
+    [w, count, infoTop, onExpand, item, photo],
   );
   // The stack's gesture calls this for the card on top.
   useEffect(() => {
@@ -1435,11 +1444,17 @@ function Stamps({
 // After a like (S1): «Du likte …» with «Bli med i praten» when the item has
 // a chat. The PDF's "N personer snakker …" count stays out (no real social
 // proof). BLOCKED_CONTRACT_GAP: no chat membership contract.
-export function offerChat(item: DeckItem) {
+export function offerChat(item: DeckItem, saved = false) {
   const chatId = item.chatId;
-  if (!chatId) return;
+  if (!chatId) {
+    // A place without a chat still says it was saved.
+    if (saved) savedToast(item, false);
+    return;
+  }
   showToast({
     title: `Du likte ${item.title}`,
+    // A place's like saves it too: the toast says so (item 47).
+    ...(saved ? { body: "Lagret" } : {}),
     icon: "heart",
     // Below the tab row, not over it: the toast starts 8 under the safe
     // area, the row ends HEAD_BAND_H under it.
@@ -1454,6 +1469,20 @@ export function offerChat(item: DeckItem) {
   });
 }
 
+// After a save (controls review 2026-12-24, item 47): «Lagret» in product voice
+// with a way to the list, below the tab row like the like's toast.
+function savedToast(item: DeckItem, already: boolean) {
+  showToast({
+    ...confirmToast.saved,
+    body: already ? `${item.title} er allerede lagret` : item.title,
+    topOffset: HEAD_BAND_H,
+    action: {
+      label: "Vis lagrede",
+      onPress: () => router.push("/saved" as Href),
+    },
+  });
+}
+
 // The one-time gesture hint: what a swipe does, then "Skjønner".
 function SwipeHint({ onDone }: { onDone: () => void }) {
   const elev = useElevation();
@@ -1463,6 +1492,7 @@ function SwipeHint({ onDone }: { onDone: () => void }) {
     { icon: "close", text: "Til venstre for å hoppe over" },
     { icon: "bookmark-outline", text: "Opp for å lagre" },
     { icon: "images-outline", text: "Trykk på bildet for flere bilder" },
+    { icon: "information", text: "Trykk på navnet for å lese mer" },
   ];
   return (
     <View

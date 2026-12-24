@@ -7,7 +7,10 @@
 // after paging to another photo it fades out (0457).
 // Since 0614 (user 2026-11-29, the Airbnb app's viewer): the page's own
 // background, not black, and each photo inset 8 dp with radius 24.
-import { useRef, useState } from "react";
+// Pinch and double-tap zoom (controls review 2026-12-24, item 54): while a
+// photo is zoomed, a drag moves it, and paging and swipe-down wait until
+// it is back at full view.
+import { useRef, useState, type ReactNode } from "react";
 import {
   FlatList,
   Image,
@@ -26,6 +29,7 @@ import Animated, {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { smallImage } from "@/fixtures/images";
+import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { useThemeColors } from "@/theme";
 import { motion } from "@/theme/motion";
 
@@ -54,6 +58,143 @@ function fitted(
 /** Drag (dp) or downward speed (dp/s) that closes the viewer. */
 const CLOSE_DRAG = 120;
 const CLOSE_FLICK = 900;
+/** Zoom limits and the double tap's step. */
+export const ZOOM_MAX = 4;
+export const ZOOM_DOUBLE_TAP = 2.5;
+
+/** A zoom kept inside its limits; near full view it snaps back to 1. */
+export function clampZoom(scale: number): number {
+  "worklet";
+  const s = Math.min(ZOOM_MAX, Math.max(1, scale));
+  return s < 1.05 ? 1 : s;
+}
+
+/** How far a zoomed photo may move before its edge leaves the frame. */
+function clampPan(v: number, size: number, scale: number): number {
+  "worklet";
+  const max = Math.max(0, (size * scale - size) / 2);
+  return Math.min(max, Math.max(-max, v));
+}
+
+type Rest = { s: number; x: number; y: number };
+const AT_REST: Rest = { s: 1, x: 0, y: 0 };
+
+/** One photo that pinches, double-taps and pans while zoomed. */
+function ZoomablePhoto({
+  width,
+  height,
+  onZoomed,
+  children,
+}: {
+  width: number;
+  height: number;
+  onZoomed: (zoomed: boolean) => void;
+  children: ReactNode;
+}) {
+  const reduced = useReducedMotion();
+  const scale = useSharedValue(1);
+  const startScale = useSharedValue(1);
+  const x = useSharedValue(0);
+  const y = useSharedValue(0);
+  const startX = useSharedValue(0);
+  const startY = useSharedValue(0);
+  // The resting transform as React state too: inside a Modal a commit can
+  // drop the animated style on Android, and the plain style keeps the photo
+  // where it was left (the Sheet/Overlay settled pattern).
+  const [rest, setRest] = useState<Rest>(AT_REST);
+  const settle = (r: Rest) => {
+    setRest(r);
+    onZoomed(r.s > 1);
+  };
+  const timing = { duration: motion.duration.fast };
+  const to = (v: number) => {
+    "worklet";
+    return reduced ? v : withTiming(v, timing);
+  };
+  const pinch = Gesture.Pinch()
+    .onStart(() => {
+      startScale.set(scale.get());
+    })
+    .onUpdate((e) => {
+      scale.set(Math.min(ZOOM_MAX, Math.max(1, startScale.get() * e.scale)));
+    })
+    .onEnd(() => {
+      const s = clampZoom(scale.get());
+      const nx = s === 1 ? 0 : clampPan(x.get(), width, s);
+      const ny = s === 1 ? 0 : clampPan(y.get(), height, s);
+      scale.set(to(s));
+      x.set(to(nx));
+      y.set(to(ny));
+      runOnJS(settle)({ s, x: nx, y: ny });
+    });
+  // A drag moves the photo only while it is zoomed; at full view it fails
+  // at once, so the pager and the swipe-down keep their drags.
+  const pan = Gesture.Pan()
+    .manualActivation(true)
+    .onTouchesMove((_e, manager) => {
+      if (scale.get() > 1) manager.activate();
+      else manager.fail();
+    })
+    .onStart(() => {
+      startX.set(x.get());
+      startY.set(y.get());
+    })
+    .onUpdate((e) => {
+      const s = scale.get();
+      x.set(clampPan(startX.get() + e.translationX, width, s));
+      y.set(clampPan(startY.get() + e.translationY, height, s));
+    })
+    .onEnd(() => {
+      runOnJS(settle)({ s: scale.get(), x: x.get(), y: y.get() });
+    });
+  const doubleTap = Gesture.Tap()
+    .numberOfTaps(2)
+    .onEnd((e, ok) => {
+      if (!ok) return;
+      if (scale.get() > 1) {
+        scale.set(to(1));
+        x.set(to(0));
+        y.set(to(0));
+        runOnJS(settle)(AT_REST);
+      } else {
+        const s = ZOOM_DOUBLE_TAP;
+        // Zooms in on the tapped point.
+        const nx = clampPan((width / 2 - e.x) * (s - 1), width, s);
+        const ny = clampPan((height / 2 - e.y) * (s - 1), height, s);
+        scale.set(to(s));
+        x.set(to(nx));
+        y.set(to(ny));
+        runOnJS(settle)({ s, x: nx, y: ny });
+      }
+    });
+  const gesture = Gesture.Simultaneous(pinch, pan, doubleTap);
+  const zoomStyle = useAnimatedStyle(() => ({
+    transform: [
+      { translateX: x.get() },
+      { translateY: y.get() },
+      { scale: scale.get() },
+    ],
+  }));
+  return (
+    <GestureDetector gesture={gesture}>
+      <Animated.View
+        style={[
+          { width, height, alignItems: "center", justifyContent: "center" },
+          {
+            transform: [
+              { translateX: rest.x },
+              { translateY: rest.y },
+              { scale: rest.s },
+            ],
+          },
+          zoomStyle,
+        ]}
+      >
+        {children}
+      </Animated.View>
+    </GestureDetector>
+  );
+}
 
 export function PhotoViewer({
   photos,
@@ -116,6 +257,8 @@ function ViewerBody({
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const [current, setCurrent] = useState(start);
+  // A zoomed photo keeps the drags: no paging, no swipe-down.
+  const [zoomed, setZoomed] = useState(false);
   const n = photos.length;
   const listRef = useRef<FlatList<PhotoSource>>(null);
   const dragFrom = useRef(0);
@@ -148,6 +291,7 @@ function ViewerBody({
   // otherwise it springs back. Sideways drags stay with the pager.
   const drag = useSharedValue(0);
   const pan = Gesture.Pan()
+    .enabled(!zoomed)
     .activeOffsetY(16)
     .failOffsetX([-16, 16])
     .onUpdate((e) => {
@@ -181,6 +325,7 @@ function ViewerBody({
             ref={listRef}
             data={photos as PhotoSource[]}
             horizontal
+            scrollEnabled={!zoomed}
             // No momentum of its own: the drag's end picks the page.
             decelerationRate={0}
             onScrollBeginDrag={onBeginDrag}
@@ -207,19 +352,25 @@ function ViewerBody({
                 accessibilityRole="image"
                 accessibilityLabel={`Bilde ${i + 1} av ${n}`}
               >
-                <LoadingImage
-                  source={item}
-                  contentFit="cover"
-                  // The small file the thumbnail just drew (in memory) paints on
-                  // the first frame, so the photo grows from the start (0457).
-                  placeholder={smallImage(item)}
-                  placeholderContentFit="cover"
-                  transition={150}
-                  style={[
-                    fitted(item, width - 16, height * 0.8),
-                    { borderRadius: 24 },
-                  ]}
-                />
+                <ZoomablePhoto
+                  width={width}
+                  height={height}
+                  onZoomed={setZoomed}
+                >
+                  <LoadingImage
+                    source={item}
+                    contentFit="cover"
+                    // The small file the thumbnail just drew (in memory) paints on
+                    // the first frame, so the photo grows from the start (0457).
+                    placeholder={smallImage(item)}
+                    placeholderContentFit="cover"
+                    transition={150}
+                    style={[
+                      fitted(item, width - 16, height * 0.8),
+                      { borderRadius: 24 },
+                    ]}
+                  />
+                </ZoomablePhoto>
               </View>
             )}
           />

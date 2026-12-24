@@ -2,6 +2,7 @@
 // back, a small centred caption, share and save. Saving is an account action:
 // guests get the sign-in prompt. Back falls back to the map on a cold deep
 // link (goBackOr).
+import { router, type Href } from "expo-router";
 import { useState } from "react";
 import { Share, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -10,6 +11,8 @@ import { PAGE_BAR_ROW } from "@/components/experience/ExperiencePage";
 import { useGuestMode } from "@/components/map/hooks/useGuestMode";
 import { useMapSaved } from "@/components/map/hooks/useMapSaved";
 import { SignInPrompt } from "@/components/SignInPrompt";
+import { showToast } from "@/components/Toast";
+import { confirmToast } from "@/copy/confirm";
 import { BACK_ICON, HeartToggle, IconButton, Text } from "@/components/ui";
 import { goBackOr } from "@/lib/navigation";
 
@@ -66,10 +69,27 @@ export function PageTopBar({
           void Share.share({ message: shareMessage }).catch(() => {})
         }
       />
+      {/* Save is the bookmark everywhere (controls review 2026-12-24, item 43;
+          the heart is Sveip's like), and says so when it saves (item 47). */}
       <HeartToggle
+        kind="bookmark"
         selected={saved}
         variant="ghost"
-        onToggle={() => (isGuest ? setSignIn(true) : toggle(savedKey))}
+        onToggle={() => {
+          if (isGuest) return setSignIn(true);
+          toggle(savedKey);
+          showToast(
+            saved
+              ? { title: "Fjernet fra Lagret", icon: "bookmark-outline" }
+              : {
+                  ...confirmToast.saved,
+                  action: {
+                    label: "Vis lagrede",
+                    onPress: () => router.push("/saved" as Href),
+                  },
+                },
+          );
+        }}
       />
       <SignInPrompt
         visible={signIn}
