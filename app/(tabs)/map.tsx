@@ -61,6 +61,7 @@ import {
   focusPadding,
   pageMidHeight,
 } from "@/components/map/services/pinCamera";
+import type { FrameGoal } from "@/components/map/services/bounds";
 import { preOpenSheet } from "@/components/map/services/sheetPreOpen";
 import { isPageKind } from "@/components/map/pageTarget";
 import { useTimeOfDayStyle } from "@/components/map/hooks/useTimeOfDayStyle";
@@ -93,6 +94,7 @@ import { setMapTarget } from "@/lib/signInReturn";
 // filters/search, discovery mode, selection (detail sheet), camera, location.
 // One empty list while loading, so the memoised map children keep their props.
 const NO_ITEMS: DiscoveryItem[] = [];
+const NO_FRAME = { n: 0, goal: "few" as FrameGoal };
 /** A linked item opens even if the basemap has not loaded by then. */
 const MAP_READY_FALLBACK_MS = 3000;
 
@@ -232,13 +234,19 @@ export default function MapScreen() {
   const [submitted, setSubmitted] = useState<string | null>(null);
   // New results ask the map to bring them into view when too few of them
   // are (MapboxMap frameRequest): a submitted search, applied filters, a
-  // mode, set in the same commit as the results.
-  const [frameRequest, setFrameRequest] = useState(0);
+  // mode, set in the same commit as the results. A submitted search shows
+  // all of its results, a new Hvor area the results around it
+  // (services/bounds.ts FrameGoal).
+  const [frame, setFrame] = useState<{ n: number; goal: FrameGoal }>(NO_FRAME);
+  const requestFrame = useCallback(
+    (goal: FrameGoal) => setFrame((f) => ({ n: f.n + 1, goal })),
+    [],
+  );
   if (queryKey && queryKey !== queriedKey) {
     setQueriedKey(queryKey);
     filters.setQuery(q ?? "");
     setSubmitted(q ?? "");
-    setFrameRequest((n) => n + 1);
+    requestFrame("all");
   }
   const searchQuery =
     submitted && submitted === filters.query ? submitted : null;
@@ -499,10 +507,10 @@ export default function MapScreen() {
       // then the map, list and pins render the new mode.
       startTransition(() => {
         setDiscoveryMode(m);
-        setFrameRequest((n) => n + 1);
+        requestFrame("few");
       });
     },
-    [setDiscoveryMode],
+    [setDiscoveryMode, requestFrame],
   );
 
   // Live with nothing on: over to Trending (M5).
@@ -576,27 +584,22 @@ export default function MapScreen() {
       if (next.whereArea && next.whereArea !== applied.whereArea) {
         const area = AREAS.find((a) => a.name === next.whereArea);
         if (area) {
+          // The results around the area come into view, not only its
+          // centre (walk 2026-12-24: area + dates + price left 16 hits and
+          // none in view).
           selectArea(area);
-          flyTo(area.coord, 13, { padding: browsePadding });
+          requestFrame("here");
         }
       } else if (!next.whereArea && applied.whereArea) {
         // Clearing Hvor goes back to your position when the phone may share
         // it (review 2026-12-19, Map #7); without permission it stays put.
         void locate(flyOnPosition());
       } else {
-        setFrameRequest((n) => n + 1);
+        requestFrame("few");
       }
       setFilters(next);
     },
-    [
-      applied,
-      setFilters,
-      selectArea,
-      flyTo,
-      browsePadding,
-      locate,
-      flyOnPosition,
-    ],
+    [applied, setFilters, selectArea, requestFrame, locate, flyOnPosition],
   );
 
   return (
@@ -635,7 +638,8 @@ export default function MapScreen() {
         onReady={handleMapReady}
         initialFocus={initialFocus}
         searchActive={filters.query.length > 0}
-        frameRequest={frameRequest}
+        frameRequest={frame.n}
+        frameGoal={frame.goal}
       />
       {/* A soft fade behind the status bar, as Google Maps has, so the clock
           and icons read over streets, labels and pins (0598). */}

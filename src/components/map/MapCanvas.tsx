@@ -20,6 +20,7 @@ import type { CameraTarget } from "./hooks/useMapCamera";
 import { markerPaint } from "./pinStyle";
 import { basemapPlaceholder } from "./mapStyles";
 import { USER_PUCK } from "./userPuck";
+import type { FrameGoal } from "./services/bounds";
 import { markerIcon } from "./services/markerIcon";
 import { PinGlyph, Text } from "@/components/ui";
 
@@ -86,6 +87,7 @@ type MapProps = {
   // frames them when too few are in view. SoftMap ignores it (it frames
   // its markers itself).
   frameRequest?: number;
+  frameGoal?: FrameGoal;
 };
 
 // User-location puck for the SoftMap fallback: an ember dot with a white ring
@@ -399,6 +401,7 @@ export const MapCanvas = memo(function MapCanvas({
   initialFocus,
   searchActive,
   frameRequest,
+  frameGoal,
   height = 160,
   fill = false,
 }: MapProps & { height?: number; fill?: boolean }) {
@@ -440,6 +443,7 @@ export const MapCanvas = memo(function MapCanvas({
           initialFocus={initialFocus}
           searchActive={searchActive}
           frameRequest={frameRequest}
+          frameGoal={frameGoal}
         />
       ) : (
         <SoftMap

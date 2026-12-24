@@ -79,6 +79,23 @@ export function firstViewCamera(
  *  the same places does not move the map. */
 export const RESULTS_IN_VIEW = 3;
 
+/** The zoom a new Hvor area opens at when none of the results are near it. */
+export const AREA_ZOOM = 13;
+
+/** What a frame request asks for (walk 2026-12-24):
+ *  - "few": new results (filters, a mode) come into view when fewer than
+ *    RESULTS_IN_VIEW are; with enough in view the camera stays.
+ *  - "all": a submitted search ("Vis alle 26 på kartet") shows all of its
+ *    results, as dots where a pin has no room, unless the view already does.
+ *  - "here": a new Hvor area frames the results around it, whatever the
+ *    view showed before (it was left at the area's centre with none). */
+export type FrameGoal = "few" | "all" | "here";
+
+/** How many results a frame wants in view for its goal. */
+export function framedWant(goal: FrameGoal, total: number): number {
+  return goal === "all" ? total : Math.min(RESULTS_IN_VIEW, total);
+}
+
 /** How many coordinates lie inside the visible bounds (rnmapbox's
  *  `getVisibleBounds`: [[east, north], [west, south]]) once the parts the
  *  controls cover are taken off, as fractions of the view's height and
@@ -100,8 +117,12 @@ export function countInView(
   return count;
 }
 
-export function needsResultsFrame(inView: number, total: number): boolean {
-  return inView < Math.min(RESULTS_IN_VIEW, total);
+export function needsResultsFrame(
+  inView: number,
+  total: number,
+  goal: FrameGoal = "few",
+): boolean {
+  return goal === "here" || inView < framedWant(goal, total);
 }
 
 /** A result as the map draws it: its spot and the zoom level from which it
@@ -134,8 +155,9 @@ export function resultsCamera(
   view: { width: number; height: number },
   padding: CameraPadding,
   dots = false,
+  goal: FrameGoal = "few",
 ): { center: [number, number]; zoom: number; drawn: number } {
-  const need = Math.min(RESULTS_IN_VIEW, pins.length);
+  const need = framedWant(goal, pins.length);
   // Nothing in reach of the widest frame: go as wide as framing allows.
   let best = { center: origin, zoom: RESULTS_MIN_ZOOM, drawn: 0 };
   const ox = mercX(origin[0]);

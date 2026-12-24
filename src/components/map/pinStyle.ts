@@ -57,6 +57,11 @@ export function markerPaint(
  *  across Akershus at 8, full pins from 11. */
 export const PIN_ZOOMS = [8, 11] as const;
 
+/** Glyphs and titles fade in across this zoom range as the pins reach full
+ *  size, following the pinch frame by frame (they switched on at once at zoom
+ *  11 before, 0967). */
+export const PIN_DETAIL_ZOOMS = [10.5, 11] as const;
+
 /** Pin sizes (dp) at PIN_ZOOMS: the circle, its ring, the experiences'
  *  white edge outside the ring, and the soft dark edge beyond that. A full
  *  pin is 33 dp across (user 2026-12-23 put it back after trying 15 dp, the

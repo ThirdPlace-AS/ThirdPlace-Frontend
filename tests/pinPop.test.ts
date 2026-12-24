@@ -6,6 +6,8 @@ import {
   POP_MS,
   firstPop,
   pinDiff,
+  popCover,
+  popHand,
   popHidden,
   popMove,
   popNewPins,
@@ -53,35 +55,68 @@ describe("first view", () => {
 describe("another set", () => {
   it("keeps staying pins out of the pop", () => {
     const s = popNewPins(settled("a", "b"), shape("b", "c"), false);
-    // Out first: only the leaving pin shrinks; the shape is still the old one.
+    // Out first: only the leaving pin fades; the shape is still the old one.
     expect(s.step).toBe("out");
     expect(s.drawn.features.map((f) => f.id)).toEqual(["a", "b"]);
-    expect(popTwin(s, true)).toEqual({ ids: ["a"], size: 1, duration: 0 });
-    expect(popTwin(popMove(s), true)).toEqual({
+    // prep: the twins draw nothing at the start opacity; the main layers
+    // still draw every shown pin and leave out the one the new set adds
+    // (not drawn in the old shape at this level) ahead of the swap.
+    expect(popTwin(s, true)).toEqual({ ids: [], size: 1, duration: 0 });
+    expect(popHidden(s)).toEqual(["c"]);
+    // cover: the twins draw the leaving pin too, with the fade's length.
+    const cover = popCover(s);
+    expect(popTwin(cover, true)).toEqual({
+      ids: ["a"],
+      size: 1,
+      duration: EXIT_MS,
+    });
+    expect(popHidden(cover)).toEqual(["c"]);
+    // move: the main layers let it go and the twin fades it out.
+    const out = popMove(cover);
+    expect(popTwin(out, true)).toEqual({
       ids: ["a"],
       size: 0,
       duration: EXIT_MS,
     });
-    expect(popHidden(s)).not.toContain("b");
-    // Then in: the new shape, only the arriving pin grows.
-    const inn = popSettle(popMove(s));
+    expect(popHidden(out)).toEqual(["c", "a"]);
+    expect(popHidden(out)).not.toContain("b");
+    // Then in: the arriving pin was left out ahead, so the new shape is
+    // drawn at once and the twins take it at 0.
+    const inn = popSettle(out);
     expect(inn.step).toBe("in");
+    expect(inn.phase).toBe("cover");
     expect(inn.drawn.features.map((f) => f.id)).toEqual(["b", "c"]);
-    expect(popTwin(inn, true)).toMatchObject({ ids: ["c"], size: 0 });
-    expect(popTwin(popMove(inn), true)).toEqual({
+    expect(popHidden(inn)).toEqual(["c", "a"]);
+    expect(popTwin(inn, true)).toEqual({
+      ids: ["c"],
+      size: 0,
+      duration: POP_MS,
+    });
+    const shown = popMove(inn);
+    expect(popTwin(shown, true)).toEqual({
       ids: ["c"],
       size: 1,
       duration: POP_MS,
     });
     // The gone pin stays hidden until the pop ends (old data on screen).
-    expect(popHidden(inn)).toEqual(["c", "a"]);
-    expect(popHidden(inn)).not.toContain("b");
+    expect(popHidden(shown)).toEqual(["c", "a"]);
+    expect(popHidden(shown)).not.toContain("b");
+    // hand: the main layers take the new pin back while the twin still
+    // draws it whole, then the pop ends.
+    const hand = popHand(shown);
+    expect(popHidden(hand)).toEqual(["a"]);
+    expect(popTwin(hand, false).size).toBe(1);
+    expect(popSettle(hand).step).toBe("idle");
   });
 
   it("only grows when nothing leaves", () => {
     const s = popNewPins(settled("a"), shape("a", "b"), false);
     expect(s.step).toBe("in");
     expect(s.enter).toEqual(["b"]);
+    // The new pin is left out before the shape that has it is drawn.
+    expect(s.drawn.features.map((f) => f.id)).toEqual(["a"]);
+    expect(popHidden(s)).toEqual(["b"]);
+    expect(popCover(s).drawn.features.map((f) => f.id)).toEqual(["a", "b"]);
   });
 
   it("keeps a re-sort still", () => {

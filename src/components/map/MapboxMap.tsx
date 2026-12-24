@@ -42,6 +42,7 @@ import {
   PIN_GLYPH,
   PIN_SIZE,
   PIN_TITLE_OFFSET,
+  PIN_DETAIL_ZOOMS,
   PIN_ZOOMS,
   pinPaint,
 } from "./pinStyle";
@@ -53,8 +54,10 @@ import {
   type TerrainPaint,
 } from "./terrainStyle";
 import {
+  AREA_ZOOM,
   countInView,
   firstViewCamera,
+  type FrameGoal,
   needsResultsFrame,
   resultsCamera,
   selectionZoom,
@@ -78,11 +81,12 @@ import {
   POP_MS,
   SETTLE_MS,
   firstPop,
+  popCover,
+  popHand,
   popHidden,
   popMove,
   popNewPins,
   popSettle,
-  popSize,
   popTwin,
 } from "./services/pinPop";
 import { allPinGlyphs, markerIcon } from "./services/markerIcon";
@@ -188,10 +192,71 @@ const byZoom = (v: readonly [number, number]) =>
     PIN_ZOOMS[1],
     v[1],
   ] as unknown as number;
+// An opacity that fades in across PIN_DETAIL_ZOOMS up to `to` (glyphs and
+// titles, as the pins reach full size).
+const detailOpacity = (to: number) =>
+  [
+    "interpolate",
+    ["linear"],
+    ["zoom"],
+    PIN_DETAIL_ZOOMS[0],
+    0,
+    PIN_DETAIL_ZOOMS[1],
+    to,
+  ] as unknown as number;
 // Nothing hidden (a stable value).
 const NONE: readonly string[] = [];
 // Matches no pin (the twin layers while nothing moves).
 const NO_PIN: Filter = ["has", "__none"];
+
+// Two frames: long enough for the native map to draw one change before the
+// next (0967).
+const FRAME_MS = 32;
+
+/** A level's fade, a step at a time (0967). The pins between `lo` and `hi`
+ *  pass to the twin layers, fade there, and pass back (in) or go (out):
+ *  - prep: the twins, drawing nothing, take the start opacity;
+ *  - cover: the twins draw the pins too, alike, over the main layers;
+ *  - move: the main layers let the leaving pins go, the twins fade;
+ *  - hand (in only): the main layers take the new pins back;
+ *  - done: the twins draw nothing again. */
+type Fade = {
+  lo: number;
+  hi: number;
+  dir: LevelFade["dir"];
+  step: "prep" | "cover" | "move" | "hand" | "done";
+};
+
+const fadeMs = (dir: Fade["dir"]) =>
+  dir === "in" ? motion.duration.pinReveal : motion.duration.pinHide;
+
+function nextFadeStep(f: Fade): Fade["step"] | null {
+  if (f.step === "prep") return "cover";
+  if (f.step === "cover") return "move";
+  if (f.step === "move") return f.dir === "in" ? "hand" : "done";
+  if (f.step === "hand") return "done";
+  return null;
+}
+
+// The level the main layers draw: the pins pass to and from the twins only
+// while both draw them alike.
+function fadeMainLevel(f: Fade): number {
+  if (f.dir === "in")
+    return f.step === "hand" || f.step === "done" ? f.hi : f.lo;
+  return f.step === "prep" || f.step === "cover" ? f.hi : f.lo;
+}
+
+// The glyphs: in as the circles start to fade in, out as they start to fade
+// out.
+function fadeIconLevel(f: Fade): number {
+  return f.step === "prep" || f.step === "cover"
+    ? f.dir === "in"
+      ? f.lo
+      : f.hi
+    : f.dir === "in"
+      ? f.hi
+      : f.lo;
+}
 // The pins shown at a level: those first shown at it or below.
 const shownAt = (level: number): Filter => ["<=", ["get", "minLevel"], level];
 const HAS_HEADING: Filter = ["has", "heading"];
@@ -216,6 +281,7 @@ export const MapboxMap = memo(function MapboxMap({
   initialFocus = null,
   searchActive = false,
   frameRequest = 0,
+  frameGoal = "few",
 }: {
   markers: DiscoveryItem[];
   selectedMarkerId?: string | null;
@@ -255,6 +321,8 @@ export const MapboxMap = memo(function MapboxMap({
    *  too few of the new results are in view, the camera frames them once
    *  (services/bounds.ts, needsResultsFrame). */
   frameRequest?: number;
+  /** What that request asks for (services/bounds.ts FrameGoal). */
+  frameGoal?: FrameGoal;
 }) {
   const paint = useMemo(() => pinPaint(pin, darkBasemap), [darkBasemap]);
   const relief = useMemo(() => terrainPaint(darkBasemap), [darkBasemap]);
@@ -509,6 +577,18 @@ export const MapboxMap = memo(function MapboxMap({
       coord: m.coord,
       minLevel: reveal.minLevel.get(m.markerId) ?? LEAF_LEVEL,
     }));
+    const goal = frameGoal;
+    // A new area with nothing to show: its centre, as before.
+    if (pins.length === 0 && goal === "here") {
+      levels.aim(AREA_ZOOM);
+      cameraRef.current?.setCamera({
+        centerCoordinate: getOrigin().coord,
+        zoomLevel: AREA_ZOOM,
+        animationMode: "flyTo",
+        animationDuration: reducedRef.current ? 0 : motion.duration.recenter,
+      });
+      return;
+    }
     if (pins.length === 0) return;
     const map = mapRef.current;
     if (!map) return;
@@ -535,16 +615,18 @@ export const MapboxMap = memo(function MapboxMap({
             right: RESULTS_PADDING.right / width,
           },
         );
-        if (!needsResultsFrame(inView, pins.length)) return;
+        if (!needsResultsFrame(inView, pins.length, goal)) return;
         const cam = resultsCamera(
           getOrigin().coord,
           pins,
           { width, height },
           RESULTS_PADDING,
           dots,
+          goal,
         );
-        // No frame draws more than the view already does: stay.
-        if (cam.drawn <= inView) return;
+        // No frame draws more than the view already does: stay (a new
+        // area always goes there).
+        if (goal !== "here" && cam.drawn <= inView) return;
         levels.aim(cam.zoom);
         cameraRef.current?.setCamera({
           centerCoordinate: cam.center,
@@ -560,7 +642,7 @@ export const MapboxMap = memo(function MapboxMap({
         });
       })
       .catch(() => {});
-  }, [frameRequest, markers, levels, reveal, searchActive]);
+  }, [frameRequest, frameGoal, markers, levels, reveal, searchActive]);
 
   // A pin tap. Stable, so the pins source never re-renders for it.
   const handlePinPress = useCallback(
@@ -916,9 +998,9 @@ function pinBodyStyles(
     // stand off pale map areas (user 2026-11-11). Self-lit like the pins.
     shadow: {
       circleColor: paint.shadow,
-      circleRadius: byZoom(popSize(PIN_EDGE_RADIUS.shadow, size)),
-      circleRadiusTransition: move,
-      circleOpacity: PIN_SHADOW.opacity,
+      circleRadius: byZoom(PIN_EDGE_RADIUS.shadow),
+      circleOpacity: PIN_SHADOW.opacity * size,
+      circleOpacityTransition: move,
       circleBlur: PIN_SHADOW.blur,
       circleEmissiveStrength: 1,
     },
@@ -926,32 +1008,36 @@ function pinBodyStyles(
     // vanished on the night basemap (user 2026-11-11).
     edge: {
       circleColor: paint.edge,
-      circleRadius: byZoom(popSize(PIN_EDGE_RADIUS.edge, size)),
-      circleRadiusTransition: move,
-      circleStrokeWidth: byZoom(popSize(PIN_SIZE.edge, size)),
-      circleStrokeWidthTransition: move,
+      circleRadius: byZoom(PIN_EDGE_RADIUS.edge),
+      circleOpacity: size,
+      circleOpacityTransition: move,
+      circleStrokeWidth: byZoom(PIN_SIZE.edge),
       circleStrokeColor: paint.edge,
+      circleStrokeOpacity: size,
+      circleStrokeOpacityTransition: move,
       circleEmissiveStrength: 1,
     },
     // The pins, filled by pin group (what the pin is). A thick
     // white stroke keeps every pin legible on any basemap
     // (light/dark/satellite) — the fill is a fixed value and never derives
     // from the map. circleEmissiveStrength:1 makes the pin fully self-lit
-    // so the Mapbox Standard light preset (day/dusk/night) can't dim it
+    // so the Mapbox Standard light preset (day/dusk/night) can"t dim it
     // toward the dark basemap — without it, circle layers default to
     // emissive 0 and the night preset renders them near-black.
     points: {
       circleColor: paint.pointFill,
       // Small dots when zoomed far out (Phase 19: pins across Akershus),
       // full pins from zoom 11.
-      circleRadius: byZoom(popSize(PIN_SIZE.radius, size)),
-      circleRadiusTransition: move,
-      circleStrokeWidth: byZoom(popSize(PIN_SIZE.ring, size)),
-      circleStrokeWidthTransition: move,
+      circleRadius: byZoom(PIN_SIZE.radius),
+      circleOpacity: size,
+      circleOpacityTransition: move,
+      circleStrokeWidth: byZoom(PIN_SIZE.ring),
       circleStrokeColor: paint.pointStroke,
+      circleStrokeOpacity: size,
+      circleStrokeOpacityTransition: move,
       circleEmissiveStrength: 1,
     },
-    // The pin's glyph, centred on its circle. Emissive like the circles
+    // The pin"s glyph, centred on its circle. Emissive like the circles
     // so dusk/night presets never dim it.
     icon: {
       iconImage: ["get", "icon"],
@@ -959,8 +1045,9 @@ function pinBodyStyles(
       // Pins claim their space, so titles never draw over another pin.
       iconIgnorePlacement: false,
       iconEmissiveStrength: 1,
-      // A glyph's size is a layout value (no transition): it fades.
-      iconOpacity: size,
+      // A glyph"s size is a layout value (no transition): it fades, and
+      // comes in with the zoom as the pin reaches full size.
+      iconOpacity: detailOpacity(size),
       iconOpacityTransition: move,
     },
   };
@@ -989,12 +1076,15 @@ type PinFilters = {
   mainEdge: Filter;
   twin: Filter;
   twinEdge: Filter;
+  icon: Filter;
 };
 const IS_EXPERIENCE: Filter = ["==", ["get", "kind"], "experience"];
 
 function pinFilters({
   level,
   mainLevel,
+  iconLevel,
+  iconHidden,
   twin,
   hidden,
   gone,
@@ -1003,6 +1093,12 @@ function pinFilters({
 }: {
   level: number;
   mainLevel: number;
+  /** A level's fade: the glyphs drawn (all the arriving ones, none of the
+   *  leaving ones). Null while no fade runs. */
+  iconLevel: number | null;
+  /** The glyphs left out: a pop's leaving ones once their circles fade. The
+   *  arriving ones are in from the start (Mapbox fades a glyph in itself). */
+  iconHidden: readonly string[];
   twin: Filter;
   hidden: readonly string[];
   gone: readonly string[];
@@ -1020,6 +1116,12 @@ function pinFilters({
   const twins = except(twin, suppressed);
   // Leaving pins take no taps and lose their titles; arriving ones have both.
   const drawn = except(shownAt(level), [...gone, ...suppressed]);
+  // Names come and go with the glyphs, as the circles start to fade.
+  const named = except(shownAt(iconLevel ?? level), [
+    ...gone,
+    ...iconHidden,
+    ...suppressed,
+  ]);
   const dotted = except(
     [">", ["get", "minLevel"], level],
     [...gone, ...suppressed],
@@ -1027,11 +1129,19 @@ function pinFilters({
   return {
     hit: drawn,
     dots: dots ? dotted : NO_PIN,
-    titles: drawn,
+    titles: named,
     main,
     mainEdge: ["all", main, IS_EXPERIENCE],
     twin: twins,
     twinEdge: ["all", twins, IS_EXPERIENCE],
+    // Fades and pops keep every glyph in the one icon layer: Mapbox fades a
+    // symbol in when a filter adds it and keeps the ones it already shows,
+    // while a glyph moved between layers counted as new and blinked when its
+    // fade ended (0967). Glyphs come and go as their circles start to fade.
+    icon: except(shownAt(iconLevel ?? mainLevel), [
+      ...iconHidden,
+      ...suppressed,
+    ]),
   };
 }
 
@@ -1083,7 +1193,13 @@ const PinsSource = memo(function PinsSource({
   // in as the zoom gives them room, shrinking out as it takes it).
   const level = useSyncExternalStore(levels.subscribe, levels.get);
   const [drawnLevel, setDrawnLevel] = useState(level);
-  const [fade, setFade] = useState<LevelFade | null>(null);
+  const [fade, setFade] = useState<Fade | null>(null);
+  // The twin layers' opacity while nothing moves: where the last fade or pop
+  // ended. Mapbox can apply two changes sent in one update a frame apart, so
+  // no step changes two things that must land together (0967): the twins
+  // never change their filter and their opacity at once, and pins pass
+  // between the main and twin layers only while both draw them alike.
+  const [restSize, setRestSize] = useState(1);
   const drawnRef = useRef(drawnLevel);
   useEffect(() => {
     drawnRef.current = drawnLevel;
@@ -1107,51 +1223,70 @@ const PinsSource = memo(function PinsSource({
     setPop((s) => popNewPins(s, shape, reduced, (x) => shownIds(x, level)));
     setFade(null);
   }
-  // A new level: the pins it adds grow in, the ones it drops shrink out
+  // A new level: the pins it adds fade in, the ones it drops fade out
   // (Mapbox's symbol fade, timed: Mapbox lets a style follow the zoom only as
-  // a whole layer, so a per-pin fade cannot follow the pinch). A change in
-  // the middle of a fade starts from where that one ends. While a pop runs,
-  // or with Reduser bevegelse, the level swaps at once.
+  // a whole layer, so a per-pin fade cannot follow the pinch). While a pop
+  // runs, or with Reduser bevegelse, the level swaps at once.
+  //
+  // A change in the middle of a fade never snaps a pin (0967): one that
+  // turns the fade back (zooming out again before the pins are in) runs it
+  // backwards from where they are, since Mapbox starts a transition from the
+  // value it draws, or drops it if nothing has moved yet; any other waits for
+  // the fade to end, and the next fade then goes straight to the level the
+  // camera is at.
   if (level !== drawnLevel) {
-    setDrawnLevel(level);
-    setFade(
-      ready && !reduced && pop.step === "idle"
-        ? levelFade(drawnLevel, level)
-        : null,
-    );
+    if (!ready || reduced || pop.step !== "idle") {
+      setDrawnLevel(level);
+      setFade(null);
+    } else if (!fade) {
+      const next = levelFade(drawnLevel, level);
+      setDrawnLevel(level);
+      setFade(
+        next && {
+          lo: next.lo,
+          hi: next.hi,
+          dir: next.dir,
+          // Already at the start opacity: nothing to prepare.
+          step: restSize === (next.dir === "in" ? 0 : 1) ? "cover" : "prep",
+        },
+      );
+    } else if (level === (fade.dir === "in" ? fade.lo : fade.hi)) {
+      setDrawnLevel(level);
+      if (fade.step === "prep" || fade.step === "cover") setFade(null);
+      else if (fade.step !== "done")
+        setFade({
+          ...fade,
+          dir: fade.dir === "in" ? "out" : "in",
+          step: "move",
+        });
+    }
   }
-  // Each step starts from a still frame, then moves; its end swaps (out) or
-  // settles (in). The first view's grow waits for the style (`ready`): the
-  // pins sit at 0 until then and grow in the render that sees it (a timer
-  // there fired over a second late, the JS thread busy with the map's start).
+  // Each step goes prep → cover → move (→ hand), a change at a time; its end
+  // swaps (out) or settles (in). The first view's fade waits for the style
+  // (`ready`): the pins sit at 0 until then and fade in in the render that
+  // sees it (a timer there fired over a second late, the JS thread busy with
+  // the map's start).
   useEffect(() => {
     if (pop.step === "idle") return;
-    if (!pop.moving) {
-      const t = setTimeout(() => setPop(popMove), POP_DELAY_MS);
-      return () => clearTimeout(t);
-    }
-    if (pop.step === "in" && !ready) return;
-    const t = setTimeout(
-      () => setPop((s) => popSettle(s, (x) => shownIds(x, drawnRef.current))),
-      (pop.step === "out" ? EXIT_MS : POP_MS) + SETTLE_MS,
-    );
+    const settle = () =>
+      setPop((s) => popSettle(s, (x) => shownIds(x, drawnRef.current)));
+    let t: ReturnType<typeof setTimeout>;
+    if (pop.phase === "prep") t = setTimeout(() => setPop(popCover), FRAME_MS);
+    else if (pop.phase === "cover")
+      t = setTimeout(() => setPop(popMove), POP_DELAY_MS);
+    else if (pop.phase === "hand") t = setTimeout(settle, FRAME_MS);
+    else if (pop.step === "out") t = setTimeout(settle, EXIT_MS + SETTLE_MS);
+    else if (!ready) return;
+    else t = setTimeout(() => setPop(popHand), POP_MS + SETTLE_MS);
     return () => clearTimeout(t);
-  }, [pop.step, pop.moving, ready, shownIds]);
+  }, [pop.step, pop.phase, ready, shownIds]);
   // The same for a level's fade.
   useEffect(() => {
     if (!fade) return;
-    if (!fade.moving) {
-      const t = setTimeout(
-        () => setFade((f) => (f === fade ? { ...f, moving: true } : f)),
-        POP_DELAY_MS,
-      );
-      return () => clearTimeout(t);
-    }
+    const next = nextFadeStep(fade);
     const t = setTimeout(
-      () => setFade((f) => (f === fade ? null : f)),
-      (fade.dir === "in"
-        ? motion.duration.pinReveal
-        : motion.duration.pinHide) + SETTLE_MS,
+      () => setFade((f) => (f === fade ? next && { ...fade, step: next } : f)),
+      fade.step === "move" ? fadeMs(fade.dir) + SETTLE_MS : FRAME_MS,
     );
     return () => clearTimeout(t);
   }, [fade]);
@@ -1172,22 +1307,26 @@ const PinsSource = memo(function PinsSource({
       };
     if (fade) {
       const end = fade.dir === "in" ? 1 : 0;
+      const moved = fade.step === "move" || fade.step === "hand";
       return {
-        filter: [
-          "all",
-          [">", ["get", "minLevel"], fade.lo],
-          shownAt(fade.hi),
-        ] as Filter,
-        size: fade.moving ? end : 1 - end,
-        duration: fade.moving
-          ? fade.dir === "in"
-            ? motion.duration.pinReveal
-            : motion.duration.pinHide
-          : 0,
+        filter:
+          fade.step === "prep" || fade.step === "done"
+            ? NO_PIN
+            : ([
+                "all",
+                [">", ["get", "minLevel"], fade.lo],
+                shownAt(fade.hi),
+              ] as Filter),
+        size: moved || fade.step === "done" ? end : 1 - end,
+        // Set a step before the opacity moves: a transition sent with its
+        // value can reach the map after it, and the pins jumped (0967).
+        duration: fade.step === "prep" ? 0 : fadeMs(fade.dir),
       };
     }
-    return { filter: NO_PIN, size: 1, duration: 0 };
-  }, [pop.step, popping, fade, drawnLevel]);
+    return { filter: NO_PIN, size: restSize, duration: 0 };
+  }, [pop.step, popping, fade, drawnLevel, restSize]);
+  if ((pop.step !== "idle" || fade) && restSize !== twin.size)
+    setRestSize(twin.size);
   // Google's "required and hides optional": the selected pin always shows,
   // and the shown pins its room covers step aside until it is closed.
   const suppressed = useMemo(
@@ -1202,7 +1341,15 @@ const PinsSource = memo(function PinsSource({
     () =>
       pinFilters({
         level: drawnLevel,
-        mainLevel: fade ? fade.lo : drawnLevel,
+        mainLevel: fade ? fadeMainLevel(fade) : drawnLevel,
+        // A glyph comes and goes as its circle starts to fade: Mapbox fades
+        // a glyph in itself, and a glyph moved between layers blinked.
+        iconLevel: fade ? fadeIconLevel(fade) : null,
+        // Arriving glyphs come in as their circles start to fade in.
+        iconHidden:
+          pop.step === "in" && (pop.phase === "move" || pop.phase === "hand")
+            ? pop.leave
+            : hidden,
         twin: twin.filter,
         hidden,
         gone: pop.leave,
@@ -1215,6 +1362,8 @@ const PinsSource = memo(function PinsSource({
       twin.filter,
       hidden,
       pop.leave,
+      pop.step,
+      pop.phase,
       suppressed,
       searchActive,
     ],
@@ -1264,7 +1413,7 @@ const PinsSource = memo(function PinsSource({
         textOffset: [0, PIN_TITLE_OFFSET],
         textAllowOverlap: false,
         textOptional: true,
-        textOpacity: shown,
+        textOpacity: detailOpacity(shown),
         textOpacityTransition: appear,
       },
       // Selected-point highlight ring
@@ -1312,8 +1461,10 @@ const PinsSource = memo(function PinsSource({
       id="discovery"
       // Every pin; each layer's filter picks the ones its level shows
       // (minLevel, services/pinReveal.ts), so a zoom never re-sends the
-      // shape.
-      shape={shape}
+      // shape. New data is drawn once its pop has let the leaving pins fade
+      // and left the arriving ones out (pop.drawn): drawn at once, it showed
+      // the new pins whole before they faded in (0967).
+      shape={pop.drawn}
       onPress={onPress}
     >
       {/* Taps: a dot's target is smaller and sits under the pins', so a
@@ -1359,22 +1510,16 @@ const PinsSource = memo(function PinsSource({
       <SymbolLayer
         id="point-title"
         filter={filters.titles}
-        // Titles once the pins are full size.
-        minZoomLevel={PIN_ZOOMS[1]}
+        // Titles fade in as the pins reach full size.
+        minZoomLevel={PIN_DETAIL_ZOOMS[0]}
         style={styles.title}
       />
       <SymbolLayer
         id="point-icon"
-        filter={filters.main}
-        // Glyphs from zoom 11, when the pins are full size.
-        minZoomLevel={PIN_ZOOMS[1]}
+        filter={filters.icon}
+        // Glyphs fade in as the pins reach full size.
+        minZoomLevel={PIN_DETAIL_ZOOMS[0]}
         style={full.icon}
-      />
-      <SymbolLayer
-        id="point-icon-pop"
-        filter={filters.twin}
-        minZoomLevel={PIN_ZOOMS[1]}
-        style={moving.icon}
       />
       <CircleLayer
         ref={selectedLayers.ring}

@@ -47,6 +47,12 @@ describe("needsResultsFrame", () => {
     expect(needsResultsFrame(2, 2)).toBe(false);
     expect(needsResultsFrame(0, 0)).toBe(false);
   });
+
+  it("wants every result of a submitted search, and always moves to a new area", () => {
+    expect(needsResultsFrame(3, 26, "all")).toBe(true);
+    expect(needsResultsFrame(26, 26, "all")).toBe(false);
+    expect(needsResultsFrame(40, 428, "here")).toBe(true);
+  });
 });
 
 describe("resultsCamera", () => {
@@ -78,6 +84,15 @@ describe("resultsCamera", () => {
     expect(resultsCamera(origin, withFar, view, padding).zoom).toBe(
       resultsCamera(origin, shown(oslo), view, padding).zoom,
     );
+  });
+
+  it("shows every result of a submitted search, the far one too", () => {
+    // "Vis alle N på kartet" (walk 2026-12-24 showed 3 of 26 zoomed in).
+    const withFar = shown([...oslo, [10.45, 59.8]]); // Asker
+    const few = resultsCamera(origin, withFar, view, padding, true);
+    const all = resultsCamera(origin, withFar, view, padding, true, "all");
+    expect(all.drawn).toBe(4);
+    expect(all.zoom).toBeLessThan(few.zoom);
   });
 
   it("stays at street level when three already draw there", () => {
