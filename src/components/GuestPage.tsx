@@ -99,7 +99,6 @@ export function LockedState({
       <View className="max-w-xs items-center gap-2">
         <Text
           variant="title"
-          weight="semibold"
           className="text-center"
           accessibilityRole="header"
         >

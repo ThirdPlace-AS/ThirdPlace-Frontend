@@ -100,7 +100,7 @@ export function ChoiceCards({
             }
             accessibilityState={{ checked: on }}
             onPress={() => onChange(c.value)}
-            pressedScale={0.99}
+            press="card"
             contentClassName={`min-h-14 flex-row items-center gap-3 rounded-md border bg-surface px-4 py-3 ${
               on ? "border-ink" : "border-line"
             }`}
@@ -181,7 +181,7 @@ export function ChoiceTiles({
                 }
                 accessibilityState={{ checked: on }}
                 onPress={() => onPress(c.value)}
-                pressedScale={0.98}
+                press="card"
                 contentClassName={`items-center justify-center gap-2 rounded-md border px-2 py-3 ${
                   on ? "border-ink bg-surfaceMuted" : "border-line bg-surface"
                 }`}
@@ -317,16 +317,12 @@ export function CountStepper({
               onPress={() => set(p)}
               // About 36 tall: 6 above and below make 48 (HIG review, 0836).
               hitSlop={{ top: 6, bottom: 6 }}
-              pressedScale={0.96}
+              press="small"
               contentClassName={`items-center rounded-full border py-2 ${
                 on ? "border-ink bg-ink" : "border-edge bg-surface"
               }`}
             >
-              <Text
-                variant="label"
-                weight="semibold"
-                tone={on ? "onInk" : "ink"}
-              >
+              <Text variant="label" tone={on ? "onInk" : "ink"}>
                 {String(p)}
               </Text>
             </Pressable>
@@ -370,7 +366,7 @@ export function LevelMeter({
             accessibilityLabel={o}
             accessibilityState={{ checked: on }}
             onPress={() => onChange(o)}
-            pressedScale={0.98}
+            press="card"
             contentClassName={`items-center gap-2 rounded-md border px-2 pb-3 pt-4 ${
               on ? "border-ink bg-surfaceMuted" : "border-line bg-surface"
             }`}
@@ -483,14 +479,12 @@ export function StepTimeline({
           onPress={() => onChange([...steps, ""])}
           className="self-start"
           contentClassName="flex-row items-center gap-3"
-          pressedScale={0.98}
+          press="card"
         >
           <View className="h-8 w-8 items-center justify-center rounded-full border border-dashed border-line">
             <Icon name="add" size="sm" tone="ink" />
           </View>
-          <Text variant="label" weight="semibold">
-            Legg til et steg
-          </Text>
+          <Text variant="label">Legg til et steg</Text>
         </Pressable>
       ) : null}
     </View>
@@ -582,7 +576,6 @@ export function OwnTags({
               >
                 <Text
                   variant="label"
-                  weight="semibold"
                   tone={tidy.length < 2 || taken ? "muted" : undefined}
                 >
                   Legg til
@@ -606,14 +599,12 @@ export function OwnTags({
           onPress={() => setOpen(true)}
           className="self-start"
           contentClassName="flex-row items-center gap-3"
-          pressedScale={0.98}
+          press="card"
         >
           <View className="h-8 w-8 items-center justify-center rounded-full border border-dashed border-line">
             <Icon name="add" size="sm" tone="ink" />
           </View>
-          <Text variant="label" weight="semibold">
-            Legg til egen
-          </Text>
+          <Text variant="label">Legg til egen</Text>
         </Pressable>
       ) : (
         <Text variant="caption" tone="muted">
@@ -669,7 +660,7 @@ export function CategoryTiles({
           extra ? `${extra}. Endre kategori` : "Flere kategorier. Alle typer"
         }
         onPress={() => setOpen(true)}
-        pressedScale={0.99}
+        press="card"
         contentClassName={`flex-row items-center gap-3 rounded-md border px-4 py-3 ${
           extra ? "border-ink bg-surfaceMuted" : "border-line bg-surface"
         }`}
@@ -680,9 +671,7 @@ export function CategoryTiles({
           tone="ink"
         />
         <View className="flex-1">
-          <Text variant="label" weight="semibold">
-            {extra ?? "Flere kategorier"}
-          </Text>
+          <Text variant="label">{extra ?? "Flere kategorier"}</Text>
           <Text variant="caption" tone="muted">
             {extra ? "Trykk for å endre" : "Alle typer, eller skriv din egen"}
           </Text>
@@ -760,7 +749,7 @@ function KindList({
   if (shown.length === 0) return null;
   return (
     <View className="gap-2">
-      <Text variant="micro" weight="semibold" tone="muted">
+      <Text variant="micro" tone="muted">
         {q ? "Treff" : "Alle typer steder"}
       </Text>
       <ChipGroup
@@ -805,7 +794,7 @@ export function IdeaTiles({
                 accessibilityLabel={`Start fra ${idea.name}`}
                 accessibilityState={{ selected: picked === idea.name }}
                 onPress={() => onPick(idea)}
-                pressedScale={0.98}
+                press="card"
                 contentClassName={`items-center justify-center gap-2 rounded-md bg-surface px-2 py-3 ${
                   picked === idea.name
                     ? "border-2 border-ink"
@@ -872,13 +861,11 @@ export function MoreOptions({
           if (!open) reveal(box.current);
           setOpen(!open);
         }}
-        pressedScale={0.99}
+        press="card"
         contentClassName="flex-row items-center gap-3 border-t border-line pt-4"
       >
         <View className="flex-1 gap-1">
-          <Text variant="label" weight="semibold">
-            {title}
-          </Text>
+          <Text variant="label">{title}</Text>
           <Text variant="caption" tone="muted" numberOfLines={1}>
             {names.join(" · ")}
           </Text>

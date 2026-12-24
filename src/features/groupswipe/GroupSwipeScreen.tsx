@@ -12,8 +12,13 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   Avatar,
   BACK_ICON,
+  Button,
+  Card,
+  Chip,
   Icon,
   IconButton,
+  Input,
+  KeyboardAvoider,
   ListRow,
   pageBody,
   Pressable as UIPressable,
@@ -22,10 +27,6 @@ import {
   StatusBarStyle,
   StickyFooter,
   Text,
-  KeyboardAvoider,
-  Button,
-  Chip,
-  Input,
 } from "@/components/ui";
 import { showToast } from "@/components/Toast";
 import { SignInPrompt } from "@/components/SignInPrompt";
@@ -235,7 +236,7 @@ export default function GroupSwipeScreen() {
 
   return (
     <Screen>
-      <View className="min-h-12 flex-row items-center justify-between px-gutter">
+      <View className="min-h-target flex-row items-center justify-between px-gutter">
         <IconButton icon={BACK_ICON} label="Tilbake" onPress={back} />
         <View className="w-10" />
       </View>
@@ -261,7 +262,7 @@ export default function GroupSwipeScreen() {
               maxLength={40}
             />
             <View className="gap-2">
-              <Text variant="label" weight="semibold">
+              <Text variant="label">
                 Inviter venner
                 {invited.length ? ` · ${invited.length} valgt` : ""}
               </Text>
@@ -307,20 +308,16 @@ export default function GroupSwipeScreen() {
               </ScrollRow>
             </View>
             {fromSaved ? (
-              <View className="gap-1 rounded-md border border-line bg-surface p-3">
-                <Text variant="label" weight="semibold">
-                  Kortstokk: Lagret ({deck.length})
-                </Text>
+              <Card className="gap-1" padding="compact">
+                <Text variant="label">Kortstokk: Lagret ({deck.length})</Text>
                 <Text variant="caption" tone="muted">
                   Dere sveiper på opplevelsene du har lagret.
                 </Text>
-              </View>
+              </Card>
             ) : (
               <>
                 <View className="gap-2">
-                  <Text variant="label" weight="semibold">
-                    Filtre for gruppen
-                  </Text>
+                  <Text variant="label">Filtre for gruppen</Text>
                   <ScrollRow>
                     {FILTERS.map((f) => (
                       <Chip
@@ -339,9 +336,7 @@ export default function GroupSwipeScreen() {
                   </ScrollRow>
                 </View>
                 <View className="gap-2">
-                  <Text variant="label" weight="semibold">
-                    Tid tilgjengelig
-                  </Text>
+                  <Text variant="label">Tid tilgjengelig</Text>
                   <ScrollRow radio>
                     {TIMES.map((t) => (
                       <Chip
@@ -399,7 +394,7 @@ export default function GroupSwipeScreen() {
             <MemberRow key={f.id} person={f} ready={ready.includes(f.id)} />
           ))}
           {filters.length || time ? (
-            <View className="gap-2 rounded-md border border-line bg-surface p-4">
+            <Card className="gap-2">
               <Text variant="title" accessibilityRole="header">
                 Økt-innstillinger
               </Text>
@@ -415,7 +410,7 @@ export default function GroupSwipeScreen() {
                   </View>
                 ))}
               </View>
-            </View>
+            </Card>
           ) : null}
           <Text variant="caption" tone="muted" className="text-center">
             {ready.length} av {friends.length} klare
@@ -474,7 +469,7 @@ function GroupDeckHeader({
         onPress={onBack}
       />
       <View className="flex-1" pointerEvents="none">
-        <Text variant="label" weight="semibold" tone={tone} numberOfLines={1}>
+        <Text variant="label" tone={tone} numberOfLines={1}>
           {title}
         </Text>
         <Text
@@ -680,7 +675,7 @@ function MatchOverlay({
             accessibilityRole="button"
             accessibilityLabel="Fortsett å sveipe"
             onPress={onContinue}
-            contentClassName="min-h-12 items-center justify-center"
+            contentClassName="min-h-target items-center justify-center"
           >
             <Text variant="body" weight="medium" tone="onMedia">
               Fortsett å sveipe

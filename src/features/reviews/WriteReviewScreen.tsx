@@ -4,7 +4,7 @@
 // (BLOCKED_CONTRACT_GAP: no review contract).
 import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 
 import { DiscardChangesSheet } from "@/components/DiscardChangesSheet";
 import { showToast } from "@/components/Toast";
@@ -18,6 +18,7 @@ import {
   Screen,
   Text,
   Button,
+  Pressable,
 } from "@/components/ui";
 import { confirmToast } from "@/copy";
 import { experienceById, placeById } from "@/fixtures";
@@ -76,9 +77,7 @@ function ReviewForm({
         />
       }
     >
-      <Text variant="label" weight="semibold">
-        Hvor fornøyd var du?
-      </Text>
+      <Text variant="label">Hvor fornøyd var du?</Text>
       <View className="flex-row" accessibilityRole="radiogroup">
         {[1, 2, 3, 4, 5].map((n) => (
           <Pressable

@@ -60,14 +60,18 @@ export function StateView({
       <View className="max-w-xs items-center gap-1">
         <Text
           variant="title"
-          weight="semibold"
           className="text-center"
           accessibilityRole="header"
         >
           {title}
         </Text>
         {message ? (
-          <Text variant="label" tone="muted" className="text-center">
+          <Text
+            variant="label"
+            weight="medium"
+            tone="muted"
+            className="text-center"
+          >
             {message}
           </Text>
         ) : null}

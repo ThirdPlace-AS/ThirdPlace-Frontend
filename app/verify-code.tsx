@@ -6,7 +6,7 @@ import {
   type Href,
 } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { AccessibilityInfo, Pressable, ScrollView, View } from "react-native";
+import { AccessibilityInfo, ScrollView, View } from "react-native";
 
 import {
   BACK_ICON,
@@ -18,6 +18,7 @@ import {
   Screen,
   StickyFooter,
   Text,
+  Pressable,
 } from "@/components/ui";
 import { CodeInput } from "@/components/auth/CodeInput";
 import { showToast } from "@/components/Toast";
@@ -176,7 +177,7 @@ function VerifyCode() {
             accessibilityLabel="Tilbake"
             onPress={() => goBackOr("/welcome")}
             hitSlop={8}
-            className="h-11 w-11 items-center justify-center"
+            className="h-target w-target items-center justify-center"
           >
             <Icon name={BACK_ICON} />
           </Pressable>
@@ -227,14 +228,9 @@ function VerifyCode() {
                 accessibilityRole="link"
                 onPress={changeAddress}
                 hitSlop={LINK_SLOP}
-                className="min-h-11 justify-center self-start"
+                className="min-h-target justify-center self-start"
               >
-                <Text
-                  variant="label"
-                  weight="semibold"
-                  tone="ember"
-                  className="underline"
-                >
+                <Text variant="label" tone="ember" className="underline">
                   Endre e-postadresse
                   {/* [F] */}
                 </Text>
@@ -291,7 +287,7 @@ function VerifyCode() {
               locked, then the «Send på nytt» link. */}
           {locked ? (
             <View
-              className="min-h-11 items-center justify-center"
+              className="min-h-target items-center justify-center"
               accessibilityLiveRegion="none"
             >
               <Text variant="caption" tone="muted">
@@ -307,7 +303,7 @@ function VerifyCode() {
                 accessibilityRole="button"
                 onPress={resend}
                 hitSlop={LINK_SLOP}
-                className="min-h-11 justify-center"
+                className="min-h-target justify-center"
               >
                 <Text variant="caption" weight="semibold" tone="ember">
                   Send på nytt

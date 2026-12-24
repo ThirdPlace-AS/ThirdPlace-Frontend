@@ -14,12 +14,13 @@ import { useGuestMode } from "@/components/map/hooks/useGuestMode";
 import { SignInPrompt } from "@/components/SignInPrompt";
 import {
   Badge,
+  Button,
+  Card,
   EmptyState,
   FormPage,
   Icon,
   Page,
   Text,
-  Button,
 } from "@/components/ui";
 import { listingById } from "@/fixtures";
 import { myListingEntries } from "@/fixtures/created";
@@ -103,7 +104,7 @@ export default function ListingScreen() {
         {listing.description}
       </Text>
       {rows.length > 0 ? (
-        <View className="overflow-hidden rounded-md border border-line bg-surface">
+        <Card className="overflow-hidden" padding="none">
           {rows.map((d) => (
             <View
               key={d.label}
@@ -112,10 +113,12 @@ export default function ListingScreen() {
               <Text variant="caption" tone="muted">
                 {d.label}
               </Text>
-              <Text variant="label">{d.value}</Text>
+              <Text variant="label" weight="medium">
+                {d.value}
+              </Text>
             </View>
           ))}
-        </View>
+        </Card>
       ) : null}
       <View className="flex-row flex-wrap gap-2">
         {listing.tags.map((t) => (
@@ -126,19 +129,17 @@ export default function ListingScreen() {
           </View>
         ))}
       </View>
-      <View className="flex-row items-center gap-3 rounded-md border border-line bg-surface p-3">
+      <Card className="flex-row items-center gap-3" padding="compact">
         <Icon name="tp-business" size="md" tone="ink" />
         <View className="flex-1">
-          <Text variant="label" weight="semibold">
-            {listing.owner}
-          </Text>
+          <Text variant="label">{listing.owner}</Text>
           {listing.ownerMeta ? (
             <Text variant="caption" tone="muted">
               {listing.ownerMeta}
             </Text>
           ) : null}
         </View>
-      </View>
+      </Card>
       <SignInPrompt
         visible={signIn}
         onClose={() => setSignIn(false)}

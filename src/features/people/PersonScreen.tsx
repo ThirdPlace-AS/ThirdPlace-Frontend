@@ -225,7 +225,6 @@ export default function PersonScreen() {
             />
             <Text
               variant="title"
-              weight="semibold"
               tone={tone}
               numberOfLines={1}
               accessibilityRole="header"

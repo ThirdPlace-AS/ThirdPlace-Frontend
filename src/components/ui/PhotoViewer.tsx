@@ -237,9 +237,7 @@ function ViewerBody({
           className="flex-row items-center justify-between px-gutter"
         >
           <View className="w-10" />
-          <Text variant="label" weight="semibold">
-            {`${current + 1} av ${n}`}
-          </Text>
+          <Text variant="label">{`${current + 1} av ${n}`}</Text>
           <IconButton icon="close" label="Lukk" onPress={onClose} />
         </View>
       </Animated.View>

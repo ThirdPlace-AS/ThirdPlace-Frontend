@@ -591,7 +591,7 @@ export function ExperiencePage({
                   ? () => onNavigate(`/people/${host.id}` as Href)
                   : undefined
               }
-              pressedScale={0.99}
+              press="card"
               contentClassName={`items-center gap-2 rounded-lg ${edge} bg-surface px-4 py-8`}
               contentStyle={elev.card}
             >
@@ -859,7 +859,7 @@ export function InfoRow({
         ) : null}
       </View>
       {onPress && action ? (
-        <Text variant="label" weight="semibold" className="underline">
+        <Text variant="label" className="underline">
           {action}
         </Text>
       ) : onPress ? (
@@ -875,7 +875,7 @@ export function InfoRow({
       onPress={onPress}
       {...peekProps(peekId)}
       contentClassName="flex-row items-center gap-4 rounded-sm py-2"
-      pressedScale={0.99}
+      press="card"
     >
       {body}
     </UIPressable>
@@ -908,7 +908,7 @@ export function FooterLink({
       accessibilityRole="button"
       onPress={onPress}
       contentClassName="flex-row items-center gap-3 py-3"
-      pressedScale={0.99}
+      press="card"
     >
       <Icon
         name={icon}
@@ -945,7 +945,7 @@ export function EditLinks({
           style={LINK_TARGET}
           onPress={l.onPress}
         >
-          <Text variant="label" weight="semibold" className="underline">
+          <Text variant="label" className="underline">
             {`Endre ${l.label}`}
           </Text>
         </UIPressable>

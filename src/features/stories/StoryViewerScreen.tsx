@@ -387,7 +387,6 @@ function Player({
             <View className="flex-1 flex-row items-baseline gap-2">
               <Text
                 variant="label"
-                weight="semibold"
                 tone="onMedia"
                 numberOfLines={1}
                 className="shrink"
@@ -430,12 +429,7 @@ function Player({
       >
         {story.text ? (
           <View className="rounded-sm bg-scrim/45 px-3 py-2">
-            <Text
-              variant="title"
-              weight="semibold"
-              tone="onMedia"
-              className="text-center"
-            >
+            <Text variant="title" tone="onMedia" className="text-center">
               {story.text}
             </Text>
           </View>
@@ -445,22 +439,16 @@ function Player({
             accessibilityRole="link"
             accessibilityLabel={`${tag}, åpne siden`}
             onPress={() => router.push(tagHref)}
-            pressedScale={0.97}
             // Dark glass over the photo, the same in light and dark mode
             // (a white chip took the theme's light ink in dark mode).
-            contentClassName="min-h-11 flex-row items-center gap-2 rounded-full border border-onMedia/25 bg-scrim/40 px-4 py-2"
+            contentClassName="min-h-target flex-row items-center gap-2 rounded-full border border-onMedia/25 bg-scrim/40 px-4 py-2"
           >
             <Icon
               name={story.tag?.kind === "place" ? "location" : "tp-experience"}
               size="sm"
               tone="onMedia"
             />
-            <Text
-              variant="label"
-              weight="semibold"
-              tone="onMedia"
-              numberOfLines={1}
-            >
+            <Text variant="label" tone="onMedia" numberOfLines={1}>
               {tag}
             </Text>
           </Pressable>
@@ -542,12 +530,7 @@ function Empty({ onClose, top }: { onClose: () => void; top: number }) {
       className="flex-1 items-center justify-center gap-4 px-6"
       style={{ paddingTop: top }}
     >
-      <Text
-        variant="title"
-        weight="semibold"
-        tone="onMedia"
-        className="text-center"
-      >
+      <Text variant="title" tone="onMedia" className="text-center">
         Ingen historier å vise nå
       </Text>
       <IconButton icon="close" label="Lukk" variant="media" onPress={onClose} />

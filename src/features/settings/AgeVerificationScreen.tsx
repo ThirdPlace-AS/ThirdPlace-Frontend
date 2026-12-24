@@ -77,7 +77,7 @@ export default function AgeVerificationScreen() {
                 contentClassName={`flex-row items-center gap-3 rounded-md border bg-surface p-4 ${
                   picked ? "border-ink" : "border-line"
                 }`}
-                pressedScale={0.99}
+                press="card"
               >
                 <Icon name={m.icon} size="md" tone="ink" />
                 <View className="flex-1">

@@ -265,7 +265,7 @@ function NotificationsContent() {
           {unread === 0 && !filteredEmpty ? (
             <View className="flex-row items-center gap-3">
               <Icon name="checkmark-circle-outline" size="md" tone="muted" />
-              <Text variant="label" tone="muted">
+              <Text variant="label" weight="medium" tone="muted">
                 Du er helt oppdatert
               </Text>
             </View>
@@ -551,14 +551,12 @@ function FollowersRow({
       accessibilityHint="Åpner Følgere"
       onPress={onOpen}
       contentClassName="flex-row items-center gap-3 py-2"
-      pressedScale={0.99}
+      press="card"
     >
       <Faces n={first} second={entry.items[1]} />
       <View className="flex-1">
-        <Text variant="label" weight="semibold">
-          Nye følgere
-        </Text>
-        <Text variant="label" tone="muted" numberOfLines={1}>
+        <Text variant="label">Nye følgere</Text>
+        <Text variant="label" weight="medium" tone="muted" numberOfLines={1}>
           {who}
         </Text>
       </View>
@@ -608,15 +606,17 @@ function NotificationRow({
         {...peek}
         className="flex-1"
         contentClassName="flex-row items-center gap-3 py-2"
-        pressedScale={0.99}
+        press="card"
       >
         <Faces n={n} second={second} />
-        <Text variant="label" numberOfLines={3} className="flex-1">
-          <Text variant="label" weight="semibold">
-            {actor}
-          </Text>{" "}
-          {n.text}{" "}
-          <Text variant="label" tone="muted">
+        <Text
+          variant="label"
+          weight="medium"
+          numberOfLines={3}
+          className="flex-1"
+        >
+          <Text variant="label">{actor}</Text> {n.text}{" "}
+          <Text variant="label" weight="medium" tone="muted">
             {/* Non-breaking spaces keep "· 3 d" on one line. */}
             {`· ${notificationTimeLabel(n.minutesAgo).replace(/ /g, " ")}`}
           </Text>

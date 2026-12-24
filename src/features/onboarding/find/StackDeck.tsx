@@ -387,7 +387,12 @@ function Card({
                     borderColor: media.hairlineStrong,
                   }}
                 >
-                  <Text variant="label" tone="onMedia" numberOfLines={1}>
+                  <Text
+                    variant="label"
+                    weight="medium"
+                    tone="onMedia"
+                    numberOfLines={1}
+                  >
                     {v}
                   </Text>
                 </View>
@@ -602,9 +607,9 @@ function StackEnd({
           accessibilityRole="button"
           hitSlop={LINK_SLOP}
           onPress={onAgain}
-          className="min-h-12 justify-center"
+          className="min-h-target justify-center"
         >
-          <Text variant="label" weight="semibold" className="underline">
+          <Text variant="label" className="underline">
             Se kortene igjen
           </Text>
         </Pressable>

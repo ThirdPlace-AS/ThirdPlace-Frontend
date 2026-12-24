@@ -171,7 +171,6 @@ export function SheetHeader({
       {lead ? null : !title && label ? (
         <Text
           variant="label"
-          weight="semibold"
           tone={dark ? "onMedia" : "ink"}
           // A long kind ("Vietnamesisk restaurant") shrinks a little beside
           // its pin on a 360 dp phone instead of losing its end; with larger

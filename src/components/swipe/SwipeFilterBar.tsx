@@ -128,7 +128,7 @@ export function SwipeFilterBar({
                 accessibilityRole="tab"
                 accessibilityState={{ selected: active }}
                 hitSlop={{ top: 12, bottom: 12, left: 6, right: 6 }}
-                pressedScale={0.95}
+                press="small"
                 onPressIn={(e) => {
                   downX.current = e.nativeEvent.pageX;
                 }}

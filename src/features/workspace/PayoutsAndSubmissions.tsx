@@ -5,13 +5,14 @@ import { ScrollView, View } from "react-native";
 
 import {
   Badge,
+  Button,
+  Card,
+  Chip,
   pageBody,
   Screen,
   ScrollRow,
   Section,
   Text,
-  Button,
-  Chip,
 } from "@/components/ui";
 import { RouteHeader } from "@/components/RouteHeader";
 import { EmptyState } from "@/components/states/StateView";
@@ -39,24 +40,19 @@ export function PayoutsScreen() {
             why nothing can be added; no rule or date is given, since the
             payout contract sets none. */}
         <Section title="Utbetalingsmetode">
-          <View
-            accessible
-            className="gap-1 rounded-md border border-line bg-surface p-4"
-          >
-            <Text variant="label" weight="semibold">
-              Ingen bankkonto lagt til
-            </Text>
+          <Card accessible className="gap-1">
+            <Text variant="label">Ingen bankkonto lagt til</Text>
             <Text variant="caption" tone="muted">
               Bankkonto kan ikke legges til ennå.
             </Text>
-          </View>
+          </Card>
         </Section>
         <Section title="Valuta">
-          <View className="rounded-md border border-line bg-surface p-4">
+          <Card>
             <Text variant="label" weight="regular">
               NOK · norske kroner
             </Text>
-          </View>
+          </Card>
         </Section>
         <Section title="Utbetalingshistorikk">
           <EmptyState
@@ -141,10 +137,7 @@ export function SubmissionsScreen() {
           ))}
         </ScrollRow>
         {list.map((s, i) => (
-          <View
-            key={`${i}-${s.name}`}
-            className="gap-1 rounded-md border border-line bg-surface p-4"
-          >
+          <Card key={`${i}-${s.name}`} className="gap-1">
             <Text variant="body" weight="semibold">
               {s.name}
             </Text>
@@ -196,7 +189,7 @@ export function SubmissionsScreen() {
                 {s.meta}
               </Text>
             ) : null}
-          </View>
+          </Card>
         ))}
         {list.length === 0 ? (
           <EmptyState

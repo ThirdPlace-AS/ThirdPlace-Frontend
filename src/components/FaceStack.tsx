@@ -65,7 +65,7 @@ export function FaceStack({
             className="items-center justify-center rounded-full bg-line"
             style={MORE}
           >
-            <Text variant="micro" weight="semibold">
+            <Text variant="micro">
               {shown.length > 0 ? `+${more}` : String(more)}
             </Text>
           </View>

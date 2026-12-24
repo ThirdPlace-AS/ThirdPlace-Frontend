@@ -63,7 +63,7 @@ export function ChecklistPicker({
         accessibilityLabel={label}
         initialNumToRender={20}
         ListEmptyComponent={
-          <Text variant="label" tone="muted" className="py-4">
+          <Text variant="label" weight="medium" tone="muted" className="py-4">
             Fant ingen treff for «{q.trim()}».
           </Text>
         }
@@ -76,7 +76,7 @@ export function ChecklistPicker({
               accessibilityLabel={item}
               onPress={() => onToggle(item)}
               feedback="none"
-              contentClassName="min-h-12 flex-row items-center gap-3 border-b border-line py-2"
+              contentClassName="min-h-target flex-row items-center gap-3 border-b border-line py-2"
             >
               {leading ? leading(item) : null}
               <Text
@@ -122,7 +122,7 @@ export function PickerField({
         }`}
         accessibilityHint="Åpner en liste"
         onPress={onPress}
-        pressedScale={0.99}
+        press="card"
         // Rediger profil's text field look (Input: 56 px, edge border).
         contentClassName="min-h-14 flex-row items-center gap-2 rounded-sm border border-edge bg-surface px-4 py-3"
       >

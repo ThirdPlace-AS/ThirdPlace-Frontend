@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { Pressable, View, type TextInputInstance } from "react-native";
+import { View, type TextInputInstance } from "react-native";
 
 import {
   Chip,
@@ -410,7 +410,7 @@ export function StepBody({
             accessibilityRole="button"
             onPress={() => setPicker(true)}
             contentClassName="flex-row items-center gap-2 rounded-md border border-line bg-surface p-4"
-            pressedScale={0.99}
+            press="card"
           >
             <Icon name="search" size="sm" tone="muted" />
             <Text variant="caption" tone="muted" className="flex-1">
@@ -483,7 +483,7 @@ export function StepBody({
       const tile = (src: PhotoSource, i: number, label: string) => {
         const pos = draft.photos.indexOf(i);
         return (
-          <Pressable
+          <UIPressable
             key={i}
             accessibilityRole="button"
             accessibilityLabel={label}
@@ -520,7 +520,7 @@ export function StepBody({
                 </Text>
               </View>
             ) : null}
-          </Pressable>
+          </UIPressable>
         );
       };
       return (
@@ -529,7 +529,7 @@ export function StepBody({
           subtitle="Legg til minst ett bilde. Første bilde blir hovedbildet."
         >
           <View className="flex-row flex-wrap gap-2">
-            <Pressable
+            <UIPressable
               accessibilityRole="button"
               accessibilityLabel="Legg til bilde fra telefonen"
               onPress={() => {
@@ -559,7 +559,7 @@ export function StepBody({
                   Fra telefonen
                 </Text>
               </View>
-            </Pressable>
+            </UIPressable>
             {draft.ownPhotos.map((uri, j) =>
               tile({ uri }, pool.length + j, `Ditt bilde ${j + 1}`),
             )}
@@ -651,7 +651,7 @@ export function StepBody({
                 if (!draft.startTime || START_TIMES.includes(draft.startTime))
                   patch({ startTime: nextQuarter(draft.startTime) });
               }}
-              pressedScale={0.99}
+              press="card"
               contentClassName={`flex-row items-center gap-3 rounded-md border px-4 py-3 ${
                 customTime
                   ? "border-ink bg-surfaceMuted"
@@ -690,7 +690,7 @@ export function StepBody({
             {draft.date && draft.startTime ? (
               <View className="flex-row items-center gap-3 rounded-md bg-surfaceMuted px-4 py-3">
                 <Icon name="calendar-outline" size="md" tone="ink" />
-                <Text variant="label" weight="semibold" className="flex-1">
+                <Text variant="label" className="flex-1">
                   {whenSummary(draft.date, draft.startTime, draft.duration)}
                 </Text>
               </View>

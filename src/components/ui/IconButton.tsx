@@ -4,7 +4,7 @@
 // optional badge (dot or count) for unread markers.
 import { ActivityIndicator, View } from "react-native";
 
-import { useElevation, useThemeColors } from "@/theme";
+import { touchTarget, useElevation, useThemeColors } from "@/theme";
 
 import { Icon, type IconName, type IconTone } from "./Icon";
 import { PopIcon } from "./PopIcon";
@@ -37,7 +37,7 @@ const GLYPH: Record<IconButtonSize, "sm" | "md" | "lg"> = {
 };
 // Android's 48 dp (review 2026-11-18 CMP-04): a small glyph reaches it
 // through hitSlop.
-const MIN_TARGET = 48;
+const MIN_TARGET = touchTarget;
 
 /** The one back glyph, on every back button (user 2026-11-09: "change the
  *  back arrow everywhere on the app to the same arrow the map details sheet

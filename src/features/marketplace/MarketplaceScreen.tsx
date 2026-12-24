@@ -82,7 +82,7 @@ export default function MarketplaceScreen() {
               contentClassName="flex-row items-center gap-2"
             >
               <Icon name="albums-outline" size="sm" tone="ember" />
-              <Text variant="label" weight="semibold" tone="ember">
+              <Text variant="label" tone="ember">
                 Mine listings
               </Text>
             </UIPressable>
@@ -94,9 +94,7 @@ export default function MarketplaceScreen() {
                 contentClassName="flex-row items-center gap-2"
               >
                 <Icon name="options-outline" size="sm" tone="ink" />
-                <Text variant="label" weight="semibold">
-                  Filtre{freeOnly ? " (1)" : ""}
-                </Text>
+                <Text variant="label">Filtre{freeOnly ? " (1)" : ""}</Text>
               </UIPressable>
               <UIPressable
                 accessibilityRole="button"
@@ -105,9 +103,7 @@ export default function MarketplaceScreen() {
                 contentClassName="flex-row items-center gap-2"
               >
                 <Icon name="stats-chart-outline" size="sm" tone="ink" />
-                <Text variant="label" weight="semibold">
-                  Analyse
-                </Text>
+                <Text variant="label">Analyse</Text>
               </UIPressable>
             </View>
             <SearchBar
@@ -165,9 +161,7 @@ export default function MarketplaceScreen() {
         title="Filtre"
       >
         <View className="gap-3">
-          <Text variant="label" weight="semibold">
-            Type
-          </Text>
+          <Text variant="label">Type</Text>
           <View className="flex-row flex-wrap gap-2">
             <Chip
               label="Alle"
@@ -183,9 +177,7 @@ export default function MarketplaceScreen() {
               />
             ))}
           </View>
-          <Text variant="label" weight="semibold">
-            Vilkår
-          </Text>
+          <Text variant="label">Vilkår</Text>
           <View className="flex-row flex-wrap gap-2">
             <Chip
               label="Kun gratis / eksponering"
@@ -216,7 +208,7 @@ function ListingCard({
       accessibilityRole="button"
       onPress={onPress}
       contentClassName="flex-row gap-3 rounded-md border border-line bg-surface p-3"
-      pressedScale={0.99}
+      press="card"
     >
       <Image
         source={libThumb(listing.cover)}
@@ -231,11 +223,7 @@ function ListingCard({
           {listing.title}
         </Text>
         <Badge kind="status" label={listing.type} />
-        {listing.terms ? (
-          <Text variant="label" weight="semibold">
-            {listing.terms}
-          </Text>
-        ) : null}
+        {listing.terms ? <Text variant="label">{listing.terms}</Text> : null}
         <Text variant="caption" tone="muted" numberOfLines={1}>
           {listing.owner}
         </Text>

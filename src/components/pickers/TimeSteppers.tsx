@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 import { View } from "react-native";
 
-import { IconButton, Text } from "@/components/ui";
+import { Card, IconButton, Text } from "@/components/ui";
 
 // Any start time in 15-minute steps (A2, phone review 2026-12-15; Luma and
 // Meetup take any time). Hours and minutes each get − and + buttons around
@@ -93,8 +93,8 @@ export function TimeSteppers({
     // One adjustable control for a screen reader: swipe up or down for 15
     // minutes, the actions for an hour (HIG review CREATE-13, 0841: the
     // label sat on a View no reader could reach).
-    <View
-      className="flex-row items-center justify-center gap-6 rounded-md border border-line bg-surface p-4"
+    <Card
+      className="flex-row items-center justify-center gap-6"
       accessible
       accessibilityRole="adjustable"
       accessibilityLabel="Starter"
@@ -130,7 +130,7 @@ export function TimeSteppers({
         onLess={() => setMinute(minute - STEP)}
         onMore={() => setMinute(minute + STEP)}
       />
-    </View>
+    </Card>
   );
 }
 

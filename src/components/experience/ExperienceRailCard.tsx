@@ -54,7 +54,7 @@ export function ExperienceRailCard({
           <Icon name="tp-experience" size="lg" tone="muted" />
         </View>
       )}
-      <Text variant="label" weight="semibold" numberOfLines={2}>
+      <Text variant="label" numberOfLines={2}>
         {title}
       </Text>
       {lines.map((l) => (
@@ -83,7 +83,7 @@ export function ExperienceRailCard({
       onPress={onPress}
       style={{ width: RAIL_CARD_WIDTH }}
       contentClassName="gap-2"
-      pressedScale={0.98}
+      press="card"
     >
       {body}
     </UIPressable>

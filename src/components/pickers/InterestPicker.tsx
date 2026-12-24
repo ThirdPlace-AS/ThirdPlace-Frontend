@@ -74,7 +74,7 @@ export function InterestPicker({
       ) : (
         sections.map((s) => (
           <View key={s.title} className="gap-2">
-            <Text variant="micro" weight="semibold" tone="muted">
+            <Text variant="micro" tone="muted">
               {s.title}
             </Text>
             <ChipGroup

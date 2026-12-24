@@ -1,13 +1,14 @@
 import { router, type Href } from "expo-router";
 import { ScrollView, View } from "react-native";
 import {
+  Button,
+  Card,
   Icon,
+  LINK_SLOP,
   pageBody,
   Pressable as UIPressable,
   Screen,
   Text,
-  Button,
-  LINK_SLOP,
 } from "@/components/ui";
 import { RouteHeader } from "@/components/RouteHeader";
 import { creatorRequirements } from "./requirements";
@@ -33,10 +34,7 @@ export default function BecomeCreatorScreen() {
         {reqs.map((r) => {
           const next = r.next;
           return (
-            <View
-              key={r.label}
-              className="gap-2 rounded-md border border-line bg-surface p-4"
-            >
+            <Card key={r.label} className="gap-2">
               <View className="flex-row items-center gap-3">
                 <View className="h-9 w-9 items-center justify-center rounded-full bg-surfaceMuted">
                   <Icon name="ellipse-outline" size="md" tone="muted" />
@@ -56,12 +54,12 @@ export default function BecomeCreatorScreen() {
                   className="self-start"
                   feedback="none"
                 >
-                  <Text variant="label" weight="semibold" tone="ember">
+                  <Text variant="label" tone="ember">
                     {next.label}
                   </Text>
                 </UIPressable>
               ) : null}
-            </View>
+            </Card>
           );
         })}
 

@@ -82,7 +82,7 @@ export function ItinerarySection({ exp }: { exp: MockExperience }) {
             accessibilityRole="button"
             accessibilityLabel={`Steg ${i + 1} av ${steps.length}: ${s.title}`}
             onPress={() => setOpen(i)}
-            pressedScale={0.99}
+            press="card"
             contentClassName="flex-row gap-4"
           >
             <View className="items-center">
@@ -183,7 +183,7 @@ function StepCards({
       <StatusBarStyle style="light" />
       <View className="flex-row items-center justify-between px-gutter py-2">
         <View className="w-10" />
-        <Text variant="label" weight="semibold" tone="onMedia">
+        <Text variant="label" tone="onMedia">
           {`${current + 1} av ${steps.length}`}
         </Text>
         <IconButton
@@ -293,7 +293,7 @@ export function AvailabilitySection({ exp }: { exp: MockExperience }) {
                 on ? "border-2 border-ink" : "border border-line"
               }`}
             >
-              <Text variant="label" weight="semibold" numberOfLines={1}>
+              <Text variant="label" numberOfLines={1}>
                 {dayLabel(s.start, now)}
               </Text>
               <Text variant="caption" tone="muted">
@@ -322,7 +322,7 @@ export function AvailabilitySection({ exp }: { exp: MockExperience }) {
           hitSlop={LINK_SLOP}
           className="self-start"
         >
-          <Text variant="label" weight="semibold" className="underline">
+          <Text variant="label" className="underline">
             Se alle tider
           </Text>
         </Pressable>
@@ -428,9 +428,7 @@ export function SessionSheet({
           .filter(([, list]) => !day || isoDay(list[0]!.start) === day)
           .map(([label, list]) => (
             <View key={label} className="gap-3">
-              <Text variant="label" weight="semibold">
-                {label}
-              </Text>
+              <Text variant="label">{label}</Text>
               {list.map((s) => {
                 const full = s.spotsLeft <= 0;
                 const on = s.id === draft;
@@ -475,7 +473,7 @@ export function SessionSheet({
       </ScrollView>
       {/* Sticky footer, as in the reference: the picked time and "Velg". */}
       <View className="flex-row items-center gap-3 border-t border-line pt-3">
-        <Text variant="label" weight="semibold" className="flex-1">
+        <Text variant="label" className="flex-1">
           {picked ? shortSessionLabel(picked.start, now) : "Velg en tid"}
         </Text>
         <View style={{ minWidth: 120 }}>
@@ -525,10 +523,10 @@ export function MeetingSection({
           contentClassName="flex-row items-center gap-3 rounded-full border border-line px-4 py-3"
         >
           <Icon name="chatbubble-outline" size="md" tone="ink" />
-          <Text variant="label" className="flex-1">
+          <Text variant="label" weight="medium" className="flex-1">
             Har du spørsmål?
           </Text>
-          <Text variant="label" weight="semibold" className="underline">
+          <Text variant="label" className="underline">
             Send melding
           </Text>
         </Pressable>
@@ -564,7 +562,7 @@ export function MeetingMap({
         accessibilityRole="button"
         accessibilityLabel={`${label}. Åpne kartet`}
         onPress={() => setFull(true)}
-        pressedScale={0.99}
+        press="card"
         contentClassName="overflow-hidden rounded-lg border border-line bg-surfaceMuted"
         contentStyle={{ height: h }}
       >
@@ -654,9 +652,7 @@ export function AddressRow({
   return (
     <View className={large ? "gap-3" : "flex-row items-start gap-3"}>
       <View className={large ? "gap-1" : "flex-1 gap-1"}>
-        <Text variant="label" weight="semibold">
-          {name}
-        </Text>
+        <Text variant="label">{name}</Text>
         <Text variant="caption" tone="muted" selectable>
           {address}
         </Text>
@@ -787,7 +783,7 @@ export function ChatSection({
         <View className="flex-row items-center gap-3">
           <Avatar name={chat.name} icon="chatbubbles-outline" size="md" />
           <View className="flex-1">
-            <Text variant="label" weight="semibold" numberOfLines={1}>
+            <Text variant="label" numberOfLines={1}>
               {chat.name}
             </Text>
             <Text variant="caption" tone="muted">
@@ -801,9 +797,7 @@ export function ChatSection({
         </View>
         {last ? (
           <Text variant="label" weight="regular" numberOfLines={2}>
-            <Text variant="label" weight="semibold">
-              {`${last.author}: `}
-            </Text>
+            <Text variant="label">{`${last.author}: `}</Text>
             {last.text}
           </Text>
         ) : null}
@@ -939,7 +933,7 @@ export function KnowSection({ items }: { items: Know[] }) {
             accessibilityRole="button"
             accessibilityLabel={`${k.title}, ${k.summary}`}
             onPress={() => setOpen(k)}
-            pressedScale={0.99}
+            press="card"
             contentClassName="flex-row items-center gap-4 py-3"
           >
             <Icon name={k.icon} size="xl" tone="ink" />

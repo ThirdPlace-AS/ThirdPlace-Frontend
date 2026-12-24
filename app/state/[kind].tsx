@@ -1,6 +1,13 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { Linking, ScrollView, View } from "react-native";
-import { Icon, Screen, Text, type IconName, Button } from "@/components/ui";
+import {
+  Button,
+  Card,
+  Icon,
+  type IconName,
+  Screen,
+  Text,
+} from "@/components/ui";
 import { SystemState } from "@/components/states/SystemState";
 import { showToast } from "@/components/Toast";
 import { confirmToast } from "@/copy";
@@ -164,14 +171,14 @@ function Invite() {
       <Text variant="caption" tone="muted" className="text-center">
         {exp?.when}
       </Text>
-      <View className="gap-1 rounded-md border border-line bg-surface p-4">
+      <Card className="gap-1">
         <Text variant="body" weight="semibold" className="text-center">
           Du er invitert!
         </Text>
         <Text variant="caption" tone="muted" className="text-center">
           Vert: {exp?.host}
         </Text>
-      </View>
+      </Card>
       <Button
         label="Åpne i ThirdPlace"
         variant="ember"

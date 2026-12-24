@@ -1,6 +1,6 @@
 import { Image } from "expo-image";
 import { useEffect, useMemo, useState } from "react";
-import { Keyboard, Pressable, ScrollView, View } from "react-native";
+import { Keyboard, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import {
@@ -245,7 +245,7 @@ function RecentSearches({
   return (
     <View className="gap-1">
       <View className="flex-row items-center justify-between">
-        <Text variant="label" weight="semibold" accessibilityRole="header">
+        <Text variant="label" accessibilityRole="header">
           Nylige søk
         </Text>
         <UIPressable
@@ -271,14 +271,14 @@ function RecentSearches({
             <Icon name="time-outline" size="md" tone="muted" />
             <Text variant="body">{q}</Text>
           </UIPressable>
-          <Pressable
+          <UIPressable
             accessibilityRole="button"
             accessibilityLabel={`Fjern ${q}`}
             onPress={() => onRemove(q)}
             hitSlop={ICON_SLOP}
           >
             <Icon name="close" size="md" tone="muted" />
-          </Pressable>
+          </UIPressable>
         </View>
       ))}
     </View>
@@ -301,7 +301,7 @@ function RecentlyViewed({
   return (
     <View className="gap-1">
       <View className="flex-row items-center justify-between">
-        <Text variant="label" weight="semibold" accessibilityRole="header">
+        <Text variant="label" accessibilityRole="header">
           Nylig sett
         </Text>
         <UIPressable
@@ -327,7 +327,7 @@ function RecentlyViewed({
             accessibilityRole="button"
             accessibilityLabel={`${v.title}, ${v.kind === "place" ? "sted" : "opplevelse"}`}
             onPress={() => onPick(v)}
-            pressedScale={0.99}
+            press="card"
             contentClassName="flex-row items-center gap-3 rounded-sm py-2"
           >
             {src ? (
@@ -372,7 +372,7 @@ function ResultGroup({
   if (items.length === 0) return null;
   return (
     <View className="gap-1">
-      <Text variant="label" weight="semibold" accessibilityRole="header">
+      <Text variant="label" accessibilityRole="header">
         {title}
       </Text>
       {items.map((r) => (

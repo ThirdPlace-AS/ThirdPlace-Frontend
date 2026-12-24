@@ -54,7 +54,7 @@ export function AreaChips({
       : byRegion;
   if (groups.length === 0)
     return (
-      <Text variant="label" tone="muted">
+      <Text variant="label" weight="medium" tone="muted">
         Fant ingen områder for «{query.trim()}».
       </Text>
     );
@@ -62,7 +62,7 @@ export function AreaChips({
     <View className="gap-4">
       {groups.map(({ region, areas }) => (
         <View key={region} className="gap-2">
-          <Text variant="micro" weight="semibold" tone="muted">
+          <Text variant="micro" tone="muted">
             {region}
           </Text>
           <ChipGroup

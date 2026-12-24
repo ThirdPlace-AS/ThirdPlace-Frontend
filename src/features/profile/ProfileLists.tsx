@@ -39,7 +39,12 @@ function experienceIcon(tags: readonly string[]): IconName {
 // A new account has nothing here yet (0637): one plain line says so.
 function EmptyLine({ text }: { text: string }) {
   return (
-    <Text variant="label" tone="muted" className="px-gutter py-4 text-center">
+    <Text
+      variant="label"
+      weight="medium"
+      tone="muted"
+      className="px-gutter py-4 text-center"
+    >
       {text}
     </Text>
   );
@@ -65,7 +70,6 @@ function TabHeading({ children }: { children: string }) {
   return (
     <Text
       variant="label"
-      weight="semibold"
       accessibilityRole="header"
       className="px-gutter pb-2 pt-4"
     >
@@ -176,14 +180,14 @@ function TicketRow({ ticket: t, now }: { ticket: Ticket; now: Date }) {
       accessibilityRole="button"
       accessibilityLabel={`${t.title}, ${day}${t.line}, ${t.role}`}
       onPress={() => router.push(t.href)}
-      pressedScale={0.98}
+      press="card"
       contentClassName="flex-row overflow-hidden rounded-md bg-surfaceMuted"
     >
       {t.start ? (
         <TicketStub start={t.start} testID="plan-ticket-stub" />
       ) : null}
       <View className="flex-1 justify-center gap-1 px-4 py-3">
-        <Text variant="label" weight="semibold" numberOfLines={2}>
+        <Text variant="label" numberOfLines={2}>
           {t.title}
         </Text>
         <Text variant="caption" tone="muted" numberOfLines={1}>
@@ -218,7 +222,6 @@ function MemoryWall({ items }: { items: readonly Memory[] }) {
           accessibilityRole="button"
           accessibilityLabel={`${it.title}, ${it.role}, ${it.meta}`}
           onPress={() => router.push(it.href)}
-          pressedScale={0.97}
           contentClassName="overflow-hidden bg-surfaceMuted"
           contentStyle={{ width: tile, height: Math.round((tile * 4) / 3) }}
         >
@@ -308,7 +311,6 @@ export function HostingList({
             accessibilityRole="button"
             accessibilityLabel={`${h.title}, ${day}${line}`}
             onPress={() => router.push(`/experience/${h.id}` as Href)}
-            pressedScale={0.97}
             contentClassName="gap-2"
             contentStyle={{ width: w }}
           >
@@ -340,7 +342,7 @@ export function HostingList({
               ) : null}
             </View>
             <View className="gap-1">
-              <Text variant="label" weight="semibold" numberOfLines={2}>
+              <Text variant="label" numberOfLines={2}>
                 {h.title}
               </Text>
               <Text variant="caption" tone="muted" numberOfLines={1}>
@@ -377,7 +379,6 @@ export function PlacesList() {
                 accessibilityRole="button"
                 accessibilityLabel={`${place.name}, ${place.category}, ${v.when}`}
                 onPress={() => router.push(`/place/${place.id}` as Href)}
-                pressedScale={0.97}
                 contentClassName="gap-2"
                 contentStyle={{ width: w }}
               >
@@ -396,7 +397,7 @@ export function PlacesList() {
                   </View>
                 </View>
                 <View className="gap-1">
-                  <Text variant="label" weight="semibold" numberOfLines={1}>
+                  <Text variant="label" numberOfLines={1}>
                     {place.name}
                   </Text>
                   <Text variant="caption" tone="muted" numberOfLines={1}>
@@ -431,7 +432,7 @@ export function ReviewsList() {
                 onPress={() =>
                   router.push(`/place/${place.id}/reviews` as Href)
                 }
-                pressedScale={0.98}
+                press="card"
                 contentClassName="overflow-hidden rounded-md bg-surfaceMuted"
               >
                 <View style={styles.reviewPhoto}>
@@ -447,12 +448,7 @@ export function ReviewsList() {
                     pointerEvents="none"
                   />
                   <View className="absolute inset-x-0 bottom-0 px-4 pb-3">
-                    <Text
-                      variant="title"
-                      weight="semibold"
-                      tone="onMedia"
-                      numberOfLines={1}
-                    >
+                    <Text variant="title" tone="onMedia" numberOfLines={1}>
                       {place.name}
                     </Text>
                     <Text variant="caption" tone="onMedia" numberOfLines={1}>

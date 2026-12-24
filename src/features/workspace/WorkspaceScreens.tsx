@@ -1,19 +1,21 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router, type Href } from "expo-router";
 import { useState } from "react";
-import { Pressable, ScrollView, View } from "react-native";
+import { ScrollView, View } from "react-native";
 import {
-  ROW_TARGET,
   Badge,
+  Card,
   Chart,
+  ChipGroup,
   Icon,
+  IconDisc,
   LINK_SLOP,
   pageBody,
   Pressable as UIPressable,
+  ROW_TARGET,
   Screen,
   Section,
   Text,
-  ChipGroup,
 } from "@/components/ui";
 import { byStart } from "@/features/workspace/calendarOrder";
 import { hubToday } from "@/features/workspace/hubToday";
@@ -65,7 +67,7 @@ function WorkspaceHubContent() {
             size="sm"
             tone={verified ? "success" : "muted"}
           />
-          <Text variant="label" weight="semibold">
+          <Text variant="label">
             {verified ? "Verifisert bedrift" : "Venter på verifisering"}
           </Text>
         </View>
@@ -108,9 +110,7 @@ function WorkspaceHubContent() {
         <View className="flex-row items-center gap-3 rounded-md bg-surfaceMuted p-4">
           <Icon name="person-circle-outline" size="xl" tone="ink" />
           <View className="flex-1">
-            <Text variant="label" weight="semibold">
-              {me.name}
-            </Text>
+            <Text variant="label">{me.name}</Text>
             <Text variant="caption" tone="muted">
               Personlig konto
             </Text>
@@ -125,7 +125,7 @@ function WorkspaceHubContent() {
               router.navigate("/profile");
             }}
             contentClassName="rounded-full border border-line bg-surface px-3 py-2"
-            pressedScale={0.99}
+            press="card"
           >
             <Text variant="caption" weight="semibold">
               Bytt til
@@ -144,8 +144,8 @@ function StartSteps({ steps }: { steps: BusinessStep[] }) {
   const done = steps.filter((s) => s.done).length;
   if (steps.length === 0 || done === steps.length) return null;
   return (
-    <View className="gap-1 rounded-md border border-line bg-surface p-4">
-      <Text variant="label" weight="semibold" accessibilityRole="header">
+    <Card className="gap-1">
+      <Text variant="label" accessibilityRole="header">
         Kom i gang
       </Text>
       <Text variant="caption" tone="muted" className="pb-1">
@@ -167,7 +167,7 @@ function StartSteps({ steps }: { steps: BusinessStep[] }) {
           onPress={() => router.push(step.href)}
           contentClassName="flex-row items-center gap-2 py-2"
           contentStyle={ROW_TARGET}
-          pressedScale={0.99}
+          press="card"
         >
           <Icon
             name={
@@ -197,7 +197,7 @@ function StartSteps({ steps }: { steps: BusinessStep[] }) {
           )}
         </UIPressable>
       ))}
-    </View>
+    </Card>
   );
 }
 
@@ -214,8 +214,8 @@ function TodayCard() {
   const { today, week } = hub;
   const waiting = newBusiness ? 0 : hub.waiting;
   return (
-    <View className="gap-1 rounded-md border border-line bg-surface p-4">
-      <Text variant="label" weight="semibold" accessibilityRole="header">
+    <Card className="gap-1">
+      <Text variant="label" accessibilityRole="header">
         I dag
       </Text>
       {today.length === 0 ? (
@@ -244,7 +244,7 @@ function TodayCard() {
           onPress={() => router.push("/my-listings" as Href)}
         />
       ) : null}
-    </View>
+    </Card>
   );
 }
 
@@ -264,7 +264,7 @@ function TodayRow({
       onPress={onPress}
       contentClassName="flex-row items-center gap-2 py-2"
       contentStyle={ROW_TARGET}
-      pressedScale={0.99}
+      press="card"
     >
       <Icon name={icon} size="sm" tone="muted" />
       <Text variant="caption" className="flex-1" numberOfLines={1}>
@@ -291,11 +291,11 @@ function HubCard({
       accessibilityRole="button"
       onPress={onPress}
       contentClassName="flex-row items-center gap-3 rounded-md border border-line bg-surface p-4"
-      pressedScale={0.99}
+      press="card"
     >
-      <View className="h-11 w-11 items-center justify-center rounded-sm bg-surfaceMuted">
+      <IconDisc size="md" square>
         <Icon name={icon} size="md" tone="ink" />
-      </View>
+      </IconDisc>
       <View className="flex-1">
         <Text variant="body" weight="semibold">
           {title}
@@ -394,14 +394,20 @@ function WorkspaceCalendarContent() {
           Kommende
         </Text>
         {upcoming.length === 0 ? (
-          <Text variant="label" tone="muted" className="py-4 text-center">
+          <Text
+            variant="label"
+            weight="medium"
+            tone="muted"
+            className="py-4 text-center"
+          >
             Opplevelser du legger til, vises her.
           </Text>
         ) : null}
         {upcoming.map((e) => (
-          <View
+          <Card
             key={e.id}
-            className="flex-row items-center gap-3 rounded-md border border-line bg-surface p-3"
+            className="flex-row items-center gap-3"
+            padding="compact"
           >
             <View className="flex-1">
               <Text variant="caption" tone="muted">
@@ -417,7 +423,7 @@ function WorkspaceCalendarContent() {
             {/* The link's own box fills the row's height (three lines, over
                 48), so the target does not hang on hitSlop alone: on the
                 emulator the slop below the text reached only ~11 dp. */}
-            <Pressable
+            <UIPressable
               hitSlop={LINK_SLOP}
               style={STRETCH}
               accessibilityRole="button"
@@ -429,11 +435,11 @@ function WorkspaceCalendarContent() {
                 })
               }
             >
-              <Text variant="label" weight="semibold" className="underline">
+              <Text variant="label" className="underline">
                 Rediger
               </Text>
-            </Pressable>
-          </View>
+            </UIPressable>
+          </Card>
         ))}
       </ScrollView>
     </Screen>
@@ -457,12 +463,10 @@ function WorkspaceLocationsContent() {
         <UIPressable
           accessibilityRole="button"
           onPress={() => router.push("/business-onboarding?add=1" as Href)}
-          pressedScale={0.99}
+          press="card"
           contentClassName="items-center rounded-md border border-dashed border-line py-4"
         >
-          <Text variant="label" weight="semibold">
-            + Legg til lokasjon
-          </Text>
+          <Text variant="label">+ Legg til lokasjon</Text>
         </UIPressable>
       </ScrollView>
     </Screen>
@@ -480,7 +484,7 @@ function LocationCard({ business: b }: { business: MockBusiness }) {
         verified ? "verifisert" : "venter på verifisering"
       }. Verifisering`}
       onPress={() => router.push(`/workspace/verification/${b.id}` as Href)}
-      pressedScale={0.99}
+      press="card"
       contentClassName="gap-1 rounded-md border border-line bg-surface p-4"
     >
       <View className="flex-row items-start justify-between gap-3">
@@ -497,9 +501,7 @@ function LocationCard({ business: b }: { business: MockBusiness }) {
         {b.address}
       </Text>
       <View className="mt-2 flex-row items-center justify-between border-t border-line pt-3">
-        <Text variant="label" weight="semibold">
-          Verifisering
-        </Text>
+        <Text variant="label">Verifisering</Text>
         <Icon name="chevron-forward" size="md" tone="muted" />
       </View>
     </UIPressable>

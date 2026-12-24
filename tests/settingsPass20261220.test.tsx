@@ -256,14 +256,14 @@ describe("«Logg ut alle andre enheter» asks first (#21)", () => {
   });
 });
 
-describe("danger links are 44 pt tall (#22)", () => {
+describe("danger links are 48 dp tall (#22; 48 since the audit of 2026-12-24)", () => {
   it("Slett konto and Logg ut alle andre enheter", () => {
     render(<AccountScreen />, { wrapper });
     for (const name of ["Slett konto", "Logg ut alle andre enheter"]) {
       const style = StyleSheet.flatten(
         screen.getByRole("button", { name }).props.style,
       );
-      expect(style?.minHeight).toBe(44);
+      expect(style?.minHeight).toBe(48);
     }
   });
 });

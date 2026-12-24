@@ -1,8 +1,7 @@
 import { router, type Href } from "expo-router";
 import { View } from "react-native";
 
-import { Icon, Text, Button } from "@/components/ui";
-import { Card } from "@/components/Card";
+import { Button, Card, Icon, Text } from "@/components/ui";
 import { placeById, ratingOf, reviewsForPlace } from "@/fixtures";
 import { formatRating } from "@/lib/format";
 
@@ -39,9 +38,7 @@ export function ReviewsContent({ id }: { id: string }) {
               </Text>
               <View className="flex-row items-center gap-1">
                 <Icon name="star" size="sm" tone="ember" />
-                <Text variant="label" weight="semibold">
-                  {item.rating}
-                </Text>
+                <Text variant="label">{item.rating}</Text>
               </View>
             </View>
             <Text variant="caption" tone="muted" className="mt-1">

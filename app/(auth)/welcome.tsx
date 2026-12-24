@@ -104,9 +104,7 @@ export default function Welcome() {
               resetTo("/map");
             }}
           >
-            <Text variant="label" weight="semibold">
-              Fortsett som gjest
-            </Text>
+            <Text variant="label">Fortsett som gjest</Text>
           </TextLink>
           <View className="flex-row flex-wrap items-center justify-center">
             <Text variant="caption" tone="muted">
@@ -167,14 +165,13 @@ function Headline() {
       accessibilityRole="header"
       accessibilityLabel="Møt folk på kafé, i parken og på tur" // [F]
     >
-      <Text variant="display" weight="bold" className="text-center">
+      <Text variant="display" className="text-center">
         Møt folk
       </Text>
       <View>
         {/* Holds the line's height; the words sit over it. */}
         <Text
           variant="display"
-          weight="bold"
           className="text-center opacity-0"
           importantForAccessibility="no"
         >
@@ -186,12 +183,7 @@ function Headline() {
           exiting={wordOut}
           style={{ position: "absolute", left: 0, right: 0, top: 0 }}
         >
-          <Text
-            variant="display"
-            weight="bold"
-            tone="ember"
-            className="text-center"
-          >
+          <Text variant="display" tone="ember" className="text-center">
             {WORDS[at]}
           </Text>
         </Animated.View>

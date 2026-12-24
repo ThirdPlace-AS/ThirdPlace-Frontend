@@ -1,16 +1,18 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useState } from "react";
-import { Pressable, Share, View } from "react-native";
+import { Share, View } from "react-native";
 import {
-  ICON_TARGET,
-  Icon,
-  Text,
-  Pressable as UIPressable,
   Button,
+  Card,
   Chip,
+  Icon,
+  ICON_TARGET,
+  IconDisc,
   Input,
+  Pressable as UIPressable,
   RadioMark,
   Sheet,
+  Text,
 } from "@/components/ui";
 import { showToastAfterSheet } from "@/components/Toast";
 import { blockedToast, confirmToast } from "@/copy";
@@ -75,14 +77,12 @@ export function ShareSheet({
     <Sheet visible onClose={onClose} title="Del">
       {(close) => (
         <View className="gap-4">
-          <View className="gap-1 rounded-md border border-line bg-surface p-3">
-            <Text variant="label" weight="semibold">
-              {title}
-            </Text>
+          <Card className="gap-1" padding="compact">
+            <Text variant="label">{title}</Text>
             <Text variant="caption" tone="muted">
               thirdplace.app/{slug}
             </Text>
-          </View>
+          </Card>
           <View className="flex-row gap-6">
             {actions.map((a) => (
               <UIPressable
@@ -106,9 +106,9 @@ export function ShareSheet({
                 }}
                 contentClassName="items-center gap-1"
               >
-                <View className="h-12 w-12 items-center justify-center rounded-full bg-surfaceMuted">
+                <IconDisc size="lg">
                   <Icon name={a.icon} size="md" tone="ink" />
-                </View>
+                </IconDisc>
                 <Text variant="caption">{a.label}</Text>
               </UIPressable>
             ))}
@@ -143,13 +143,13 @@ function ShareToChat({ onPick }: { onPick: (chatId: string) => void }) {
           accessibilityRole="button"
           accessibilityLabel={`Send til ${c.name}`}
           onPress={() => onPick(c.id)}
-          contentClassName="min-h-12 flex-row items-center gap-3 py-2"
+          contentClassName="min-h-target flex-row items-center gap-3 py-2"
         >
-          <View className="h-10 w-10 items-center justify-center rounded-full bg-surfaceMuted">
+          <IconDisc>
             <Text variant="caption" weight="semibold">
               {c.initials}
             </Text>
-          </View>
+          </IconDisc>
           <Text variant="body" className="flex-1" numberOfLines={2}>
             {c.name}
           </Text>
@@ -209,13 +209,13 @@ export function ItemActionsSheet({
               }}
               contentClassName="flex-row items-center gap-3 rounded-sm py-3"
             >
-              <View className="h-10 w-10 items-center justify-center rounded-full bg-surfaceMuted">
+              <IconDisc>
                 <Icon
                   name={a.icon}
                   size="md"
                   tone={a.destructive ? "danger" : "ink"}
                 />
-              </View>
+              </IconDisc>
               <Text
                 variant="body"
                 tone={a.destructive ? "danger" : undefined}
@@ -257,9 +257,11 @@ export function ReportSheet({ onClose }: Base) {
               accessibilityState={{ checked: reason === r }}
               onPress={() => setReason(r)}
               contentClassName="flex-row items-center justify-between rounded-md border border-line bg-surface px-4 py-4"
-              pressedScale={0.99}
+              press="card"
             >
-              <Text variant="label">{r}</Text>
+              <Text variant="label" weight="medium">
+                {r}
+              </Text>
               <RadioMark checked={reason === r} />
             </UIPressable>
           ))}
@@ -389,21 +391,17 @@ export function PaySheet({
     <Sheet visible onClose={onClose} title="Bli med">
       {(close) => (
         <View className="gap-3">
-          <View className="gap-1 rounded-md border border-line bg-surface p-3">
-            <Text variant="label" weight="semibold">
-              {title}
-            </Text>
+          <Card className="gap-1" padding="compact">
+            <Text variant="label">{title}</Text>
             <Text variant="caption" tone="muted">
               {when}
             </Text>
-          </View>
+          </Card>
           <View className="flex-row justify-between px-1">
             <Text variant="caption" tone="muted">
               Billett
             </Text>
-            <Text variant="label" weight="semibold">
-              {priceNok} kr
-            </Text>
+            <Text variant="label">{priceNok} kr</Text>
           </View>
 
           <Button
@@ -472,11 +470,9 @@ export function SpotOfferSheet({ title, onClose }: Base & { title: string }) {
     <Sheet visible onClose={onClose} title="En plass åpnet seg!">
       {(close) => (
         <View className="gap-3">
-          <View className="gap-1 rounded-md border border-line bg-surface p-3">
-            <Text variant="label" weight="semibold">
-              {title}
-            </Text>
-          </View>
+          <Card className="gap-1" padding="compact">
+            <Text variant="label">{title}</Text>
+          </Card>
           <Text variant="caption" tone="muted">
             Vil du ta plassen?
           </Text>
@@ -534,7 +530,7 @@ export function RateSheet({
               review PAGES-06, 0836; WriteReviewScreen does the same). */}
           <View className="flex-row" accessibilityRole="radiogroup">
             {[1, 2, 3, 4, 5].map((n) => (
-              <Pressable
+              <UIPressable
                 key={n}
                 accessibilityRole="radio"
                 accessibilityState={{ checked: n === stars }}
@@ -547,12 +543,10 @@ export function RateSheet({
                   size="xl"
                   tone={n <= stars ? "ember" : "muted"}
                 />
-              </Pressable>
+              </UIPressable>
             ))}
           </View>
-          <Text variant="label" weight="semibold">
-            {chipsLabel}
-          </Text>
+          <Text variant="label">{chipsLabel}</Text>
           <View className="flex-row flex-wrap gap-2">
             {chips.map((p) => (
               <Chip

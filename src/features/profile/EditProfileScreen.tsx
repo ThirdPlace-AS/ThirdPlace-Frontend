@@ -172,7 +172,6 @@ export default function EditProfileScreen() {
             accessibilityRole="button"
             accessibilityLabel={avatar ? "Bytt bilde" : "Legg til bilde"}
             onPress={() => setPhotoOpen(true)}
-            pressedScale={0.97}
           >
             <View className="rounded-full border-4 border-background bg-background">
               <Avatar
@@ -209,9 +208,7 @@ export default function EditProfileScreen() {
       </View>
 
       <View className="gap-2">
-        <Text variant="label" weight="semibold">
-          Interesser
-        </Text>
+        <Text variant="label">Interesser</Text>
         {/* Drag to reorder (P9): hold a chip and drag; a tap removes it. */}
         <SortableChips
           items={interests.map((i, index) => ({
@@ -246,9 +243,7 @@ export default function EditProfileScreen() {
       />
 
       <View className="gap-2">
-        <Text variant="label" weight="semibold">
-          Kjønn
-        </Text>
+        <Text variant="label">Kjønn</Text>
         {/* As Preferanser's rows: a second tap clears the answer. */}
         <ChipGroup
           label="Kjønn"
@@ -275,7 +270,7 @@ export default function EditProfileScreen() {
           its logo, typed as a username (no capitals or autocorrect); a
           pasted profile link is cut to the username when saved. */}
       <View className="gap-3">
-        <Text variant="label" weight="semibold" accessibilityRole="header">
+        <Text variant="label" accessibilityRole="header">
           Sosiale medier
         </Text>
         {SOCIAL_NETWORKS.map((n) => (
@@ -304,7 +299,7 @@ export default function EditProfileScreen() {
         accessible={false}
         onPress={() => setShowAge((v) => !v)}
         contentClassName="flex-row items-center gap-3 py-2"
-        pressedScale={0.99}
+        press="card"
       >
         <Text variant="body" className="flex-1">
           Vis alderen din

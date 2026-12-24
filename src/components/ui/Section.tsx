@@ -70,9 +70,7 @@ export function Field({
 }) {
   return (
     <View className={cn("gap-2", className)}>
-      <Text variant="label" weight="semibold">
-        {label}
-      </Text>
+      <Text variant="label">{label}</Text>
       {children}
     </View>
   );

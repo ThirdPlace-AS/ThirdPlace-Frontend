@@ -29,7 +29,7 @@ const DEFAULT_WEIGHT: Record<TextVariant, FontWeight> = {
   h2: "semibold",
   title: "semibold",
   body: "regular",
-  label: "medium",
+  label: "semibold",
   caption: "regular",
   micro: "semibold",
 };

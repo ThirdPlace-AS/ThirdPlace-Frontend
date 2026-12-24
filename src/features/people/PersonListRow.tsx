@@ -5,7 +5,7 @@
 import type { ReactNode } from "react";
 import { View } from "react-native";
 
-import { Avatar, Pressable, Text } from "@/components/ui";
+import { Avatar, Card, Pressable, Text } from "@/components/ui";
 import type { MockPerson } from "@/fixtures";
 import { libImage } from "@/fixtures/images";
 
@@ -23,14 +23,14 @@ export function PersonListRow({
   action: ReactNode;
 }) {
   return (
-    <View className="flex-row items-center gap-3 rounded-md border border-line bg-surface px-3 py-3">
+    <Card className="flex-row items-center gap-3 px-3 py-3" padding="none">
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`${person.name}, ${line}`}
         onPress={onPress}
         // Hold to peek at the profile (2026-12-19).
         {...peekProps(person.id)}
-        pressedScale={0.99}
+        press="card"
         className="flex-1"
         contentClassName="flex-row items-center gap-3"
       >
@@ -41,7 +41,7 @@ export function PersonListRow({
           decorative
         />
         <View className="flex-1">
-          <Text variant="label" weight="semibold" numberOfLines={1}>
+          <Text variant="label" numberOfLines={1}>
             {person.name}
           </Text>
           <Text variant="caption" tone="muted" numberOfLines={1}>
@@ -50,6 +50,6 @@ export function PersonListRow({
         </View>
       </Pressable>
       {action}
-    </View>
+    </Card>
   );
 }

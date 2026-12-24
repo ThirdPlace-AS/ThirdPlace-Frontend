@@ -141,12 +141,7 @@ export function HighlightsRow({
   if (list.length === 0) return null;
   return (
     <View className="gap-2">
-      <Text
-        variant="label"
-        weight="semibold"
-        accessibilityRole="header"
-        className="px-gutter"
-      >
+      <Text variant="label" accessibilityRole="header" className="px-gutter">
         Høydepunkter
       </Text>
       <ScrollView

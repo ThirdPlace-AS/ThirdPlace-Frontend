@@ -13,6 +13,7 @@ import {
   LINK_TARGET,
   ROW_TARGET,
 } from "@/components/ui/Pressable";
+import { touchTarget } from "@/theme";
 
 const ROOT = path.resolve(__dirname, "..");
 
@@ -85,6 +86,33 @@ describe("design-system guard", () => {
       ),
     );
     expect(fmt(hits)).toEqual([]);
+  });
+
+  // Audit 2026-12-24 #10: a weight that repeats the variant's own default is
+  // noise and hides which texts really step off the role.
+  it("no <Text weight> that repeats its variant's default", () => {
+    const DEFAULT: Record<string, string> = {
+      display: "bold",
+      h1: "semibold",
+      h2: "semibold",
+      title: "semibold",
+      body: "regular",
+      label: "semibold",
+      caption: "regular",
+      micro: "semibold",
+    };
+    const hits: string[] = [];
+    for (const file of SOURCES.filter((f) => f.endsWith(".tsx"))) {
+      const src = fs.readFileSync(path.join(ROOT, file), "utf8");
+      for (const m of src.matchAll(/<Text\b([^>]*?)>/gs)) {
+        const variant = /variant="(\w+)"/.exec(m[1]!)?.[1] ?? "body";
+        const weight = /\sweight="(\w+)"/.exec(m[1]!)?.[1];
+        if (weight && DEFAULT[variant] === weight) {
+          hits.push(`${file}:${src.slice(0, m.index).split("\n").length}`);
+        }
+      }
+    }
+    expect(hits).toEqual([]);
   });
 
   it("no untokenised radii (rounded-2xl/3xl, bare `rounded`, rounded-[…])", () => {
@@ -338,6 +366,112 @@ describe("design-system guard", () => {
     expect(fmt(hits)).toEqual([]);
   });
 
+  // Audit 2026-12-24 #8: the card shell and the icon disc are primitives.
+  // A View drawing `rounded-md border border-line bg-surface` is a <Card>; a
+  // pressable card keeps its Pressable with that shell in contentClassName.
+  it("card shells and icon discs through <Card> / <IconDisc>", () => {
+    const SHELL = ["rounded-md", "border", "border-line", "bg-surface"];
+    const isShell = (cls: string) => {
+      const set = cls.split(/\s+/);
+      // A chat bubble (a corner of its own) is not a card.
+      if (set.some((c) => /^rounded-[tblr]{1,2}-/.test(c))) return false;
+      return SHELL.every((c) => set.includes(c));
+    };
+    const hits = scan(
+      (line, prev) => {
+        const m = line.match(/className="([^"]*)"/);
+        if (!m) return false;
+        const onView =
+          /<View\b/.test(line) || /<View\s*$/.test(prev[prev.length - 1] ?? "");
+        if (!onView) return false;
+        return (
+          isShell(m[1]!) ||
+          /^h-1[0-2] w-1[0-2] items-center justify-center rounded-(full|sm) bg-/.test(
+            m[1]!,
+          )
+        );
+      },
+      (f) => !inUi(f) && !f.startsWith("app/_sandbox/"),
+    );
+    expect(fmt(hits)).toEqual([]);
+  });
+
+  // Audit 2026-12-24 #9: press feedback comes from the ui Pressable's presets.
+  it("press scales are presets: `press` not a pressedScale number outside ui", () => {
+    const hits = scan(
+      (line) => /pressedScale=\{\s*[\d.]+\s*\}/.test(line),
+      (f) => !inUi(f) && !f.startsWith("app/_sandbox/"),
+    );
+    expect(fmt(hits)).toEqual([]);
+  });
+
+  // React Native's own Pressable has no press feedback and records no tap
+  // origin. These files keep it on purpose; anything else uses the ui one.
+  it("React Native's Pressable only where it is a gesture surface, tap zone or scrim", () => {
+    const KEEP = new Set([
+      "app/chat/[id]/index.tsx", // the bubble: long-press reactions inside a pan gesture
+      "app/(tabs)/_layout.tsx", // the tab bar's button, the navigator's own
+      "src/components/map/MapCanvas.tsx", // web SoftMap: the map scrim and pin hit boxes
+      "src/components/swipe/SwipeDeck.tsx", // the card under the deck's pan gesture
+      "src/components/swipe/SwipeActions.tsx", // discs that follow the drag's own animation
+      "src/components/swipe/PhotoCarousel.tsx", // invisible left/right tap halves
+      "src/components/SteppedSlider.tsx", // invisible tap zones on the track
+      "src/features/chat/ChatRow.tsx", // swipe row and the actions behind it
+      "src/features/notifications/NotificationsScreen.tsx", // actions behind a swipe row
+      "src/features/chat/ChatPeek.tsx", // the scrim that closes the peek
+      "src/features/system/CrashScreen.tsx", // renders with no app providers
+    ]);
+    const hits: string[] = [];
+    for (const file of SOURCES.filter(
+      (f) => f.endsWith(".tsx") && !inUi(f) && !f.startsWith("app/_sandbox/"),
+    )) {
+      const src = fs.readFileSync(path.join(ROOT, file), "utf8");
+      const rn = src.match(/import\s*\{([^}]*)\}\s*from\s*"react-native"/);
+      if (rn && /(^|[\s,])Pressable([\s,]|$)/.test(rn[1]!) && !KEEP.has(file)) {
+        hits.push(file);
+      }
+    }
+    expect(hits).toEqual([]);
+  });
+
+  // Audit 2026-12-24 guard rules 1–3.
+  it("no hand-drawn radio rings or checkboxes (RadioMark / CheckboxMark)", () => {
+    const hits = scan(
+      (line) =>
+        /\bh-5 w-5\b[^"]*rounded-(full|xs)[^"]*\bborder(-2)? border-(line|edge|ink)\b/.test(
+          line,
+        ),
+      (f) => !inUi(f) && !f.startsWith("app/_sandbox/"),
+    );
+    expect(fmt(hits)).toEqual([]);
+  });
+
+  it("a TextInput's fontSize follows Større tekst (× useInAppTextScale)", () => {
+    const hits: string[] = [];
+    for (const file of SOURCES.filter(
+      (f) => f.endsWith(".tsx") && !inUi(f) && !f.startsWith("app/_sandbox/"),
+    )) {
+      const src = fs.readFileSync(path.join(ROOT, file), "utf8");
+      if (!src.includes("<TextInput")) continue;
+      src.split(/\r?\n/).forEach((line, i) => {
+        if (/fontSize:\s*\d+(\.\d+)?\s*[,}]/.test(line)) {
+          hits.push(`${file}:${i + 1}  ${line.trim()}`);
+        }
+      });
+    }
+    expect(hits).toEqual([]);
+  });
+
+  it("waits after a sheet use presentation.afterExit (escape: `timer-ok:` comment)", () => {
+    const hits = scan(
+      (line, prev) =>
+        /setTimeout\(.*,\s*2\d\d\s*\)|^\s*\}\s*,\s*2\d\d\s*\)/.test(line) &&
+        ![line, ...prev].some((l) => l.includes("timer-ok:")),
+      (f) => !f.startsWith("app/_sandbox/"),
+    );
+    expect(fmt(hits)).toEqual([]);
+  });
+
   it("haptics only at the chosen moments (user 2026-11-09: 'Also key taps')", () => {
     // Which file may vibrate, and how (src/lib/haptics.ts names the
     // strengths). Plain buttons, navigation, chips and switches stay silent,
@@ -391,23 +525,28 @@ describe("design-system guard", () => {
   // bare 20 px glyph 36. A pressable whose only child is a Text or an Icon
   // and that has no size of its own (no height, padding or style) takes its
   // whole target from hitSlop, so that slop is a named constant sized for
-  // 44: LINK_SLOP for text, ICON_SLOP for a glyph. A control with a look of
-  // its own uses IconButton, Button or Chip, or sets a style (ICON_TARGET,
-  // LINK_TARGET, ROW_TARGET).
-  it("text links and bare glyphs reach 44 pt (LINK_SLOP / ICON_SLOP)", () => {
+  // 48 (Android's 48 dp since the audit of 2026-12-24): LINK_SLOP for text,
+  // ICON_SLOP for a glyph. A control with a look of its own uses IconButton,
+  // Button or Chip, or sets a style (ICON_TARGET, LINK_TARGET, ROW_TARGET).
+  it("text links and bare glyphs reach 48 dp (LINK_SLOP / ICON_SLOP)", () => {
     const smallest = { caption: 16, glyph: 16 };
+    expect(touchTarget).toBe(48);
     expect(
       smallest.caption + LINK_SLOP.top + LINK_SLOP.bottom,
-    ).toBeGreaterThanOrEqual(44);
-    expect(smallest.glyph + 2 * ICON_SLOP).toBeGreaterThanOrEqual(44);
+    ).toBeGreaterThanOrEqual(touchTarget);
+    expect(smallest.glyph + 2 * ICON_SLOP).toBeGreaterThanOrEqual(touchTarget);
     expect(
       Math.min(ICON_TARGET.minWidth, ICON_TARGET.minHeight),
-    ).toBeGreaterThanOrEqual(44);
-    expect(LINK_TARGET.minHeight).toBeGreaterThanOrEqual(44);
-    expect(ROW_TARGET.minHeight).toBeGreaterThanOrEqual(44);
+    ).toBeGreaterThanOrEqual(touchTarget);
+    expect(LINK_TARGET.minHeight).toBeGreaterThanOrEqual(touchTarget);
+    expect(ROW_TARGET.minHeight).toBeGreaterThanOrEqual(touchTarget);
 
     const PRESS = /^(Pressable|UIPressable|RNPressable|TouchableOpacity)$/;
-    const SIZED = /\b(min-)?h-\d|\bp[ytb]?-\d|\bsize-\d/;
+    const SIZED = /\b(min-)?h-(\d|target)|\bp[ytb]?-\d|\bsize-\d/;
+    // The rem trap (audit 2026-12-24 #7): h-11 is 38.5 px and min-h-12 42
+    // under NativeWind's 14 px rem; a pressable sized for a target uses
+    // h-target / min-h-target (48 px) or a style.
+    const REM_TRAP = /\b(min-)?h-1[0-2]\b/;
     const hits: string[] = [];
     for (const file of SOURCES.filter(
       (f) => f.endsWith(".tsx") && !f.startsWith("app/_sandbox/"),
@@ -421,6 +560,30 @@ describe("design-system guard", () => {
         ts.ScriptKind.TSX,
       );
       const visit = (node: ts.Node) => {
+        if (
+          (ts.isJsxElement(node) || ts.isJsxSelfClosingElement(node)) &&
+          PRESS.test(
+            (ts.isJsxElement(node)
+              ? node.openingElement
+              : node
+            ).tagName.getText(sf),
+          )
+        ) {
+          const el = ts.isJsxElement(node) ? node.openingElement : node;
+          const cls = el.attributes.properties
+            .filter(
+              (p): p is ts.JsxAttribute =>
+                ts.isJsxAttribute(p) &&
+                /^(className|contentClassName)$/.test(p.name.getText(sf)),
+            )
+            .map((p) => p.initializer?.getText(sf) ?? "")
+            .join(" ");
+          if (REM_TRAP.test(cls)) {
+            const line =
+              sf.getLineAndCharacterOfPosition(el.getStart(sf)).line + 1;
+            hits.push(`${file}:${line}  rem-trap height (use h-target)`);
+          }
+        }
         if (ts.isJsxElement(node)) {
           const open = node.openingElement;
           const kids = node.children.filter(

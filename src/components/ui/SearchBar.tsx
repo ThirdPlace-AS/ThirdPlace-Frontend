@@ -3,19 +3,14 @@
 // is text, optional trailing control. Local filtering only — no network search
 // (that needs an approved contract).
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import {
-  Pressable,
-  TextInput,
-  View,
-  type TextInputInstance,
-} from "react-native";
+import { TextInput, View, type TextInputInstance } from "react-native";
 
 import { fontFamilyFor } from "@/theme/fonts";
 import { useThemeColors } from "@/theme";
 
 import { searchFieldClass, searchShellClass } from "./base/input";
 import { Icon } from "./Icon";
-import { ICON_SLOP } from "./Pressable";
+import { ICON_SLOP, Pressable } from "./Pressable";
 import { useInAppTextScale } from "./Text";
 
 export function SearchBar({
@@ -130,6 +125,7 @@ export function SearchBar({
           accessibilityRole="button"
           accessibilityLabel="Tøm søk"
           hitSlop={ICON_SLOP}
+          feedback="dim"
           onPress={() => onChangeText?.("")}
         >
           <Icon name="close-circle" size="md" tone="muted" />

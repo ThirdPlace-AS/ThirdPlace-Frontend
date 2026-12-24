@@ -7,26 +7,27 @@
 import { Image } from "expo-image";
 import { router, useLocalSearchParams, type Href } from "expo-router";
 import { useState } from "react";
-import { Pressable, View, type HostInstance } from "react-native";
+import { View, type HostInstance } from "react-native";
 
 import { LeaveSheet, ReportSheet } from "@/components/actions/ActionSheets";
 import { SearchField } from "@/components/pickers/Pickers";
 import { showToast, showToastAfterSheet } from "@/components/Toast";
 import { useGuestGate } from "@/components/useGuestGate";
 import {
-  LINK_SLOP,
   Avatar,
+  Button,
+  Card,
   EmptyState,
   Icon,
+  LINK_SLOP,
   ListRow,
   measureRect,
   Page,
   PhotoViewer,
+  Pressable as UIPressable,
   type Rect,
   Section,
   Text,
-  Pressable as UIPressable,
-  Button,
 } from "@/components/ui";
 import { confirmToast } from "@/copy";
 import {
@@ -189,15 +190,15 @@ export function ChatInfoScreen() {
       <Section
         title="Medlemmer"
         trailing={
-          <Pressable
+          <UIPressable
             accessibilityRole="button"
             onPress={() => router.push(`/chat/${chat.id}/members` as Href)}
             hitSlop={LINK_SLOP}
           >
-            <Text variant="label" weight="semibold" className="underline">
+            <Text variant="label" className="underline">
               {`Se alle (${members.length})`}
             </Text>
-          </Pressable>
+          </UIPressable>
         }
       >
         {members.slice(0, 3).map((m) => (
@@ -208,7 +209,7 @@ export function ChatInfoScreen() {
         <Section title="Delte bilder">
           <View className="flex-row gap-2">
             {shared.map((src, i) => (
-              <Pressable
+              <UIPressable
                 key={i}
                 accessibilityRole="imagebutton"
                 accessibilityLabel={`Delt bilde ${i + 1}`}
@@ -229,7 +230,7 @@ export function ChatInfoScreen() {
                   contentFit="cover"
                   style={{ aspectRatio: 1, width: "100%", borderRadius: 8 }}
                 />
-              </Pressable>
+              </UIPressable>
             ))}
           </View>
         </Section>
@@ -258,7 +259,7 @@ export function ChatInfoScreen() {
             )}
             className="flex-1"
             contentClassName="items-center gap-1 rounded-md border border-line bg-surface py-3"
-            pressedScale={0.99}
+            press="card"
           >
             {/* Forlat is the one that takes something away: red (HIG
                 review PAGES-04, 0849); it still asks first. */}
@@ -356,9 +357,10 @@ export function ChatInviteScreen() {
           .filter((p) => p.name.toLowerCase().includes(q.trim().toLowerCase()))
           .slice(0, 4)
           .map((p) => (
-            <View
+            <Card
               key={p.id}
-              className="flex-row items-center gap-3 rounded-md border border-line bg-surface p-3"
+              className="flex-row items-center gap-3"
+              padding="compact"
             >
               <Avatar
                 name={p.name}
@@ -366,7 +368,7 @@ export function ChatInviteScreen() {
                 size="md"
                 decorative
               />
-              <Text variant="label" weight="semibold" className="flex-1">
+              <Text variant="label" className="flex-1">
                 {p.name}
               </Text>
               <Button
@@ -377,7 +379,7 @@ export function ChatInviteScreen() {
                 fullWidth={false}
                 onPress={() => setDone((d) => [...d, p.id])}
               />
-            </View>
+            </Card>
           ))}
       </Section>
     </Page>

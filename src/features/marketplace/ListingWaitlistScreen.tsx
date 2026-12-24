@@ -8,7 +8,7 @@
 import { router, useLocalSearchParams, type Href } from "expo-router";
 import { View } from "react-native";
 
-import { Avatar, EmptyState, Page, Text, Button } from "@/components/ui";
+import { Avatar, Button, Card, EmptyState, Page, Text } from "@/components/ui";
 import { listingById } from "@/fixtures";
 import { libImage } from "@/fixtures/images";
 import { goBackOr } from "@/lib/navigation";
@@ -42,16 +42,10 @@ export default function ListingWaitlistScreen() {
       </Text>
 
       {capacity !== undefined && taken !== undefined ? (
-        <View className="gap-2 rounded-md border border-line bg-surface p-4">
+        <Card className="gap-2">
           <View className="flex-row items-center justify-between">
-            <Text variant="label" weight="semibold">
-              Kapasitet
-            </Text>
-            <Text
-              variant="label"
-              weight="semibold"
-              tone={full ? "warning" : "ink"}
-            >
+            <Text variant="label">Kapasitet</Text>
+            <Text variant="label" tone={full ? "warning" : "ink"}>
               {full
                 ? `Fullt (${taken} av ${capacity} samarbeid)`
                 : `${taken} av ${capacity} samarbeid`}
@@ -65,7 +59,7 @@ export default function ListingWaitlistScreen() {
               }}
             />
           </View>
-        </View>
+        </Card>
       ) : null}
 
       {waitlist.length === 0 ? (
@@ -76,9 +70,10 @@ export default function ListingWaitlistScreen() {
         />
       ) : (
         waitlist.map((w, i) => (
-          <View
+          <Card
             key={w.name}
-            className="flex-row items-center gap-3 rounded-md border border-line bg-surface px-3 py-3"
+            className="flex-row items-center gap-3 px-3 py-3"
+            padding="none"
           >
             <View className="h-8 w-8 items-center justify-center rounded-sm bg-ink">
               <Text variant="caption" weight="bold" tone="onInk">
@@ -92,7 +87,7 @@ export default function ListingWaitlistScreen() {
               decorative
             />
             <View className="flex-1">
-              <Text variant="label" weight="semibold" numberOfLines={1}>
+              <Text variant="label" numberOfLines={1}>
                 {w.name}
               </Text>
               <Text variant="caption" tone="muted" numberOfLines={1}>
@@ -111,7 +106,7 @@ export default function ListingWaitlistScreen() {
                 )
               }
             />
-          </View>
+          </Card>
         ))
       )}
     </Page>

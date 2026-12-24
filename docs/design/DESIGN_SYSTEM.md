@@ -1,7 +1,7 @@
 # ThirdPlace Design System
 
-**Status:** Phase 1 (foundations) in progress — started 2026-11-05.
-**Supersedes:** the token tables in [DESIGN_TOKENS_PROVISIONAL.md](DESIGN_TOKENS_PROVISIONAL.md) once Phase 1 slice S2 lands (palette values stay the same; the structure changes).
+**Status:** rolled out app-wide (Nov 2026); kept current with the code. Last full pass: the design-system audit of 2026-12-24 (ledger 0983–0988).
+**Supersedes:** the token tables in [DESIGN_TOKENS_PROVISIONAL.md](DESIGN_TOKENS_PROVISIONAL.md).
 **Authority order:** `ThirdPlace_All_Screens.pdf` (layout, order, Norwegian copy) → this document (how things look, move and respond) → code. Exception: the founder-approved copy rewrites listed in `docs/SCREEN_INVENTORY.md` ("Founder copy decisions", 2026-11-06) replace the PDF wording on those lines.
 
 The design system **restyles the PDF's layouts**. It never adds screens, sections, rails, rules or copy that the PDF and the master spec don't have.
@@ -54,10 +54,19 @@ The design system **restyles the PDF's layouts**. It never adds screens, section
 | `onSuccess`     | `#FFFFFF` | `#FFFFFF` | Text on a success fill (solid badges)                                   |
 | `onDanger`      | `#FFFFFF` | `#FFFFFF` | Text on a danger fill (solid badges)                                    |
 | `warning`       | `#B05008` | `#B05008` | Warning                                                                 |
+| `dangerText`    | `#C13515` | `#FF8A80` | Destructive text (≥ 4.5:1 on `surface`)                                 |
+| `warningText`   | `#B05008` | `#F3A35E` | Warning text (≥ 4.5:1 on `surface`)                                     |
+| `onEmber`       | `#FFFFFF` | `#FFFFFF` | Text on `emberStrong` and the gradient (never on `ember`)               |
+| `scrim`         | `#000000` | `#000000` | Dimming behind sheets and over photos, always with a modifier (`/40`)   |
+| `onMedia`       | `#FFFFFF` | `#FFFFFF` | Content over photos and video (with a scrim), any scheme                |
 
 Brand gradient (`brandGradient` in `src/theme/tokens.js`): `#E61E4D → #E31C5F → #D70466`, left to right, white text (≥ 4.5:1 on every stop). Only Button `variant="ember"` draws it.
 
-Opacity modifiers (`bg-scrim/40`, `bg-danger/15`) work on every token but only in Tailwind steps of 5 — `/12` generates nothing. Dark values are defined in S2 and must pass the contrast test (`tests/themeTokens.test.ts`). Never write a hex literal outside `src/theme/`; read native colour props from the theme hook.
+Opacity modifiers (`bg-scrim/40`, `bg-danger/15`) work on every token but only in Tailwind steps of 5 — `/12` generates nothing. Every pair must pass the contrast test (`tests/themeTokens.test.ts`) in both schemes. Never write a hex literal outside `src/theme/`; read native colour props from `useThemeColors()` (the static `colors` export is the light palette only).
+
+`line` is for dividers and card borders, `edge` (≥ 3:1) for the edge of an idle control a person has to find (field, outline chip, checkbox ring, off switch).
+
+**Media palette** (`media` in `src/theme/media.ts`): fixed colours for surfaces drawn over photos, video and the Sveip deck, the same in light and dark: `base`, `deck`, `placeholder`, `sheet`, `glass` / `glassPressed` (floating discs over a photo), `disc` / `discPressed`, `scrimSoft · scrim · scrimStrong` (35 · 50 · 60 % black), `textShadow`, `fillSubtle`, `hairline` / `hairlineStrong`, `surface`, `onMedia` / `onMediaMuted`. Use them only over media; themed surfaces stay on the semantic tokens.
 
 ### Typography
 
@@ -70,17 +79,21 @@ One family, weight-led hierarchy. Use the `Text` primitive's `variant`, not raw 
 | `h2`      | 20 / 24     | 600           | −0.18 px |
 | `title`   | 16 / 20     | 600           |          |
 | `body`    | 16 / 24     | 400           |          |
-| `label`   | 14 / 18     | 500           |          |
+| `label`   | 14 / 18     | 600           |          |
 | `caption` | 13 / 16     | 400           |          |
 | `micro`   | 11 / 13     | 600, capitals | 0.32 px  |
 
 Sizes, line heights and tracking follow shadcn.io's Airbnb DESIGN.md (user 2026-11-15), rounded to whole px. One change: `h1` is 600, not the design's 500, which read weaker than the 600 `h2` below it on the emulator. `display` is 26 / 30 with −0.52 px tracking, the title of airbnb.no's experience page as measured (user 2026-11-29, 0611; it was 28 / 39). Button labels are 500 (`body`, `label` for `sm`).
 
+`label` is 600 since the audit of 2026-12-24 (#10): 176 of 281 labels set semibold by hand, so the role now matches its use. A label that should read lighter says `weight="medium"` (chip text, button labels, a secondary row line) or `"regular"`. A `weight` that repeats the variant's default is noise; the guard rejects it. `body` with `weight="semibold"` stays for emphasis inside running text (it keeps the 24 px line height; `title` is 20).
+
 No `font-*` weight classes: on Android they rendered Roboto (2026-11-15). Set weight with the `Text` primitive's `weight`, and give a raw `TextInput` `fontFamily: fontFamilyFor("regular")` (the design guard checks). No arbitrary sizes (`text-[10px]`). Note: NativeWind uses rem = 14 px on native, so legacy Tailwind classes render smaller than their names suggest (`text-sm` ≈ 12 px, `text-base` = 14 px). The scale above is in real px, so migrated text is intentionally larger; migrate a screen as a whole rather than mixing old and new text in one block.
 
 ### Spacing
 
-4-point scale in **real px** (0427). Padding, margin, gap, space and inset take Tailwind's numbers at their web value in px: `p-1` = 4, `p-2` = 8, `p-3` = 12, `p-4` = 16, `p-6` = 24, `p-8` = 32, `p-12` = 48 (`tailwind.config.js` builds the scale from Tailwind's defaults × 16). The one named step is `gutter` (16), the screen side padding. Width and height keep Tailwind's rem scale (NativeWind's rem is 14 on native), so component and touch-target sizes stay as tuned.
+4-point scale in **real px** (0427). Padding, margin, gap, space and inset take Tailwind's numbers at their web value in px: `p-1` = 4, `p-2` = 8, `p-3` = 12, `p-4` = 16, `p-6` = 24, `p-8` = 32, `p-12` = 48 (`tailwind.config.js` builds the scale from Tailwind's defaults × 16). The one named step is `gutter` (16), the screen side padding. Width and height keep Tailwind's rem scale (NativeWind's rem is 14 on native), so component sizes stay as tuned.
+
+**The rem trap:** `h-11` renders 38.5 px and `min-h-12` 42 px, not 44 and 48. A touch target never takes a numbered height: use the named size `h-target` / `w-target` / `min-h-target` / `min-w-target` (48 px, `touchTarget` in `src/theme/tokens.js`, also exported from `@/theme` for styles and `hitSlop` maths). The guard rejects `h-10`…`h-12` and their `min-` forms on any pressable.
 
 Why: NativeWind renders `rem` at 14 px on native, so before 0427 `p-4` was 14 px next to the 16 px `gutter` and the named steps (`xs` … `section`) were a second vocabulary for the same numbers. Both are gone; the guard (`tests/designGuard.test.ts`, "spacing stays on the 4-pt scale") fails on named steps, arbitrary values (`gap-[3px]`), half steps (2 px micro gaps only in the badge tag and the price histogram) and 5/7/9/11 outside `src/components/ui/` (the Button sizes keep `px-5`).
 
@@ -98,7 +111,7 @@ Roles — use these, not a value picked by eye:
 | A field label and its control                           | `Field` (`gap-2`)                                                                                                         | 8            |
 | Between items (chips, buttons in a row, icon and label) | `gap-2`                                                                                                                   | 8            |
 | A text pair (title and its sub-line)                    | `gap-1`                                                                                                                   | 4            |
-| Card padding                                            | `p-4` (compact `p-3`)                                                                                                     | 16 / 12      |
+| Card padding                                            | `<Card>` (`padding="compact"` = `p-3`, `"none"` for media cards)                                                          | 16 / 12      |
 | List row                                                | `px-4 py-3` (or `px-gutter`)                                                                                              | 16 / 12      |
 | Sticky footer                                           | `px-gutter pt-3`                                                                                                          | 16 / 12      |
 | Floating button (FAB)                                   | `absolute bottom-6 right-4` over a `pb-28` body                                                                           | 24 / 16      |
@@ -123,7 +136,7 @@ Component sizes from the same design: `Button` md is 48 px tall (sm 40, lg 60) w
 | `e2`   | Floating controls: search pill, map buttons, FAB                        |
 | `e3`   | Sheets, modals, toasts                                                  |
 
-The design has one shadow tier (a 1 px hairline ring at 2 %, 0 2 6 at 4 %, 0 4 8 at 10 %), so `e1`–`e3` render the same `boxShadow`; the names stay to say what a surface is. **Dark mode has no shadows (user 2026-12-13, 0745: "Remove the shadow from dark mode"): every level is flat in dark, and a raised surface keeps its `line` hairline from `useRaisedEdge()`. The history that follows describes the dark tier it replaced.** Dark mode had its own tier with the light tier's geometry in a deeper black (a 1 px ring at 20 %, 0 2 6 at 30 %, 0 4 8 at 35 %), since the light tier cannot be seen on `#121212` (user 2026-11-27, 0558). 0567 spread it to a 40 px blur, which rows and sheets cut off straight and which darkened what sat beside a card; 0597 brought it back to the light geometry (user 2026-11-28: "respect radius and not cover more than needed"). In dark mode a shadow only makes a surface float (user 2026-11-28, 0599: "The shadows on dark mode must only be used to make it look like the containers are floating"): `e1`–`e3` (map pills and cards, floating buttons, the page action card, sheets, toasts) keep the dark tier, while `card` (Filtre's Hvor/Når/Hvem cards, «Om verten», HintBanner, slider thumbs) has no shadow in dark and keeps its `line` border. Shadows come only from `useElevation()` in `src/theme/elevation.ts` (cross-platform `boxShadow`), which picks the tier for the active theme; the guard rejects `boxShadow` and `shadow*` props elsewhere. A raised card (the pages' floating action card, «Om verten») takes its edge from `useRaisedEdge()`: no border in light, where the shadow alone lifts it as in Airbnb's light frames, and the `line` hairline in dark with the dark shadow under it (0556).
+The design has one shadow tier (a 1 px hairline ring at 2 %, 0 2 6 at 4 %, 0 4 8 at 10 %), so `e1`–`e3` render the same `boxShadow`; the names stay to say what a surface is. **Dark mode has no shadows** (user 2026-12-13, 0745): every level is flat in dark, and a raised surface keeps its `line` hairline from `useRaisedEdge()` (no border in light, where the shadow alone lifts it). Shadows come only from `useElevation()` in `src/theme/elevation.ts` (cross-platform `boxShadow`); the guard rejects `boxShadow` and `shadow*` props elsewhere.
 
 ### Icons
 
@@ -146,8 +159,8 @@ All primitives live in `src/components/ui/`. Each one must implement the states 
 | State                   | Rule                                                                                                                                                                                                                    |
 | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Default                 | Token colours only                                                                                                                                                                                                      |
-| Pressed                 | Scale 0.97 + tint, `spring.snappy`; opacity-only under reduced motion                                                                                                                                                   |
-| Focused                 | 2 px `ink` focus ring (web / keyboard)                                                                                                                                                                                  |
+| Pressed                 | Through the ui `Pressable` only (see "Press feedback" below); opacity-only under reduced motion                                                                                                                         |
+| Focused                 | 2 dp `ink` outline, 2 dp out, following the content's corners, while keyboard, D-pad or switch focus sits on it (`Pressable`; touch never moves focus on Android)                                                       |
 | Selected                | Ink fill or filled icon; `accessibilityState.selected`                                                                                                                                                                  |
 | Disabled                | 40 % opacity, no press feedback; `accessibilityState.disabled`. `Button` instead turns muted surface + muted label at full opacity (a faded ink fill read as broken), with a one-line reason under it where one exists. |
 | Loading                 | Spinner replaces the label, width locked, presses ignored; `accessibilityState.busy`                                                                                                                                    |
@@ -155,7 +168,22 @@ All primitives live in `src/components/ui/`. Each one must implement the states 
 | Expanded / collapsed    | Animated height; `accessibilityState.expanded`                                                                                                                                                                          |
 | Empty / error (screens) | `StateView` with an illustration slot and one or two actions                                                                                                                                                            |
 
-Touch targets are at least 48×48, Android's 48 dp (review 2026-11-18 CMP-04): `IconButton` and a small `Button` reach it through `hitSlop`; use `hitSlop` the same way on other small visuals. A text link takes `hitSlop={LINK_SLOP}` (from `@/components/ui`: 16 above and below, 12 at the sides), which carries a caption or label line to 48. Where items sit side by side (the chat's reactions) a 44 wide target keeps the row on screen, 48 tall with the slop.
+Touch targets are at least 48×48, Android's 48 dp (review 2026-11-18 CMP-04; every primitive reaches it since the audit of 2026-12-24 #6, which found half of them on 44). `IconButton`, a small `Button`, `Chip`, `FollowButton` and `Segmented` reach it themselves; a bare glyph takes `hitSlop={ICON_SLOP}` (16) or the `ICON_TARGET` style, a text link `hitSlop={LINK_SLOP}` (16 above and below, 12 at the sides) with `LINK_TARGET`, a row `ROW_TARGET`, and a sized pressable `h-target` / `min-h-target` (never `h-11`/`h-12`, see Spacing). Do the `hitSlop` maths from `touchTarget`: `(touchTarget - height) / 2`. Where items sit side by side (the chat's reactions) each is 48 wide.
+
+**Press feedback** comes from the ui `Pressable` (`@/components/ui`), never React Native's own, which shows nothing and records no tap origin for sheets. Its modes:
+
+| Mode                        | Use                                                                  |
+| --------------------------- | -------------------------------------------------------------------- |
+| `press="control"` (default) | Buttons, tiles, icon buttons: scale 0.97                             |
+| `press="small"`             | Chips, pills, small discs and badges: scale 0.95                     |
+| `press="card"`              | Cards and wide surfaces: scale 0.98                                  |
+| `feedback="fill"`           | Full-width rows (`ListRow`, settings rows): a 6 % ink wash, no scale |
+| `feedback="dim"`            | Text links and bare glyphs: 60 % opacity                             |
+| `feedback="none"`           | A control with its own answer (the sliding `Segmented` thumb)        |
+
+The scales live in `motion.press` (`src/theme/motion.ts`); a screen never passes a `pressedScale` number (the guard checks; 0.99 sat in 60 places and could not be seen). React Native's `Pressable` stays only on gesture surfaces, invisible tap zones and scrims (the list is in the guard).
+
+**Cards and icon discs.** A card is `<Card>` (`rounded-md border border-line bg-surface`, `p-4`; `padding="compact"` or `"none"`, `muted` for `bg-surfaceMuted`); an icon in a round soft disc is `<IconDisc size tone square?>` (`sm` · `md` · `lg` = `h-10` · `h-11` · `h-12`, 35 · 38.5 · 42 px as the hand-built discs were; tones `muted · success · ember · danger`). The guard rejects the hand-written shell and disc outside `src/components/ui/`. A pressable card puts the shell in `contentClassName` with `press="card"`.
 
 ### Base layer (React Native Reusables)
 
@@ -183,6 +211,7 @@ Rules when adapting an RNR file:
 | `Chip`, `ChipGroup`, `FilterPills`                          | `toggle`, `toggle-group`                                                                                     | P3    |
 | `Divider`                                                   | `separator`                                                                                                  | P3    |
 | `Badge`                                                     | `badge`                                                                                                      | P3    |
+| `Card`                                                      | `card` (shell and padding tables only)                                                                       | 0984  |
 | `Skeleton*`                                                 | `skeleton`                                                                                                   | P3    |
 | `Avatar` (expo-image kept)                                  | `avatar`                                                                                                     | P3    |
 | `CheckboxMark`, `RadioMark`                                 | `checkbox`, `radio-group` (tables)                                                                           | P3    |
@@ -204,12 +233,12 @@ Rules when adapting an RNR file:
 ### Feedback & states
 
 | Need                | Use                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Like / save         | `<HeartToggle kind="heart"                                                                                                                                                                                                                                                                                                                                                                                                                 | "bookmark">`(pop + ember on save; quiet on unsave). Inside a custom button, use`<PopIcon pop={saved}>`. |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Like / save         | `<HeartToggle kind>` (`heart` or `bookmark`): pop + ember on save, quiet on unsave. Inside a custom button, use `<PopIcon pop={saved}>`.                                                                                                                                                                                                                                                                                                   |
 | Follow              | `<FollowButton>` — "Følg" ink → "Følger" muted, label cross-fades; 8 px corners like `Button`, so it matches «Melding» beside it (user 2026-12-19).                                                                                                                                                                                                                                                                                        |
 | Collapsible section | `<Accordion>` (animated height + rotating chevron; `variant="card"` for grouped lists; `lazy` mounts heavy content on first open).                                                                                                                                                                                                                                                                                                         |
-| Loading list        | `<SkeletonList variant="row"                                                                                                                                                                                                                                                                                                                                                                                                               | "card"                                                                                                  | "mediaCard">` — one busy element for screen readers. Every wait names what is loading (`label`is required on`Loader`and`SkeletonList`: «Laster steder», never a bare «Laster»; HIG review DS-19, 0857). |
-| Empty / error       | `<EmptyState>` / `<ErrorState>` (icon in a soft disc, or an `illustration`).                                                                                                                                                                                                                                                                                                                                                               |
+| Loading list        | `<SkeletonList variant>` (`row`, `card` or `mediaCard`): one busy element for screen readers. Every wait names what is loading (`label` is required on `Loader` and `SkeletonList`: «Laster steder», never a bare «Laster»; HIG review DS-19, 0857).                                                                                                                                                                                       |
+| Empty / error       | `<EmptyState>` / `<ErrorState>` (icon in an `IconDisc`, or an `illustration`).                                                                                                                                                                                                                                                                                                                                                             |
 | Toast               | `showToast()` — our ink card on sonner-native (one at a time, 3.5 s; with an action such as «Angre» 10 s, and until closed while a screen reader is on; tap or swipe up to close), polite live region, fades in/out (still under Reduser bevegelse). Product-voice copy from `confirmToast`. A confirm inside a sheet closes the sheet, then calls `showToastAfterSheet(confirmToast.x)` (waits for the exit; the host sits under Modals). |
 | StickyFooter        | Primary action of a flow or single-goal screen, pinned after the scroll area (hairline, page background, `safeBottom` on stack routes). Wizards, Du er nå Skaper!, gruppe-sveip setup, Nytt samarbeid.                                                                                                                                                                                                                                     |
 | ScrollRow           | One line of chips or avatars that scrolls sideways and bleeds to the screen edges, instead of wrapping an orphan at 360 dp (tab chips, group-swipe friends and filters).                                                                                                                                                                                                                                                                   |
@@ -219,10 +248,10 @@ Rules when adapting an RNR file:
 One family, two engines, one look (handle, 32 px top radius, `e3`, `SheetHeader`):
 
 | Need                                                                   | Use                                                         | Engine |
-| ---------------------------------------------------------------------- | ----------------------------------------------------------- | ------ | ---- | -------- | ----- |
+| ---------------------------------------------------------------------- | ----------------------------------------------------------- | ------ |
 | Action sheet, picker, form, prompt                                     | `<Sheet>` (`fullHeight` for the tall filter sheet)          | Modal  |
 | Snapping map sheet (browse, detail)                                    | `@gorhom/bottom-sheet` + `useSheetChrome()` + `SheetHeader` | gorhom |
-| Full-screen surface (search, filter panel, swipe detail, image viewer) | `<Overlay enter="zoom"                                      | "fade" | "up" | "left">` | Modal |
+| Full-screen surface (search, filter panel, swipe detail, image viewer) | `<Overlay enter>` (`zoom`, `fade`, `up` or `left`)          | Modal  |
 
 - Enter 320 ms, exit 200 ms (`easing.exit`); reduced motion → 150 ms fade. A `<Sheet>` and an `<Overlay>` move on `easing.sheet` (12 % of the way on the first frame; `easing.enter` was 45 %, so they popped in: Chat peek went −6 % → 79 % across one dropped frame on the phone, 0570). The map detail sheet (gorhom) opens and closes by code with the same timing and curves (`snapToIndex(i, config)`, `close(config)`); gorhom's Android default (250 ms, `Easing.out(exp)`) jumped in its first frames (0571). After a drag both map sheets spring from the finger's speed (`spring.sheet`, critically damped, `overshootClamping`, so never past the top snap; 0572). Nothing the map sheets animate with a drag may change layout (height, padding, max height): the page header fades at one height and the page top bar slides over it; and state that re-renders the page or the map (page mode, TalkBack hiding) changes once the sheet has stopped (0572). The enter starts in the mount effect: on the phone the Modal's window has drawn by then and the slide starts 50–80 ms after its first frame (waiting for `onShow` left it empty for 115–147 ms, 0569). The Modal stays mounted until the exit finishes (`usePresence`).
 - A `<Sheet>` runs its own exit before it calls `onClose` (2026-11-27): scrim, back, ✕ and a drag all animate out, then the parent hears about it. Content that closes the sheet itself (an option, Avbryt, Ferdig) calls the `close` it gets from a function child (`<Sheet>{(close) => …}</Sheet>`) or `useSheetClose()`, never the parent's `onClose`; calling `onClose` directly unmounts a conditionally mounted sheet with no exit. A drag past the threshold flings out at the release speed (ease-out, 120–200 ms); a short drag springs back without overshoot.
@@ -301,7 +330,13 @@ Motion explains a change (where something came from, what it became); it never d
 
 Map pins are the one place with a second icon family (Phase 19, founder 2026-11-08): every interest has its own filled pin glyph from Material Community Icons (shipped inside `@expo/vector-icons`), drawn through `PinGlyph` (`src/components/ui/PinGlyph.tsx`; Strikking’s yarn ball is a hand-drawn SVG there). Everything else stays on `<Icon>`.
 
-`tests/designGuard.test.ts` enforces the mechanical rules in CI: no raw hex outside `src/theme`/fixtures/sandbox (escape: a `hex-ok:` comment with the reason), no legacy `text-xs…text-4xl`/`text-[Npx]` classes, no `rounded-2xl`/`rounded-3xl` (any side)/bare `rounded`/`rounded-[…]`, no raw `Modal` outside `Sheet`/`Overlay`, `MaterialCommunityIcons` only through `<PinGlyph>`, `Ionicons` only through `<Icon>` (escape: a `raw-icon:` comment saying why — animated colours, stamps with text shadows, caller-sized stars), no `active:/focus:/hover:` in `contentClassName`, no `InteractionManager`, no `expo-status-bar` import outside `StatusBarStyle`, and no `.toFixed(` outside `src/lib/format.ts`.
+`tests/designGuard.test.ts` enforces the mechanical rules in CI. Each test name says its rule; in short:
+
+- **Colour and type:** no raw hex outside `src/theme`, fixtures and the sandbox (escape: a `hex-ok:` comment with the reason); no legacy `text-xs…text-4xl` / `text-[Npx]` classes; no `font-*` weight classes (they render Roboto); no `<Text weight>` that repeats its variant's default; display decimals only through `src/lib/format.ts`.
+- **Shape and space:** no `rounded-2xl` / `rounded-3xl` (any side), bare `rounded` or `rounded-[…]`; spacing on the 4-pt scale (no named, arbitrary, half or 5/7/9/11 steps); shadows only through `useElevation()`; card shells and icon discs through `<Card>` / `<IconDisc>`; no hand-drawn radio rings or checkboxes (`RadioMark` / `CheckboxMark`).
+- **Touch:** text links and bare glyphs reach 48 dp (`LINK_SLOP`, `ICON_SLOP` ≥ `touchTarget`); a small pressable carries a slop or a size, and never a rem-trap height (`h-10`…`h-12`, use `h-target`); press scales are `press` presets, never a `pressedScale` number; React Native's `Pressable` only on the listed gesture surfaces, tap zones and scrims; no `active:` / `focus:` / `hover:` in `contentClassName`.
+- **Components and platform:** no raw `Modal` outside `Sheet` / `Overlay`; `Ionicons` only through `<Icon>` (escape: a `raw-icon:` comment), `MaterialCommunityIcons` only through `<PinGlyph>`; `base/` imported only by `src/components/ui` and kept on our tokens; one back arrow (`BACK_ICON`) with no circle; radio and checkbox rows say `checked`; status bar only through `StatusBarStyle`; no `InteractionManager`.
+- **Motion, input and feel:** reduced motion only through `@/hooks/useReducedMotion`; a wait after a sheet uses `presentation.afterExit`, not a `2xx` literal (escape: a `timer-ok:` comment saying what it waits for); a `TextInput`'s `fontSize` is multiplied by `useInAppTextScale()` (Større tekst); haptics only at the listed moments.
 
 **Numbers.** Display decimals use the Norwegian comma (4,8 · 1,1 km) through `src/lib/format.ts` (`formatRating`, `formatDecimal`, `formatThreshold`); fixture strings are written the same way. Times keep the full stop ("kl. 12.00").
 
@@ -311,4 +346,4 @@ Animated surfaces inside a Modal render a plain style once settled (`usePresence
 
 ## 8. Rollout
 
-Phases (see the implementation ledger for progress): 1 Foundations (docs, tokens, font) → 2 Primitives → 3 Icons, illustrations, 3D pipeline → 4 Screen upgrades → 5 Consistency guard and cleanup → 6 Full-app review.
+Phases 1 Foundations → 2 Primitives → 3 Icons, illustrations, 3D pipeline → 4 Screen upgrades → 5 Consistency guard and cleanup → 6 Full-app review are done (Nov 2026). Since then the system changes through audits and reviews, each with ledger lines: HIG review (0834–0858), Apple-design pass (0904–0950), design-system audit 2026-12-24 (0981–0988: one 48 dp target size, `Card` / `IconDisc`, press presets, `label` 600, the focus ring, and the guard rules above).

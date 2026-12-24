@@ -9,10 +9,11 @@ import { showToast } from "@/components/Toast";
 import {
   Avatar,
   Button,
+  Card,
+  FormPage,
   Icon,
   Input,
   Pressable,
-  FormPage,
   RadioMark,
   Text,
 } from "@/components/ui";
@@ -157,12 +158,7 @@ export default function StoryComposerScreen() {
             <View className="flex-1 items-center justify-end gap-2 p-3">
               {line ? (
                 <View className="rounded-sm bg-scrim/45 px-2 py-1">
-                  <Text
-                    variant="label"
-                    weight="semibold"
-                    tone="onMedia"
-                    className="text-center"
-                  >
+                  <Text variant="label" tone="onMedia" className="text-center">
                     {line}
                   </Text>
                 </View>
@@ -204,7 +200,7 @@ export default function StoryComposerScreen() {
             canPlayVideo() ? "Velg bilde eller video" : "Velg bilde"
           }
           onPress={choose}
-          pressedScale={0.98}
+          press="card"
           className="w-2/3 self-center"
           contentClassName="items-center justify-center gap-3 rounded-md border-2 border-dashed border-line bg-surfaceMuted p-6"
           contentStyle={PREVIEW}
@@ -213,7 +209,7 @@ export default function StoryComposerScreen() {
             name={canPlayVideo() ? "images-outline" : "image-outline"}
             size="md"
           />
-          <Text variant="label" weight="semibold" className="text-center">
+          <Text variant="label" className="text-center">
             {canPlayVideo() ? "Velg bilde eller video" : "Velg bilde"}
           </Text>
           <Text variant="caption" tone="muted" className="text-center">
@@ -238,7 +234,7 @@ export default function StoryComposerScreen() {
       />
 
       {tag && tagName ? (
-        <View className="flex-row items-center gap-3 rounded-md border border-line bg-surface p-3">
+        <Card className="flex-row items-center gap-3" padding="compact">
           <Icon
             name={tag.kind === "place" ? "location-outline" : "tp-experience"}
             size="md"
@@ -247,7 +243,7 @@ export default function StoryComposerScreen() {
             <Text variant="caption" tone="muted">
               {tag.kind === "place" ? "Sted" : "Opplevelse"}
             </Text>
-            <Text variant="label" weight="semibold" numberOfLines={1}>
+            <Text variant="label" numberOfLines={1}>
               {tagName}
             </Text>
           </View>
@@ -258,7 +254,7 @@ export default function StoryComposerScreen() {
             fullWidth={false}
             onPress={() => setTag(null)}
           />
-        </View>
+        </Card>
       ) : (
         <Button
           label="Merk et sted eller en opplevelse"
@@ -304,10 +300,8 @@ function PostAs({
 }) {
   return (
     <View className="gap-2" accessibilityRole="radiogroup">
-      <Text variant="label" weight="semibold">
-        Del som
-      </Text>
-      <View className="overflow-hidden rounded-md border border-line bg-surface">
+      <Text variant="label">Del som</Text>
+      <Card className="overflow-hidden" padding="none">
         {accounts.map((a, i) => {
           const on = a.ownerId === value;
           return (
@@ -324,7 +318,7 @@ function PostAs({
             >
               <Avatar name={a.name} source={a.photo} size="sm" decorative />
               <View className="flex-1">
-                <Text variant="label" weight="semibold" numberOfLines={1}>
+                <Text variant="label" numberOfLines={1}>
                   {a.name}
                 </Text>
                 <Text variant="caption" tone="muted">
@@ -335,7 +329,7 @@ function PostAs({
             </Pressable>
           );
         })}
-      </View>
+      </Card>
     </View>
   );
 }

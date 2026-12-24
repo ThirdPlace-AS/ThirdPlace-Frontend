@@ -156,7 +156,6 @@ function PeekCard({
                 accessibilityRole="button"
                 accessibilityLabel={e.title}
                 onPress={() => go(`/experience/${e.id}`)}
-                pressedScale={0.97}
                 contentClassName="overflow-hidden rounded-xs bg-surfaceMuted"
                 contentStyle={{ width: tile, height: tile }}
               >

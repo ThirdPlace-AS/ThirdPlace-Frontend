@@ -3,10 +3,11 @@ import { TextInput, View } from "react-native";
 import { createStore, useStore } from "zustand";
 
 import {
-  ICON_SLOP,
   Icon,
-  Text,
+  ICON_SLOP,
+  IconDisc,
   Pressable as UIPressable,
+  Text,
 } from "@/components/ui";
 import { areasByRegion } from "@/fixtures";
 import { useTextScale } from "@/lib/a11yPrefs";
@@ -60,9 +61,9 @@ const AreaRow = memo(function AreaRow({
       onPress={() => onChoose(name)}
       contentClassName="flex-row items-center gap-3 py-3"
     >
-      <View className="h-11 w-11 items-center justify-center rounded-sm bg-surfaceMuted">
+      <IconDisc size="md" square>
         <Icon name="location-outline" size="md" tone="ink" />
-      </View>
+      </IconDisc>
       <Text
         variant="body"
         weight={selected ? "semibold" : "regular"}
@@ -77,12 +78,7 @@ const AreaRow = memo(function AreaRow({
 
 function Heading({ children }: { children: string }) {
   return (
-    <Text
-      variant="micro"
-      weight="semibold"
-      tone="muted"
-      accessibilityRole="header"
-    >
+    <Text variant="micro" tone="muted" accessibilityRole="header">
       {children}
     </Text>
   );

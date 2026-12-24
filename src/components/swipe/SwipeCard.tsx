@@ -319,7 +319,12 @@ function InfoPages({ item, shown }: { item: DeckItem; shown: InfoPage[] }) {
                 borderColor: media.hairlineStrong,
               }}
             >
-              <Text variant="label" tone="onMedia" numberOfLines={1}>
+              <Text
+                variant="label"
+                weight="medium"
+                tone="onMedia"
+                numberOfLines={1}
+              >
                 {t}
               </Text>
             </View>

@@ -2,11 +2,10 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import {
   type NativeScrollEvent,
   type NativeSyntheticEvent,
-  Pressable,
   ScrollView,
   View,
 } from "react-native";
-import { ICON_TARGET, Text } from "@/components/ui";
+import { ICON_TARGET, Text, Pressable } from "@/components/ui";
 
 const WEEKDAYS = ["M", "T", "O", "T", "F", "L", "S"]; // Norwegian, Monday-first
 // Each day is a 44 × 44 target around its 32 px circle (HIG review, 0836:

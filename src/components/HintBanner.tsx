@@ -1,7 +1,7 @@
 import { View } from "react-native";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 
-import { Icon, type IconName, Text, Button } from "@/components/ui";
+import { Button, Card, Icon, type IconName, Text } from "@/components/ui";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { useElevation, motion } from "@/theme";
 
@@ -26,9 +26,10 @@ export function HintBanner({
       entering={reduced ? undefined : FadeIn.duration(motion.duration.base)}
       exiting={reduced ? undefined : FadeOut.duration(motion.duration.fast)}
     >
-      <View
+      <Card
         accessibilityLiveRegion="polite"
-        className="flex-row items-center gap-3 rounded-md border border-line bg-surface p-3"
+        className="flex-row items-center gap-3"
+        padding="compact"
         style={elev.card}
       >
         <View className="h-9 w-9 items-center justify-center rounded-full bg-surfaceMuted">
@@ -45,7 +46,7 @@ export function HintBanner({
           fullWidth={false}
           onPress={onDone}
         />
-      </View>
+      </Card>
     </Animated.View>
   );
 }

@@ -2,7 +2,15 @@ import { useState } from "react";
 import { View } from "react-native";
 
 import { showToastAfterSheet } from "@/components/Toast";
-import { Button, Icon, Input, Pressable, Sheet, Text } from "@/components/ui";
+import {
+  Button,
+  Icon,
+  IconDisc,
+  Input,
+  Pressable,
+  Sheet,
+  Text,
+} from "@/components/ui";
 import { confirmToast } from "@/copy/confirm";
 import {
   highlightsOf,
@@ -49,11 +57,11 @@ export function HighlightSheet({
                       close();
                       showToastAfterSheet(confirmToast.storyPinned);
                     }}
-                    contentClassName="min-h-12 flex-row items-center gap-3 rounded-sm py-2"
+                    contentClassName="min-h-target flex-row items-center gap-3 rounded-sm py-2"
                   >
-                    <View className="h-10 w-10 items-center justify-center rounded-full bg-surfaceMuted">
+                    <IconDisc>
                       <Icon name="bookmark-outline" size="md" />
-                    </View>
+                    </IconDisc>
                     <Text variant="body" className="flex-1">
                       {h.title}
                     </Text>

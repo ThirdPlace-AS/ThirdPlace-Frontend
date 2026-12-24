@@ -4,13 +4,14 @@ import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import {
-  useLargeText,
+  Button,
+  Card,
   Icon,
   IconButton,
   Pressable as UIPressable,
   Sheet,
   Text,
-  Button,
+  useLargeText,
 } from "@/components/ui";
 import { SceneView } from "@/features/onboarding/art/SceneView";
 import type { SceneName } from "@/features/onboarding/art/scenes.generated";
@@ -93,7 +94,7 @@ function DraftCard({
   const line = `${KIND_LABEL[draft.kind]} · ${name}`;
   return (
     <>
-      <View className="flex-row items-center gap-3 rounded-md border border-line bg-surface p-4">
+      <Card className="flex-row items-center gap-3">
         <UIPressable
           accessibilityRole="button"
           accessibilityLabel={`Fortsett på utkastet. ${line}`}
@@ -103,9 +104,7 @@ function DraftCard({
         >
           <Icon name="document-text-outline" size="md" tone="ink" />
           <View className="flex-1">
-            <Text variant="label" weight="semibold">
-              Fortsett på utkastet
-            </Text>
+            <Text variant="label">Fortsett på utkastet</Text>
             <Text variant="caption" tone="muted" numberOfLines={1}>
               {line}
             </Text>
@@ -116,7 +115,7 @@ function DraftCard({
           label="Slett utkastet"
           onPress={() => setAskDelete(true)}
         />
-      </View>
+      </Card>
       <Sheet
         visible={askDelete}
         onClose={() => setAskDelete(false)}
@@ -205,7 +204,7 @@ export function KindMenu({
             contentClassName={`${
               large ? "" : "flex-1 flex-row "
             }overflow-hidden rounded-md border border-line bg-surfaceMuted`}
-            pressedScale={0.98}
+            press="card"
           >
             <View
               className={
@@ -247,7 +246,7 @@ export function KindMenu({
             contentClassName="flex-row items-center gap-2 py-1"
           >
             <Icon name="link-outline" size="sm" tone="ember" />
-            <Text variant="label" weight="semibold" tone="ember">
+            <Text variant="label" tone="ember">
               Importer fra lenke
             </Text>
           </UIPressable>

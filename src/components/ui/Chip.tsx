@@ -5,6 +5,7 @@
 // Shell tables: base/toggle.
 import { memo, type ReactNode } from "react";
 import { View } from "react-native";
+import { touchTarget } from "@/theme";
 
 import { Icon, type IconName } from "./Icon";
 import { Pressable, type PressableProps } from "./Pressable";
@@ -108,9 +109,9 @@ export const Chip = memo(function Chip({
       onAccessibilityAction={onAccessibilityAction}
       onPress={onPress}
       disabled={disabled}
-      pressedScale={0.95}
-      // A 32 px chip still gets a 44 pt target vertically.
-      hitSlop={size === "sm" ? 6 : 2}
+      press="small"
+      // A 32 or 40 px chip still gets a 48 dp target vertically.
+      hitSlop={(touchTarget - toggleHeight[size]) / 2}
       contentClassName={shell}
       contentStyle={{ minHeight: toggleHeight[size] }}
     >

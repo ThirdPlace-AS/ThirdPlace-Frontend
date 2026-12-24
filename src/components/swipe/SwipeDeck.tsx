@@ -1477,7 +1477,7 @@ function SwipeHint({ onDone }: { onDone: () => void }) {
         style={{ width: "100%", maxWidth: 360 }}
       >
         <View className="gap-3 rounded-lg bg-surface p-6" style={elev.e3}>
-          <Text variant="title" weight="semibold" accessibilityRole="header">
+          <Text variant="title" accessibilityRole="header">
             Slik sveiper du
           </Text>
           {rows.map((r) => (

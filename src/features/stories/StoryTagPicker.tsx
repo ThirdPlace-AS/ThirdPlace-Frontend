@@ -79,7 +79,7 @@ export function StoryTagPicker({
                 onPick(r.tag);
                 close();
               }}
-              pressedScale={0.99}
+              press="card"
               contentClassName="flex-row items-center gap-3 rounded-md border border-line bg-surface p-3"
             >
               <Icon
@@ -89,7 +89,7 @@ export function StoryTagPicker({
                 size="md"
               />
               <View className="flex-1">
-                <Text variant="label" weight="semibold" numberOfLines={1}>
+                <Text variant="label" numberOfLines={1}>
                   {r.title}
                 </Text>
                 <Text variant="caption" tone="muted" numberOfLines={1}>

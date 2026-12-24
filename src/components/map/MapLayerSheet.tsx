@@ -238,7 +238,6 @@ function StyleTile({
       accessibilityState={{ checked: selected }}
       accessibilityLabel={label}
       onPress={onPress}
-      pressedScale={0.97}
       style={{ width }}
       contentClassName="gap-2"
     >

@@ -155,7 +155,7 @@ export function GroupContent({ id }: { id: string }) {
           <FaceStack faces={pile} count={group.memberCount} />
           <View className="flex-1">
             {meta ? (
-              <Text variant="label" weight="semibold" numberOfLines={1}>
+              <Text variant="label" numberOfLines={1}>
                 {meta}
               </Text>
             ) : null}
@@ -257,7 +257,7 @@ export function GroupContent({ id }: { id: string }) {
             />
           ))}
           {others > 0 ? (
-            <Text variant="label" tone="muted" className="ml-1">
+            <Text variant="label" weight="medium" tone="muted" className="ml-1">
               {`og ${others} andre`}
             </Text>
           ) : null}
@@ -308,9 +308,7 @@ function AboutText({ text }: { text: string }) {
           hitSlop={LINK_SLOP}
           className="self-start"
         >
-          <Text variant="label" weight="semibold">
-            Les mer
-          </Text>
+          <Text variant="label">Les mer</Text>
         </Pressable>
       ) : null}
     </View>

@@ -1,5 +1,5 @@
 // Divider — a 1 dp separator in the `line` colour, the weight of every section
-// line in the app (0983: the pages drew it by hand as `h-px bg-line`). `inset`
+// line in the app (0982: the pages drew it by hand as `h-px bg-line`). `inset`
 // indents it to align with row content (e.g. past a leading avatar/icon).
 import { View } from "react-native";
 

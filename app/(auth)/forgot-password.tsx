@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { AccessibilityInfo, Pressable, ScrollView, View } from "react-native";
+import { AccessibilityInfo, ScrollView, View } from "react-native";
 
 import {
   Button,
@@ -10,6 +10,7 @@ import {
   pageBody,
   Screen,
   Text,
+  Pressable,
 } from "@/components/ui";
 import { ScreenHeader } from "@/components/ScreenHeader";
 import { emailError } from "@/lib/emailShape";
@@ -125,9 +126,7 @@ export default function ForgotPassword() {
             className="self-start"
             onPress={() => goBackOr("/login")}
           >
-            <Text variant="label" weight="semibold">
-              Tilbake til innlogging
-            </Text>
+            <Text variant="label">Tilbake til innlogging</Text>
           </Pressable>
         </ScrollView>
       </KeyboardAvoider>

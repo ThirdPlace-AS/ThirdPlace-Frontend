@@ -404,7 +404,12 @@ export function AddWizard() {
               className="flex-row items-center gap-2"
             >
               <Icon name="alert-circle-outline" size="sm" tone="danger" />
-              <Text variant="label" tone="danger" className="flex-1">
+              <Text
+                variant="label"
+                weight="medium"
+                tone="danger"
+                className="flex-1"
+              >
                 {hint}
               </Text>
             </View>

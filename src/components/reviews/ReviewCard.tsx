@@ -67,7 +67,7 @@ export function ReviewCard({
       <View className="flex-row items-center gap-3">
         <Avatar name={review.author} size="md" decorative />
         <View className="flex-1">
-          <Text variant="label" weight="semibold" numberOfLines={1}>
+          <Text variant="label" numberOfLines={1}>
             {review.author}
           </Text>
           {review.area ? (

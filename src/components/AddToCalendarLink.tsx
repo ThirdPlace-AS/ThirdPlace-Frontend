@@ -1,8 +1,6 @@
-import { Pressable } from "react-native";
-
 import { showToast } from "@/components/Toast";
 import { QuickAction } from "@/components/QuickAction";
-import { LINK_SLOP, Text } from "@/components/ui";
+import { LINK_SLOP, Text, Pressable } from "@/components/ui";
 import type { MockExperience, MockSession } from "@/fixtures";
 import { addToCalendar, calendarEventFor } from "@/lib/addToCalendar";
 
@@ -53,7 +51,6 @@ export function AddToCalendarLink({
     >
       <Text
         variant="label"
-        weight="semibold"
         tone={tone}
         className={tone === "ink" ? "underline" : "pt-1"}
       >

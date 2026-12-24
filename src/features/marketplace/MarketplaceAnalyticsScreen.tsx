@@ -103,7 +103,7 @@ export default function MarketplaceAnalyticsScreen() {
           accessibilityLabel={`Gjennomsnittlig samarbeidsrating ${formatRating(rating.score)} av 5. Se samarbeidshistorikk`}
           onPress={() => router.push("/collab/history" as Href)}
           contentClassName="flex-row items-center justify-between rounded-md border border-line bg-surface p-4"
-          pressedScale={0.99}
+          press="card"
         >
           <Text variant="label" weight="regular" className="flex-1 pr-3">
             Gjennomsnittlig samarbeidsrating

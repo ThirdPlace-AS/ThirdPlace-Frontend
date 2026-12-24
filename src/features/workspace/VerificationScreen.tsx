@@ -5,9 +5,10 @@ import { GuestLock } from "@/components/GuestLock";
 import { useGuestMode } from "@/components/map/hooks/useGuestMode";
 import { RouteHeader } from "@/components/RouteHeader";
 import {
-  LINK_SLOP,
   Badge,
+  Card,
   Icon,
+  LINK_SLOP,
   pageBody,
   Pressable as UIPressable,
   Screen,
@@ -109,22 +110,17 @@ function VerificationBody({
   const docs = verificationDocs(verified, sent);
   return (
     <>
-      <Text variant="label" tone="muted">
+      <Text variant="label" weight="medium" tone="muted">
         {name}
       </Text>
       {sent ? null : (
-        <View
-          accessible
-          className="gap-1 rounded-md border border-line bg-surface p-4"
-        >
-          <Text variant="label" weight="semibold">
-            Ikke sendt inn ennå
-          </Text>
+        <Card accessible className="gap-1">
+          <Text variant="label">Ikke sendt inn ennå</Text>
           <Text variant="caption" tone="muted">
             Når du har sendt inn dokumentene, ser du dem og hvor langt
             vurderingen har kommet her.
           </Text>
-        </View>
+        </Card>
       )}
 
       <View className="gap-0">
@@ -183,9 +179,10 @@ function VerificationBody({
           </Text>
         ) : null}
         {docs.map((d) => (
-          <View
+          <Card
             key={d.name}
-            className="flex-row items-center gap-3 rounded-md border border-line bg-surface p-3"
+            className="flex-row items-center gap-3"
+            padding="compact"
           >
             <Icon name="document-outline" size="md" tone="ink" />
             <Text variant="label" weight="regular" className="flex-1">
@@ -196,7 +193,7 @@ function VerificationBody({
               label={d.status}
               tone={d.status === "Godkjent" ? "success" : "warning"}
             />
-          </View>
+          </Card>
         ))}
       </Section>
 
@@ -206,7 +203,7 @@ function VerificationBody({
         hitSlop={LINK_SLOP}
         contentClassName="items-center py-2"
       >
-        <Text variant="label" weight="semibold" className="underline">
+        <Text variant="label" className="underline">
           Trenger du hjelp? Kontakt support
         </Text>
       </UIPressable>

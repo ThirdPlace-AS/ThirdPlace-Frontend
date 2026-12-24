@@ -4,7 +4,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   AccessibilityInfo,
   BackHandler,
-  Pressable,
   ScrollView,
   View,
   type TextInputInstance,
@@ -22,6 +21,7 @@ import {
   Screen,
   StickyFooter,
   Text,
+  Pressable,
 } from "@/components/ui";
 import { SocialAuthButtons } from "@/components/auth/SocialAuthButtons";
 import { LogoLockup } from "@/components/Logo";
@@ -125,6 +125,7 @@ export default function Register() {
   useFocusEffect(
     useCallback(() => {
       // «Endre e-postadresse» on the code page: the caret back in the address.
+      // timer-ok: the field takes focus once the page has slid in.
       if (takeEmailFocus()) setTimeout(() => emailRef.current?.focus(), 250);
       // Leaving the page hides the password again.
       return () => setShow(false);
@@ -184,7 +185,7 @@ export default function Register() {
               accessibilityLabel="Tilbake"
               onPress={onboarded ? back : leaveSignIn}
               hitSlop={8}
-              className="h-11 w-11 items-center justify-center"
+              className="h-target w-target items-center justify-center"
             >
               <Icon name={BACK_ICON} />
             </Pressable>
@@ -296,7 +297,7 @@ export default function Register() {
                     onPress={toggleShow}
                     className="h-14 justify-center px-4"
                   >
-                    <Text variant="label" weight="semibold">
+                    <Text variant="label">
                       {show ? "Skjul" : "Vis"}
                       {/* [F] */}
                     </Text>
@@ -315,7 +316,7 @@ export default function Register() {
                 accessibilityRole="link"
                 hitSlop={LINK_SLOP}
                 // A 44 pt tall target of its own, not only the slop (walk
-                // 2026-12-12 S7). A style, not min-h-11: NativeWind's height
+                // 2026-12-12 S7). A style, not min-h-target: NativeWind's height
                 // steps use a 14 px rem (38.5 pt), and under Link asChild the
                 // className was dropped (emulator check 0743).
                 style={LINK_TARGET}

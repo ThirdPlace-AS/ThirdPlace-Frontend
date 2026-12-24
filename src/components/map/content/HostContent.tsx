@@ -2,9 +2,14 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
 
-import { Icon, Text, Pressable as UIPressable, Button } from "@/components/ui";
+import {
+  Button,
+  Card,
+  Icon,
+  Text,
+  Pressable as UIPressable,
+} from "@/components/ui";
 import { CancelSheet } from "@/components/actions/ActionSheets";
-import { Card } from "@/components/Card";
 import {
   attendeesForExperience,
   experienceById,
@@ -50,7 +55,7 @@ export function HostContent({ id, push }: { id: string; push: PushFn }) {
       </View>
 
       <UIPressable
-        pressedScale={0.99}
+        press="card"
         accessibilityRole="button"
         // The host sees every guest (the public list names only those who
         // opted in, Phase 16).

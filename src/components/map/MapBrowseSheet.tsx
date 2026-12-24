@@ -326,9 +326,7 @@ export const MapBrowseSheet = memo(function MapBrowseSheet({
                   size="md"
                   tone="ink"
                 />
-                <Text variant="label" weight="semibold">
-                  {weather.tempC}°
-                </Text>
+                <Text variant="label">{weather.tempC}°</Text>
               </View>
             </View>
           </View>
@@ -440,7 +438,7 @@ const MapPill = memo(function MapPill({
           contentClassName="flex-row items-center gap-2 rounded-full bg-ink px-4 py-3"
           contentStyle={elev.e2}
         >
-          <Text variant="label" weight="semibold" tone="onInk">
+          <Text variant="label" tone="onInk">
             Kart
           </Text>
           <Icon name="map" size="sm" tone="onInk" />
@@ -600,9 +598,7 @@ export const BrowseCard = memo(function BrowseCard({
             {item.rating != null ? (
               <View className="flex-row items-center gap-1">
                 <Icon name="star" size="sm" tone="ink" />
-                <Text variant="label" weight="semibold">
-                  {formatRating(item.rating)}
-                </Text>
+                <Text variant="label">{formatRating(item.rating)}</Text>
                 {item.reviewCount != null ? (
                   <Text variant="caption" tone="muted">
                     ({item.reviewCount})
@@ -622,7 +618,7 @@ export const BrowseCard = memo(function BrowseCard({
                   your own join (Phase 16). */}
               <GoingLine id={item.id} part="spots" />
               {item.price ? (
-                <Text variant="label" weight="semibold" numberOfLines={1}>
+                <Text variant="label" numberOfLines={1}>
                   {item.price}
                 </Text>
               ) : null}

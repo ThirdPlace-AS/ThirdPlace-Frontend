@@ -43,9 +43,7 @@ export default function PreferencesScreen() {
     >
       {PREFERENCE_ROWS.map((row) => (
         <View key={row.label} className="gap-2">
-          <Text variant="label" weight="semibold">
-            {row.label}
-          </Text>
+          <Text variant="label">{row.label}</Text>
           {row.multi ? (
             <ChipGroup
               multiple

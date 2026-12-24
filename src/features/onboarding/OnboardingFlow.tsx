@@ -299,7 +299,7 @@ export default function OnboardingFlow() {
           accessibilityLabel="Tilbake"
           onPress={goBack}
           hitSlop={8}
-          className="h-11 w-11 items-center justify-center"
+          className="h-target w-target items-center justify-center"
         >
           <Icon name={BACK_ICON} />
         </Pressable>
@@ -308,14 +308,9 @@ export default function OnboardingFlow() {
             accessibilityRole="button"
             accessibilityLabel="Hopp over spørsmålet"
             onPress={next}
-            // h-11 is 38.5 px (14 px rem); 4 above and below make 46 (HIG
-            // review NAV-06, 0836).
-            hitSlop={{ top: 4, bottom: 4 }}
-            className="h-11 justify-center px-4"
+            className="h-target justify-center px-4"
           >
-            <Text variant="label" weight="semibold">
-              Hopp over
-            </Text>
+            <Text variant="label">Hopp over</Text>
           </Pressable>
         ) : null}
       </View>
@@ -354,7 +349,12 @@ export default function OnboardingFlow() {
                     size="sm"
                     color={c.dangerText}
                   />
-                  <Text variant="label" tone="danger" className="flex-1">
+                  <Text
+                    variant="label"
+                    weight="medium"
+                    tone="danger"
+                    className="flex-1"
+                  >
                     {shownMsg}
                   </Text>
                 </View>

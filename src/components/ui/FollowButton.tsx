@@ -3,7 +3,7 @@
 import Animated, { FadeIn } from "react-native-reanimated";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 
-import { duration } from "@/theme";
+import { duration, touchTarget } from "@/theme";
 
 import { followButtonClass } from "./base/button";
 import { Pressable } from "./Pressable";
@@ -33,16 +33,19 @@ export function FollowButton({
   return (
     <Pressable
       accessibilityRole="button"
-      // 36 or 40 dp tall: topped up to the 44 dp target (md since the
-      // design review of 2026-12-19, 0885).
-      hitSlop={size === "md" ? { top: 2, bottom: 2 } : { top: 4, bottom: 4 }}
+      // 36 or 40 dp tall: topped up to the 48 dp target (md since the
+      // design review of 2026-12-19, 0885; 48 since the audit of 2026-12-24).
+      hitSlop={{
+        top: (touchTarget - height) / 2,
+        bottom: (touchTarget - height) / 2,
+      }}
       accessibilityLabel={
         following
           ? `Slutt å følge${name ? ` ${name}` : ""}`
           : `${followLabel}${name ? ` ${name}` : ""}`
       }
       accessibilityState={{ selected: following }}
-      pressedScale={0.95}
+      press="small"
       onPress={onPress}
       className={fullWidth ? "w-full" : undefined}
       contentClassName={followButtonClass({ size, following })}
@@ -52,11 +55,7 @@ export function FollowButton({
         key={following ? "on" : "off"}
         entering={reduced ? undefined : FadeIn.duration(duration.fast)}
       >
-        <Text
-          variant="label"
-          weight="semibold"
-          tone={following ? "ink" : "onInk"}
-        >
+        <Text variant="label" tone={following ? "ink" : "onInk"}>
           {following ? "Følger" : followLabel}
         </Text>
       </Animated.View>

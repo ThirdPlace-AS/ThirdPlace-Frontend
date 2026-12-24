@@ -74,7 +74,7 @@ export function ChatRow({
         if (name === "longpress") onLongPress?.();
         else if (name === "picture") onPicturePress?.(null);
       }}
-      pressedScale={0.99}
+      press="card"
       // A card in both themes (HIG review PHONE-20, 0846): on the white
       // page the surface alone left light mode with loose rows.
       contentClassName="flex-row items-center gap-3 rounded-md border border-line bg-surface px-4 py-3"

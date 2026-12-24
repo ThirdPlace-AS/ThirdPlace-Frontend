@@ -44,6 +44,7 @@ import {
   SearchBar,
   Text,
   TextScaleCap,
+  useInAppTextScale,
 } from "@/components/ui";
 import { interestById } from "@/fixtures/catalog/interests";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
@@ -618,6 +619,7 @@ function AgePage(_: StepPageProps) {
   const patch = useOnbDraft((s) => s.patch);
   const under = useUnder((s) => s.bday);
   const big = useTextScale() > 1;
+  const textScale = useInAppTextScale();
   const [w, onLayout] = useWidth();
   const [p, setP] = useState<BdParts>(() => partsOf(bday));
   const [focus, setFocus] = useState<BdKey | null>(null);
@@ -646,6 +648,7 @@ function AgePage(_: StepPageProps) {
   useEffect(() => {
     if (focusYear && !under) {
       focusYear = false;
+      // timer-ok: the year box takes focus once the page has slid in.
       const t = setTimeout(() => refs.current.y?.focus(), 200);
       return () => clearTimeout(t);
     }
@@ -791,9 +794,7 @@ function AgePage(_: StepPageProps) {
                   className="gap-2"
                   style={k === "y" ? { flex: 1, minWidth: 0 } : { width: 92 }}
                 >
-                  <Text variant="label" weight="semibold">
-                    {label}
-                  </Text>
+                  <Text variant="label">{label}</Text>
                   <TextInput
                     ref={(r) => {
                       refs.current[k] = r;
@@ -838,7 +839,7 @@ function AgePage(_: StepPageProps) {
                     }`}
                     style={{
                       fontFamily: fontFamilyFor("medium"),
-                      fontSize: 22,
+                      fontSize: 22 * textScale,
                       height: 64,
                       textAlign: "center",
                       borderWidth: emph ? 2 : 1,
@@ -866,7 +867,12 @@ function AgePage(_: StepPageProps) {
                   size="md"
                   color={c.dangerText}
                 />
-                <Text variant="label" tone="danger" className="flex-1">
+                <Text
+                  variant="label"
+                  weight="medium"
+                  tone="danger"
+                  className="flex-1"
+                >
                   {BD_ERR}
                 </Text>
               </View>
@@ -944,7 +950,12 @@ function UnderPage() {
           Du må være minst 18 år for å lage en konto.
         </Text>
         <View className="w-full gap-2 pt-2">
-          <Text variant="label" tone="muted" className="mb-2 text-center">
+          <Text
+            variant="label"
+            weight="medium"
+            tone="muted"
+            className="mb-2 text-center"
+          >
             {bday ? `Du skrev ${bday}. Skrev du feil?` : ""}
             {/* [F] */}
           </Text>

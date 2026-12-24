@@ -8,17 +8,18 @@ import {
   type Dispatch,
   type SetStateAction,
 } from "react";
-import { Pressable, ScrollView, View } from "react-native";
+import { ScrollView, View } from "react-native";
 import { useA11yPrefs, withWheelchair } from "@/lib/a11yPrefs";
 
 import {
   Accordion,
-  Icon,
-  Text,
-  Pressable as UIPressable,
   Button,
+  Card,
   Chip,
+  Icon,
+  Pressable as UIPressable,
   Sheet,
+  Text,
   useSheetSettled,
 } from "@/components/ui";
 import { gutterPx, useElevation } from "@/theme";
@@ -439,10 +440,7 @@ function SearchRow({
   const cardShadow = useElevation().card;
   if (open) {
     return (
-      <View
-        style={cardShadow}
-        className="gap-4 rounded-md border border-line bg-surface p-4"
-      >
+      <Card style={cardShadow} className="gap-4">
         <UIPressable
           accessibilityRole="button"
           accessibilityState={{ expanded: true }}
@@ -455,7 +453,7 @@ function SearchRow({
           <Icon name="chevron-up" size="md" tone="ink" />
         </UIPressable>
         {children}
-      </View>
+      </Card>
     );
   }
   return (
@@ -466,7 +464,7 @@ function SearchRow({
       onPress={onToggle}
       contentStyle={cardShadow}
       contentClassName="flex-row items-center justify-between gap-2 rounded-md border border-line bg-surface p-4"
-      pressedScale={0.99}
+      press="card"
     >
       <Text variant="body" tone="muted" className="shrink-0">
         {label}
@@ -819,7 +817,7 @@ function FilterBody({
                     draft.time === c.time &&
                     (c.time !== "I dag" || kveld === isKveld);
                   return (
-                    <Pressable
+                    <UIPressable
                       key={c.label}
                       accessibilityRole="button"
                       accessibilityState={{ selected }}
@@ -853,13 +851,11 @@ function FilterBody({
                         selected ? "border-2 border-ink" : "border border-line"
                       }`}
                     >
-                      <Text variant="label" weight="semibold">
-                        {c.label}
-                      </Text>
+                      <Text variant="label">{c.label}</Text>
                       <Text variant="caption" tone="muted">
                         {whenChipSubtitle(c.label)}
                       </Text>
-                    </Pressable>
+                    </UIPressable>
                   );
                 })}
               </ScrollView>
@@ -1227,7 +1223,7 @@ function FilterBody({
                   contentClassName={`flex-row items-center gap-2 rounded-full bg-surface px-3 py-2 ${
                     selected ? "border-2 border-ink" : "border border-line"
                   }`}
-                  pressedScale={0.95}
+                  press="small"
                 >
                   <RatingStars value={r} size={13} />
                   <Text variant="label" weight="regular">
@@ -1237,9 +1233,7 @@ function FilterBody({
               );
             })}
           </View>
-          <Text variant="label" weight="semibold">
-            Sorter etter
-          </Text>
+          <Text variant="label">Sorter etter</Text>
           <View className="flex-row flex-wrap gap-2">
             <Chip
               label="Høyest vurdert"
@@ -1313,9 +1307,7 @@ function FilterBody({
             <View className="gap-4">
               {ACCESSIBILITY_GROUPS.map((g) => (
                 <View key={g.title}>
-                  <Text variant="label" weight="semibold">
-                    {g.title}
-                  </Text>
+                  <Text variant="label">{g.title}</Text>
                   {g.items.map((a, i) => (
                     <CheckboxRow
                       key={a}
@@ -1343,9 +1335,7 @@ function FilterBody({
             <View className="gap-4">
               {DIET_GROUPS.map((g) => (
                 <View key={g.title}>
-                  <Text variant="label" weight="semibold">
-                    {g.title}
-                  </Text>
+                  <Text variant="label">{g.title}</Text>
                   {g.items.map((o, i) => (
                     <CheckboxRow
                       key={o.label}

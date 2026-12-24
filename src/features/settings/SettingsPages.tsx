@@ -12,20 +12,21 @@ import { Linking, View } from "react-native";
 import { DiscardChangesSheet } from "@/components/DiscardChangesSheet";
 import { showToast, showToastAfterSheet } from "@/components/Toast";
 import {
-  LINK_SLOP,
-  LINK_TARGET,
+  Button,
+  Card,
+  Chip,
   FormPage,
   Icon,
+  type IconName,
+  Input,
+  LINK_SLOP,
+  LINK_TARGET,
   Page,
   Pressable as UIPressable,
   RadioMark,
   Section,
   Sheet,
   Text,
-  type IconName,
-  Button,
-  Chip,
-  Input,
 } from "@/components/ui";
 import { confirmToast } from "@/copy";
 import { useBusinessAccount } from "@/lib/ownedBusinesses";
@@ -75,12 +76,10 @@ function Session({
   onSignOut?: () => void;
 }) {
   return (
-    <View className="flex-row items-center gap-3 rounded-md border border-line bg-surface p-3">
+    <Card className="flex-row items-center gap-3" padding="compact">
       <Icon name={icon} size="md" tone="ink" />
       <View className="flex-1">
-        <Text variant="label" weight="semibold">
-          {name}
-        </Text>
+        <Text variant="label">{name}</Text>
         <Text variant="caption" tone="muted">
           {meta}
         </Text>
@@ -92,12 +91,10 @@ function Session({
           onPress={onSignOut}
           hitSlop={LINK_SLOP}
         >
-          <Text variant="label" weight="semibold">
-            Logg ut
-          </Text>
+          <Text variant="label">Logg ut</Text>
         </UIPressable>
       ) : null}
-    </View>
+    </Card>
   );
 }
 
@@ -106,22 +103,18 @@ function Session({
 function PasswordRow() {
   return (
     <View className="gap-2">
-      <Text variant="label" weight="semibold">
-        Passord
-      </Text>
+      <Text variant="label">Passord</Text>
       <UIPressable
         accessibilityRole="button"
         accessibilityLabel="Passord. Endre"
         onPress={() => router.push("/settings/password" as Href)}
-        pressedScale={0.99}
-        contentClassName="min-h-12 flex-row items-center gap-2 rounded-md border border-line bg-surface px-3"
+        press="card"
+        contentClassName="min-h-target flex-row items-center gap-2 rounded-md border border-line bg-surface px-3"
       >
         <Text variant="body" className="flex-1" numberOfLines={1}>
           {"•".repeat(8)}
         </Text>
-        <Text variant="label" weight="semibold">
-          Endre
-        </Text>
+        <Text variant="label">Endre</Text>
       </UIPressable>
     </View>
   );
@@ -171,10 +164,10 @@ function LinkRow({
       accessibilityLabel={value ? `${label}, ${value}` : undefined}
       onPress={() => router.push(href)}
       contentClassName="flex-row items-center gap-3 rounded-md border border-line bg-surface p-3"
-      pressedScale={0.99}
+      press="card"
     >
       <Icon name={icon} size="md" tone="ink" />
-      <Text variant="label" weight="semibold" className="flex-1">
+      <Text variant="label" className="flex-1">
         {label}
       </Text>
       {value ? (
@@ -283,7 +276,7 @@ export function AccountScreen() {
             feedback="dim"
             className="self-start"
           >
-            <Text variant="label" weight="semibold" tone="danger">
+            <Text variant="label" tone="danger">
               Logg ut alle andre enheter
             </Text>
           </UIPressable>
@@ -297,7 +290,7 @@ export function AccountScreen() {
         feedback="dim"
         className="self-start pt-2"
       >
-        <Text variant="label" weight="semibold" tone="danger">
+        <Text variant="label" tone="danger">
           Slett konto
         </Text>
       </UIPressable>
@@ -431,13 +424,11 @@ export function LinkedAccountsScreen() {
         dimWhenDisabled={false}
         onPress={switchToPersonal}
         contentClassName="flex-row items-center gap-3 rounded-md border border-line bg-surface p-3"
-        pressedScale={0.99}
+        press="card"
       >
         <Icon name="person-circle-outline" size="md" tone="ink" />
         <View className="flex-1">
-          <Text variant="label" weight="semibold">
-            {me.name}
-          </Text>
+          <Text variant="label">{me.name}</Text>
           <Text variant="caption" tone="muted">
             {bizActive ? "Utforsker" : "Utforsker · aktiv nå"}
           </Text>
@@ -457,13 +448,11 @@ export function LinkedAccountsScreen() {
             router.push("/workspace" as Href);
           }}
           contentClassName="flex-row items-center gap-3 rounded-md border border-line bg-surface p-3"
-          pressedScale={0.99}
+          press="card"
         >
           <Icon name="tp-business" size="md" tone="ink" />
           <View className="flex-1">
-            <Text variant="label" weight="semibold">
-              {acct.title}
-            </Text>
+            <Text variant="label">{acct.title}</Text>
             <Text variant="caption" tone="muted">
               {bizActive ? `${acct.kind} · aktiv nå` : acct.kind}
             </Text>
@@ -494,9 +483,9 @@ function PhonePermissionCard() {
   if (permission !== "ask" && permission !== "blocked") return null;
   const blocked = permission === "blocked";
   return (
-    <View className="gap-3 rounded-md border border-line bg-surface p-4">
+    <Card className="gap-3">
       <View accessible className="gap-1">
-        <Text variant="label" weight="semibold">
+        <Text variant="label">
           {blocked
             ? "Varsler er slått av for ThirdPlace"
             : "Varsler er ikke slått på ennå"}
@@ -515,7 +504,7 @@ function PhonePermissionCard() {
           else void askNotificationPermission().then(refresh);
         }}
       />
-    </View>
+    </Card>
   );
 }
 
@@ -575,10 +564,13 @@ export function NotificationSettingsScreen() {
 export function LanguageScreen() {
   return (
     <Page title="Språk og region" density="sections">
-      <View className="flex-row items-center justify-between rounded-md border border-line bg-surface px-4 py-4">
+      <Card
+        className="flex-row items-center justify-between px-4 py-4"
+        padding="none"
+      >
         <Text variant="body">Norsk (bokmål)</Text>
         <RadioMark checked />
-      </View>
+      </Card>
     </Page>
   );
 }
@@ -678,14 +670,13 @@ export function BlockedUsersScreen() {
         Personer du har blokkert. Du kan oppheve en blokkering her.
       </Text>
       {list.map((b) => (
-        <View
+        <Card
           key={b.key}
-          className="flex-row items-center gap-3 rounded-md border border-line bg-surface p-3"
+          className="flex-row items-center gap-3"
+          padding="compact"
         >
           <View className="flex-1">
-            <Text variant="label" weight="semibold">
-              {b.name}
-            </Text>
+            <Text variant="label">{b.name}</Text>
             <Text variant="caption" tone="muted">
               {b.blocked ? b.detail : "Ikke blokkert"}
             </Text>
@@ -706,7 +697,7 @@ export function BlockedUsersScreen() {
               {b.blocked ? "Avblokkér" : "Angre"}
             </Text>
           </UIPressable>
-        </View>
+        </Card>
       ))}
     </Page>
   );
@@ -745,9 +736,7 @@ export function DeleteAccountScreen() {
           kontoen din: …" are left out: the spec has deletion, anonymising and
           retention under legal holds, with timing the app must explain once it
           is decided (founder 2026-11-07, Phase 15). */}
-      <Text variant="label" weight="semibold">
-        Hvorfor sletter du?
-      </Text>
+      <Text variant="label">Hvorfor sletter du?</Text>
       <View className="flex-row flex-wrap gap-2">
         {reasons.map((r) => (
           <Chip

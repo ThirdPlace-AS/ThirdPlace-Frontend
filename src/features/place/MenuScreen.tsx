@@ -99,12 +99,7 @@ function SectionTab({
       contentStyle={LINK_TARGET}
       contentClassName="justify-end"
     >
-      <Text
-        variant="label"
-        weight="semibold"
-        tone={selected ? "ink" : "muted"}
-        className="pb-2"
-      >
+      <Text variant="label" tone={selected ? "ink" : "muted"} className="pb-2">
         {title}
       </Text>
       <View
@@ -232,7 +227,7 @@ export default function MenuScreen() {
             />
           ) : (
             <>
-              <Text variant="label" tone="muted">
+              <Text variant="label" weight="medium" tone="muted">
                 {place.name}
               </Text>
               {!menu || !offering ? (

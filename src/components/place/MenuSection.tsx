@@ -225,17 +225,13 @@ function MenuItemText({
       className="flex-1 gap-1"
     >
       <View className="flex-row items-start justify-between gap-3">
-        <Text variant="label" weight="semibold" className="flex-1">
+        <Text variant="label" className="flex-1">
           {item.name}
         </Text>
         {item.price ? (
-          <Text variant="label" weight="semibold">
-            {formatMoney(item.price)}
-          </Text>
+          <Text variant="label">{formatMoney(item.price)}</Text>
         ) : fromPrice(item) ? (
-          <Text variant="label" weight="semibold">
-            {fromPrice(item)}
-          </Text>
+          <Text variant="label">{fromPrice(item)}</Text>
         ) : null}
       </View>
       {/* With several sizes the page section says "fra …"; the whole menu

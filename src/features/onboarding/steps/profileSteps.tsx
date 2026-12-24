@@ -204,7 +204,7 @@ function OptRow({
       accessibilityState={{ checked }}
       accessibilityLabel={line ? `${title}. ${line}` : title}
       onPress={onPress}
-      pressedScale={0.99}
+      press="card"
       contentClassName={`flex-row items-center gap-4 bg-surface px-4 py-3 ${
         pill ? "rounded-full" : "rounded-md"
       } border ${checked ? "border-ink" : "border-line"}`}
@@ -215,7 +215,7 @@ function OptRow({
           {title}
         </Text>
         {line ? (
-          <Text variant="label" tone="muted">
+          <Text variant="label" weight="medium" tone="muted">
             {line}
           </Text>
         ) : null}
@@ -246,7 +246,7 @@ const CheckRow = memo(function CheckRow({
       accessibilityState={{ checked }}
       accessibilityLabel={label}
       onPress={() => onToggle(label)}
-      pressedScale={0.99}
+      press="card"
       // The prototype's .arow: inset 10/14, a 36 pt icon tile that turns ink
       // when picked, the label bold when picked (audit 0676).
       contentClassName={`flex-row items-center gap-3 py-2 pl-3 pr-4 ${
@@ -471,7 +471,7 @@ function PhotoPage({ n }: StepPageProps) {
           accessibilityRole="button"
           accessibilityLabel={label}
           onPress={choose}
-          pressedScale={0.98}
+          press="card"
           className="w-full"
           style={{ maxWidth: 340, alignSelf: "center" }}
         >
@@ -603,7 +603,7 @@ function ProfileHead() {
           {who}
         </Text>
         {sub ? (
-          <Text variant="label" tone="muted">
+          <Text variant="label" weight="medium" tone="muted">
             {sub}
           </Text>
         ) : null}
@@ -712,7 +712,7 @@ function BioPage({ n }: StepPageProps) {
         </Text>
       </View>
       <View className="gap-2">
-        <Text variant="label" tone="muted">
+        <Text variant="label" weight="medium" tone="muted">
           {T_START}
         </Text>
         <View
@@ -911,7 +911,7 @@ function LangPage({ n }: StepPageProps) {
       {/* Picked languages stay while searching, so a search with no hit
           still says so above them (onboarding walk 2026-12-24). */}
       {f && !hits ? (
-        <Text variant="label" tone="muted">
+        <Text variant="label" weight="medium" tone="muted">
           {noLang(q.trim())}
         </Text>
       ) : null}
@@ -1274,7 +1274,7 @@ function NatRow({
       accessibilityState={{ checked }}
       accessibilityLabel={label}
       onPress={onPress}
-      pressedScale={0.99}
+      press="card"
       contentClassName="flex-row items-center gap-3 border-b border-line pl-2 pr-1"
       contentStyle={{ minHeight: 52 }}
     >
@@ -1310,13 +1310,11 @@ function Globe({ nats }: { nats: readonly string[] }) {
       className="flex-row items-center gap-1 rounded-sm bg-surface px-3 py-1"
       style={{ minHeight: 26, maxWidth: "100%", ...elevTag }}
     >
-      <Text variant="label" weight="semibold" numberOfLines={1}>
+      <Text variant="label" numberOfLines={1}>
         {first}
       </Text>
       {nats.length > 1 ? (
-        <Text variant="label" weight="semibold">
-          {`+${nats.length - 1}`}
-        </Text>
+        <Text variant="label">{`+${nats.length - 1}`}</Text>
       ) : null}
     </View>
   ) : null;
@@ -1443,7 +1441,7 @@ function NatPage({ n }: StepPageProps) {
         ))}
         {qt && !list.length ? (
           <>
-            <Text variant="label" tone="muted" className="mt-3">
+            <Text variant="label" weight="medium" tone="muted" className="mt-3">
               {noNat(qt)}
             </Text>
             <NatRow

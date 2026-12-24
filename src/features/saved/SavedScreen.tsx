@@ -329,7 +329,7 @@ export default function SavedScreen() {
                       onLongPress={openMenu}
                       // Everything opens its page (a business its place).
                       onPress={() => router.push(item.href)}
-                      pressedScale={0.98}
+                      press="card"
                       contentClassName="gap-2"
                     >
                       <View
@@ -355,11 +355,7 @@ export default function SavedScreen() {
                         )}
                       </View>
                       <View>
-                        <Text
-                          variant="label"
-                          weight="semibold"
-                          numberOfLines={2}
-                        >
+                        <Text variant="label" numberOfLines={2}>
                           {item.title}
                         </Text>
                         <Text variant="caption" tone="muted" numberOfLines={1}>

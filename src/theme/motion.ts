@@ -61,6 +61,16 @@ export const origin = {
   pressMaxAge: 600, // ms; older presses did not open the surface
 } as const;
 
+// Press scale presets (audit 2026-12-24 #9: six literal scales, 0.99 in sixty
+// places, a scale the HIG review DS-18 found too small to see). `Pressable`'s
+// `press` prop picks one; a full-width row uses `feedback="fill"` instead.
+export const press = {
+  control: 0.97, // buttons, tiles, the default
+  small: 0.95, // chips, pills, small discs
+  card: 0.98, // cards and wide surfaces: a few px of a 360 dp card still shows
+} as const;
+export type PressPreset = keyof typeof press;
+
 // Gesture commit thresholds.
 export const gesture = {
   // Swipe deck. Measured from a frame-by-frame screen recording of the
@@ -102,6 +112,7 @@ export const motion = {
   easing,
   presentation,
   origin,
+  press,
   gesture,
 } as const;
 export default motion;

@@ -100,7 +100,7 @@ export function StoryCircle({
         accessibilityLabel={spoken}
         accessibilityHint={hint}
         onPress={onPress}
-        pressedScale={0.95}
+        press="small"
       >
         <View
           style={{ width: outer, height: outer }}

@@ -26,8 +26,7 @@ export function QuickAction({
         accessibilityLabel={accessibilityLabel}
         accessibilityHint={accessibilityHint}
         onPress={onPress}
-        pressedScale={0.97}
-        contentClassName="min-h-12 items-center justify-center gap-1 rounded-sm bg-surfaceMuted px-2 py-2"
+        contentClassName="min-h-target items-center justify-center gap-1 rounded-sm bg-surfaceMuted px-2 py-2"
       >
         <Icon name={icon} size="md" />
         <Text variant="caption" weight="semibold" className="text-center">

@@ -1,12 +1,13 @@
 import { Image } from "expo-image";
-import { Pressable, ScrollView, View } from "react-native";
+import { ScrollView, View } from "react-native";
 
 import {
   Icon,
+  IconDisc,
+  LoadingImage,
   Pressable as UIPressable,
   Sheet,
   Text,
-  LoadingImage,
 } from "@/components/ui";
 import { interestById } from "@/fixtures/catalog/interests";
 import { showToast } from "@/components/Toast";
@@ -49,15 +50,13 @@ export function StartFromCard({
       accessibilityHint="Fyller inn fra en du har laget før"
       onPress={onPress}
       contentClassName="flex-row items-center gap-3 rounded-md border border-line bg-surface p-4"
-      pressedScale={0.99}
+      press="card"
     >
-      <View className="h-10 w-10 items-center justify-center rounded-full bg-surfaceMuted">
+      <IconDisc>
         <Icon name="copy-outline" size="md" tone="ink" />
-      </View>
+      </IconDisc>
       <View className="flex-1">
-        <Text variant="label" weight="semibold">
-          {title}
-        </Text>
+        <Text variant="label">{title}</Text>
         <Text variant="caption" tone="muted">
           {hint}
         </Text>
@@ -104,7 +103,7 @@ export function StartFromGroupSheet({
               onPick(g);
             }}
             contentClassName="flex-row items-center gap-3 rounded-md border border-line bg-surface p-3"
-            pressedScale={0.99}
+            press="card"
           >
             <Image
               source={smallImage(g.cover)}
@@ -112,12 +111,7 @@ export function StartFromGroupSheet({
               style={{ width: 48, height: 48, borderRadius: 8 }}
               accessible={false}
             />
-            <Text
-              variant="label"
-              weight="semibold"
-              numberOfLines={1}
-              className="flex-1"
-            >
+            <Text variant="label" numberOfLines={1} className="flex-1">
               {g.name}
             </Text>
           </UIPressable>
@@ -208,7 +202,7 @@ export function StepPhotoRow({
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={{ gap: 8 }}
       >
-        <Pressable
+        <UIPressable
           accessibilityRole="button"
           accessibilityLabel={`Legg til bilde til steg ${step + 1} fra telefonen`}
           onPress={() => {
@@ -228,11 +222,11 @@ export function StepPhotoRow({
           >
             <Icon name="camera-outline" size="md" />
           </View>
-        </Pressable>
+        </UIPressable>
         {choices.map((p, k) => {
           const on = picked === p;
           return (
-            <Pressable
+            <UIPressable
               key={p}
               accessibilityRole="radio"
               accessibilityLabel={`Bilde ${k + 1} til steg ${step + 1}`}
@@ -260,7 +254,7 @@ export function StepPhotoRow({
                   <Icon name="checkmark" size="sm" tone="onInk" />
                 </View>
               ) : null}
-            </Pressable>
+            </UIPressable>
           );
         })}
       </ScrollView>
@@ -291,7 +285,7 @@ export function StartFromSheet({
               onPick(e);
             }}
             contentClassName="flex-row items-center gap-3 rounded-md border border-line bg-surface p-3"
-            pressedScale={0.99}
+            press="card"
           >
             <Image
               source={smallImage(e.photos[0])}
@@ -300,7 +294,7 @@ export function StartFromSheet({
               accessible={false}
             />
             <View className="flex-1">
-              <Text variant="label" weight="semibold" numberOfLines={1}>
+              <Text variant="label" numberOfLines={1}>
                 {e.title}
               </Text>
               <Text variant="caption" tone="muted" numberOfLines={1}>

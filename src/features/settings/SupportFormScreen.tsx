@@ -3,7 +3,7 @@ import { useState } from "react";
 import { View } from "react-native";
 
 import { showToast } from "@/components/Toast";
-import { FormPage, Icon, Text, Button, Input } from "@/components/ui";
+import { Button, Card, FormPage, Icon, Input, Text } from "@/components/ui";
 import { confirmToast } from "@/copy";
 import { experienceById } from "@/fixtures";
 import { goBackOr } from "@/lib/navigation";
@@ -35,17 +35,17 @@ export default function SupportFormScreen() {
       }
     >
       {exp ? (
-        <View className="flex-row items-center gap-3 rounded-md border border-line bg-surface p-3">
+        <Card className="flex-row items-center gap-3" padding="compact">
           <Icon name="tp-experience" size="md" tone="ink" />
           <View className="flex-1 gap-1">
             <Text variant="caption" tone="muted">
               Gjelder
             </Text>
-            <Text variant="label" weight="semibold" numberOfLines={2}>
+            <Text variant="label" numberOfLines={2}>
               {exp.title} · {exp.when}
             </Text>
           </View>
-        </View>
+        </Card>
       ) : null}
       <Input
         label="Hva gjelder det?"

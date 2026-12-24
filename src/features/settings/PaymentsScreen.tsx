@@ -20,7 +20,9 @@ function PaymentsScreenContent() {
         <SettingsSection title="Betalingsmetoder">
           <View className="items-center gap-2 px-4 py-8">
             <Icon name="card-outline" size="xl" tone="muted" />
-            <Text variant="label">Ingen betalingsmetoder</Text>
+            <Text variant="label" weight="medium">
+              Ingen betalingsmetoder
+            </Text>
             <Text variant="caption" tone="muted" className="px-4 text-center">
               Lagrede betalingsmetoder vises her.
             </Text>
@@ -30,7 +32,9 @@ function PaymentsScreenContent() {
         <SettingsSection title="Historikk">
           <View className="items-center gap-2 px-4 py-8">
             <Icon name="receipt-outline" size="xl" tone="muted" />
-            <Text variant="label">Ingen transaksjoner</Text>
+            <Text variant="label" weight="medium">
+              Ingen transaksjoner
+            </Text>
             <Text variant="caption" tone="muted" className="px-4 text-center">
               Kvitteringene dine vises her.
             </Text>

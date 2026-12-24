@@ -99,7 +99,7 @@ export function Accordion({
         accessibilityState={{ expanded: open }}
         accessibilityHint={subtitle}
         onPress={toggle}
-        pressedScale={0.99}
+        press="card"
         contentClassName={`flex-row items-center gap-3 ${
           card ? "px-3 py-4" : "py-2"
         }`}

@@ -111,12 +111,7 @@ function KindTile({
         style={StyleSheet.absoluteFill}
       />
       <View className="absolute bottom-0 left-0 right-0 px-3 pb-2">
-        <Text
-          variant="label"
-          weight="semibold"
-          tone="onMedia"
-          numberOfLines={2}
-        >
+        <Text variant="label" tone="onMedia" numberOfLines={2}>
           {label}
         </Text>
       </View>
@@ -324,7 +319,7 @@ function InteresserPage() {
               matches.length ? (
                 group("Treff", matches)
               ) : (
-                <Text variant="label" tone="muted">
+                <Text variant="label" weight="medium" tone="muted">
                   {`Ingen interesser passer «${q.trim()}».`}
                 </Text>
               )

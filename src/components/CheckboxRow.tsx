@@ -37,7 +37,7 @@ export const CheckboxRow = memo(function CheckboxRow({
       contentClassName={`flex-row items-center justify-between py-3 ${
         divider ? "border-b border-line" : ""
       }`}
-      pressedScale={0.99}
+      press="card"
     >
       <View className="flex-1 flex-row items-center gap-3 pr-3">
         {icon ? (

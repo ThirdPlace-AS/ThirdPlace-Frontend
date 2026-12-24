@@ -5,12 +5,13 @@ import { StyleSheet, View } from "react-native";
 import { planCountdown } from "@/components/CountdownChip";
 import { GoingLine } from "@/components/GoingLine";
 import {
+  Card,
   Icon,
   type IconName,
+  LINK_SLOP,
   ListRow,
   Pressable as UIPressable,
   Text,
-  LINK_SLOP,
 } from "@/components/ui";
 import { experienceById, placeById, sessionsFor } from "@/fixtures";
 import { useMyPlans } from "@/lib/myPlans";
@@ -74,18 +75,18 @@ function StepsCard({
 }) {
   const [open, setOpen] = useState(false);
   return (
-    <View className="rounded-md border border-line bg-surface">
+    <Card padding="none">
       <UIPressable
         accessibilityRole="button"
         accessibilityLabel={`${title}, ${done} av ${total} er på plass`}
         accessibilityState={{ expanded: open }}
         onPress={() => setOpen((o) => !o)}
         feedback="none"
-        contentClassName="min-h-11 flex-row items-center gap-3 px-4 py-3"
+        contentClassName="min-h-target flex-row items-center gap-3 px-4 py-3"
       >
         <View className="flex-1 gap-2">
           <View className="flex-row items-center justify-between gap-2">
-            <Text variant="label" weight="semibold" accessibilityRole="header">
+            <Text variant="label" accessibilityRole="header">
               {title}
             </Text>
             <Text variant="caption" tone="muted">
@@ -122,7 +123,7 @@ function StepsCard({
           ))}
         </View>
       ) : null}
-    </View>
+    </Card>
   );
 }
 
@@ -154,15 +155,13 @@ export function NextPlanCard() {
   return (
     <View className="gap-2">
       <View className="flex-row items-center justify-between">
-        <Text variant="label" weight="semibold">
-          Neste plan
-        </Text>
+        <Text variant="label">Neste plan</Text>
         <UIPressable
           accessibilityRole="link"
           hitSlop={LINK_SLOP}
           onPress={() => router.push("/plans")}
         >
-          <Text variant="label" weight="semibold" tone="ember">
+          <Text variant="label" tone="ember">
             Alle planer
           </Text>
         </UIPressable>
@@ -183,7 +182,7 @@ export function NextPlanCard() {
           <Text variant="title" weight="bold" numberOfLines={2}>
             {exp.title}
           </Text>
-          <Text variant="label" tone="muted" numberOfLines={1}>
+          <Text variant="label" weight="medium" tone="muted" numberOfLines={1}>
             {line}
           </Text>
           <View className="min-h-8 flex-row items-center justify-between gap-2 pt-1">

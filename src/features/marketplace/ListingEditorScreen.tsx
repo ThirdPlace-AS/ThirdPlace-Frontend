@@ -69,9 +69,7 @@ export default function ListingEditorScreen() {
       <Text variant="caption" tone="muted">
         Del det du tilbyr med andre skapere og bedrifter.
       </Text>
-      <Text variant="label" weight="semibold">
-        Type
-      </Text>
+      <Text variant="label">Type</Text>
       <View className="flex-row flex-wrap gap-2">
         {LISTING_TYPES.map((t) => (
           <Chip

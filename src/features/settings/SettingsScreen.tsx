@@ -238,7 +238,7 @@ export default function SettingsScreen() {
               ))}
             </SettingsSection>
           ) : (
-            <Text variant="label" tone="muted" className="px-1">
+            <Text variant="label" weight="medium" tone="muted" className="px-1">
               Fant ingen innstillinger for «{query.trim()}».
             </Text>
           )

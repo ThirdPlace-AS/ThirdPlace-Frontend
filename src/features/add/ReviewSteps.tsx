@@ -147,9 +147,7 @@ function SummaryReview({
               gruppen. */}
           {draft.groupRules.trim() ? (
             <View className="gap-1">
-              <Text variant="label" weight="semibold">
-                Regler
-              </Text>
+              <Text variant="label">Regler</Text>
               <Text variant="label" weight="regular">
                 {draft.groupRules.trim()}
               </Text>
@@ -207,7 +205,7 @@ function SummaryReview({
           {draft.street.trim() ? (
             <View className="flex-row items-center gap-2">
               <Icon name="location" size="sm" tone="ink" />
-              <Text variant="label" className="flex-1">
+              <Text variant="label" weight="medium" className="flex-1">
                 {placeLine(draft)}
               </Text>
             </View>
@@ -264,7 +262,6 @@ export function SubmittedState({
         <View className="items-center gap-2">
           <Text
             variant="label"
-            weight="semibold"
             tone="success"
             // Said as the page swaps in (HIG review CREATE-14, 0841).
             accessibilityLiveRegion="polite"

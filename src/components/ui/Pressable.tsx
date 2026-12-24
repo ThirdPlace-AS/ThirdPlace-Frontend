@@ -32,7 +32,14 @@ import {
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { notePressOrigin } from "@/lib/pressOrigin";
 
-import { duration, spring, useThemeColors } from "@/theme";
+import {
+  duration,
+  press as pressScales,
+  spring,
+  touchTarget,
+  useThemeColors,
+  type PressPreset,
+} from "@/theme";
 
 /** How a press shows: "scale" (default), "dim" (text links: the label fades
  *  to 60 %), "fill" (full-width rows: a quiet tint over the row; a scale of a
@@ -42,23 +49,26 @@ export type PressFeedback = "scale" | "dim" | "fill" | "none";
 // Touch slop for a text link (review 2026-11-18 #23, CMP-04): a caption
 // (about 16 px) or label (about 20 px) line grows to 48 dp or more.
 export const LINK_SLOP = { top: 16, bottom: 16, left: 12, right: 12 } as const;
-/** An inline link's own 44 pt tall box (a style: NativeWind's height steps
+/** An inline link's own 48 dp tall box (a style: NativeWind's height steps
  *  use a 14 px rem, and a className under Link asChild can be dropped). */
-export const LINK_TARGET = { minHeight: 44, justifyContent: "center" } as const;
-/** A bare glyph's touch slop (HIG review 0836): a 16 px icon reaches 44,
- *  a 20 px one 48. Icon-only controls with a look of their own use
- *  IconButton. */
-export const ICON_SLOP = 14;
-/** A glyph's own 44 × 44 box, for glyphs side by side (rating stars), where
+export const LINK_TARGET = {
+  minHeight: touchTarget,
+  justifyContent: "center",
+} as const;
+/** A bare glyph's touch slop (HIG review 0836, 48 dp since the audit of
+ *  2026-12-24): a 16 px icon reaches 48. Icon-only controls with a look of
+ *  their own use IconButton. */
+export const ICON_SLOP = 16;
+/** A glyph's own 48 × 48 box, for glyphs side by side (rating stars), where
  *  a slop would overlap the next one. */
 export const ICON_TARGET = {
-  minWidth: 44,
-  minHeight: 44,
+  minWidth: touchTarget,
+  minHeight: touchTarget,
   alignItems: "center",
   justifyContent: "center",
 } as const;
-/** A row's own 44 pt height; safe on a flex-row (LINK_TARGET centres). */
-export const ROW_TARGET = { minHeight: 44 } as const;
+/** A row's own 48 dp height; safe on a flex-row (LINK_TARGET centres). */
+export const ROW_TARGET = { minHeight: touchTarget } as const;
 
 export type PressableProps = Omit<RNPressableProps, "children" | "style"> & {
   children?: ReactNode;
@@ -72,7 +82,11 @@ export type PressableProps = Omit<RNPressableProps, "children" | "style"> & {
   contentStyle?: StyleProp<ViewStyle>;
   /** Visual press response. Default "scale". */
   feedback?: PressFeedback;
-  /** Pressed scale (default 0.97; small controls look better at ~0.92). */
+  /** Press scale preset (motion.ts `press`): control (default), small or
+   *  card. A full-width row uses `feedback="fill"`. */
+  press?: PressPreset;
+  /** An exact pressed scale, for primitives only (the design guard sends
+   *  screens to `press`). Wins over `press`. */
   pressedScale?: number;
   /** Fade to 40 % when disabled (default). Off when the child draws its own
    * disabled look (Button). */
@@ -114,18 +128,25 @@ export const Pressable = forwardRef<ComponentRef<typeof View>, PressableProps>(
       contentClassName,
       contentStyle,
       feedback = "scale",
-      pressedScale = 0.97,
+      press: preset = "control",
+      pressedScale = pressScales[preset],
       dimWhenDisabled = true,
       fill = false,
       disabled,
       onPressIn,
       onPressOut,
       onPress,
+      onFocus,
+      onBlur,
       accessibilityState,
       ...rest
     },
     ref,
   ) {
+    // Keyboard, D-pad and switch focus draw a 2 dp ink ring (DESIGN_SYSTEM.md
+    // §4, audit 2026-12-24 #11). Touch never moves focus on Android, so this
+    // renders again only while someone steps through with keys.
+    const [focused, setFocused] = useState(false);
     const reduced = useReducedMotion();
     const c = useThemeColors();
     // 0 at rest, 1 while pressed; animated natively once it has started.
@@ -204,6 +225,14 @@ export const Pressable = forwardRef<ComponentRef<typeof View>, PressableProps>(
     const handlePress = (e: GestureResponderEvent) => {
       onPress?.(e);
     };
+    const handleFocus: PressableProps["onFocus"] = (e) => {
+      setFocused(true);
+      onFocus?.(e);
+    };
+    const handleBlur: PressableProps["onBlur"] = (e) => {
+      setFocused(false);
+      onBlur?.(e);
+    };
 
     return (
       <RNPressable
@@ -213,6 +242,8 @@ export const Pressable = forwardRef<ComponentRef<typeof View>, PressableProps>(
         onPressIn={handleIn}
         onPressOut={handleOut}
         onPress={handlePress}
+        onFocus={handleFocus}
+        onBlur={handleBlur}
         className={className}
         style={style}
         {...rest}
@@ -226,7 +257,18 @@ export const Pressable = forwardRef<ComponentRef<typeof View>, PressableProps>(
         >
           <View
             className={stripInteractive(contentClassName)}
-            style={[fill ? { flexGrow: 1 } : null, contentStyle]}
+            style={[
+              fill ? { flexGrow: 1 } : null,
+              contentStyle,
+              focused
+                ? {
+                    outlineWidth: 2,
+                    outlineStyle: "solid",
+                    outlineColor: c.ink,
+                    outlineOffset: 2,
+                  }
+                : null,
+            ]}
           >
             {children}
           </View>
@@ -242,7 +284,7 @@ export const Pressable = forwardRef<ComponentRef<typeof View>, PressableProps>(
   },
 );
 
-/** A text link: its own 44 pt box, the link slop, and a dim while pressed
+/** A text link: its own 48 dp box, the link slop, and a dim while pressed
  *  (the raw React Native Pressable showed nothing, HIG review DS-18). Works
  *  under expo-router's `<Link asChild>`; layout goes in `style`, since a
  *  className there was dropped (0743). */

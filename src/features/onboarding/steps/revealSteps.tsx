@@ -5,7 +5,7 @@
 import { useMemo } from "react";
 import { ScrollView, View } from "react-native";
 
-import { Avatar, Text } from "@/components/ui";
+import { Avatar, Card, Text } from "@/components/ui";
 import { useA11yPrefs } from "@/lib/a11yPrefs";
 import { useOrigin } from "@/lib/origin";
 
@@ -140,7 +140,7 @@ function ProfileCard() {
     .join(" · ");
   const bio = a.bio.trim();
   return (
-    <View className="gap-3 rounded-md border border-line bg-surface p-4">
+    <Card className="gap-3">
       <View className="flex-row items-center gap-3">
         {/* The full name, as Profil's own head does: «KN», and the same colour
             (audit b4). */}
@@ -148,7 +148,7 @@ function ProfileCard() {
         <View className="flex-1">
           <Text variant="title">{who}</Text>
           {sub ? (
-            <Text variant="label" tone="muted">
+            <Text variant="label" weight="medium" tone="muted">
               {sub}
             </Text>
           ) : null}
@@ -157,17 +157,17 @@ function ProfileCard() {
       {bio ? <Text variant="body">{bio}</Text> : null}
       {a.langs.length ? (
         <View className="flex-row flex-wrap items-center gap-2">
-          <Text variant="label" weight="semibold">
-            Språk
-          </Text>
+          <Text variant="label">Språk</Text>
           {a.langs.map((l) => (
             <View key={l} className="rounded-full bg-surfaceMuted px-3 py-1">
-              <Text variant="label">{l}</Text>
+              <Text variant="label" weight="medium">
+                {l}
+              </Text>
             </View>
           ))}
         </View>
       ) : null}
-    </View>
+    </Card>
   );
 }
 

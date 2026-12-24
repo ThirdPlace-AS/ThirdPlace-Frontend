@@ -2,7 +2,14 @@ import { useState } from "react";
 import { View } from "react-native";
 
 import { LeaveSheet } from "@/components/actions/ActionSheets";
-import { Icon, Pressable as UIPressable, Text, Button } from "@/components/ui";
+import {
+  Button,
+  Card,
+  Icon,
+  IconDisc,
+  Pressable as UIPressable,
+  Text,
+} from "@/components/ui";
 import type { MockExperience } from "@/fixtures";
 
 import { useExperienceJoin } from "../map/hooks/useExperienceJoin";
@@ -21,13 +28,13 @@ export function JoinedCard({ experience }: { experience: MockExperience }) {
   const [leaving, setLeaving] = useState(false);
   const actions = joinedActions(experience, session);
   return (
-    <View className="gap-2 rounded-md border border-line bg-surface p-4">
+    <Card className="gap-2">
       <View className="flex-row items-center gap-3">
-        <View className="h-10 w-10 items-center justify-center rounded-full bg-success/15">
+        <IconDisc tone="success">
           <Icon name="checkmark" size="md" tone="success" />
-        </View>
+        </IconDisc>
         <View className="flex-1 gap-1">
-          <Text variant="label" weight="semibold" accessibilityRole="header">
+          <Text variant="label" accessibilityRole="header">
             Du er med
           </Text>
           <Text variant="caption" tone="muted" numberOfLines={2}>
@@ -43,9 +50,9 @@ export function JoinedCard({ experience }: { experience: MockExperience }) {
             onPress={a.onPress}
             contentClassName="flex-row items-center gap-3 rounded-sm py-2"
           >
-            <View className="h-10 w-10 items-center justify-center rounded-full bg-surfaceMuted">
+            <IconDisc>
               <Icon name={a.icon} size="md" tone="ink" />
-            </View>
+            </IconDisc>
             <Text variant="body" className="flex-1">
               {a.label}
             </Text>
@@ -70,6 +77,6 @@ export function JoinedCard({ experience }: { experience: MockExperience }) {
           }
         />
       ) : null}
-    </View>
+    </Card>
   );
 }

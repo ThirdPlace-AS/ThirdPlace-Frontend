@@ -80,6 +80,6 @@ describe("disabled states (pass 2026-12-20)", () => {
 
 describe("cards (arch #7)", () => {
   it("are radius md", () => {
-    expect(read("src/components/Card.tsx")).toMatch(/\brounded-md\b/);
+    expect(read("src/components/ui/base/card.tsx")).toMatch(/\brounded-md\b/);
   });
 });

@@ -185,11 +185,11 @@ describe("design review fixes (0885)", () => {
     expect(screen.queryByTestId("profile-interest-name", HIDDEN)).toBeNull();
   });
 
-  it("tops the 40 pt Følg up to a 44 pt target", () => {
+  it("tops the 40 pt Følg up to a 48 dp target", () => {
     render(<FollowButton size="md" following={false} onPress={() => {}} />);
     expect(screen.getByRole("button", { name: "Følg" }).props.hitSlop).toEqual({
-      top: 2,
-      bottom: 2,
+      top: 4,
+      bottom: 4,
     });
   });
 });

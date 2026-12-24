@@ -3,7 +3,7 @@ import { useCallback, useState } from "react";
 import { View } from "react-native";
 
 import { useGuestMode } from "@/components/map/hooks/useGuestMode";
-import { Icon, Sheet, Text, Button } from "@/components/ui";
+import { Button, Icon, IconDisc, Sheet, Text } from "@/components/ui";
 import { WHATS_NEW } from "@/copy/whatsNew";
 import { appVersion, claimWhatsNew, markWhatsNewSeen } from "@/lib/whatsNew";
 
@@ -21,13 +21,11 @@ export function WhatsNewSheet({
       <View className="gap-4">
         {WHATS_NEW.items.map((item) => (
           <View key={item.title} className="flex-row items-start gap-3">
-            <View className="h-10 w-10 items-center justify-center rounded-full bg-surfaceMuted">
+            <IconDisc>
               <Icon name={item.icon} size="md" tone="ink" />
-            </View>
+            </IconDisc>
             <View className="flex-1 gap-1">
-              <Text variant="label" weight="semibold">
-                {item.title}
-              </Text>
+              <Text variant="label">{item.title}</Text>
               <Text variant="caption" tone="muted">
                 {item.text}
               </Text>

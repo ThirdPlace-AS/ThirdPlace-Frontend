@@ -36,6 +36,7 @@ export function MetaRow({
       />
       <Text
         variant={media ? "label" : "caption"}
+        weight={media ? "medium" : undefined}
         tone={media ? "onMedia" : "ink"}
         numberOfLines={numberOfLines}
         className="flex-1"
@@ -167,7 +168,7 @@ export function ListRow({
       // A full-width row pressed to 99 % moved a few pixels: it tints
       // instead; a card still scales (HIG review DS-18).
       feedback={variant === "card" ? "scale" : "fill"}
-      pressedScale={0.98}
+      press="card"
       contentClassName={shell}
     >
       {body}

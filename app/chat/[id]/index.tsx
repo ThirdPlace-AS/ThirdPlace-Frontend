@@ -287,7 +287,7 @@ export default function ChatThreadScreen() {
           accessibilityRole="link"
           accessibilityLabel={`Festet: ${pinned.title}. Åpne opplevelsen`}
           onPress={() => router.push(`/experience/${pinned.id}` as Href)}
-          pressedScale={0.99}
+          press="card"
           contentClassName="flex-row items-center gap-2 border-b border-line px-gutter py-3"
         >
           <Icon name="pricetag-outline" size="sm" tone="ember" />
@@ -542,7 +542,7 @@ const REPLY_SWIPE = 56;
 const NEAR_END = 120;
 // How long the list keeps following a new bubble's later layout passes.
 const FOLLOW_MS = 600;
-const REACTION_SIZE = { width: 44, height: 44 };
+const REACTION_SIZE = { width: 48, height: 44 };
 const REACTION_SLOP = { top: 2, bottom: 2 };
 
 // Memoised (speed pass 0352): the screen's handlers are stable and take the
@@ -701,18 +701,18 @@ const Bubble = memo(function Bubble({
         </Animated.View>
       </GestureDetector>
       {reaction ? (
-        <Pressable
+        <UIPressable
           accessibilityRole="button"
           accessibilityLabel={`Fjern reaksjonen ${reaction}`}
           onPress={() => onReact(reaction)}
-          // A 26 pt badge: 44 to touch (HIG review, 0836).
-          hitSlop={{ top: 8, bottom: 10, left: 8, right: 8 }}
-          className={`rounded-full border border-line bg-surface px-2 py-1 ${
-            mine ? "self-end" : "ml-10 self-start"
-          }`}
+          // A 26 dp badge: 48 to touch (HIG review 0836; 48 since 2026-12-24).
+          hitSlop={{ top: 10, bottom: 12, left: 10, right: 10 }}
+          press="small"
+          className={mine ? "self-end" : "ml-10 self-start"}
+          contentClassName="rounded-full border border-line bg-surface px-2 py-1"
         >
           <Text variant="caption">{reaction}</Text>
-        </Pressable>
+        </UIPressable>
       ) : null}
     </Animated.View>
   );
@@ -771,22 +771,24 @@ function ReactionBar({
           className={`flex-row items-center rounded-full border border-line bg-surface px-2 py-1 ${side}`}
         >
           {REACTIONS.map((r) => (
-            <Pressable
+            <UIPressable
               key={r}
               accessibilityRole="button"
               accessibilityLabel={`Reager med ${r}`}
               accessibilityState={{ selected: current === r }}
               onPress={() => onReact(r)}
-              // 44 wide side by side, 48 tall with the slop (review 2026-11-18
-              // CMP-04: about 32 before).
+              // 48 wide side by side, 48 tall with the slop (review 2026-11-18
+              // CMP-04: about 32 before; 48 wide since 2026-12-24).
               hitSlop={REACTION_SLOP}
               style={REACTION_SIZE}
-              className={`items-center justify-center rounded-full ${
+              press="small"
+              fill
+              contentClassName={`items-center justify-center rounded-full ${
                 current === r ? "bg-surfaceMuted" : ""
               }`}
             >
               <Text variant="title">{r}</Text>
-            </Pressable>
+            </UIPressable>
           ))}
         </View>
       ) : null}
@@ -820,18 +822,18 @@ function BarAction({
   onPress: () => void;
 }) {
   return (
-    <Pressable
+    <UIPressable
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
       hitSlop={REACTION_SLOP}
       style={{ height: REACTION_SIZE.height }}
-      className="flex-row items-center justify-center gap-2 rounded-full px-3"
+      press="small"
+      fill
+      contentClassName="flex-row items-center justify-center gap-2 rounded-full px-3"
     >
       <Icon name={icon} size="sm" tone="ink" />
-      <Text variant="label" weight="semibold">
-        {label}
-      </Text>
-    </Pressable>
+      <Text variant="label">{label}</Text>
+    </UIPressable>
   );
 }

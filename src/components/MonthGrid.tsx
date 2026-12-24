@@ -1,6 +1,11 @@
 import { View } from "react-native";
 
-import { IconButton, Pressable as UIPressable, Text } from "@/components/ui";
+import {
+  Card,
+  IconButton,
+  Pressable as UIPressable,
+  Text,
+} from "@/components/ui";
 import { dayMonthLabel, isoDay, monthTitle, monthWeeks } from "@/lib/dates";
 
 const planCount = (n: number) => `${n} ${n === 1 ? "plan" : "planer"}`;
@@ -32,14 +37,9 @@ export function MonthGrid({
 }) {
   const todayIso = isoDay(today);
   return (
-    <View className="gap-2 rounded-md border border-line bg-surface p-3">
+    <Card className="gap-2" padding="compact">
       <View className="flex-row items-center">
-        <Text
-          variant="label"
-          weight="semibold"
-          className="flex-1"
-          accessibilityRole="header"
-        >
+        <Text variant="label" className="flex-1" accessibilityRole="header">
           {monthTitle(month)}
         </Text>
         <IconButton
@@ -115,6 +115,6 @@ export function MonthGrid({
           })}
         </View>
       ))}
-    </View>
+    </Card>
   );
 }

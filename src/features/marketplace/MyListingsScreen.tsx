@@ -1,16 +1,18 @@
 import { router, type Href } from "expo-router";
 import { useMemo, useState } from "react";
-import { Pressable, ScrollView, View } from "react-native";
+import { ScrollView, View } from "react-native";
 
 import {
   Badge,
+  Card,
+  Chip,
   EmptyState,
   IconButton,
+  LINK_SLOP,
   Screen,
   ScrollRow,
   Text,
-  Chip,
-  LINK_SLOP,
+  Pressable,
 } from "@/components/ui";
 import { RouteHeader } from "@/components/RouteHeader";
 import { listingById } from "@/fixtures";
@@ -68,10 +70,7 @@ export default function MyListingsScreen() {
           />
         ) : null}
         {rows.map((l) => (
-          <View
-            key={l.id}
-            className="flex-row items-center gap-3 rounded-md border border-line bg-surface p-4"
-          >
+          <Card key={l.id} className="flex-row items-center gap-3">
             <View className="flex-1 gap-1">
               <Text variant="body" weight="semibold">
                 {l.title}
@@ -103,11 +102,11 @@ export default function MyListingsScreen() {
               onPress={() => router.push(`/my-listings/${l.id}/edit` as Href)}
               hitSlop={LINK_SLOP}
             >
-              <Text variant="label" weight="semibold" className="underline">
+              <Text variant="label" className="underline">
                 Rediger
               </Text>
             </Pressable>
-          </View>
+          </Card>
         ))}
       </ScrollView>
       <IconButton

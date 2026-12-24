@@ -960,12 +960,7 @@ const PeekTitle = memo(function PeekTitle({
       >
         <View className="flex-1 flex-row items-center gap-2">
           <MiniPin target={target} />
-          <Text
-            variant="label"
-            weight="semibold"
-            numberOfLines={1}
-            className="flex-1"
-          >
+          <Text variant="label" numberOfLines={1} className="flex-1">
             {typeLabel}
           </Text>
         </View>

@@ -88,9 +88,7 @@ export default function NewChatScreen() {
         error={tried && missing ? NAME_HINT : undefined}
       />
       <View className="gap-2">
-        <Text variant="label" weight="semibold">
-          Type
-        </Text>
+        <Text variant="label">Type</Text>
         <View className="flex-row flex-wrap gap-2">
           {(Object.keys(CHAT_ACCESS_LABEL) as MockChatAccess[]).map((a) => (
             <Chip
@@ -103,9 +101,7 @@ export default function NewChatScreen() {
         </View>
       </View>
       <View className="gap-2">
-        <Text variant="label" weight="semibold">
-          Medlemmer
-        </Text>
+        <Text variant="label">Medlemmer</Text>
         {members.length ? (
           // One chip per member; a tap takes a wrong pick out again (HIG
           // review CREATE-06, 0846: the plain "Anna, Per" line could not).
@@ -134,10 +130,12 @@ export default function NewChatScreen() {
           onPress={() => setSearch(true)}
           className="self-start"
           contentClassName="flex-row items-center gap-2 rounded-full border border-line bg-surface px-3 py-2"
-          pressedScale={0.99}
+          press="card"
         >
           <Icon name="person-add-outline" size="sm" tone="ink" />
-          <Text variant="label">Legg til</Text>
+          <Text variant="label" weight="medium">
+            Legg til
+          </Text>
         </UIPressable>
       </View>
       {search ? (

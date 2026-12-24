@@ -1,9 +1,10 @@
 import { type Href, router } from "expo-router";
 import { useMemo, useState } from "react";
-import { FlatList, Pressable, ScrollView, View } from "react-native";
+import { FlatList, ScrollView, View } from "react-native";
 
 import { RateSheet, SpotOfferSheet } from "@/components/actions/ActionSheets";
 import {
+  Card,
   Chip,
   Header,
   IconButton,
@@ -199,7 +200,7 @@ function PlansContent() {
             // Upcoming plans as photo cards with the countdown on the photo
             // (user 2026-12-18, 0863: as Airbnb's Reiser and Luma); the
             // rest as rows with a small photo.
-            <View className="overflow-hidden rounded-md border border-line bg-surface">
+            <Card className="overflow-hidden" padding="none">
               {/* The photo, title and time open the experience page; the
                   plan actions below stay separate buttons. */}
               <UIPressable
@@ -208,7 +209,7 @@ function PlansContent() {
                   countdown ? `, ${countdown.toLowerCase()}` : ""
                 }`}
                 onPress={() => router.push(`/experience/${exp.id}` as Href)}
-                pressedScale={0.99}
+                press="card"
                 contentClassName={
                   upcoming ? undefined : "flex-row items-center gap-3 p-3"
                 }
@@ -233,9 +234,7 @@ function PlansContent() {
                       </View>
                     </View>
                     <View className="gap-1 px-4 pt-3">
-                      <Text variant="title" weight="semibold">
-                        {exp.title}
-                      </Text>
+                      <Text variant="title">{exp.title}</Text>
                       <Text variant="label" weight="regular" tone="muted">
                         {exp.when} · {item.note}
                       </Text>
@@ -343,7 +342,7 @@ function PlansContent() {
                     })()
                   : null}
               </View>
-            </View>
+            </Card>
           );
         }}
       />
@@ -372,11 +371,15 @@ function PlanAction({
   onPress: () => void;
 }) {
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} hitSlop={LINK_SLOP}>
-      <Text variant="label" weight="semibold" tone="ember" className="pt-1">
+    <UIPressable
+      accessibilityRole="button"
+      onPress={onPress}
+      hitSlop={LINK_SLOP}
+    >
+      <Text variant="label" tone="ember" className="pt-1">
         {label}
       </Text>
-    </Pressable>
+    </UIPressable>
   );
 }
 

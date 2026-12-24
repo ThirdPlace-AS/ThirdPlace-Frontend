@@ -17,6 +17,7 @@ import {
 
 import {
   Button,
+  Card,
   Screen,
   StickyFooter,
   Text,
@@ -78,14 +79,17 @@ function Row({
     <View
       className={`flex-row gap-3 px-4 py-3 ${first ? "" : "border-t border-line"}`}
     >
-      <Text variant="label" tone="muted" style={{ width: LABEL_W }}>
+      <Text
+        variant="label"
+        weight="medium"
+        tone="muted"
+        style={{ width: LABEL_W }}
+      >
         {row.label}
       </Text>
       <View className="flex-1">
         {row.text ? (
-          <Text variant="label" weight="semibold">
-            {row.tags.join(", ")}
-          </Text>
+          <Text variant="label">{row.tags.join(", ")}</Text>
         ) : (
           <View className="flex-row flex-wrap gap-2">
             {[...shown, ...(more > 0 ? [`+${more}`] : [])].map((t) => {
@@ -100,9 +104,7 @@ function Row({
                   className="rounded-full bg-surfaceMuted px-3"
                   style={{ paddingVertical: 2, opacity: waits ? 0 : 1 }}
                 >
-                  <Text variant="label" weight="semibold">
-                    {t}
-                  </Text>
+                  <Text variant="label">{t}</Text>
                 </View>
               );
             })}
@@ -299,7 +301,7 @@ export default function DoneScreen() {
               </Text>
             </View>
             {receipt?.rows.length ? (
-              <View className="mt-6 overflow-hidden rounded-md border border-line bg-surface">
+              <Card className="mt-6 overflow-hidden" padding="none">
                 {receipt.rows.map((r, i) => (
                   <Row
                     key={r.label}
@@ -309,7 +311,7 @@ export default function DoneScreen() {
                     tagRef={tagRef}
                   />
                 ))}
-              </View>
+              </Card>
             ) : null}
           </View>
         </ScrollView>

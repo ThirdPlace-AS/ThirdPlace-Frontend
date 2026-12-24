@@ -158,9 +158,7 @@ export default function PeopleScreen() {
         title="Filter folk"
       >
         <View className="gap-3">
-          <Text variant="label" weight="semibold">
-            Interesser
-          </Text>
+          <Text variant="label">Interesser</Text>
           <View className="flex-row flex-wrap gap-2">
             {allTags.map((t) => (
               <Chip
@@ -219,7 +217,7 @@ function PersonRow({
         onPress={onPress}
         // Hold to peek at the profile (2026-12-19).
         {...peekProps(person.id)}
-        pressedScale={0.99}
+        press="card"
         className="flex-1"
         contentClassName="flex-row items-center gap-3"
       >

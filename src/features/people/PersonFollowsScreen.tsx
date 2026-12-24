@@ -117,12 +117,12 @@ function YouRow({
       accessibilityRole="button"
       accessibilityLabel={`${name}, deg`}
       onPress={onPress}
-      pressedScale={0.99}
+      press="card"
       contentClassName="flex-row items-center gap-3 rounded-md border border-line bg-surface px-3 py-3"
     >
       <Avatar name={name} source={avatar} size="md" decorative />
       <View className="flex-1">
-        <Text variant="label" weight="semibold" numberOfLines={1}>
+        <Text variant="label" numberOfLines={1}>
           {name}
         </Text>
         <Text variant="caption" tone="muted" numberOfLines={1}>

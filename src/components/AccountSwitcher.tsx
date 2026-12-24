@@ -5,6 +5,7 @@ import { createStore, useStore } from "zustand";
 import {
   Avatar,
   Icon,
+  IconDisc,
   Pressable as UIPressable,
   Sheet,
   Text,
@@ -146,9 +147,9 @@ export function AccountSheet() {
           onPress={() => afterClose(() => router.push("/settings/linked"))}
           contentClassName="flex-row items-center gap-3 rounded-sm py-3"
         >
-          <View className="h-10 w-10 items-center justify-center rounded-full bg-surfaceMuted">
+          <IconDisc>
             <Icon name="settings-outline" size="md" tone="ink" />
-          </View>
+          </IconDisc>
           <Text variant="body" className="flex-1">
             Administrer kontoer
           </Text>

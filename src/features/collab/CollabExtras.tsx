@@ -1,12 +1,14 @@
 import { useState } from "react";
-import { Pressable, ScrollView, View } from "react-native";
+import { ScrollView, View } from "react-native";
 
 import { router, type Href } from "expo-router";
 import {
-  LINK_SLOP,
   Badge,
+  Card,
   ChipGroup,
   Icon,
+  IconDisc,
+  LINK_SLOP,
   pageBody,
   Pressable as UIPressable,
   Screen,
@@ -53,10 +55,10 @@ export function PaymentStatusScreen() {
           Jazz-samarbeid · Oslo Kaffebar
         </Text>
 
-        <View className="flex-row items-center gap-3 rounded-md border border-line bg-surface p-4">
-          <View className="h-11 w-11 items-center justify-center rounded-full bg-surfaceMuted">
+        <Card className="flex-row items-center gap-3">
+          <IconDisc size="md">
             <Icon name="hourglass-outline" size="md" tone="ink" />
-          </View>
+          </IconDisc>
           <View className="flex-1">
             <Text variant="body" weight="semibold">
               {deal.signedBy ? "Kontrakten er signert" : "Venter på kontrakt"}
@@ -65,7 +67,7 @@ export function PaymentStatusScreen() {
               {next ? `Neste steg: ${next.label.toLowerCase()}` : "Fullført"}
             </Text>
           </View>
-        </View>
+        </Card>
 
         <View>
           <Text variant="title" accessibilityRole="header" className="pb-2">
@@ -103,7 +105,7 @@ export function PaymentStatusScreen() {
           <Text variant="title" accessibilityRole="header">
             Transaksjon
           </Text>
-          <View className="overflow-hidden rounded-md border border-line bg-surface">
+          <Card className="overflow-hidden" padding="none">
             {TRANSACTION_ROWS.map((label, i) => (
               <View
                 key={label}
@@ -114,26 +116,24 @@ export function PaymentStatusScreen() {
                 <Text variant="label" weight="regular">
                   {label}
                 </Text>
-                <Text variant="label" tone="muted">
+                <Text variant="label" weight="medium" tone="muted">
                   —
                 </Text>
               </View>
             ))}
-          </View>
+          </Card>
         </View>
 
         <View className="gap-2">
           <Text variant="title" accessibilityRole="header">
             Utbetaling
           </Text>
-          <View className="gap-1 rounded-md border border-line bg-surface p-4">
-            <Text variant="label" weight="semibold">
-              Ikke planlagt ennå
-            </Text>
+          <Card className="gap-1">
+            <Text variant="label">Ikke planlagt ennå</Text>
             <Text variant="caption" tone="muted">
               Til bankkonto
             </Text>
-          </View>
+          </Card>
         </View>
 
         <View className="gap-2">
@@ -144,13 +144,11 @@ export function PaymentStatusScreen() {
             accessibilityRole="button"
             onPress={() => router.push("/collab" as Href)}
             contentClassName="flex-row items-center gap-3 rounded-md border border-line bg-surface p-4"
-            pressedScale={0.99}
+            press="card"
           >
             <Icon name="musical-notes-outline" size="md" tone="ink" />
             <View className="flex-1">
-              <Text variant="label" weight="semibold">
-                Jazz-samarbeid
-              </Text>
+              <Text variant="label">Jazz-samarbeid</Text>
               <Text variant="caption" tone="muted">
                 Oslo Kaffebar · Se samarbeidet
               </Text>
@@ -199,10 +197,7 @@ export function CollabHistoryScreen() {
         {rows.map((c) => {
           const rated = !!c.rating || ratedHere.has(c.id);
           return (
-            <View
-              key={c.id}
-              className="gap-2 rounded-md border border-line bg-surface p-4"
-            >
+            <Card key={c.id} className="gap-2">
               <View className="flex-row items-start justify-between gap-3">
                 <Text variant="body" weight="semibold" className="flex-1">
                   {c.title}
@@ -221,18 +216,18 @@ export function CollabHistoryScreen() {
                   Vurdert
                 </Text>
               ) : (
-                <Pressable
+                <UIPressable
                   hitSlop={LINK_SLOP}
                   accessibilityRole="button"
                   onPress={() => setRate(c.id)}
                   className="self-start"
                 >
-                  <Text variant="label" weight="semibold" tone="ember">
+                  <Text variant="label" tone="ember">
                     Vurder samarbeid
                   </Text>
-                </Pressable>
+                </UIPressable>
               )}
-            </View>
+            </Card>
           );
         })}
       </ScrollView>

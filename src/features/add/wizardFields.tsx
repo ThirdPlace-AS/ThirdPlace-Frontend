@@ -1,19 +1,20 @@
 import { type ReactNode, useMemo, useState } from "react";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 
 import {
+  Card,
   Chip,
   Field,
   Icon,
   IconButton,
   type IconName,
+  LoadingImage,
   Pressable as UIPressable,
   RadioMark,
   SearchBar,
   Sheet,
   StepContent,
   Text,
-  LoadingImage,
 } from "@/components/ui";
 import { myGroups } from "@/lib/groupMembership";
 import { PinPreview } from "@/components/map/PinPreview";
@@ -41,7 +42,7 @@ export function WherePreview({
       <PinPreview name={name} category={category} />
       <View className="flex-row items-center gap-2">
         <Icon name="location" size="sm" tone="ink" />
-        <Text variant="label" className="flex-1">
+        <Text variant="label" weight="medium" className="flex-1">
           {line}
         </Text>
       </View>
@@ -73,13 +74,15 @@ export function AreaField({
   };
   return (
     <View className="gap-2">
-      <Text variant="label">{label}</Text>
+      <Text variant="label" weight="medium">
+        {label}
+      </Text>
       <UIPressable
         accessibilityRole="button"
         accessibilityLabel={`Område, ${area ? areaNameLabel(area) : "ikke valgt"}`}
         accessibilityHint="Åpner Velg område"
         onPress={() => setOpen(true)}
-        pressedScale={0.99}
+        press="card"
         contentClassName="flex-row items-center gap-3 rounded-md border border-line bg-surface px-4 py-3"
       >
         <Icon name="map-outline" size="md" tone="muted" />
@@ -241,13 +244,15 @@ export function InterestField({
   const [open, setOpen] = useState(false);
   return (
     <View className="gap-2">
-      <Text variant="label">Interesse (valgfritt)</Text>
+      <Text variant="label" weight="medium">
+        Interesse (valgfritt)
+      </Text>
       <UIPressable
         accessibilityRole="button"
         accessibilityLabel={`Interesse, ${value ?? "ikke valgt"}`}
         accessibilityHint="Åpner Velg interesse"
         onPress={() => setOpen(true)}
-        pressedScale={0.99}
+        press="card"
         contentClassName="flex-row items-center gap-3 rounded-md border border-line bg-surface px-4 py-3"
       >
         <Icon name="heart-outline" size="md" tone="muted" />
@@ -300,11 +305,12 @@ export function SelectRow({
   onPress: () => void;
 }) {
   return (
-    <Pressable
+    <UIPressable
       accessibilityRole="radio"
       accessibilityState={{ checked: selected }}
       onPress={onPress}
-      className={`flex-row items-center gap-3 rounded-md border bg-surface p-4 ${
+      press="card"
+      contentClassName={`flex-row items-center gap-3 rounded-md border bg-surface p-4 ${
         selected ? "border-ink" : "border-line"
       }`}
     >
@@ -318,7 +324,7 @@ export function SelectRow({
         </Text>
       </View>
       <RadioMark checked={selected} />
-    </Pressable>
+    </UIPressable>
   );
 }
 
@@ -404,14 +410,14 @@ function WhenDate({
       accessibilityLabel={`Dato, ${formatDate(value)}`}
       accessibilityHint="Åpner kalenderen"
       onPress={() => setOpen(true)}
-      pressedScale={0.99}
+      press="card"
       contentClassName="flex-row items-center gap-3 rounded-md border border-line bg-surface p-4"
     >
       <Icon name="calendar-outline" size="md" tone="ink" />
       <Text variant="body" weight="semibold" className="flex-1">
         {formatDate(value)}
       </Text>
-      <Text variant="label" weight="semibold" className="underline">
+      <Text variant="label" className="underline">
         Endre
       </Text>
     </UIPressable>
@@ -465,7 +471,7 @@ function MonthPicker({
     });
   const label = `${MONTHS[cursor.m]} ${cursor.y}`;
   return (
-    <View className="gap-2 rounded-md border border-line bg-surface p-3">
+    <Card className="gap-2" padding="compact">
       <View className="flex-row items-center justify-between">
         <IconButton
           icon="chevron-back"
@@ -474,7 +480,7 @@ function MonthPicker({
           disabled={atStart}
           onPress={() => shift(-1)}
         />
-        <Text variant="label" weight="semibold" className="capitalize">
+        <Text variant="label" className="capitalize">
           {label}
         </Text>
         <IconButton
@@ -545,7 +551,7 @@ function MonthPicker({
           Velg en dato fra i dag og fremover.
         </Text>
       ) : null}
-    </View>
+    </Card>
   );
 }
 

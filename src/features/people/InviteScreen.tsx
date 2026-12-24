@@ -1,7 +1,7 @@
 import { router } from "expo-router";
 import { ScrollView, Share, View } from "react-native";
 
-import { pageBody, Screen, Section, Text, Button } from "@/components/ui";
+import { Button, Card, pageBody, Screen, Section, Text } from "@/components/ui";
 import { RouteHeader } from "@/components/RouteHeader";
 import { copyLink } from "@/lib/clipboard";
 import {
@@ -28,11 +28,11 @@ export default function InviteScreen() {
           Del ThirdPlace med vennene dine.
         </Text>
         <Section title="Din kode">
-          <View className="items-center rounded-md border border-line bg-surface py-4">
+          <Card className="items-center py-4" padding="none">
             <Text variant="h1" className="tracking-widest">
               {INVITE_CODE}
             </Text>
-          </View>
+          </Card>
           <View className="flex-row gap-3">
             <View className="flex-1">
               <Button
@@ -60,9 +60,10 @@ export default function InviteScreen() {
         <Section title="Aktivitet">
           <View className="flex-row gap-2">
             {ACTIVITY.map((a) => (
-              <View
+              <Card
                 key={a.label}
-                className="flex-1 items-center gap-1 rounded-md border border-line bg-surface py-3"
+                className="flex-1 items-center gap-1 py-3"
+                padding="none"
               >
                 <Text variant="h2" weight="bold" accessibilityRole="text">
                   {a.value}
@@ -70,7 +71,7 @@ export default function InviteScreen() {
                 <Text variant="caption" tone="muted">
                   {a.label}
                 </Text>
-              </View>
+              </Card>
             ))}
           </View>
         </Section>

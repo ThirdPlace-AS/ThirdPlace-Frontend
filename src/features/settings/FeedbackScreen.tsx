@@ -40,9 +40,7 @@ export default function FeedbackScreen() {
         </Text>
       ) : null}
       <View className="gap-2">
-        <Text variant="label" weight="semibold">
-          Hva gjelder det?
-        </Text>
+        <Text variant="label">Hva gjelder det?</Text>
         <View
           className="flex-row flex-wrap gap-2"
           accessibilityRole="radiogroup"

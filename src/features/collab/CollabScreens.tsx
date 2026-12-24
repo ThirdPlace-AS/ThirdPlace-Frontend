@@ -1,24 +1,25 @@
 import { router, useLocalSearchParams, type Href } from "expo-router";
 import { useState } from "react";
-import { Pressable, ScrollView, View } from "react-native";
+import { ScrollView, View } from "react-native";
 
 import {
-  LINK_SLOP,
   Badge,
+  Button,
+  Card,
   CheckboxMark,
   ChipGroup,
   Field,
   FormPage,
   Icon,
   type IconName,
+  Input,
+  KeyboardAvoider,
+  LINK_SLOP,
   pageBody,
   Pressable as UIPressable,
   Screen,
   StickyFooter,
   Text,
-  KeyboardAvoider,
-  Button,
-  Input,
 } from "@/components/ui";
 import { showToast } from "@/components/Toast";
 import { confirmToast } from "@/copy";
@@ -80,23 +81,19 @@ function NewCollabScreenContent() {
             Foreslå et samarbeid basert på en listing.
           </Text>
           <Field label="Knyttet listing">
-            <View className="gap-1 rounded-md border border-line bg-surface p-3">
-              <Text variant="label" weight="semibold">
-                {listing?.title}
-              </Text>
+            <Card className="gap-1" padding="compact">
+              <Text variant="label">{listing?.title}</Text>
               <Text variant="caption" tone="muted">
                 {listing?.owner} · {listing?.type}
               </Text>
-            </View>
+            </Card>
           </Field>
           {partner ? (
             <>
               <Field label="Partner">
-                <View className="rounded-md border border-line bg-surface p-3">
-                  <Text variant="label" weight="semibold">
-                    {partner}
-                  </Text>
-                </View>
+                <Card padding="compact">
+                  <Text variant="label">{partner}</Text>
+                </Card>
               </Field>
             </>
           ) : null}
@@ -177,7 +174,7 @@ function CollabDetailScreenContent() {
             />
           </View>
         </Field>
-        <View className="overflow-hidden rounded-md border border-line bg-surface">
+        <Card className="overflow-hidden" padding="none">
           {[
             ["Type", "Co-hosting (primær/sekundær)"],
             ["Opplevelse", "Jazzkveld"],
@@ -194,10 +191,12 @@ function CollabDetailScreenContent() {
               <Text variant="caption" tone="muted">
                 {k}
               </Text>
-              <Text variant="label">{v}</Text>
+              <Text variant="label" weight="medium">
+                {v}
+              </Text>
             </View>
           ))}
-        </View>
+        </Card>
         <Label>Tidslinje</Label>
         {timeline.map((t) => (
           <View key={t.label} className="flex-row items-center gap-3">
@@ -304,17 +303,17 @@ function CollabOfferScreenContent() {
         )
       }
     >
-      <View className="gap-1 rounded-md border border-line bg-surface p-3">
-        <Text variant="label" weight="semibold">
-          Maria Movik
-        </Text>
+      <Card className="gap-1" padding="compact">
+        <Text variant="label">Maria Movik</Text>
         <Text variant="caption" tone="muted">
           Co-hosting · Primær/sekundær
         </Text>
-      </View>
+      </Card>
       {answered ? (
         <View className="flex-row items-center gap-2">
-          <Text variant="label">Ditt svar:</Text>
+          <Text variant="label" weight="medium">
+            Ditt svar:
+          </Text>
           <Badge kind="status" label={offerAnswerLabel(deal)} />
         </View>
       ) : counter ? (
@@ -324,19 +323,15 @@ function CollabOfferScreenContent() {
           </Field>
         </>
       ) : (
-        <Pressable
+        <UIPressable
           accessibilityRole="button"
           onPress={() => setCounter(true)}
           hitSlop={LINK_SLOP}
         >
-          <Text
-            variant="label"
-            weight="semibold"
-            className="text-center underline"
-          >
+          <Text variant="label" className="text-center underline">
             Send mottilbud
           </Text>
-        </Pressable>
+        </UIPressable>
       )}
     </FormPage>
   );
@@ -365,7 +360,7 @@ function CollabContractScreenContent() {
         )
       }
     >
-      <View className="gap-2 rounded-md border border-line bg-surface p-4">
+      <Card className="gap-2">
         <Text variant="title" accessibilityRole="header">
           Samarbeidsavtale
         </Text>
@@ -382,14 +377,14 @@ function CollabContractScreenContent() {
             {c}
           </Text>
         ))}
-      </View>
+      </Card>
       {deal.signedBy ? (
-        <View className="flex-row items-center gap-3 rounded-md border border-line bg-surface p-4">
+        <Card className="flex-row items-center gap-3">
           <Icon name="checkmark-circle" size="lg" tone="success" />
-          <Text variant="label" className="flex-1">
+          <Text variant="label" weight="medium" className="flex-1">
             Signert av {deal.signedBy}
           </Text>
-        </View>
+        </Card>
       ) : (
         <>
           <Input
@@ -405,7 +400,7 @@ function CollabContractScreenContent() {
             accessibilityLabel="Jeg har lest avtalen"
             onPress={() => setRead((v) => !v)}
             contentClassName="min-h-14 flex-row items-center gap-3 py-2"
-            pressedScale={0.99}
+            press="card"
           >
             <CheckboxMark checked={read} />
             <Text variant="body" className="flex-1">
@@ -437,24 +432,18 @@ function Party({
   icon?: IconName;
 }) {
   return (
-    <View className="flex-1 gap-1 rounded-md border border-line bg-surface p-3">
+    <Card className="flex-1 gap-1" padding="compact">
       <Icon name={icon} size="lg" tone="ink" />
-      <Text variant="label" weight="semibold">
-        {name}
-      </Text>
+      <Text variant="label">{name}</Text>
       <Text variant="caption" tone="muted">
         {role}
       </Text>
-    </View>
+    </Card>
   );
 }
 
 function Label({ children }: { children: string }) {
-  return (
-    <Text variant="label" weight="semibold">
-      {children}
-    </Text>
-  );
+  return <Text variant="label">{children}</Text>;
 }
 
 function ChipRow({

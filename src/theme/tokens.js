@@ -200,6 +200,14 @@ const spacing = {
 };
 
 /**
+ * The one touch-target size (Android's 48 dp; audit 2026-12-24 #6). A
+ * number for styles and hitSlop maths; `target` in tailwind.config.js gives
+ * `h-target`, `w-target`, `min-h-target` and `min-w-target` (width and height
+ * classes keep NativeWind's 14 px rem, so h-11 is 38.5 px and min-h-12 is 42).
+ */
+const touchTarget = 48;
+
+/**
  * Type scale: [size, { lineHeight, letterSpacing? }] — Tailwind fontSize form.
  * Sizes, line heights and tracking follow shadcn.io's Airbnb DESIGN.md
  * (user 2026-11-15), rounded to whole px; weights live in the Text primitive.
@@ -236,5 +244,6 @@ module.exports = {
   channels,
   radius,
   spacing,
+  touchTarget,
   fontSize,
 };

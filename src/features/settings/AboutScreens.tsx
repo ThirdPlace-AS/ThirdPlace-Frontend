@@ -5,7 +5,7 @@ import { FlatList, View } from "react-native";
 
 import { SearchField } from "@/components/pickers/Pickers";
 import { EmptyState } from "@/components/states/StateView";
-import { ListRow, Page, pageBody, Screen, Text } from "@/components/ui";
+import { Card, ListRow, Page, pageBody, Screen, Text } from "@/components/ui";
 import { Header } from "@/components/ui/Header";
 import { MAP_PREVIEW_CREDIT } from "@/components/map/MapLayerSheet";
 import { LogoMark } from "@/components/Logo";
@@ -92,17 +92,12 @@ export function LicensesScreen() {
               pakke for lisensen.
             </Text>
             {CREDITS.map((c) => (
-              <View
-                key={c.title}
-                className="rounded-md border border-line bg-surface p-3"
-              >
-                <Text variant="label" weight="semibold">
-                  {c.title}
-                </Text>
+              <Card key={c.title} padding="compact">
+                <Text variant="label">{c.title}</Text>
                 <Text variant="caption" tone="muted">
                   {c.detail}
                 </Text>
-              </View>
+              </Card>
             ))}
             <SearchField
               autoFocus={false}

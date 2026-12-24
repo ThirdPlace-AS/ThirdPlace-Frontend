@@ -4,6 +4,8 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { ScrollView, View } from "react-native";
 import {
+  Button,
+  Card,
   Icon,
   pageBody,
   Pressable as UIPressable,
@@ -12,7 +14,6 @@ import {
   Section,
   Sheet,
   Text,
-  Button,
 } from "@/components/ui";
 import { RouteHeader } from "@/components/RouteHeader";
 import { showToastAfterSheet } from "@/components/Toast";
@@ -64,10 +65,10 @@ function TwoFactorPage() {
         <Text variant="caption" tone="muted">
           Legg til et ekstra sikkerhetslag på kontoen din.
         </Text>
-        <View
+        <Card
           accessible
           accessibilityLabel={`Status: ${inUse ? `på, ${inUse.label}` : "av"}`}
-          className="flex-row items-center gap-3 rounded-md border border-line bg-surface p-4"
+          className="flex-row items-center gap-3"
         >
           <Icon
             name={inUse ? "shield-checkmark" : "shield-outline"}
@@ -84,7 +85,7 @@ function TwoFactorPage() {
                 : "Du logger inn med passordet alene."}
             </Text>
           </View>
-        </View>
+        </Card>
 
         {inUse ? (
           <Button
@@ -106,7 +107,7 @@ function TwoFactorPage() {
                     contentClassName={`flex-row items-center gap-3 rounded-md border bg-surface p-4 ${
                       picked ? "border-ink" : "border-line"
                     }`}
-                    pressedScale={0.99}
+                    press="card"
                   >
                     <Icon name={m.icon} size="md" tone="ink" />
                     <View className="flex-1">
@@ -125,7 +126,7 @@ function TwoFactorPage() {
 
             {method === "app" ? (
               <Section title="QR-kode" className="pt-2">
-                <View className="items-center gap-2 rounded-md border border-line bg-surface p-4">
+                <Card className="items-center gap-2">
                   <View
                     className="items-center justify-center rounded-md bg-surfaceMuted"
                     style={{ height: 128, width: 128 }}
@@ -135,7 +136,7 @@ function TwoFactorPage() {
                   <Text variant="caption" tone="muted">
                     Skann med autentiseringsappen
                   </Text>
-                </View>
+                </Card>
               </Section>
             ) : null}
 

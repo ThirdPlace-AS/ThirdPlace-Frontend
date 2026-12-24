@@ -171,7 +171,7 @@ export function PersonProfileBody({
               className="flex-1 flex-row flex-wrap items-start gap-x-4 pb-1"
             >
               {meta ? (
-                <View className="min-h-11 max-w-full justify-center">
+                <View className="min-h-target max-w-full justify-center">
                   {/* Holds the numbers' line so the handle sits on the
                       words' line under it. */}
                   <Text
@@ -236,7 +236,6 @@ export function PersonProfileBody({
               (design review 2026-12-19, 0885). */}
           <Text
             variant="label"
-            weight="semibold"
             accessibilityRole="header"
             className="px-gutter"
           >
@@ -307,7 +306,7 @@ function MetaLine({ vitals }: { vitals?: readonly Vital[] }) {
           className="flex-row items-center gap-1"
         >
           {area.icon ? <Icon name={area.icon} size="sm" tone="muted" /> : null}
-          <Text variant="label" tone="muted">
+          <Text variant="label" weight="medium" tone="muted">
             {area.label}
           </Text>
         </View>
@@ -544,7 +543,6 @@ function ProfilePhoto({
             ring === "new" ? `${name}, ny historie` : `${name}, historie`
           }
           onPress={onPress}
-          pressedScale={0.97}
         >
           {photo}
         </Pressable>
@@ -570,7 +568,7 @@ function ProfilePhoto({
           accessibilityLabel={flag.spoken}
           className="absolute bottom-1 left-1 h-8 w-8 items-center justify-center rounded-full border-2 border-background bg-surface"
         >
-          <Text variant="label" importantForAccessibility="no">
+          <Text variant="label" weight="medium" importantForAccessibility="no">
             {flag.flag}
           </Text>
         </View>

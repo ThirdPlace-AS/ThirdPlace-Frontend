@@ -9,7 +9,9 @@ export {
 export { Chip, type ChipProps, type ChipSize, type ChipVariant } from "./Chip";
 export { Segmented, type SegmentedProps } from "./Segmented";
 export { CheckboxMark, RadioMark } from "./CheckboxMark";
+export { Card, cardClass, type CardPadding, type CardProps } from "./Card";
 export { Divider } from "./Divider";
+export { IconDisc, type IconDiscSize, type IconDiscTone } from "./IconDisc";
 export { Icon, type IconName, type IconProps, type IconTone } from "./Icon";
 export { PinGlyph, isPinGlyph, type PinGlyphName } from "./PinGlyph";
 export {

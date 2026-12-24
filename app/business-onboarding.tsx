@@ -3,9 +3,15 @@ import { useEffect, useMemo, useState } from "react";
 import { AccessibilityInfo, ScrollView, View } from "react-native";
 
 import {
+  Button,
+  Card,
+  Chip,
+  dismissKeyboard,
   FadeSwap,
   Field,
   Icon,
+  Input,
+  KeyboardAvoider,
   ListRow,
   pageBody,
   Screen,
@@ -13,11 +19,6 @@ import {
   StepHeader,
   StickyFooter,
   Text,
-  KeyboardAvoider,
-  dismissKeyboard,
-  Button,
-  Chip,
-  Input,
 } from "@/components/ui";
 import { DiscardChangesSheet } from "@/components/DiscardChangesSheet";
 import { showToast } from "@/components/Toast";
@@ -211,6 +212,7 @@ export default function BusinessOnboarding() {
       createOwnBusiness({ name, category, about, street, area });
       // Lokasjoner: back to the list, which now shows it.
       router.back();
+      // timer-ok: after the stack's back transition, not a sheet.
       setTimeout(() => showToast(confirmToast.locationAdded), 250);
       return;
     }
@@ -506,7 +508,7 @@ export default function BusinessOnboarding() {
                 subtitle={`Slik ser kundene ${placeWord} når ${itWord} er verifisert.`}
               >
                 {/* Ends on the business's own pin (review PR-09, 0527). */}
-                <View className="gap-3 rounded-md border border-line bg-surface p-4">
+                <Card className="gap-3">
                   <View className="flex-row items-center gap-2 self-start rounded-full border border-ember px-3 py-1">
                     <Icon name="eye-outline" size="sm" tone="ember" />
                     <Text variant="caption" weight="semibold" tone="ember">
@@ -523,12 +525,12 @@ export default function BusinessOnboarding() {
                   <Text variant="caption" tone="muted">
                     {[category, street, area].filter(Boolean).join(" · ")}
                   </Text>
-                </View>
+                </Card>
                 {/* What comes next, said plainly (not a row that looks
                     tappable before the account exists). */}
                 <View className="flex-row items-start gap-3">
                   <Icon name="shield-checkmark-outline" size="md" tone="ink" />
-                  <Text variant="label" className="flex-1">
+                  <Text variant="label" weight="medium" className="flex-1">
                     Når kontoen er laget, verifiserer du {placeWord} i
                     Arbeidsflate med org.nummer eller dokumenter.
                   </Text>

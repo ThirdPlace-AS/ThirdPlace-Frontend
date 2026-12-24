@@ -554,7 +554,7 @@ export function PlacePage({
                       onPress={() => onNavigate(`/place/${p.id}` as Href)}
                       style={{ width: 176 }}
                       contentClassName="gap-2"
-                      pressedScale={0.98}
+                      press="card"
                     >
                       <LoadingImage
                         thumb
@@ -563,7 +563,7 @@ export function PlacePage({
                         transition={150}
                         style={{ width: 176, height: 176, borderRadius: 14 }}
                       />
-                      <Text variant="label" weight="semibold" numberOfLines={1}>
+                      <Text variant="label" numberOfLines={1}>
                         {p.name}
                       </Text>
                       <Text variant="caption" tone="muted" numberOfLines={1}>

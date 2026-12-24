@@ -118,7 +118,7 @@ export default function Login() {
             />
             <Link href="/forgot-password" asChild>
               <TextLink style={END}>
-                <Text variant="label" weight="semibold" tone="ember">
+                <Text variant="label" tone="ember">
                   Glemt passord?
                 </Text>
               </TextLink>

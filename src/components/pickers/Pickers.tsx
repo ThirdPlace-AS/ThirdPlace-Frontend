@@ -91,13 +91,11 @@ export function PlacePicker({
                 close();
               }}
               contentClassName="flex-row items-center gap-3 rounded-md border border-line bg-surface p-3"
-              pressedScale={0.99}
+              press="card"
             >
               <Icon name="location-outline" size="md" tone="ink" />
               <View className="flex-1">
-                <Text variant="label" weight="semibold">
-                  {p.name}
-                </Text>
+                <Text variant="label">{p.name}</Text>
                 <Text variant="caption" tone="muted">
                   {p.category} · {distanceLabelFor(p.coord, origin)}
                 </Text>
@@ -144,7 +142,7 @@ export function CategoryPicker({
                 onPick(o);
                 close();
               }}
-              pressedScale={0.99}
+              press="card"
               contentClassName={`flex-row items-center gap-3 rounded-md border bg-surface px-4 py-3 ${
                 value === o ? "border-ink" : "border-line"
               }`}
@@ -200,16 +198,14 @@ export function UserSearch({
                 close();
               }}
               contentClassName="flex-row items-center gap-3 rounded-md border border-line bg-surface p-3"
-              pressedScale={0.99}
+              press="card"
             >
               <Image
                 source={libThumb(p.avatar)}
                 style={{ height: 36, width: 36, borderRadius: 18 }}
               />
               <View className="flex-1">
-                <Text variant="label" weight="semibold">
-                  {p.name}
-                </Text>
+                <Text variant="label">{p.name}</Text>
                 <Text variant="caption" tone="muted">
                   {p.handle} · {p.area}
                 </Text>

@@ -97,7 +97,7 @@ export default function CreatorWelcomeScreen() {
           onPress={leave}
           className="items-center py-2"
         >
-          <Text variant="label" weight="semibold" tone="muted">
+          <Text variant="label" tone="muted">
             Hopp over for nå
           </Text>
         </Pressable>

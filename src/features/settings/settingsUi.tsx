@@ -1,11 +1,12 @@
 import { useState, type ReactNode } from "react";
 import { View } from "react-native";
 import {
+  Card,
   Icon,
-  ListRow,
   type IconName,
-  Text,
+  ListRow,
   Pressable as UIPressable,
+  Text,
 } from "@/components/ui";
 import { Switch } from "@/components/ui/Switch";
 
@@ -25,7 +26,6 @@ export function SettingsSection({
       {title ? (
         <Text
           variant="label"
-          weight="semibold"
           tone="muted"
           accessibilityRole="header"
           className="px-1"
@@ -43,9 +43,9 @@ export function SettingsSection({
  *  under it; the card clips the last one. */
 export function SettingsCard({ children }: { children: ReactNode }) {
   return (
-    <View className="overflow-hidden rounded-md border border-line bg-surface">
+    <Card className="overflow-hidden" padding="none">
       <View style={{ marginBottom: -1 }}>{children}</View>
-    </View>
+    </Card>
   );
 }
 
@@ -96,7 +96,7 @@ export function ToggleRow({
       accessible={false}
       onPress={() => onValueChange(!value)}
       contentClassName="flex-row items-center gap-3 border-b border-line px-gutter py-3"
-      pressedScale={0.99}
+      press="card"
     >
       <Icon name={icon} size="md" tone="ink" followText />
       <View className="flex-1 gap-1">

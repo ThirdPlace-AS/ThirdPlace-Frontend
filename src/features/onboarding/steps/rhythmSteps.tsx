@@ -277,7 +277,7 @@ function BrukPage({ n }: StepPageProps) {
           <Text variant="body" weight="semibold">
             {"Flere måter" /* [F] */}
           </Text>
-          <Text variant="label" tone="muted">
+          <Text variant="label" weight="medium" tone="muted">
             {USE_GROUPS.slice(1)
               .map(([g]) => g)
               .join(" · ")}
@@ -299,7 +299,7 @@ function BrukPage({ n }: StepPageProps) {
       {more
         ? USE_GROUPS.slice(1).map(([g, keys]) => (
             <View key={g} className="gap-3">
-              <Text variant="label" tone="muted" weight="semibold">
+              <Text variant="label" tone="muted">
                 {g}
               </Text>
               <UseCards keys={keys} label={g} />
@@ -307,7 +307,12 @@ function BrukPage({ n }: StepPageProps) {
           ))
         : null}
       {note ? (
-        <Text variant="label" tone="muted" accessibilityLiveRegion="polite">
+        <Text
+          variant="label"
+          weight="medium"
+          tone="muted"
+          accessibilityLiveRegion="polite"
+        >
           {note}
         </Text>
       ) : null}
@@ -614,12 +619,7 @@ function ForbrukPage({ n }: StepPageProps) {
             checked={spend === label}
             onPress={() => answer({ spend: label })}
           >
-            <Text
-              variant="label"
-              tone="muted"
-              weight="semibold"
-              importantForAccessibility="no"
-            >
+            <Text variant="label" tone="muted" importantForAccessibility="no">
               {Array(kr).fill("kr").join(" ")}
             </Text>
           </OptionRow>

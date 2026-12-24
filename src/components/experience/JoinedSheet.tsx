@@ -5,11 +5,13 @@ import Animated, { ZoomIn } from "react-native-reanimated";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { haptics } from "@/lib/haptics";
 import {
+  Button,
+  Card,
   Icon,
+  IconDisc,
   Pressable as UIPressable,
   Sheet,
   Text,
-  Button,
 } from "@/components/ui";
 import type { MockExperience, MockSession } from "@/fixtures";
 
@@ -73,7 +75,7 @@ function JoinedBody({
 }) {
   return (
     <View className="gap-4">
-      <View className="flex-row items-center gap-3 rounded-md border border-line bg-surface p-3">
+      <Card className="flex-row items-center gap-3" padding="compact">
         {/* The check springs in just after the sheet has slid up. The
               animated wrapper carries no className (dropped on a cold
               start, CLAUDE.md); the circle inside does. */}
@@ -82,19 +84,19 @@ function JoinedBody({
             reduced ? undefined : ZoomIn.delay(180).springify().damping(13)
           }
         >
-          <View className="h-10 w-10 items-center justify-center rounded-full bg-success/15">
+          <IconDisc tone="success">
             <Icon name="checkmark" size="md" tone="success" />
-          </View>
+          </IconDisc>
         </Animated.View>
         <View className="flex-1 gap-1">
-          <Text variant="label" weight="semibold" numberOfLines={2}>
+          <Text variant="label" numberOfLines={2}>
             {experience.title}
           </Text>
           <Text variant="caption" tone="muted" numberOfLines={2}>
             {when} · {experience.meetingPoint.name}
           </Text>
         </View>
-      </View>
+      </Card>
       <View className="gap-1">
         {actions.map((a) => (
           <UIPressable
@@ -103,9 +105,9 @@ function JoinedBody({
             onPress={a.onPress}
             contentClassName="flex-row items-center gap-3 rounded-sm py-3"
           >
-            <View className="h-10 w-10 items-center justify-center rounded-full bg-surfaceMuted">
+            <IconDisc>
               <Icon name={a.icon} size="md" tone="ink" />
-            </View>
+            </IconDisc>
             <Text variant="body" className="flex-1">
               {a.label}
             </Text>

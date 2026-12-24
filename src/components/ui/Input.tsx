@@ -176,7 +176,7 @@ export function Input({
       feedback="dim"
       className="h-14 justify-center px-4"
     >
-      <Text variant="label" weight="semibold">
+      <Text variant="label">
         {shown ? "Skjul" : "Vis"}
         {/* [F] */}
       </Text>
