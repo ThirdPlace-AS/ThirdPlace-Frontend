@@ -138,15 +138,16 @@ export function PhotoPager({
         >
           {/* On a soft dark pill, so the dots read on a bright photo too
               (walk 2026-12-24: the halo alone was not enough on snow and
-              white walls). */}
-          <View className="flex-row items-center gap-2 rounded-full bg-scrim/25 px-2 py-1">
+              white walls; the dots themselves looked alike there
+              until the pill went darker and the others dimmer). */}
+          <View className="flex-row items-center gap-2 rounded-full bg-scrim/40 px-2 py-1">
             {photos.slice(0, 5).map((_, i) => (
               <View
                 key={i}
                 // 8 pt with a soft shadow (HIG review PAGES-10).
                 style={DOT}
                 className={`rounded-full ${
-                  i === Math.min(index, 4) ? "bg-white" : "bg-white/60"
+                  i === Math.min(index, 4) ? "bg-white" : "bg-white/50"
                 }`}
               />
             ))}
