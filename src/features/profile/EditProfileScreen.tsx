@@ -288,7 +288,7 @@ export default function EditProfileScreen() {
           its logo, typed as a username (no capitals or autocorrect); a
           pasted profile link is cut to the username when saved. */}
       <View className="gap-3">
-        <Text variant="label" accessibilityRole="header">
+        <Text variant="title" accessibilityRole="header">
           Sosiale medier
         </Text>
         {SOCIAL_NETWORKS.map((n) => (

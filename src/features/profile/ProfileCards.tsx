@@ -179,7 +179,7 @@ export function NextPlanCard() {
       >
         {start ? <TicketStub start={start} /> : null}
         <View className="flex-1 justify-center gap-1 p-4">
-          <Text variant="title" weight="bold" numberOfLines={2}>
+          <Text variant="title" numberOfLines={2}>
             {exp.title}
           </Text>
           <Text variant="label" weight="medium" tone="muted" numberOfLines={1}>

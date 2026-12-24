@@ -106,12 +106,16 @@ export function ActivityList() {
   const plans = useMyPlans();
   // What is ahead comes first: published and joined this session or in the
   // account's plans (J1 + A4), then the history the account already has.
-  const ahead = plans.filter(
+  const upcoming = plans.filter(
     (p) =>
       p.state === "upcoming" &&
       !activity.some((a) => a.experienceId === p.experienceId),
   );
-  if (activity.length === 0 && ahead.length === 0)
+  // The first upcoming plan is the «Neste plan» card right above (layout
+  // review 2026-12-24: shown once, there).
+  const next = plans.find((p) => p.state === "upcoming");
+  const ahead = upcoming.filter((p) => p.experienceId !== next?.experienceId);
+  if (activity.length === 0 && upcoming.length === 0)
     return (
       <EmptyLine text="Opplevelser du blir med på eller arrangerer, vises her." />
     );
@@ -187,7 +191,7 @@ function TicketRow({ ticket: t, now }: { ticket: Ticket; now: Date }) {
         <TicketStub start={t.start} testID="plan-ticket-stub" />
       ) : null}
       <View className="flex-1 justify-center gap-1 px-4 py-3">
-        <Text variant="label" numberOfLines={2}>
+        <Text variant="title" numberOfLines={2}>
           {t.title}
         </Text>
         <Text variant="caption" tone="muted" numberOfLines={1}>

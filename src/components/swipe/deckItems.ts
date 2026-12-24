@@ -144,12 +144,15 @@ export function placeToDeckItem(
         icon: "location-outline",
         text: `${areaFor(p.coord).name} · ${distanceLabelFor(p.coord)}`,
       },
-      {
-        icon: "star-outline",
-        text: count
-          ? `${formatRating(score)} · ${reviewCountLabel(count)}`
-          : "Ingen vurderinger ennå",
-      },
+      // No star line without a review (layout review 2026-12-24).
+      ...(count
+        ? [
+            {
+              icon: "star-outline" as const,
+              text: `${formatRating(score)} · ${reviewCountLabel(count)}`,
+            },
+          ]
+        : []),
       {
         icon: "time-outline",
         text: isPlaceOpen(p, now) ? "Åpent nå" : "Stengt nå",

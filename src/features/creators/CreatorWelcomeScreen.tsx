@@ -65,10 +65,8 @@ export default function CreatorWelcomeScreen() {
           <Text variant="h1" className="text-center">
             Du er nå Skaper!
           </Text>
-          <Text variant="body" tone="muted" className="px-4 text-center">
-            Gratulerer! Nå kan du bruke Dashbord, Marketplace og
-            innholdskalenderen.
-          </Text>
+          {/* No line naming the three tools (layout review 2026-12-24: shown
+              once, in the rows below). */}
         </View>
 
         <View className="gap-3">

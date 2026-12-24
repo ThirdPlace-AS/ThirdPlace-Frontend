@@ -453,11 +453,13 @@ export default function GroupSwipeScreen() {
           <Text variant="display" accessibilityRole="text">
             {title}
           </Text>
-          <Text variant="caption" tone="muted">
-            {friends.every((f) => ready.includes(f.id))
-              ? "Alle er klare"
-              : "Venter på at alle blir med …"}
-          </Text>
+          {/* No «Venter på at alle blir med» (layout review 2026-12-24: shown
+              once, by the rows and the count). */}
+          {friends.every((f) => ready.includes(f.id)) ? (
+            <Text variant="caption" tone="muted">
+              Alle er klare
+            </Text>
+          ) : null}
           {friends.map((f) => (
             <MemberRow key={f.id} person={f} ready={ready.includes(f.id)} />
           ))}
@@ -740,13 +742,8 @@ function MatchOverlay({
             ))}
           </View>
         </Animated.View>
-        <View className="flex-row items-center gap-2 self-center rounded-full bg-success px-3 py-1">
-          {/* White in both themes: onInk turns dark in the dark theme. */}
-          <Icon name="checkmark" size="sm" tone="onMedia" />
-          <Text variant="caption" weight="semibold" tone="onMedia">
-            Alle er enige
-          </Text>
-        </View>
+        {/* No «Alle er enige» pill (layout review 2026-12-24: shown once, in
+            «Alle sveipet høyre på …»). */}
         <View className="gap-3">
           <Button
             // The experience's own chat, not one for this group (D4,

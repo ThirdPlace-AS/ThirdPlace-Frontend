@@ -10,15 +10,11 @@ import {
   INVITE_MESSAGE,
 } from "@/features/people/inviteLink";
 
-// Inviter venner, per the design (PDF p22): a personal code, copy/share and
-// the invite activity. p22's reward ladder and its activity count are hidden:
-// the spec keeps referral rewards off until a policy enables them (founder
-// 2026-11-07, Phase 15). Nothing is tracked (BLOCKED_CONTRACT_GAP).
-const ACTIVITY = [
-  { label: "Sendt", value: 0 },
-  { label: "Registrerte", value: 0 },
-];
-
+// Inviter venner, per the design (PDF p22): a personal code and copy/share.
+// p22's reward ladder and its activity count are hidden: the spec keeps
+// referral rewards off until a policy enables them (founder 2026-11-07,
+// Phase 15). Nothing is tracked (BLOCKED_CONTRACT_GAP), so no «Aktivitet»
+// section with fixed zeros (layout review 2026-12-24).
 export default function InviteScreen() {
   return (
     <Screen edges={["top"]}>
@@ -55,25 +51,6 @@ export default function InviteScreen() {
             variant="secondary"
             onPress={() => router.push("/invite-contacts")}
           />
-        </Section>
-
-        <Section title="Aktivitet">
-          <View className="flex-row gap-2">
-            {ACTIVITY.map((a) => (
-              <Card
-                key={a.label}
-                className="flex-1 items-center gap-1 py-3"
-                padding="none"
-              >
-                <Text variant="h2" weight="bold" accessibilityRole="text">
-                  {a.value}
-                </Text>
-                <Text variant="caption" tone="muted">
-                  {a.label}
-                </Text>
-              </Card>
-            ))}
-          </View>
         </Section>
       </ScrollView>
     </Screen>
