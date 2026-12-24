@@ -216,8 +216,8 @@ export function ChatInfoScreen() {
       {partner ? (
         <ListRow
           variant="card"
+          // layout review 2026-12-24: no «Se profil» beside the chevron.
           title={partner.name}
-          subtitle="Se profil"
           onPress={() => router.push(`/people/${partner.id}` as Href)}
           onLongPress={() => openPersonPeek(partner.id, { haptic: false })}
           longPressLabel={PEEK_ACTION_LABEL}
@@ -449,7 +449,7 @@ export function ChatInviteScreen() {
                 size="md"
                 decorative
               />
-              <Text variant="label" className="flex-1">
+              <Text variant="body" weight="semibold" className="flex-1">
                 {p.name}
               </Text>
               <Button
@@ -495,7 +495,7 @@ function MemberRow({ person, role }: Member) {
         <Avatar
           name={person.name}
           source={photoSource(person.avatar)}
-          size="sm"
+          size="md"
           decorative
         />
       }

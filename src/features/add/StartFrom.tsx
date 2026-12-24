@@ -91,7 +91,11 @@ export function StartFromGroupSheet({
   onPick: (g: MockGroup) => void;
 }) {
   return (
-    <Sheet visible={visible} onClose={onClose} title="Start fra en tidligere">
+    <Sheet
+      visible={visible}
+      onClose={onClose}
+      title="Start fra en tidligere gruppe"
+    >
       <View className="gap-2">
         {createdGroups().map((g) => (
           <UIPressable
@@ -273,7 +277,11 @@ export function StartFromSheet({
   onPick: (e: MockExperience) => void;
 }) {
   return (
-    <Sheet visible={visible} onClose={onClose} title="Start fra en tidligere">
+    <Sheet
+      visible={visible}
+      onClose={onClose}
+      title="Start fra en tidligere opplevelse"
+    >
       <View className="gap-2">
         {hostedExperiences().map((e) => (
           <UIPressable

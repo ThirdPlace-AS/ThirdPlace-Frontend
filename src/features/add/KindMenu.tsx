@@ -61,7 +61,7 @@ export function SaveDraftSheet({
   const kept = useAddDraft() !== null;
   return (
     <Sheet visible={visible} onClose={onStay} title="Lagre som utkast?">
-      <Text variant="label" weight="regular">
+      <Text variant="label" weight="regular" tone="muted">
         {kept
           ? "Det erstatter utkastet du har fra før. Du finner det igjen under Legg til så lenge appen er åpen."
           : "Du finner det igjen under Legg til så lenge appen er åpen."}
@@ -121,7 +121,7 @@ function DraftCard({
         onClose={() => setAskDelete(false)}
         title="Slette utkastet?"
       >
-        <Text variant="label" weight="regular">
+        <Text variant="label" weight="regular" tone="muted">
           Det kan ikke hentes tilbake.
         </Text>
         <View className="mt-1 gap-2">

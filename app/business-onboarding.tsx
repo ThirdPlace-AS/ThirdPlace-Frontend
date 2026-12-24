@@ -598,22 +598,15 @@ export default function BusinessOnboarding() {
               >
                 {/* Ends on the business's own pin (review PR-09, 0527). */}
                 <Card className="gap-3">
-                  <View className="flex-row items-center gap-2 self-start rounded-full border border-ember px-3 py-1">
-                    <Icon name="eye-outline" size="sm" tone="ember" />
-                    <Text variant="caption" weight="semibold" tone="ember">
-                      Forhåndsvisning. Bare du ser den.
-                    </Text>
-                  </View>
+                  <Text variant="caption" tone="muted">
+                    Forhåndsvisning. Bare du ser den.
+                  </Text>
+                  {/* layout review 2026-12-24: the pin draws the name, and
+                      the parts below list category and address. */}
                   <PinPreview
                     name={name.trim() || "Bedriften din"}
                     category={category}
                   />
-                  <Text variant="body" weight="semibold">
-                    {name || "Bedriften din"}
-                  </Text>
-                  <Text variant="caption" tone="muted">
-                    {[category, street, area].filter(Boolean).join(" · ")}
-                  </Text>
                 </Card>
                 {/* Everything the steps asked for, each part with «Endre»
                     (controls review 2026-12-24, items 3 and 68). */}

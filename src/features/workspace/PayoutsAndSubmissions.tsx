@@ -143,9 +143,23 @@ export function SubmissionsScreen() {
         </ScrollRow>
         {list.map((s, i) => (
           <Card key={`${i}-${s.name}`} className="gap-1">
-            <Text variant="body" weight="semibold">
-              {s.name}
-            </Text>
+            {/* layout review 2026-12-24: the status sits beside the name. */}
+            <View className="flex-row items-start justify-between gap-3">
+              <Text variant="body" weight="semibold" className="flex-1">
+                {s.name}
+              </Text>
+              <Badge
+                kind="status"
+                label={s.status}
+                tone={
+                  s.status === "Godkjent"
+                    ? "success"
+                    : s.status === "Avvist"
+                      ? "danger"
+                      : "warning"
+                }
+              />
+            </View>
             {s.category ? (
               <Text variant="caption" tone="muted">
                 {s.category}
@@ -178,17 +192,6 @@ export function SubmissionsScreen() {
                 {s.details.join(" · ")}
               </Text>
             ) : null}
-            <Badge
-              kind="status"
-              label={s.status}
-              tone={
-                s.status === "Godkjent"
-                  ? "success"
-                  : s.status === "Avvist"
-                    ? "danger"
-                    : "warning"
-              }
-            />
             {s.meta ? (
               <Text variant="caption" tone="muted">
                 {s.meta}

@@ -199,7 +199,9 @@ function CollabDetailScreenContent() {
             </View>
           ))}
         </Card>
-        <Label>Tidslinje</Label>
+        <Text variant="title" accessibilityRole="header">
+          Tidslinje
+        </Text>
         {timeline.map((t) => (
           <View key={t.label} className="flex-row items-center gap-3">
             <View
@@ -447,16 +449,14 @@ function CollabContractScreenContent() {
         <Text variant="title" accessibilityRole="header">
           Samarbeidsavtale
         </Text>
-        <Text variant="label" weight="regular">
-          Mellom Maria Movik og Oslo Kaffebar
-        </Text>
+        <Text variant="body">Mellom Maria Movik og Oslo Kaffebar</Text>
         {[
           "1. Samarbeidstype: Co-hosting (primær/sekundær)",
           "2. Opplevelse: Jazzkveld, 1. august",
           "3. Ansvar: lokale + utstyr / innhold og promotering",
           "4. Varighet: engangshendelse",
         ].map((c) => (
-          <Text key={c} variant="caption">
+          <Text key={c} variant="body">
             {c}
           </Text>
         ))}
@@ -528,10 +528,6 @@ function Party({
       </Text>
     </Card>
   );
-}
-
-function Label({ children }: { children: string }) {
-  return <Text variant="label">{children}</Text>;
 }
 
 function ChipRow({

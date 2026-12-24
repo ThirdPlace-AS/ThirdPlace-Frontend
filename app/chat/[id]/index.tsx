@@ -390,7 +390,9 @@ export default function ChatThreadScreen() {
           press="card"
           contentClassName="flex-row items-center gap-2 border-b border-line px-gutter py-3"
         >
-          <Icon name="pricetag-outline" size="sm" tone="ember" />
+          {/* layout review 2026-12-24: the pin says «Festet» (the a11y label
+              keeps the word). */}
+          <Icon name="pin-outline" size="sm" tone="muted" />
           <Text
             variant="label"
             weight="regular"
@@ -398,9 +400,6 @@ export default function ChatThreadScreen() {
             numberOfLines={1}
           >
             {pinned.title}
-          </Text>
-          <Text variant="caption" tone="muted">
-            Festet
           </Text>
           <Icon name="chevron-forward" size="sm" tone="muted" />
         </UIPressable>

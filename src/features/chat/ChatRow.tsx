@@ -114,8 +114,9 @@ export function ChatRow({
         <Text variant="body" weight={count > 0 ? "bold" : "semibold"} {...wrap}>
           {chat.name}
         </Text>
+        {/* layout review 2026-12-24: the preview reads a step above the time. */}
         <Text
-          variant="caption"
+          variant="label"
           tone={draft ? "ember" : count > 0 ? "ink" : "muted"}
           weight={count > 0 ? "medium" : "regular"}
           {...wrap}
@@ -127,7 +128,7 @@ export function ChatRow({
         <Text
           variant="caption"
           tone={count > 0 ? "ink" : "muted"}
-          weight={count > 0 ? "semibold" : "regular"}
+          weight="regular"
         >
           {chat.time}
         </Text>

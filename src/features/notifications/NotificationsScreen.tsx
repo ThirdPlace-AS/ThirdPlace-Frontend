@@ -290,8 +290,9 @@ function NotificationsContent() {
       ) : null}
       {groups.map((g) => (
         <View key={g.title} className="gap-1" testID="notification-group">
-          {/* Instagram's bold section title over flat rows (0874). */}
-          <Text variant="title" weight="bold" accessibilityRole="header">
+          {/* Section title over flat rows (0874); the title weight, not bold
+              (layout review 2026-12-24). */}
+          <Text variant="title" accessibilityRole="header">
             {g.title}
           </Text>
           <View>

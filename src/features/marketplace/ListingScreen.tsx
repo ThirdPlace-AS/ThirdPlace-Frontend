@@ -101,9 +101,7 @@ export default function ListingScreen() {
         <Gallery photos={photos} height={200} label={listing.title} />
       ) : null}
       <Badge kind="status" label={listing.type} />
-      <Text variant="label" weight="regular">
-        {listing.description}
-      </Text>
+      <Text variant="body">{listing.description}</Text>
       {rows.length > 0 ? (
         <Card className="overflow-hidden" padding="none">
           {rows.map((d) => (

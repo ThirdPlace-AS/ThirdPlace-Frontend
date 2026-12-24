@@ -146,7 +146,7 @@ function StartSteps({ steps }: { steps: BusinessStep[] }) {
   if (steps.length === 0 || done === steps.length) return null;
   return (
     <Card className="gap-1">
-      <Text variant="label" accessibilityRole="header">
+      <Text variant="title" accessibilityRole="header">
         Kom i gang
       </Text>
       <Text variant="caption" tone="muted" className="pb-1">
@@ -182,7 +182,8 @@ function StartSteps({ steps }: { steps: BusinessStep[] }) {
             tone={step.done ? "success" : "muted"}
           />
           <Text
-            variant="caption"
+            variant="label"
+            weight="regular"
             tone={step.done ? "muted" : "ink"}
             className="flex-1"
           >
@@ -216,7 +217,7 @@ function TodayCard() {
   const waiting = newBusiness ? 0 : hub.waiting;
   return (
     <Card className="gap-1">
-      <Text variant="label" accessibilityRole="header">
+      <Text variant="title" accessibilityRole="header">
         I dag
       </Text>
       {today.length === 0 ? (
@@ -268,7 +269,12 @@ function TodayRow({
       press="card"
     >
       <Icon name={icon} size="sm" tone="muted" />
-      <Text variant="caption" className="flex-1" numberOfLines={1}>
+      <Text
+        variant="label"
+        weight="regular"
+        className="flex-1"
+        numberOfLines={1}
+      >
         {label}
       </Text>
       <Icon name="chevron-forward" size="sm" tone="muted" />
@@ -469,9 +475,12 @@ function WorkspaceLocationsContent() {
     <Screen edges={["top"]}>
       <RouteHeader title="Lokasjoner" />
       <ScrollView contentContainerClassName={pageBody.list}>
-        <Text variant="caption" tone="muted">
-          {owned.length === 1 ? "1 lokasjon" : `${owned.length} lokasjoner`}
-        </Text>
+        {/* layout review 2026-12-24: one card needs no count. */}
+        {owned.length > 1 ? (
+          <Text variant="caption" tone="muted">
+            {`${owned.length} lokasjoner`}
+          </Text>
+        ) : null}
         {owned.map((b) => (
           <LocationCard key={b.id} business={b} />
         ))}
@@ -517,10 +526,8 @@ function LocationCard({ business: b }: { business: MockBusiness }) {
       <Text variant="caption" tone="muted">
         {b.address}
       </Text>
-      <View className="mt-2 flex-row items-center justify-between border-t border-line pt-3">
-        <Text variant="label">Verifisering</Text>
-        <Icon name="chevron-forward" size="md" tone="muted" />
-      </View>
+      {/* layout review 2026-12-24: no «Verifisering» footer row; the badge
+          says it and the card opens it. */}
     </UIPressable>
   );
 }

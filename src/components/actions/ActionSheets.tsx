@@ -376,7 +376,7 @@ export function BlockSheet({
     <Sheet visible onClose={onClose} title={`Blokkere ${first}?`}>
       {(close) => (
         <View className="gap-3">
-          <Text variant="caption" tone="muted">
+          <Text variant="label" weight="regular" tone="muted">
             {first} legges til under Blokkerte brukere i Personvern. Der kan du
             oppheve blokkeringen.
           </Text>
@@ -513,7 +513,7 @@ export function CancelSheet({
     <Sheet visible onClose={onClose} title={`Avlyse ${title}?`}>
       {(close) => (
         <View className="gap-3">
-          <Text variant="caption" tone="muted">
+          <Text variant="label" weight="regular" tone="muted">
             {going} er påmeldt. Du kan skrive en årsak (valgfritt).
           </Text>
           <Input
@@ -553,7 +553,7 @@ export function SpotOfferSheet({ title, onClose }: Base & { title: string }) {
           <Card className="gap-1" padding="compact">
             <Text variant="label">{title}</Text>
           </Card>
-          <Text variant="caption" tone="muted">
+          <Text variant="label" weight="regular" tone="muted">
             Vil du ta plassen?
           </Text>
 

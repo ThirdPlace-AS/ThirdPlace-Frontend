@@ -101,7 +101,7 @@ function SummaryReview({
               links={[{ label: "bildene", onPress: () => onEdit("photos") }]}
             />
             {draft.summary ? (
-              <Text variant="caption" tone="muted">
+              <Text variant="body" tone="muted">
                 {draft.summary}
               </Text>
             ) : null}
@@ -148,9 +148,7 @@ function SummaryReview({
           {draft.groupRules.trim() ? (
             <View className="gap-1">
               <Text variant="label">Regler</Text>
-              <Text variant="label" weight="regular">
-                {draft.groupRules.trim()}
-              </Text>
+              <Text variant="body">{draft.groupRules.trim()}</Text>
               <EditLinks
                 links={[{ label: "reglene", onPress: () => onEdit("about") }]}
               />
@@ -169,21 +167,16 @@ function SummaryReview({
             links={[{ label: "bildene", onPress: () => onEdit("photos") }]}
           />
           <View className="items-center gap-3 px-2">
+            {/* layout review 2026-12-24: h1, under the step title's weight. */}
             <Text
-              variant="display"
-              weight="semibold"
+              variant="h1"
               className="text-center"
               accessibilityRole="header"
             >
               {draft.title}
             </Text>
             {draft.summary ? (
-              <Text
-                variant="label"
-                weight="regular"
-                tone="muted"
-                className="text-center"
-              >
+              <Text variant="body" tone="muted" className="text-center">
                 {draft.summary}
               </Text>
             ) : null}
@@ -260,9 +253,10 @@ export function SubmittedState({
           <Icon name="checkmark" size="xl" tone="success" />
         </View>
         <View className="items-center gap-2">
+          {/* layout review 2026-12-24: the status leads, the name follows. */}
           <Text
-            variant="label"
-            tone="success"
+            variant="h1"
+            className="text-center"
             // Said as the page swaps in (HIG review CREATE-14, 0841) by the
             // focus moving here; a live region on top said it three times
             // (walk 0996). The page's heading.
@@ -278,8 +272,8 @@ export function SubmittedState({
                   : "Opplevelsen er publisert"}
           </Text>
           <Text
-            variant="h2"
-            weight="bold"
+            variant="body"
+            tone="muted"
             className="text-center"
             accessibilityRole="text"
           >
