@@ -448,6 +448,7 @@ function NamePage(_: StepPageProps) {
   const [w, onLayout] = useWidth();
   const nm = firstName(name);
   const nl = Math.max(4, [...nm].length);
+  const tagSize = Math.max(9, Math.min(w * 0.055, (w * 0.25) / nl));
   const art = big ? null : (
     <View
       onLayout={onLayout}
@@ -465,11 +466,15 @@ function NamePage(_: StepPageProps) {
         >
           <Text
             numberOfLines={1}
+            // Shrinks rather than cut: «Ahmed» showed as «Ahm…» at the old
+            // size (0.3 of the width per letter left no room for wide ones).
+            adjustsFontSizeToFit
+            minimumFontScale={0.5}
             weight="bold"
             style={{
               color: colors.ink, // the sticker is white in both themes
-              fontSize: Math.max(9, Math.min(w * 0.06, (w * 0.3) / nl)),
-              lineHeight: Math.max(9, Math.min(w * 0.06, (w * 0.3) / nl)) * 1.1,
+              fontSize: tagSize,
+              lineHeight: tagSize * 1.1,
               letterSpacing: -0.3,
             }}
           >

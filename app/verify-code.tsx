@@ -133,15 +133,19 @@ function VerifyCode() {
       // One reset of the root stack, not dismissAll then replace: between
       // the two, one frame showed this page unpadded over «Du er inne»
       // (parity audit 2026-12-13 M4). The same session boundary: nothing
-      // to go back to.
-      try {
+      // to go back to. React Navigation 8 (SDK 58) refuses a partial reset
+      // with only a warning, so the state starts from the stack's own (its
+      // key, routeNames and seq) and swaps the routes (0980).
+      const state = navigation.getState();
+      if (state) {
         navigation.reset({
+          ...state,
           index: 0,
-          routes: [{ name: "onboarding-done" as never }],
-        });
-      } catch {
-        resetTo("/onboarding-done" as Href);
-      }
+          routes: [
+            { key: `onboarding-done-${Date.now()}`, name: "onboarding-done" },
+          ],
+        } as never);
+      } else resetTo("/onboarding-done" as Href);
     } else if (nextHref === "/map") startSession();
     // The questions start a fresh stack: back from their first page must
     // not return to the filled-in Lag kontoen din (review #8).

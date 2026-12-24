@@ -878,7 +878,8 @@ function LangPage({ n }: StepPageProps) {
   const list = LANGS.filter(
     (l) => !f || foldNb(l).includes(f) || langs.includes(l),
   );
-  useAnnounceHits(q, f ? LANGS.filter((l) => foldNb(l).includes(f)).length : 0);
+  const hits = f ? LANGS.filter((l) => foldNb(l).includes(f)).length : 0;
+  useAnnounceHits(q, hits);
   const toggle = (l: string) => {
     const cur = useOnbDraft.getState().answers.langs;
     answer({
@@ -907,6 +908,13 @@ function LangPage({ n }: StepPageProps) {
           maxLength={SEARCH_MAX}
         />
       </View>
+      {/* Picked languages stay while searching, so a search with no hit
+          still says so above them (onboarding walk 2026-12-24). */}
+      {f && !hits ? (
+        <Text variant="label" tone="muted">
+          {noLang(q.trim())}
+        </Text>
+      ) : null}
       {list.length ? (
         <View className="flex-row flex-wrap gap-2" accessibilityLabel="Språk">
           {list.map((l) => (
@@ -919,11 +927,7 @@ function LangPage({ n }: StepPageProps) {
             />
           ))}
         </View>
-      ) : (
-        <Text variant="label" tone="muted">
-          {noLang(q.trim())}
-        </Text>
-      )}
+      ) : null}
     </OnbPage>
   );
 }
