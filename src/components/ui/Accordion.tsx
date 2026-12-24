@@ -34,6 +34,7 @@ export function Accordion({
   onToggle,
   variant = "plain",
   lazy = false,
+  heading = false,
   children,
 }: {
   title: string;
@@ -52,6 +53,10 @@ export function Accordion({
   variant?: "plain" | "card";
   /** Mount the content only once opened (heavy content). */
   lazy?: boolean;
+  /** The row is a section of its own (Filtre's Mat): its title reads as
+   *  a heading, the size of the sections around it (sheets review
+   *  2026-12-24). */
+  heading?: boolean;
   children: ReactNode;
 }) {
   const [inner, setInner] = useState(defaultOpen);
@@ -108,9 +113,13 @@ export function Accordion({
       >
         {icon ? <Icon name={icon} size="md" tone="ink" followText /> : null}
         <View className="flex-1 gap-1">
-          <Text variant="body" weight="semibold">
-            {title}
-          </Text>
+          {heading ? (
+            <Text variant="h2">{title}</Text>
+          ) : (
+            <Text variant="body" weight="semibold">
+              {title}
+            </Text>
+          )}
           {subtitle ? (
             <Text variant="caption" tone="muted" numberOfLines={subtitleLines}>
               {subtitle}

@@ -55,7 +55,13 @@ export function FollowButton({
         key={following ? "on" : "off"}
         entering={reduced ? undefined : FadeIn.duration(duration.fast)}
       >
-        <Text variant="label" tone={following ? "ink" : "onInk"}>
+        {/* Button's label weight, so Følg reads like Melding beside it
+            (sheets review 2026-12-24: 600 against 500). */}
+        <Text
+          variant="label"
+          weight="medium"
+          tone={following ? "ink" : "onInk"}
+        >
           {following ? "Følger" : followLabel}
         </Text>
       </Animated.View>

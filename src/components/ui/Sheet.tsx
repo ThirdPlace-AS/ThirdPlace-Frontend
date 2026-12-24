@@ -100,6 +100,20 @@ const FLING_MIN_MS = 120;
 
 export type SheetTone = "light" | "dark";
 
+/** A sheet's buttons, 8 apart (sheets review 2026-12-24: stacks were 8, 12
+ *  or 16 apart). The sheet's body already leaves 16 above them. Order: the
+ *  main action first, a cancel next, and a destructive one last unless the
+ *  sheet exists to confirm it. `row` puts two side by side (Tøm · Bruk). */
+export function SheetActions({
+  children,
+  row = false,
+}: {
+  children: ReactNode;
+  row?: boolean;
+}) {
+  return <View className={row ? "flex-row gap-2" : "gap-2"}>{children}</View>;
+}
+
 export function SheetHandle({ tone = "light" }: { tone?: SheetTone }) {
   return (
     <View
@@ -260,6 +274,11 @@ export type SheetProps = {
   fullHeight?: boolean;
   /** Centre the title (pickers such as Kartlag). */
   centerTitle?: boolean;
+  /** One line under the title that explains the choice (a confirmation's
+   *  question, a picker's hint): body text in the muted tone, 8 under the
+   *  title, the same in every sheet (sheets review 2026-12-24 found four
+   *  styles). */
+  description?: string;
   /** Content, or a function given `close` (exit first, then onClose). */
   children: ReactNode | ((close: () => void) => ReactNode);
 };
@@ -284,6 +303,7 @@ function SheetEngine({
   surfaceTone = "default",
   fullHeight = false,
   centerTitle = false,
+  description,
   children,
 }: SheetProps) {
   const elev = useElevation();
@@ -522,9 +542,20 @@ function SheetEngine({
                       tone={tone}
                       onBack={onBack}
                       onClose={fullHeight ? close : undefined}
-                      divider={fullHeight}
+                      // A hairline under a header that holds a title; a bare
+                      // ✕ needs none (Filtre drew a line under an empty row).
+                      divider={fullHeight && !!title && !description}
                       center={centerTitle}
                     />
+                    {description ? (
+                      <Text
+                        variant="body"
+                        tone={dark ? "onMedia" : "muted"}
+                        className="-mt-1"
+                      >
+                        {description}
+                      </Text>
+                    ) : null}
                   </View>
                 </GestureDetector>
                 {fullHeight ? (

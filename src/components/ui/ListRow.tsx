@@ -9,6 +9,7 @@ import { View } from "react-native";
 
 import { haptics } from "@/lib/haptics";
 
+import { CheckboxMark, RadioMark } from "./CheckboxMark";
 import { Icon, type IconName } from "./Icon";
 import { Pressable } from "./Pressable";
 import { Text, useTitleWrap, type TextTone } from "./Text";
@@ -47,7 +48,10 @@ export function MetaRow({
   );
 }
 
-export type ListRowVariant = "plain" | "card";
+// "sheet": a row inside a <Sheet>, which already pads to the gutter, so the
+// row adds no side padding of its own and keeps the 44 pt target (sheets
+// review 2026-12-24: plain rows sat 32 in under a title at 16).
+export type ListRowVariant = "plain" | "card" | "sheet";
 
 export function ListRow({
   title,
@@ -65,6 +69,8 @@ export function ListRow({
   danger = false,
   accessibilityLabel,
   accessibilityHint,
+  selected,
+  selection = "radio",
 }: {
   title: string;
   subtitle?: string;
@@ -91,13 +97,20 @@ export function ListRow({
   danger?: boolean;
   accessibilityLabel?: string;
   accessibilityHint?: string;
+  /** A pick-one or pick-many row: draws the mark at the end and reads as a
+   *  radio or checkbox. Leave unset for a plain row. */
+  selected?: boolean;
+  selection?: "radio" | "check";
 }) {
-  const showChevron = chevron ?? !!onPress;
+  const picking = selected !== undefined;
+  const showChevron = chevron ?? (!!onPress && !picking);
   const titleWrap = useTitleWrap();
   const shell =
     variant === "card"
       ? "flex-row items-center gap-3 rounded-md border border-line bg-surface p-3"
-      : "flex-row items-center gap-3 px-gutter py-3";
+      : variant === "sheet"
+        ? "min-h-target flex-row items-center gap-3 py-3"
+        : "flex-row items-center gap-3 px-gutter py-3";
   const body = (
     <>
       {leading ??
@@ -132,6 +145,13 @@ export function ListRow({
         </Text>
       ) : null}
       {trailing}
+      {picking ? (
+        selection === "check" ? (
+          <CheckboxMark checked={!!selected} />
+        ) : (
+          <RadioMark checked={!!selected} />
+        )
+      ) : null}
       {showChevron ? (
         <Icon name="chevron-forward" size="md" tone="muted" />
       ) : null}
@@ -152,7 +172,10 @@ export function ListRow({
           : undefined
       }
       delayLongPress={320}
-      accessibilityRole="button"
+      accessibilityRole={
+        picking ? (selection === "check" ? "checkbox" : "radio") : "button"
+      }
+      accessibilityState={picking ? { checked: !!selected } : undefined}
       // The label replaces the row's own text for a screen reader, so it
       // carries the subtitle and value too (TalkBack walk 2026-12-24: the
       // title alone left «Kontoinformasjon», «Når plass åpner seg» unsaid).

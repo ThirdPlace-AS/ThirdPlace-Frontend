@@ -82,6 +82,7 @@ export { LoadingImage } from "./LoadingImage";
 export { RootPortal, RootPortalHost } from "./RootPortal";
 export {
   Sheet,
+  SheetActions,
   SheetHandle,
   SheetHeader,
   SHEET_RADIUS,
