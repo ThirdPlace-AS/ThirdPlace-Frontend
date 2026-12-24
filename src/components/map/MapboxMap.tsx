@@ -960,7 +960,7 @@ const PinImages = memo(function PinImages() {
 });
 
 // Invisible enlarged hit target (48 dp) for the pins shown, so taps NEAR a
-// pin still register (the visible pin is 29 dp). ShapeSource.onPress
+// pin still register (the visible pin is 26 dp). ShapeSource.onPress
 // hit-tests this layer too.
 const HIT_STYLE: CircleStyle = {
   circleColor: pin.ink,

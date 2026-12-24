@@ -64,10 +64,11 @@ export const PIN_DETAIL_ZOOMS = [10.5, 11] as const;
 
 /** Pin sizes (dp) at PIN_ZOOMS: the circle, its ring, the experiences'
  *  white edge outside the ring, and the soft dark edge beyond that. A full
- *  pin is 29 dp across (user 2026-12-23 put 33 dp back after trying 15 dp,
- *  the basemap's icon size, in 0950; 2026-12-24 «a lil smaller»: 29). */
+ *  pin is 26 dp across (user 2026-12-23 put 33 dp back after trying 15 dp,
+ *  the basemap's icon size, in 0950; 2026-12-24 «a lil smaller» twice: 29,
+ *  then 26). */
 export const PIN_SIZE = {
-  radius: [6, 12],
+  radius: [6, 10.5],
   ring: [1.5, 2.5],
   edge: [1, 1.5],
   shadow: [2.5, 3],
@@ -76,16 +77,16 @@ export const PIN_SIZE = {
 /** A pin's glyph (dp) and the box it is drawn in. The box is the pin's
  *  collision box, which keeps titles off neighbouring pins, so it is as wide
  *  as the pin circle. */
-export const PIN_GLYPH = { size: 14, box: 24 } as const;
+export const PIN_GLYPH = { size: 12, box: 21 } as const;
 
 /** How far under the pin's centre its title starts, in ems of its 13 dp
  *  text: just below the selection ring, so a title never sits on the
  *  selected pin. */
-export const PIN_TITLE_OFFSET = 1.7;
+export const PIN_TITLE_OFFSET = 1.55;
 
 /** The selected pin's ember ring at full size (its stroke is drawn outside
  *  its radius), outside both edges. */
-export const PIN_SELECTED_RING = { radius: 17, width: 3 } as const;
+export const PIN_SELECTED_RING = { radius: 15.5, width: 3 } as const;
 
 /** The soft dark edge's look. */
 export const PIN_SHADOW = { opacity: 0.25, blur: 0.35 } as const;
@@ -111,9 +112,9 @@ export const PIN_EDGE_RADIUS: { edge: Pair; shadow: Pair } = {
  *  both. A name's width is estimated per character, so a long name takes more
  *  room than a short one. */
 export const REVEAL_BOX = {
-  pinHalf: 16,
+  pinHalf: 14.5,
   gap: 3,
-  titleTop: 22,
+  titleTop: 20,
   lineHeight: 16,
   charWidth: 6.5,
   maxTitleWidth: 130,

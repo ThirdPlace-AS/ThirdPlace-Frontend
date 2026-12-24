@@ -160,10 +160,10 @@ composing hooks and components under `src/components/map/`.
   edge outside an experience's ink ring, which alone vanished on night maps
   (user 2026-11-11). The selection ring (`PIN_SELECTED_RING`) stays outside
   both. SoftMap draws the same with a shadow and padding.
-- Size: a full pin is 29 dp across with a 14 dp glyph (`PIN_SIZE`,
+- Size: a full pin is 26 dp across with a 12 dp glyph (`PIN_SIZE`,
   `PIN_GLYPH`). 0950 tried 15 dp, the basemap's own icon size; the user
   put the old 33 dp back the same day (0956), then asked for «a lil
-  smaller» (0974). The selection ring, the
+  smaller» twice (29 dp in 0974, 26 dp in 0976). The selection ring, the
   title's offset (`PIN_TITLE_OFFSET`) and the room a pin needs to show
   (`REVEAL_BOX`) scale with it; the invisible tap
   target stays 48 dp.
