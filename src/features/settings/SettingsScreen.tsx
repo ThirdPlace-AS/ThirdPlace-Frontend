@@ -12,6 +12,7 @@ import {
   Text,
   Button,
   Sheet,
+  SheetActions,
 } from "@/components/ui";
 import { RouteHeader } from "@/components/RouteHeader";
 import { SignInPrompt } from "@/components/SignInPrompt";
@@ -307,12 +308,9 @@ export default function SettingsScreen() {
         visible={logoutOpen}
         onClose={() => setLogoutOpen(false)}
         title="Logg ut"
+        description="Vil du logge ut av ThirdPlace?"
       >
-        <Text variant="body" tone="muted">
-          Vil du logge ut av ThirdPlace?
-        </Text>
-
-        <View className="mt-1 gap-2">
+        <SheetActions>
           <Button
             variant="ink"
             label="Logg ut"
@@ -326,7 +324,7 @@ export default function SettingsScreen() {
             label="Avbryt"
             onPress={() => setLogoutOpen(false)}
           />
-        </View>
+        </SheetActions>
       </Sheet>
 
       <SignInPrompt

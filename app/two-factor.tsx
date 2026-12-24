@@ -12,6 +12,7 @@ import {
   RadioMark,
   Section,
   Sheet,
+  SheetActions,
   Text,
 } from "@/components/ui";
 import { showToastAfterSheet } from "@/components/Toast";
@@ -192,11 +193,9 @@ function TwoFactorPage() {
         visible={askOff}
         onClose={() => setAskOff(false)}
         title="Slå av totrinnsbekreftelse?"
+        description="Da logger du inn med passordet alene."
       >
-        <Text variant="body" tone="muted">
-          Da logger du inn med passordet alene.
-        </Text>
-        <View className="mt-1 gap-2">
+        <SheetActions>
           <Button
             label="Slå av"
             variant="danger"
@@ -211,7 +210,7 @@ function TwoFactorPage() {
             variant="secondary"
             onPress={() => setAskOff(false)}
           />
-        </View>
+        </SheetActions>
       </Sheet>
     </Page>
   );

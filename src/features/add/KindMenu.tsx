@@ -10,6 +10,7 @@ import {
   IconButton,
   Pressable as UIPressable,
   Sheet,
+  SheetActions,
   Text,
   useLargeText,
 } from "@/components/ui";
@@ -60,21 +61,26 @@ export function SaveDraftSheet({
 }) {
   const kept = useAddDraft() !== null;
   return (
-    <Sheet visible={visible} onClose={onStay} title="Lagre som utkast?">
-      <Text variant="label" weight="regular" tone="muted">
-        {kept
+    <Sheet
+      visible={visible}
+      onClose={onStay}
+      title="Lagre som utkast?"
+      description={
+        kept
           ? "Det erstatter utkastet du har fra før. Du finner det igjen under Legg til så lenge appen er åpen."
-          : "Du finner det igjen under Legg til så lenge appen er åpen."}
-      </Text>
-      <View className="mt-1 gap-2">
+          : "Du finner det igjen under Legg til så lenge appen er åpen."
+      }
+    >
+      {/* Forkast last, apart from the save (sheets review 2026-12-24). */}
+      <SheetActions>
         <Button label="Lagre utkast" variant="ink" onPress={onSave} />
-        <Button label="Forkast" variant="danger" onPress={onDiscard} />
         <Button
           label="Fortsett å redigere"
           variant="secondary"
           onPress={onStay}
         />
-      </View>
+        <Button label="Forkast" variant="danger" onPress={onDiscard} />
+      </SheetActions>
     </Sheet>
   );
 }
@@ -120,11 +126,9 @@ function DraftCard({
         visible={askDelete}
         onClose={() => setAskDelete(false)}
         title="Slette utkastet?"
+        description="Det kan ikke hentes tilbake."
       >
-        <Text variant="label" weight="regular" tone="muted">
-          Det kan ikke hentes tilbake.
-        </Text>
-        <View className="mt-1 gap-2">
+        <SheetActions>
           <Button
             label="Slett"
             variant="danger"
@@ -138,7 +142,7 @@ function DraftCard({
             variant="secondary"
             onPress={() => setAskDelete(false)}
           />
-        </View>
+        </SheetActions>
       </Sheet>
     </>
   );

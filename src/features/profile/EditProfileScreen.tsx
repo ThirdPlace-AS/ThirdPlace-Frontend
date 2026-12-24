@@ -27,6 +27,7 @@ import {
   Button,
   Input,
   Sheet,
+  SheetActions,
   Switch,
 } from "@/components/ui";
 import { moveItem } from "@/lib/reorder";
@@ -334,7 +335,8 @@ export default function EditProfileScreen() {
         onClose={() => setPhotoOpen(false)}
         title="Profilbilde"
       >
-        <View className="gap-2">
+        {/* Pick first, Avbryt next, Fjern last (sheets review 2026-12-24). */}
+        <SheetActions>
           {/* The phone's own photo picker (0639; it used to set a bundled
               portrait the person never chose). */}
           <Button
@@ -349,22 +351,22 @@ export default function EditProfileScreen() {
               });
             }}
           />
+          <Button
+            label="Avbryt"
+            variant="secondary"
+            onPress={() => setPhotoOpen(false)}
+          />
           {avatar ? (
             <Button
               label="Fjern bildet"
-              variant="secondary"
+              variant="danger"
               onPress={() => {
                 setAvatar(null);
                 setPhotoOpen(false);
               }}
             />
           ) : null}
-          <Button
-            label="Avbryt"
-            variant="ghost"
-            onPress={() => setPhotoOpen(false)}
-          />
-        </View>
+        </SheetActions>
       </Sheet>
 
       <Sheet
@@ -372,7 +374,7 @@ export default function EditProfileScreen() {
         onClose={() => setCoverOpen(false)}
         title="Bakgrunnsbilde"
       >
-        <View className="gap-2">
+        <SheetActions>
           {/* The phone's own photo picker, as the profile photo (0639). */}
           <Button
             label={cover ? "Velg et annet bilde" : "Velg bilde"}
@@ -386,22 +388,22 @@ export default function EditProfileScreen() {
               });
             }}
           />
+          <Button
+            label="Avbryt"
+            variant="secondary"
+            onPress={() => setCoverOpen(false)}
+          />
           {cover ? (
             <Button
               label="Fjern bildet"
-              variant="secondary"
+              variant="danger"
               onPress={() => {
                 setCover(null);
                 setCoverOpen(false);
               }}
             />
           ) : null}
-          <Button
-            label="Avbryt"
-            variant="ghost"
-            onPress={() => setCoverOpen(false)}
-          />
-        </View>
+        </SheetActions>
       </Sheet>
 
       <Sheet
@@ -412,7 +414,7 @@ export default function EditProfileScreen() {
       >
         {/* The tall sheet keeps the gutter itself (item 120: it was
             doubled). */}
-        <View className="flex-1 gap-3 pb-4">
+        <View className="flex-1 gap-3">
           <ChecklistPicker
             label="Språk"
             options={PROFILE_LANGUAGES}
@@ -420,11 +422,13 @@ export default function EditProfileScreen() {
             onToggle={(l) => setLangs((s) => toggleIn(s, l))}
             placeholder="Søk etter språk"
           />
-          <Button
-            label="Ferdig"
-            variant="ink"
-            onPress={() => setLangOpen(false)}
-          />
+          <View className="border-t border-line bg-background pt-3">
+            <Button
+              label={langs.length > 0 ? `Ferdig (${langs.length})` : "Ferdig"}
+              variant="ink"
+              onPress={() => setLangOpen(false)}
+            />
+          </View>
         </View>
       </Sheet>
 
@@ -434,7 +438,7 @@ export default function EditProfileScreen() {
         title="Nasjonalitet"
         fullHeight
       >
-        <View className="flex-1 gap-3 pb-4">
+        <View className="flex-1 gap-3">
           <ChecklistPicker
             label="Nasjonalitet"
             options={COUNTRIES}
@@ -447,11 +451,17 @@ export default function EditProfileScreen() {
               </Text>
             )}
           />
-          <Button
-            label="Ferdig"
-            variant="ink"
-            onPress={() => setNatOpen(false)}
-          />
+          <View className="border-t border-line bg-background pt-3">
+            <Button
+              label={
+                nationalities.length > 0
+                  ? `Ferdig (${nationalities.length})`
+                  : "Ferdig"
+              }
+              variant="ink"
+              onPress={() => setNatOpen(false)}
+            />
+          </View>
         </View>
       </Sheet>
 
@@ -463,15 +473,17 @@ export default function EditProfileScreen() {
         // the 84 interests scroll between (item 90).
         fullHeight
       >
-        <View className="flex-1 gap-3 pb-4">
+        <View className="flex-1 gap-3">
           <InterestPicker fill value={interests} onToggle={toggleInterest} />
-          <Button
-            label={
-              interests.length > 0 ? `Ferdig (${interests.length})` : "Ferdig"
-            }
-            variant="ink"
-            onPress={() => setInterestsOpen(false)}
-          />
+          <View className="border-t border-line bg-background pt-3">
+            <Button
+              label={
+                interests.length > 0 ? `Ferdig (${interests.length})` : "Ferdig"
+              }
+              variant="ink"
+              onPress={() => setInterestsOpen(false)}
+            />
+          </View>
         </View>
       </Sheet>
 

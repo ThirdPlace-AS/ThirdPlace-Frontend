@@ -54,7 +54,7 @@ export function AreaChips({
       : byRegion;
   if (groups.length === 0)
     return (
-      <Text variant="label" weight="medium" tone="muted">
+      <Text variant="body" tone="muted" className="py-6 text-center">
         Fant ingen områder for «{query.trim()}».
       </Text>
     );
@@ -62,7 +62,8 @@ export function AreaChips({
     <View className="gap-4">
       {groups.map(({ region, areas }) => (
         <View key={region} className="gap-2">
-          <Text variant="micro" tone="muted">
+          {/* Sentence-case headings (sheets review 2026-12-24). */}
+          <Text variant="title" accessibilityRole="header">
             {region}
           </Text>
           <ChipGroup

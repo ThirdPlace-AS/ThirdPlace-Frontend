@@ -939,7 +939,9 @@ function UnderPage() {
     >
       <ScrollView
         keyboardShouldPersistTaps="handled"
-        contentContainerClassName="flex-grow items-center justify-center gap-4 px-4"
+        // Text and buttons share the gutter (sheets review 2026-12-24: the
+        // line sat 32 in, the buttons 16).
+        contentContainerClassName="flex-grow items-center justify-center gap-4 px-gutter"
         contentContainerStyle={{
           paddingTop: insets.top + 24,
           paddingBottom: insets.bottom + 24,
@@ -951,19 +953,16 @@ function UnderPage() {
         <Text variant="h1" className="text-center">
           ThirdPlace er for 18+
         </Text>
-        <Text variant="body" tone="muted" className="px-4 text-center">
+        <Text variant="body" tone="muted" className="text-center">
           Du må være minst 18 år for å lage en konto.
         </Text>
         <View className="w-full gap-2 pt-2">
-          <Text
-            variant="label"
-            weight="medium"
-            tone="muted"
-            className="mb-2 text-center"
-          >
-            {bday ? `Du skrev ${bday}. Skrev du feil?` : ""}
-            {/* [F] */}
-          </Text>
+          {bday ? (
+            <Text variant="body" tone="muted" className="mb-2 text-center">
+              {`Du skrev ${bday}. Skrev du feil?`}
+              {/* [F] */}
+            </Text>
+          ) : null}
           <Button label="Rett opp datoen" variant="ink" onPress={fix} />
           {/* [F] «Rett opp datoen», «Avslutt» */}
           <Button label="Avslutt" variant="ghost" onPress={leave} />

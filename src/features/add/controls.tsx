@@ -15,7 +15,7 @@ import {
   type ReactNode,
   type ComponentRef,
 } from "react";
-import { TextInput, View, type HostInstance } from "react-native";
+import { ScrollView, TextInput, View, type HostInstance } from "react-native";
 
 import { foldText } from "@/components/map/services/mapSearch";
 import { InterestPicker } from "@/components/pickers/InterestPicker";
@@ -23,15 +23,16 @@ import {
   needsDoneBar,
   KeyboardDoneBar,
   LINK_SLOP,
-  Button,
   CheckboxMark,
   ChipGroup,
   Icon,
   IconButton,
   Input,
+  ListRow,
   PinGlyph,
   Pressable,
   RadioMark,
+  SearchBar,
   Sheet,
   Text,
   type IconName,
@@ -650,11 +651,12 @@ export function OwnTags({
 
 // Kategori for a place or an experience (A2): the six common tiles, then a
 // row under them for every other kind: a sheet with each interest in the
-// catalogue (search, the eight categories) and «Noe annet?» for a name of
-// your own. What you pick there shows on that row, picked.
+// catalogue (search, the eight categories); what you type in the search is
+// also offered as a name of your own. What you pick there shows on that
+// row, picked.
 // With `kinds` (a place, critique 2026-12-16 slice 6) the sheet lists those
-// kinds of place instead of interests, and the field above both searches
-// them and offers the typed word as your own.
+// kinds of place instead of interests, and the same search offers the typed
+// word as your own.
 export function CategoryTiles({
   common,
   kinds,
@@ -668,11 +670,29 @@ export function CategoryTiles({
 }) {
   const [open, setOpen] = useState(false);
   const [own, setOwn] = useState("");
-  const tidy = tidyTag(own);
   const extra = value && !common.includes(value) ? value : null;
   const close = () => {
     setOwn("");
     setOpen(false);
+  };
+  const pickOwn = (typed: string) => {
+    const t = tidyTag(typed);
+    if (t.length < 2) return;
+    onChange(t);
+    close();
+  };
+  // A name of your own, offered once two letters are typed.
+  const ownRow = (typed: string) => {
+    const t = tidyTag(typed);
+    return t.length >= 2 ? (
+      <ListRow
+        variant="sheet"
+        icon="add-circle-outline"
+        title={`Bruk «${t}»`}
+        chevron={false}
+        onPress={() => pickOwn(typed)}
+      />
+    ) : null;
   };
   return (
     <>
@@ -712,55 +732,52 @@ export function CategoryTiles({
         <Icon name="chevron-forward" size="md" tone="muted" />
         <PickedFrame on={!!extra} />
       </Pressable>
-      <Sheet visible={open} onClose={close} title="Velg kategori">
-        <View className="gap-6">
-          <View className="gap-2">
-            <Input
-              label={kinds ? "Søk, eller skriv det selv" : "Noe annet?"}
-              placeholder={
-                kinds ? "F.eks. «Bakeri»" : "Skriv det selv, f.eks. «Bakeri»"
-              }
+      {/* The long-picker template (sheets review 2026-12-24): tall, one
+          search pinned on top, the list scrolling under it and your own
+          name last, as the search’s «Bruk «…»» row (it was a second text
+          field above the search). */}
+      <Sheet visible={open} onClose={close} title="Velg kategori" fullHeight>
+        {kinds ? (
+          <View className="flex-1 gap-3">
+            <SearchBar
+              size="sm"
               value={own}
               onChangeText={setOwn}
+              placeholder="F.eks. «Bakeri»"
+              accessibilityLabel="Søk, eller skriv det selv"
               maxLength={OWN_TAG_LENGTH}
-              returnKeyType="done"
-              onSubmitEditing={() => {
-                if (tidy.length < 2) return;
-                onChange(tidy);
-                close();
-              }}
+              onSubmit={() => pickOwn(own)}
             />
-            {tidy.length >= 2 ? (
-              <Button
-                label={`Bruk «${tidy}»`}
-                variant="ink"
-                onPress={() => {
-                  onChange(tidy);
+            <ScrollView
+              className="flex-1"
+              contentContainerClassName="gap-4 pb-4"
+              keyboardShouldPersistTaps="handled"
+              keyboardDismissMode="on-drag"
+            >
+              <KindList
+                kinds={kinds}
+                query={own}
+                value={value}
+                onPick={(k) => {
+                  onChange(k);
                   close();
                 }}
               />
-            ) : null}
+              {ownRow(own)}
+            </ScrollView>
           </View>
-          {kinds ? (
-            <KindList
-              kinds={kinds}
-              query={own}
-              value={value}
-              onPick={(k) => {
-                onChange(k);
-                close();
-              }}
-            />
-          ) : (
-            <InterestPicker
-              value={value ? [value] : []}
-              onToggle={(l) => {
-                onChange(l);
-                close();
-              }}
-            />
-          )}
-        </View>
+        ) : (
+          <InterestPicker
+            fill
+            value={value ? [value] : []}
+            onToggle={(l) => {
+              onChange(l);
+              close();
+            }}
+            footer={ownRow}
+            maxLength={OWN_TAG_LENGTH}
+          />
+        )}
       </Sheet>
     </>
   );
@@ -782,7 +799,7 @@ function KindList({
   if (shown.length === 0) return null;
   return (
     <View className="gap-2">
-      <Text variant="micro" tone="muted">
+      <Text variant="title" accessibilityRole="header">
         {q ? "Treff" : "Alle typer steder"}
       </Text>
       <ChipGroup

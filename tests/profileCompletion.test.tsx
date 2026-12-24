@@ -292,7 +292,7 @@ describe("Rediger profil", () => {
     fireEvent.press(screen.getByRole("checkbox", { name: "Norge" }));
     fireEvent.changeText(screen.getByLabelText("Søk etter land"), "chi");
     fireEvent.press(screen.getByRole("checkbox", { name: "Chile" }));
-    fireEvent.press(screen.getByText("Ferdig"));
+    fireEvent.press(screen.getByText("Ferdig (2)"));
     expect(
       screen.getByLabelText(/^Nasjonalitet: .*Norge, .*Chile$/),
     ).toBeTruthy();
@@ -318,7 +318,7 @@ describe("Rediger profil's pickers and links", () => {
     fireEvent.press(screen.getByRole("checkbox", { name: "Engelsk" }));
     fireEvent.changeText(screen.getByLabelText("Søk etter språk"), "span");
     fireEvent.press(screen.getByRole("checkbox", { name: "Spansk" }));
-    fireEvent.press(screen.getByText("Ferdig"));
+    fireEvent.press(screen.getByText("Ferdig (2)"));
     expect(screen.getByLabelText("Språk: Norsk, Spansk")).toBeTruthy();
 
     fireEvent.changeText(screen.getByLabelText("Bio"), "x".repeat(200));

@@ -1,6 +1,6 @@
 import { View } from "react-native";
 
-import { Icon, Text, Button, Sheet } from "@/components/ui";
+import { Icon, Text, Button, Sheet, SheetActions } from "@/components/ui";
 import { resetTo } from "@/lib/navigation";
 import { rememberSignInReturn } from "@/lib/signInReturn";
 
@@ -36,24 +36,26 @@ export function SignInPrompt({
           spot when it ends (founder 2026-11-19 Q1, startSession). resetTo (not push): the
           prompt is often open on top of another Modal (map detail sheet,
           swipe detail), which would otherwise cover the pushed auth screen. */}
-      <Button
-        label="Logg inn"
-        variant="ink"
-        onPress={() => {
-          rememberSignInReturn(returnTo);
-          onClose();
-          resetTo("/login");
-        }}
-      />
-      <Button
-        label="Opprett konto"
-        variant="secondary"
-        onPress={() => {
-          rememberSignInReturn(returnTo);
-          onClose();
-          resetTo("/register");
-        }}
-      />
+      <SheetActions>
+        <Button
+          label="Logg inn"
+          variant="ink"
+          onPress={() => {
+            rememberSignInReturn(returnTo);
+            onClose();
+            resetTo("/login");
+          }}
+        />
+        <Button
+          label="Opprett konto"
+          variant="secondary"
+          onPress={() => {
+            rememberSignInReturn(returnTo);
+            onClose();
+            resetTo("/register");
+          }}
+        />
+      </SheetActions>
     </Sheet>
   );
 }

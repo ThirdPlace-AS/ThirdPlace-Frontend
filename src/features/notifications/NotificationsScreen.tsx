@@ -60,6 +60,7 @@ import {
   LoadingImage,
   Page,
   Sheet,
+  SheetActions,
   Text,
   Pressable as UIPressable,
 } from "@/components/ui";
@@ -370,7 +371,7 @@ function NotificationsContent() {
           title="Vil du slette dette varselet?"
         >
           {(close) => (
-            <View className="gap-3">
+            <SheetActions>
               <Button
                 label="Slett"
                 variant="danger"
@@ -393,7 +394,7 @@ function NotificationsContent() {
                   openRow.current?.close();
                 }}
               />
-            </View>
+            </SheetActions>
           )}
         </Sheet>
       ) : null}

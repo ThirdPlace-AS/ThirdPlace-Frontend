@@ -2,8 +2,9 @@ import { useMemo, useState, type ReactNode } from "react";
 import { FlatList, View } from "react-native";
 
 import {
-  CheckboxMark,
+  Divider,
   Icon,
+  ListRow,
   Pressable,
   SearchBar,
   Text,
@@ -62,34 +63,26 @@ export function ChecklistPicker({
         keyboardDismissMode="on-drag"
         accessibilityLabel={label}
         initialNumToRender={20}
+        contentContainerClassName="pb-4"
+        ItemSeparatorComponent={Divider}
         ListEmptyComponent={
-          <Text variant="label" weight="medium" tone="muted" className="py-4">
+          <Text variant="body" tone="muted" className="py-6 text-center">
             Fant ingen treff for «{q.trim()}».
           </Text>
         }
-        renderItem={({ item }) => {
-          const checked = value.includes(item);
-          return (
-            <Pressable
-              accessibilityRole="checkbox"
-              accessibilityState={{ checked }}
-              accessibilityLabel={item}
-              onPress={() => onToggle(item)}
-              feedback="none"
-              contentClassName="min-h-target flex-row items-center gap-3 border-b border-line py-2"
-            >
-              {leading ? leading(item) : null}
-              <Text
-                variant="body"
-                weight={checked ? "semibold" : "regular"}
-                className="flex-1"
-              >
-                {item}
-              </Text>
-              <CheckboxMark checked={checked} />
-            </Pressable>
-          );
-        }}
+        // The sheet’s check rows: one weight for every name, not only the
+        // picked (sheets review 2026-12-24).
+        renderItem={({ item }) => (
+          <ListRow
+            variant="sheet"
+            leading={leading ? leading(item) : undefined}
+            title={item}
+            selected={value.includes(item)}
+            selection="check"
+            accessibilityLabel={item}
+            onPress={() => onToggle(item)}
+          />
+        )}
       />
     </View>
   );

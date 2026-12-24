@@ -2,12 +2,13 @@
 // filter): Kategorier (the kinds of notice) and Kontotyper (people you follow,
 // verified accounts), Tøm to clear and Bruk to apply side by side. The picks
 // stay a draft until Bruk. "Merk alle lest" sits here too (user 2026-11-27):
-// it acts at once and closes the sheet.
+// it acts at once and closes the sheet. It is a quiet action under the
+// filters, so the filters come first (sheets review 2026-12-24).
 import { useState } from "react";
 import { View } from "react-native";
 
 import { CheckboxRow } from "@/components/CheckboxRow";
-import { Button, Sheet, Text } from "@/components/ui";
+import { Button, Sheet, SheetActions, Text } from "@/components/ui";
 import type { NotificationType } from "@/fixtures";
 
 import {
@@ -44,18 +45,8 @@ export function NotificationFilterSheet({
     <Sheet visible onClose={onClose} title="Filtrer">
       {(close) => (
         <View className="gap-6">
-          <Button
-            label="Merk alle lest"
-            icon="checkmark-done-outline"
-            variant="secondary"
-            disabled={unread === 0}
-            onPress={() => {
-              onMarkAllRead();
-              close();
-            }}
-          />
           <View>
-            <Text variant="body" weight="semibold" accessibilityRole="header">
+            <Text variant="title" accessibilityRole="header">
               Kategorier
             </Text>
             {NOTIFICATION_CATEGORIES.map((c) => (
@@ -68,7 +59,7 @@ export function NotificationFilterSheet({
             ))}
           </View>
           <View>
-            <Text variant="body" weight="semibold" accessibilityRole="header">
+            <Text variant="title" accessibilityRole="header">
               Kontotyper
             </Text>
             <CheckboxRow
@@ -86,7 +77,18 @@ export function NotificationFilterSheet({
               }
             />
           </View>
-          <View className="flex-row gap-3">
+          <Button
+            label="Merk alle lest"
+            icon="checkmark-done-outline"
+            variant="ghost"
+            fullWidth={false}
+            disabled={unread === 0}
+            onPress={() => {
+              onMarkAllRead();
+              close();
+            }}
+          />
+          <SheetActions row>
             <View className="flex-1">
               <Button
                 label="Tøm"
@@ -105,7 +107,7 @@ export function NotificationFilterSheet({
                 }}
               />
             </View>
-          </View>
+          </SheetActions>
         </View>
       )}
     </Sheet>

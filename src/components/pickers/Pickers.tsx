@@ -4,8 +4,9 @@ import { FlatList, View } from "react-native";
 import {
   Avatar,
   Button,
-  CheckboxMark,
+  Divider,
   Icon,
+  ListRow,
   SearchBar,
   Pressable as UIPressable,
   Text,
@@ -88,7 +89,9 @@ export function PlacePicker({
   return (
     <Sheet visible onClose={onClose} title="Velg sted" fullHeight>
       {(close) => (
-        <View className="flex-1 gap-2 pb-4">
+        // One row design for every pick list (sheets review 2026-12-24):
+        // the sheet’s radio rows between hairlines, no extra bottom pad.
+        <View className="flex-1 gap-3">
           <SearchField
             value={q}
             onChange={setQ}
@@ -101,40 +104,26 @@ export function PlacePicker({
             keyboardDismissMode="on-drag"
             accessibilityRole="radiogroup"
             accessibilityLabel="Velg sted"
-            contentContainerClassName="gap-2 pb-4"
+            contentContainerClassName="pb-4"
+            ItemSeparatorComponent={Divider}
             ListEmptyComponent={
-              <Text variant="caption" tone="muted" className="py-6 text-center">
-                Ingen steder matcher «{q}».
+              <Text variant="body" tone="muted" className="py-6 text-center">
+                Ingen steder matcher «{q.trim()}».
               </Text>
             }
-            renderItem={({ item: p }) => {
-              const picked = value === p.id;
-              return (
-                <UIPressable
-                  accessibilityRole="radio"
-                  accessibilityState={{ checked: picked }}
-                  onPress={() => {
-                    onPick(p);
-                    close();
-                  }}
-                  contentClassName={`flex-row items-center gap-3 rounded-md border bg-surface p-3 ${
-                    picked ? "border-ink" : "border-line"
-                  }`}
-                  press="card"
-                >
-                  <Icon name="location-outline" size="md" tone="ink" />
-                  <View className="flex-1">
-                    <Text variant="label">{p.name}</Text>
-                    <Text variant="caption" tone="muted">
-                      {p.category} · {distanceLabelFor(p.coord, origin)}
-                    </Text>
-                  </View>
-                  {picked ? (
-                    <Icon name="checkmark" size="md" tone="ink" />
-                  ) : null}
-                </UIPressable>
-              );
-            }}
+            renderItem={({ item: p }) => (
+              <ListRow
+                variant="sheet"
+                icon="location-outline"
+                title={p.name}
+                subtitle={`${p.category} · ${distanceLabelFor(p.coord, origin)}`}
+                selected={value === p.id}
+                onPress={() => {
+                  onPick(p);
+                  close();
+                }}
+              />
+            )}
           />
         </View>
       )}
@@ -232,7 +221,7 @@ export function UserSearch({
   return (
     <Sheet visible onClose={onClose} title={title} fullHeight>
       {(close) => (
-        <View className="flex-1 gap-3 pb-4">
+        <View className="flex-1 gap-3">
           <SearchField
             value={q}
             onChange={setQ}
@@ -263,60 +252,56 @@ export function UserSearch({
             keyboardShouldPersistTaps="handled"
             keyboardDismissMode="on-drag"
             accessibilityLabel={title}
+            contentContainerClassName="pb-4"
+            ItemSeparatorComponent={Divider}
             ListHeaderComponent={
               needle || list.length === 0 ? undefined : (
-                <Text variant="micro" tone="muted" className="pb-2">
+                <Text variant="title" accessibilityRole="header">
                   Folk du følger og følgere
                 </Text>
               )
             }
             ListEmptyComponent={
-              <Text variant="caption" tone="muted" className="py-6 text-center">
+              <Text variant="body" tone="muted" className="py-6 text-center">
                 {needle
                   ? `Ingen brukere matcher «${q.trim()}».`
                   : "Søk etter navn eller brukernavn."}
               </Text>
             }
-            renderItem={({ item: p }) => {
-              const checked = picked.includes(p.id);
-              return (
-                <UIPressable
-                  accessibilityRole="checkbox"
-                  accessibilityState={{ checked }}
-                  accessibilityLabel={`${p.name}, ${p.handle}`}
-                  onPress={() => toggle(p.id)}
-                  feedback="fill"
-                  contentClassName="min-h-target flex-row items-center gap-3 border-b border-line py-2"
-                >
+            renderItem={({ item: p }) => (
+              <ListRow
+                variant="sheet"
+                leading={
                   <Avatar
                     name={p.name}
                     source={libThumb(p.avatar)}
                     size="sm"
                     decorative
                   />
-                  <View className="flex-1">
-                    <Text variant="label">{p.name}</Text>
-                    <Text variant="caption" tone="muted">
-                      {p.handle} · {p.area}
-                    </Text>
-                  </View>
-                  <CheckboxMark checked={checked} />
-                </UIPressable>
-              );
-            }}
+                }
+                title={p.name}
+                subtitle={`${p.handle} · ${p.area}`}
+                selected={picked.includes(p.id)}
+                selection="check"
+                accessibilityLabel={`${p.name}, ${p.handle}`}
+                onPress={() => toggle(p.id)}
+              />
+            )}
           />
-          <Button
-            label={
-              pickedPeople.length > 0
-                ? `Ferdig (${pickedPeople.length})`
-                : "Ferdig"
-            }
-            variant="ink"
-            onPress={() => {
-              onDone(pickedPeople);
-              close();
-            }}
-          />
+          <View className="border-t border-line bg-background pt-3">
+            <Button
+              label={
+                pickedPeople.length > 0
+                  ? `Ferdig (${pickedPeople.length})`
+                  : "Ferdig"
+              }
+              variant="ink"
+              onPress={() => {
+                onDone(pickedPeople);
+                close();
+              }}
+            />
+          </View>
         </View>
       )}
     </Sheet>

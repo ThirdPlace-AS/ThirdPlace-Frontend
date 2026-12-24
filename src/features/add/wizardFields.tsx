@@ -1,5 +1,5 @@
 import { type ReactNode, useMemo, useState } from "react";
-import { View } from "react-native";
+import { ScrollView, View } from "react-native";
 
 import {
   Card,
@@ -92,9 +92,12 @@ export function AreaField({
         </Text>
         <Icon name="chevron-forward" size="md" tone="muted" />
       </UIPressable>
-      <Sheet visible={open} onClose={close} title="Velg område">
-        <View className="gap-4">
+      {/* The long-picker template (sheets review 2026-12-24): tall, the
+          search pinned, the areas scrolling under it. */}
+      <Sheet visible={open} onClose={close} title="Velg område" fullHeight>
+        <View className="flex-1 gap-3">
           <SearchBar
+            size="sm"
             autoCapitalize="none"
             placeholder="Søk etter område"
             accessibilityLabel="Søk etter område"
@@ -102,15 +105,22 @@ export function AreaField({
             onChangeText={setQuery}
             maxLength={40}
           />
-          <AreaChips
-            value={area}
-            query={query}
-            hitsLabel="Treff"
-            onChange={(a) => {
-              onChange(a.name);
-              close();
-            }}
-          />
+          <ScrollView
+            className="flex-1"
+            contentContainerClassName="pb-4"
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
+          >
+            <AreaChips
+              value={area}
+              query={query}
+              hitsLabel="Treff"
+              onChange={(a) => {
+                onChange(a.name);
+                close();
+              }}
+            />
+          </ScrollView>
         </View>
       </Sheet>
     </View>
@@ -275,8 +285,10 @@ export function InterestField({
         visible={open}
         onClose={() => setOpen(false)}
         title="Velg interesse"
+        fullHeight
       >
         <InterestPicker
+          fill
           value={value ? [value] : []}
           onToggle={(l) => {
             onChange(l === value ? null : l);

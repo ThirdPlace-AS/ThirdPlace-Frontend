@@ -3,7 +3,7 @@
 // wizard. The design's 22 come first, then the other 62 under the eight
 // category headings; a search matches a name or an older one ("Bøker" finds
 // Litteratur). Values are interest labels, as the stores keep them.
-import { useMemo, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 import { ScrollView, View } from "react-native";
 
 import { MARKER_LABEL } from "@/components/map/services/markerCategory";
@@ -52,6 +52,8 @@ export function InterestPicker({
   onToggle,
   autoFocus = false,
   fill = false,
+  footer,
+  maxLength,
 }: {
   /** The chosen interests' labels. */
   value: readonly string[];
@@ -60,6 +62,11 @@ export function InterestPicker({
   /** In a tall sheet: the search stays put and the sections scroll under
    *  it (controls review 2026-12-24, item 90). */
   fill?: boolean;
+  /** After the list, given the search: Kategori’s «Bruk «…»» row, so the
+   *  search is the one field before the choices (sheets review 2026-12-24). */
+  footer?: (query: string) => ReactNode;
+  /** Caps the search, when what is typed can become a name. */
+  maxLength?: number;
 }) {
   const [query, setQuery] = useState("");
   const sections = useMemo(() => interestSections(query), [query]);
@@ -69,29 +76,36 @@ export function InterestPicker({
       onChange={setQuery}
       placeholder="Søk etter en interesse"
       autoFocus={autoFocus}
+      maxLength={maxLength}
     />
   );
-  const body =
-    sections.length === 0 ? (
-      <Text variant="caption" tone="muted">
-        {`Ingen interesser passer «${query.trim()}».`}
-      </Text>
-    ) : (
-      sections.map((s) => (
-        <View key={s.title} className="gap-2">
-          <Text variant="micro" tone="muted">
-            {s.title}
-          </Text>
-          <ChipGroup
-            multiple
-            label={s.title}
-            options={s.items.map((i) => i.label)}
-            value={value}
-            onChange={onToggle}
-          />
-        </View>
-      ))
-    );
+  // Sentence-case headings, as every sheet’s sections (sheets review
+  // 2026-12-24: they were grey micro caps).
+  const body = (
+    <>
+      {sections.length === 0 ? (
+        <Text variant="body" tone="muted" className="py-6 text-center">
+          {`Ingen interesser passer «${query.trim()}».`}
+        </Text>
+      ) : (
+        sections.map((s) => (
+          <View key={s.title} className="gap-2">
+            <Text variant="title" accessibilityRole="header">
+              {s.title}
+            </Text>
+            <ChipGroup
+              multiple
+              label={s.title}
+              options={s.items.map((i) => i.label)}
+              value={value}
+              onChange={onToggle}
+            />
+          </View>
+        ))
+      )}
+      {footer ? footer(query) : null}
+    </>
+  );
   if (fill)
     return (
       <View className="flex-1 gap-3">
@@ -109,26 +123,7 @@ export function InterestPicker({
   return (
     <View className="gap-4">
       {search}
-      {sections.length === 0 ? (
-        <Text variant="caption" tone="muted">
-          {`Ingen interesser passer «${query.trim()}».`}
-        </Text>
-      ) : (
-        sections.map((s) => (
-          <View key={s.title} className="gap-2">
-            <Text variant="micro" tone="muted">
-              {s.title}
-            </Text>
-            <ChipGroup
-              multiple
-              label={s.title}
-              options={s.items.map((i) => i.label)}
-              value={value}
-              onChange={onToggle}
-            />
-          </View>
-        ))
-      )}
+      {body}
     </View>
   );
 }

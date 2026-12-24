@@ -32,6 +32,7 @@ import {
   Pressable as UIPressable,
   Section,
   Sheet,
+  SheetActions,
   Text,
 } from "@/components/ui";
 import { confirmToast } from "@/copy";
@@ -267,11 +268,9 @@ export function AccountScreen() {
         visible={signOutOthers}
         onClose={() => setSignOutOthers(false)}
         title="Logg ut alle andre enheter?"
+        description={`${others.map((s) => s.name).join(", ")} blir logget ut. Denne enheten er fortsatt logget inn.`}
       >
-        <Text variant="body" tone="muted">
-          {`${others.map((s) => s.name).join(", ")} blir logget ut. Denne enheten er fortsatt logget inn.`}
-        </Text>
-        <View className="mt-1 gap-2">
+        <SheetActions>
           <Button
             label="Logg ut andre enheter"
             variant="danger"
@@ -286,17 +285,15 @@ export function AccountScreen() {
             variant="secondary"
             onPress={() => setSignOutOthers(false)}
           />
-        </View>
+        </SheetActions>
       </Sheet>
       <Sheet
         visible={askOne}
         onClose={() => setAskOne(false)}
         title={`Logg ut ${oneDevice?.name ?? "enheten"}?`}
+        description={`${oneDevice?.name ?? "Enheten"} blir logget ut. Denne enheten er fortsatt logget inn.`}
       >
-        <Text variant="body" tone="muted">
-          {`${oneDevice?.name ?? "Enheten"} blir logget ut. Denne enheten er fortsatt logget inn.`}
-        </Text>
-        <View className="mt-1 gap-2">
+        <SheetActions>
           <Button
             label="Logg ut"
             variant="danger"
@@ -312,7 +309,7 @@ export function AccountScreen() {
             variant="secondary"
             onPress={() => setAskOne(false)}
           />
-        </View>
+        </SheetActions>
       </Sheet>
       <DiscardChangesSheet
         visible={leave.asking}
