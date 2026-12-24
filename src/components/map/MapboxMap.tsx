@@ -103,6 +103,7 @@ import {
   LEAF_LEVEL,
   levelFade,
   pinPriorities,
+  pinTier,
   revealFor,
   type LevelFade,
   type LevelStore,
@@ -229,20 +230,15 @@ const SELECTED_ICON_SIZE = [
   PIN_ZOOMS[1],
   ["case", HAS_CARD, EXP_CARD_SIZE[1], 1],
 ] as unknown as number;
-// A card's name starts under the front card, a pin's under its ring; card
-// names are bold, as in the picture the cards came from.
+// A card's name starts under the front card, a pin's under its ring. Every
+// name has the same size and weight (user 2026-12-24).
 const TITLE_OFFSET = [
   "case",
   HAS_CARD,
   ["literal", [0, EXP_TITLE_OFFSET]],
   ["literal", [0, PIN_TITLE_OFFSET]],
 ] as unknown as [number, number];
-const TITLE_FONT = [
-  "case",
-  HAS_CARD,
-  ["literal", ["Open Sans Bold", "Arial Unicode MS Bold"]],
-  ["literal", ["Open Sans Regular", "Arial Unicode MS Regular"]],
-] as unknown as string[];
+const TITLE_FONT = ["Open Sans Regular", "Arial Unicode MS Regular"];
 // The cards: the front card's photo framed in white with two cards fanned
 // behind (scripts/build-map-cards.js). Self-lit like the pins. They claim
 // their room, so names stay off them; the nearer card draws on top.
@@ -571,13 +567,12 @@ export const MapboxMap = memo(function MapboxMap({
 
   // Each pin: fill by its interest's category, ring by kind, and the
   // interest's glyph (markerIcon) in white or ink, whichever reads on the
-  // fill. `rank` (experiences first, then the list order: pinPriorities)
-  // decides which title wins a collision, and which pin gets the room first
+  // fill. The tier (experiences, city spaces, organisations, businesses:
+  // pinTier) and then the list order give `rank` (pinPriorities), which
+  // decides which title wins a collision; the reveal places tier by tier
   // (services/pinReveal.ts): `minLevel` is the level it first shows at.
-  const ranks = useMemo(
-    () => pinPriorities(markers.map((m) => m.kind)),
-    [markers],
-  );
+  const tiers = useMemo(() => markers.map(pinTier), [markers]);
+  const ranks = useMemo(() => pinPriorities(tiers), [tiers]);
   const reveal = useMemo(
     () =>
       revealFor(
@@ -586,11 +581,12 @@ export const MapboxMap = memo(function MapboxMap({
           lng: m.coord[0],
           lat: m.coord[1],
           priority: ranks[i] ?? i,
+          tier: tiers[i],
           title: m.title,
           card: m.kind === "experience" && !!mapCardName(m.id),
         })),
       ),
-    [markers, ranks],
+    [markers, ranks, tiers],
   );
   const shape = useMemo(() => {
     const fc: FeatureCollection<Point> = {

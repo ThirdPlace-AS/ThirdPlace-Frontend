@@ -5,12 +5,16 @@
 // MapboxMap). How both apps do it, and why it is done this way here, is in
 // docs/map/MAP_ARCHITECTURE.md "Pin reveal". In short:
 //
-// - Priority comes from the data, not from the screen. Here experiences come
-//   first (user 2026-12-23: "experiences should have the highest rank of the
-//   markers"), then the places, each group in the list order (`orderItems`:
-//   For deg, Trending, Vurdering …): `pinPriorities`. Nothing here scores a pin by itself; real data can
-//   send the server's own order in the same field (BLOCKED_CONTRACT_GAP: no
-//   ranking contract yet).
+// - Priority comes from the data, not from the screen. Pins come in tiers
+//   (user 2026-12-24: "experiences at the top then places, organizations and
+//   then business"): every experience (Arrangementer too), then city spaces,
+//   organisations, businesses (`pinTier`). A tier is placed on every level
+//   before the next tier starts, so a pin of a lower tier never takes room an
+//   upper tier's pin gets on a later level; inside a tier all pins rank the
+//   same, and the list order (`orderItems`: For deg, Trending, Vurdering …)
+//   only decides who is tried first (`pinPriorities`). Nothing here scores a
+//   pin by itself; real data can send the server's own order in the same
+//   fields (BLOCKED_CONTRACT_GAP: no ranking contract yet).
 // - Room is judged per pin: the pin and its name below it, as wide as the
 //   name draws, must not overlap a pin already placed.
 // - The levels are nested and fixed in world space. Going up the levels in
@@ -45,24 +49,39 @@ export type RevealPin = {
   lat: number;
   /** Lower goes first and wins a collision (the list order). */
   priority: number;
+  /** The pin's tier (`pinTier`); a lower tier is placed on every level
+   *  before a higher one. Leave out for one tier. */
+  tier?: number;
   /** The name drawn under the pin; its length sets the pin's room. */
   title: string;
   /** Drawn as an experience's photo card, which takes more room. */
   card?: boolean;
 };
 
-/** Each pin's priority (lower goes first): the experiences in list order,
- *  then everything else in list order (user 2026-12-23). A grouping, not a
- *  score: nothing is weighed. */
-export function pinPriorities(kinds: readonly string[]): number[] {
-  const out = new Array<number>(kinds.length);
-  let next = 0;
-  kinds.forEach((k, i) => {
-    if (k === "experience") out[i] = next++;
-  });
-  kinds.forEach((k, i) => {
-    if (k !== "experience") out[i] = next++;
-  });
+/** The pin tiers, top first (user 2026-12-24): experiences, then city
+ *  spaces, organisations and businesses. A grouping, not a score. */
+export const PIN_TIERS = [
+  "experience",
+  "byrom",
+  "organisasjon",
+  "bedrift",
+] as const;
+
+/** A marker's tier: every experience (an Arrangement too) is tier 0; a place
+ *  by its kind; a place of no known kind goes with the businesses. */
+export function pinTier(m: { kind: string; type?: string }): number {
+  if (m.kind === "experience") return 0;
+  const i = (PIN_TIERS as readonly string[]).indexOf(m.type ?? "");
+  return i > 0 ? i : PIN_TIERS.length - 1;
+}
+
+/** Each pin's priority (lower goes first): tier by tier, each tier in list
+ *  order. It also orders the names' collisions on the map. */
+export function pinPriorities(tiers: readonly number[]): number[] {
+  const order = tiers.map((_, i) => i);
+  order.sort((a, b) => tiers[a]! - tiers[b]! || a - b);
+  const out = new Array<number>(tiers.length);
+  order.forEach((i, rank) => (out[i] = rank));
   return out;
 }
 
@@ -176,6 +195,11 @@ class Grid {
       y1: Math.floor((p.y + p.room.bottom) / CELL),
     };
   }
+  /** Adds a box at the end of the list and files it. */
+  add(p: Placed) {
+    this.boxes.push(p);
+    this.insert(this.boxes.length - 1);
+  }
   insert(i: number) {
     const s = this.span(this.boxes[i]!);
     for (let cx = s.x0; cx <= s.x1; cx++)
@@ -200,47 +224,78 @@ class Grid {
 
 /** Places the pins on every level (pure; see the top of the file). */
 export function buildReveal(pins: readonly RevealPin[]): Reveal {
-  // Priority, then id: the same input always gives the same map.
+  // Tier, priority, then id: the same input always gives the same map.
   const order = [...pins].sort((a, b) =>
-    a.priority !== b.priority
-      ? a.priority - b.priority
-      : a.id < b.id
-        ? -1
-        : a.id > b.id
-          ? 1
-          : 0,
+    (a.tier ?? 0) !== (b.tier ?? 0)
+      ? (a.tier ?? 0) - (b.tier ?? 0)
+      : a.priority !== b.priority
+        ? a.priority - b.priority
+        : a.id < b.id
+          ? -1
+          : a.id > b.id
+            ? 1
+            : 0,
   );
   const mx = order.map((p) => mercX(p.lng));
   const my = order.map((p) => mercY(p.lat));
   const rooms = order.map((p) => roomFor(p.title, p.card));
   const min = new Float64Array(order.length).fill(Infinity);
-  const placed: number[] = [];
-  for (const level of allLevels()) {
-    if (level >= LEAF_LEVEL) break;
+  // `order` is sorted by tier: each tier is a run [start, end).
+  const runs: [number, number][] = [];
+  order.forEach((p, i) => {
+    const last = runs[runs.length - 1];
+    if (last && (order[last[0]]!.tier ?? 0) === (p.tier ?? 0)) last[1] = i + 1;
+    else runs.push([i, i + 1]);
+  });
+  const levels = allLevels().filter((l) => l < LEAF_LEVEL);
+  const boxAt = (i: number, level: number): Placed => {
     const size = worldSize(level);
-    const boxes: Placed[] = [];
-    const grid = new Grid(boxes);
-    const at = (i: number): Placed => ({
-      x: mx[i]! * size,
-      y: my[i]! * size,
-      room: rooms[i]!,
-    });
-    // The pins placed below stay; they only move apart going up.
-    for (const i of placed) {
-      boxes.push(at(i));
-      grid.insert(boxes.length - 1);
+    return { x: mx[i]! * size, y: my[i]! * size, room: rooms[i]! };
+  };
+  // One tier at a time over every level: an upper tier's pins have all their
+  // places before a lower tier looks for room around them.
+  for (const [start, end] of runs) {
+    // The upper tiers' pins by the level they first show at, each set at its
+    // own level's scale: a lower pin must leave room for one that shows only
+    // later, or the two would overlap from that level on. (Checked where the
+    // upper pin first shows: going up, pins only move apart.)
+    const later = new Map<number, Grid>();
+    for (let j = 0; j < start; j++) {
+      const m = min[j]!;
+      if (m === Infinity) continue;
+      let g = later.get(m);
+      if (!g) {
+        g = new Grid([]);
+        later.set(m, g);
+      }
+      g.add(boxAt(j, m));
     }
-    for (let i = 0; i < order.length; i++) {
-      if (min[i] !== Infinity) continue;
-      const box = at(i);
-      if (grid.hits(box)) continue;
-      min[i] = level;
-      placed.push(i);
-      boxes.push(box);
-      grid.insert(boxes.length - 1);
+    const laterLevels = [...later.keys()].sort((a, b) => a - b);
+    for (const level of levels) {
+      const boxes: Placed[] = [];
+      const grid = new Grid(boxes);
+      const at = (i: number): Placed => boxAt(i, level);
+      // The pins placed below stay; they only move apart going up. Upper
+      // tiers' pins count from the level they show at.
+      for (let i = 0; i < end; i++) {
+        if (min[i]! <= level) {
+          boxes.push(at(i));
+          grid.insert(boxes.length - 1);
+        }
+      }
+      for (let i = start; i < end; i++) {
+        if (min[i] !== Infinity) continue;
+        const box = at(i);
+        if (grid.hits(box)) continue;
+        if (
+          laterLevels.some((m) => m > level && later.get(m)!.hits(boxAt(i, m)))
+        )
+          continue;
+        min[i] = level;
+        boxes.push(box);
+        grid.insert(boxes.length - 1);
+      }
     }
-    // Keep `placed` in priority order for the next level's grid.
-    placed.sort((a, b) => a - b);
   }
   const minLevel = new Map<string, number>();
   order.forEach((p, i) =>
@@ -289,7 +344,7 @@ let last: { sig: string; reveal: Reveal } | null = null;
 function signature(pins: readonly RevealPin[]): string {
   let s = "";
   for (const p of pins)
-    s += `${p.id}|${p.priority}|${p.lng}|${p.lat}|${p.title}|${p.card ? 1 : 0}\n`;
+    s += `${p.id}|${p.tier ?? 0}|${p.priority}|${p.lng}|${p.lat}|${p.title}|${p.card ? 1 : 0}\n`;
   return s;
 }
 

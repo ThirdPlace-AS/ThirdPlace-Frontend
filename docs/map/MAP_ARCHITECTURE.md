@@ -169,7 +169,8 @@ composing hooks and components under `src/components/map/`.
   target stays 48 dp.
 - Experiences are photo cards (user 2026-12-24, 0978): its first photo as
   a rounded card with a white border and two dimmed cards fanned behind it,
-  its name in bold under it; places keep the round pin. The cards are
+  its name under it in the same size and weight as every pin's name (user
+  2026-12-24, 0992); places keep the round pin. The cards are
   composed at build time, one WebP per fixture experience
   (`node scripts/build-map-cards.js`, Python PIL; rerun when fixture photos
   or `EXP_CARD` change), registered as Mapbox images from
@@ -248,12 +249,19 @@ composing hooks and components under `src/components/map/`.
     when zooming out. On the phone, Google without a search shows about 5–10
     named pins per screen, more on each zoom step; with a search the top
     results are pins and the rest small red dots.
-  - Here (`services/pinReveal.ts`, pure): experiences come first (user
-    2026-12-23: "Experiences should have the highest rank of the markers on
-    the map page"), then places, each group in the list order (`orderItems`);
-    `pinPriorities` turns that into the priority and the `rank` property
-    that decides title collisions, ties by id. A grouping, nothing scored
-    (0958).
+  - Here (`services/pinReveal.ts`, pure): pins come in four tiers (user
+    2026-12-24: "experiences at the top then places, organizations and then
+    business"; 0958 first put experiences first): every experience (an
+    Arrangement too), then city spaces (Byrom), organisations, businesses
+    (`pinTier`; a place of no known kind goes with the businesses). Inside
+    a tier all pins rank the same; the list order (`orderItems`) only says
+    who is tried first. `pinPriorities` turns tier and list order into the
+    priority and the `rank` property that decides title collisions, ties by
+    id. A grouping, nothing scored (0992). `buildReveal` places one tier on
+    every level before the next tier starts, and a lower tier's pin also
+    leaves room for an upper tier's pin that shows only at a later level
+    (checked at that level), so a business never holds the spot an
+    experience needs one step further in.
     `buildReveal` places pins greedily on half-zoom levels from 4 to 17 in
     world space (web mercator, 512 dp per tile, as Mapbox's zoom), each pin's
     room the pin plus its name below it (`REVEAL_BOX`: about 6.5 dp per
