@@ -135,6 +135,9 @@ export function ChatRow({
                 weight="bold"
                 tone="onEmber"
                 className="normal-case"
+                // Fixed size like the tab badge: at large text the count
+                // outgrew its 20 dp pill (0976).
+                allowFontScaling={false}
               >
                 {String(count)}
               </Text>

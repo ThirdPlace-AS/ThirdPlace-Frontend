@@ -19,6 +19,7 @@ import {
 import { experienceById, placeById } from "@/fixtures";
 import { coverForPlace, libThumb, smallImage } from "@/fixtures/images";
 import { SearchBar } from "@/components/SearchBar";
+import { wrapFactsLine } from "@/lib/factsLine";
 
 import { useRecentSearches } from "./hooks/useRecentSearches";
 import { useRecentlyViewed, type ViewedItem } from "./hooks/useRecentlyViewed";
@@ -393,7 +394,7 @@ function ResultGroup({
               {r.title}
             </Text>
             <Text variant="caption" tone="muted" {...wrap}>
-              {r.subtitle}
+              {wrapFactsLine(r.subtitle)}
             </Text>
           </View>
         </UIPressable>

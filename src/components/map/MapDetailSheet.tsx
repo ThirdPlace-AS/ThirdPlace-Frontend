@@ -60,6 +60,7 @@ import { PAGE_BAR_ROW } from "@/components/experience/ExperiencePage";
 import { chatForPlace, experienceById, placeById } from "@/fixtures";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { useOrigin } from "@/lib/origin";
+import { factsLine } from "@/lib/factsLine";
 import {
   duration,
   easing,
@@ -945,7 +946,7 @@ const PeekTitle = memo(function PeekTitle({
               numberOfLines={2}
               className="flex-1"
             >
-              {summary.facts.join(" · ")}
+              {factsLine(summary.facts)}
             </Text>
           </View>
         </View>
@@ -1061,16 +1062,19 @@ function PageTopBar({
           <View className="flex-1 flex-row">
             <IconButton icon={BACK_ICON} label="Tilbake" onPress={onBack} />
           </View>
-          <Text
-            variant="caption"
-            weight="semibold"
-            tone="muted"
-            className="text-center"
-            style={{ flex: 2 }}
-            numberOfLines={1}
-          >
-            {info.caption}
-          </Text>
+          {/* The caption sits in its own centred box: a centred Text with
+              flex and one line clipped its start on Android at large text
+              ("‹affe · Grüner…", 0976) instead of ending in an ellipsis. */}
+          <View style={{ flex: 2 }} className="items-center">
+            <Text
+              variant="caption"
+              weight="semibold"
+              tone="muted"
+              numberOfLines={1}
+            >
+              {info.caption}
+            </Text>
+          </View>
           <View className="flex-1 flex-row justify-end">
             <ShareSave info={info} />
           </View>

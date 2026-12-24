@@ -2,7 +2,12 @@ import { router, useIsFocused, useSegments } from "expo-router";
 
 import { Tabs } from "expo-router/js-tabs";
 import { useEffect, useRef, useState } from "react";
-import { type ColorValue, Keyboard, Pressable } from "react-native";
+import {
+  type ColorValue,
+  Keyboard,
+  Pressable,
+  useWindowDimensions,
+} from "react-native";
 
 import { AddTabIcon } from "@/components/AddTabIcon";
 import { useGuestMode } from "@/components/map/hooks/useGuestMode";
@@ -94,6 +99,9 @@ export default function TabsLayout() {
   // A guest has no chats of their own (IJ2): no count on the tab.
   const { isGuest } = useGuestMode();
   const unreadChats = isGuest ? 0 : demoUnread;
+  // The tab badge is a fixed-size mark (react-navigation scales its text
+  // with the phone but not its circle): divide the phone's scale back out.
+  const { fontScale } = useWindowDimensions();
   return (
     <Tabs
       // System back returns to the tab you came from (0454), not to Kart
@@ -213,7 +221,7 @@ export default function TabsLayout() {
             backgroundColor: colors.emberStrong,
             color: colors.onEmber,
             fontFamily: fontFamilyFor("bold"),
-            fontSize: 11,
+            fontSize: 11 / Math.max(1, fontScale),
           },
           tabBarAccessibilityLabel:
             unreadChats > 0

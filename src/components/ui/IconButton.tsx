@@ -173,6 +173,9 @@ export function IconButton({
               tone="onEmber"
               weight="bold"
               className="normal-case"
+              // A fixed-size mark, like an app icon badge: at the phone's
+              // largest text the count outgrew its 20 dp circle (0976).
+              allowFontScaling={false}
             >
               {count > 99 ? "99+" : String(count)}
             </Text>

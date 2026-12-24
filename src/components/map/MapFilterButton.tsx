@@ -34,7 +34,13 @@ export const MapFilterButton = memo(function MapFilterButton({
       <Icon name="options-outline" size="md" tone="ink" />
       {count > 0 ? (
         <View className="absolute items-center justify-center w-4 h-4 rounded-full right-1 top-1 bg-emberStrong">
-          <Text variant="caption" weight="bold" tone="onEmber">
+          <Text
+            variant="caption"
+            weight="bold"
+            tone="onEmber"
+            // A fixed-size mark, like the tab badge (0976).
+            allowFontScaling={false}
+          >
             {count}
           </Text>
         </View>
