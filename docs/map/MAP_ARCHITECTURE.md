@@ -167,6 +167,20 @@ composing hooks and components under `src/components/map/`.
   title's offset (`PIN_TITLE_OFFSET`) and the room a pin needs to show
   (`REVEAL_BOX`) scale with it; the invisible tap
   target stays 48 dp.
+- Experiences are photo cards (user 2026-12-24, 0978): its first photo as
+  a rounded card with a white border and two dimmed cards fanned behind it,
+  its name in bold under it; places keep the round pin. The cards are
+  composed at build time, one WebP per fixture experience
+  (`node scripts/build-map-cards.js`, Python PIL; rerun when fixture photos
+  or `EXP_CARD` change), registered as Mapbox images from
+  `src/fixtures/mapCards.ts` and drawn by the `point-card` SymbolLayer
+  with the glyph's reveal filter, so they fade like glyphs. `EXP_CARD`
+  in `pinStyle.ts` holds the sizes (64 × 53 dp, half size at city zoom)
+  and `pinReveal` rooms a card by them. The card's icon padding is 0: with
+  Mapbox's 2 dp the card met its own name's box and the name was dropped.
+  Selection draws `ring.webp` round the front card. An experience with no
+  card (made in Legg til) keeps the round pin. BLOCKED_CONTRACT_GAP: real
+  data needs a server-made thumbnail per experience.
 - No colour key on the map (user 2026-11-11); the detail sheet's type label
   carries the item's pin in its colour (`MiniPin` through `SheetHeader`'s
   `labelIcon`), and a long label shrinks a little (to 85 %) beside it.

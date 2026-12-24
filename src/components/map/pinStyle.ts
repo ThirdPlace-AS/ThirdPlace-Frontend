@@ -121,6 +121,52 @@ export const REVEAL_BOX = {
   maxLines: 2,
 } as const;
 
+/**
+ * An experience's pin from street zoom (user 2026-12-24, after a picture of
+ * an events map): its photo as a small card with a white border, two of its
+ * other photos fanned behind it, its name under it; no count. The map draws
+ * it as one image (dp): `width` × `height`, centred on the experience's
+ * point and cut at the front card's shadow, so the front card (`card` square
+ * with its border, its top `top` down) sits a little below the point and the
+ * name right under the image (Mapbox keeps a name off its own icon's box,
+ * transparent edges included); the cards behind are turned ±`tilt` degrees,
+ * `spread` to each side and `lift` higher. The selected card gets an ember
+ * ring `ringWidth` wide, `ringGap` outside it. Drawn by
+ * scripts/build-map-cards.js; an experience with no card keeps the round pin.
+ */
+export const EXP_CARD = {
+  width: 64,
+  height: 53,
+  card: 42,
+  top: 9,
+  border: 2.5,
+  radius: 9,
+  tilt: 9,
+  spread: 7,
+  lift: 6,
+  ringGap: 1.5,
+  ringWidth: 3,
+} as const;
+
+/** An experience card's size across PIN_ZOOMS: half size across Akershus,
+ *  full from zoom 11 (as the round pins grow). */
+export const EXP_CARD_SIZE = [0.5, 1] as const;
+
+/** Where an experience card's name starts under its centre (dp): just below
+ *  its image. */
+const EXP_TITLE_TOP = EXP_CARD.height / 2 + 5;
+
+/** The same in ems of the 13 dp title (Mapbox's text offset). */
+export const EXP_TITLE_OFFSET = EXP_TITLE_TOP / 13;
+
+/** The room an experience card takes (services/pinReveal.ts): half its
+ *  image's width, its top above the anchor, and where its name starts. */
+export const REVEAL_CARD = {
+  half: EXP_CARD.width / 2,
+  top: EXP_CARD.height / 2,
+  titleTop: EXP_TITLE_TOP,
+} as const;
+
 /** A search result with no room for its pin (services/pinReveal.ts) is a
  *  small dot in its pin group's colour with a white edge, as Google Maps
  *  draws its lesser results (dp). */

@@ -29,11 +29,18 @@ import {
 import { Dimensions, View } from "react-native";
 
 import { MAP_CENTER } from "@/fixtures";
+import {
+  MAP_CARD_RING_NAME,
+  mapCardImages,
+  mapCardName,
+} from "@/fixtures/mapCards";
 import { PinGlyph } from "@/components/ui";
 import { motion, palette } from "@/theme";
 
 import { basemapPlaceholder, type MapStylePeriod } from "./mapStyles";
 import {
+  EXP_CARD_SIZE,
+  EXP_TITLE_OFFSET,
   markerPaint,
   PIN_DOT,
   PIN_EDGE_RADIUS,
@@ -204,6 +211,52 @@ const detailOpacity = (to: number) =>
     PIN_DETAIL_ZOOMS[1],
     to,
   ] as unknown as number;
+// Experiences with a photo card (src/fixtures/mapCards.ts) and the rest.
+const HAS_CARD: Filter = ["has", "card"];
+const NO_CARD: Filter = ["!", ["has", "card"]];
+// Every experience card and the selected card's ring, registered once.
+const CARD_IMAGES = mapCardImages();
+// A card's size across PIN_ZOOMS (a layout value, so no transition).
+const CARD_SIZE = byZoom(EXP_CARD_SIZE);
+// The selected layers draw a card or a round pin's glyph: a card follows the
+// zoom, a glyph stays at 1.
+const SELECTED_ICON_SIZE = [
+  "interpolate",
+  ["linear"],
+  ["zoom"],
+  PIN_ZOOMS[0],
+  ["case", HAS_CARD, EXP_CARD_SIZE[0], 1],
+  PIN_ZOOMS[1],
+  ["case", HAS_CARD, EXP_CARD_SIZE[1], 1],
+] as unknown as number;
+// A card's name starts under the front card, a pin's under its ring; card
+// names are bold, as in the picture the cards came from.
+const TITLE_OFFSET = [
+  "case",
+  HAS_CARD,
+  ["literal", [0, EXP_TITLE_OFFSET]],
+  ["literal", [0, PIN_TITLE_OFFSET]],
+] as unknown as [number, number];
+const TITLE_FONT = [
+  "case",
+  HAS_CARD,
+  ["literal", ["Open Sans Bold", "Arial Unicode MS Bold"]],
+  ["literal", ["Open Sans Regular", "Arial Unicode MS Regular"]],
+] as unknown as string[];
+// The cards: the front card's photo framed in white with two cards fanned
+// behind (scripts/build-map-cards.js). Self-lit like the pins. They claim
+// their room, so names stay off them; the nearer card draws on top.
+const CARD_STYLE: SymbolStyle = {
+  iconImage: ["get", "card"],
+  iconSize: CARD_SIZE,
+  iconAllowOverlap: true,
+  iconIgnorePlacement: false,
+  // Its box is the image itself: with Mapbox's 2 dp padding the card's box
+  // met its name's and the name was dropped.
+  iconPadding: 0,
+  iconEmissiveStrength: 1,
+  symbolSortKey: ["-", 0, ["get", "rank"]],
+};
 // Nothing hidden (a stable value).
 const NONE: readonly string[] = [];
 // Matches no pin (the twin layers while nothing moves).
@@ -341,6 +394,7 @@ export const MapboxMap = memo(function MapboxMap({
     ring: createRef(),
     point: createRef(),
     icon: createRef(),
+    cardRing: createRef(),
     title: createRef(),
   }));
   // The latest callbacks and values, for handlers that stay the same between
@@ -533,6 +587,7 @@ export const MapboxMap = memo(function MapboxMap({
           lat: m.coord[1],
           priority: ranks[i] ?? i,
           title: m.title,
+          card: m.kind === "experience" && !!mapCardName(m.id),
         })),
       ),
     [markers, ranks],
@@ -544,6 +599,7 @@ export const MapboxMap = memo(function MapboxMap({
         const glyph = markerIcon(m);
         const look = markerPaint(m, pin);
         const icon = `${glyph}:${look.glyphTone}`;
+        const card = m.kind === "experience" ? mapCardName(m.id) : undefined;
         return {
           type: "Feature",
           id: m.markerId,
@@ -557,6 +613,7 @@ export const MapboxMap = memo(function MapboxMap({
             ring: look.ring,
             rank: ranks[i] ?? i,
             minLevel: reveal.minLevel.get(m.markerId),
+            ...(card ? { card } : {}),
           },
           geometry: { type: "Point", coordinates: m.coord },
         };
@@ -910,7 +967,7 @@ const PinImages = memo(function PinImages() {
     return () => clearTimeout(t);
   }, []);
   return (
-    <Images>
+    <Images images={CARD_IMAGES}>
       <MapImage name="user-heading">
         <View
           style={{
@@ -1079,6 +1136,7 @@ type PinFilters = {
   twin: Filter;
   twinEdge: Filter;
   icon: Filter;
+  cards: Filter;
 };
 const IS_EXPERIENCE: Filter = ["==", ["get", "kind"], "experience"];
 
@@ -1128,22 +1186,26 @@ function pinFilters({
     [">", ["get", "minLevel"], level],
     [...gone, ...suppressed],
   );
+  // Cards come and go like the glyphs (one layer, faded in by Mapbox);
+  // the round pin layers leave them out.
+  const glyphs = except(shownAt(iconLevel ?? mainLevel), [
+    ...iconHidden,
+    ...suppressed,
+  ]);
   return {
     hit: drawn,
     dots: dots ? dotted : NO_PIN,
     titles: named,
-    main,
-    mainEdge: ["all", main, IS_EXPERIENCE],
-    twin: twins,
-    twinEdge: ["all", twins, IS_EXPERIENCE],
+    main: ["all", main, NO_CARD],
+    mainEdge: ["all", main, IS_EXPERIENCE, NO_CARD],
+    twin: ["all", twins, NO_CARD],
+    twinEdge: ["all", twins, IS_EXPERIENCE, NO_CARD],
     // Fades and pops keep every glyph in the one icon layer: Mapbox fades a
     // symbol in when a filter adds it and keeps the ones it already shows,
     // while a glyph moved between layers counted as new and blinked when its
     // fade ended (0967). Glyphs come and go as their circles start to fade.
-    icon: except(shownAt(iconLevel ?? mainLevel), [
-      ...iconHidden,
-      ...suppressed,
-    ]),
+    icon: ["all", glyphs, NO_CARD],
+    cards: ["all", glyphs, HAS_CARD],
   };
 }
 
@@ -1153,6 +1215,7 @@ type SelectedLayers = {
   ring: RefObject<CircleLayer | null>;
   point: RefObject<CircleLayer | null>;
   icon: RefObject<SymbolLayer | null>;
+  cardRing: RefObject<SymbolLayer | null>;
   title: RefObject<SymbolLayer | null>;
 };
 
@@ -1160,7 +1223,13 @@ type SelectedLayers = {
 // (services/pinSelection.ts). Fabric keeps the value until React's own filter
 // prop changes, so React's `selectedMarkerId` stays the source of truth.
 function setSelectedFilter(layers: SelectedLayers, filter: Filter): void {
-  for (const layer of [layers.ring, layers.point, layers.icon, layers.title])
+  for (const layer of [
+    layers.ring,
+    layers.point,
+    layers.icon,
+    layers.cardRing,
+    layers.title,
+  ])
     layer.current?.setNativeProps?.({ filter });
 }
 
@@ -1410,9 +1479,10 @@ const PinsSource = memo(function PinsSource({
         textHaloBlur: 0,
         textEmissiveStrength: 1,
         textAnchor: "top",
-        // Below the selection ring, so a title never sits on the selected
-        // pin.
-        textOffset: [0, PIN_TITLE_OFFSET],
+        textFont: TITLE_FONT,
+        // Below the selection ring (a card's: the front card), so a title
+        // never sits on the selected pin.
+        textOffset: TITLE_OFFSET,
         textAllowOverlap: false,
         textOptional: true,
         textOpacity: detailOpacity(shown),
@@ -1424,6 +1494,8 @@ const PinsSource = memo(function PinsSource({
         circleRadius: PIN_SELECTED_RING.radius,
         circleStrokeWidth: PIN_SELECTED_RING.width,
         circleStrokeColor: pin.ember,
+        // A card has its own ring (cardRing).
+        circleStrokeOpacity: ["case", HAS_CARD, 0, 1] as unknown as number,
         circleEmissiveStrength: 1,
       },
       // The selected pin is drawn again at full size; its edges come from the
@@ -1433,10 +1505,13 @@ const PinsSource = memo(function PinsSource({
         circleRadius: PIN_SIZE.radius[1],
         circleStrokeWidth: PIN_SIZE.ring[1],
         circleStrokeColor: paint.pointStroke,
+        circleOpacity: ["case", HAS_CARD, 0, 1] as unknown as number,
+        circleStrokeOpacity: ["case", HAS_CARD, 0, 1] as unknown as number,
         circleEmissiveStrength: 1,
       },
       selectedIcon: {
-        iconImage: ["get", "icon"],
+        iconImage: ["case", HAS_CARD, ["get", "card"], ["get", "icon"]],
+        iconSize: SELECTED_ICON_SIZE,
         iconAllowOverlap: true,
         iconIgnorePlacement: true,
         iconEmissiveStrength: 1,
@@ -1450,7 +1525,8 @@ const PinsSource = memo(function PinsSource({
         textHaloBlur: 0,
         textEmissiveStrength: 1,
         textAnchor: "top",
-        textOffset: [0, PIN_TITLE_OFFSET],
+        textFont: TITLE_FONT,
+        textOffset: TITLE_OFFSET,
         textAllowOverlap: true,
         textIgnorePlacement: true,
       },
@@ -1523,6 +1599,7 @@ const PinsSource = memo(function PinsSource({
         minZoomLevel={PIN_DETAIL_ZOOMS[0]}
         style={full.icon}
       />
+      <SymbolLayer id="point-card" filter={filters.cards} style={CARD_STYLE} />
       <CircleLayer
         ref={selectedLayers.ring}
         id="selected"
@@ -1544,6 +1621,12 @@ const PinsSource = memo(function PinsSource({
         style={styles.selectedIcon}
       />
       <SymbolLayer
+        ref={selectedLayers.cardRing}
+        id="selected-card-ring"
+        filter={isSelected}
+        style={CARD_RING_STYLE}
+      />
+      <SymbolLayer
         ref={selectedLayers.title}
         id="selected-title"
         filter={isSelected}
@@ -1552,6 +1635,17 @@ const PinsSource = memo(function PinsSource({
     </ShapeSource>
   );
 });
+
+// The selected card's ember ring, over the card (round pins have their
+// own ring).
+const CARD_RING_STYLE: SymbolStyle = {
+  iconImage: MAP_CARD_RING_NAME,
+  iconSize: SELECTED_ICON_SIZE,
+  iconOpacity: ["case", HAS_CARD, 1, 0] as unknown as number,
+  iconAllowOverlap: true,
+  iconIgnorePlacement: true,
+  iconEmissiveStrength: 1,
+};
 
 const PUCK_HALO: CircleStyle = {
   circleColor: USER_PUCK.halo,

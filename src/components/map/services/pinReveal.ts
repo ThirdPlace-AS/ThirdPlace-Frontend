@@ -27,7 +27,7 @@
 // here (tests/pinReveal.test.ts times 10,000); far past that the server should
 // thin the points per area first, as Mapbox's tiling does (MAP_ARCHITECTURE).
 
-import { REVEAL_BOX } from "../pinStyle";
+import { REVEAL_BOX, REVEAL_CARD } from "../pinStyle";
 
 /** Levels come every half zoom step. */
 export const LEVEL_STEP = 0.5;
@@ -47,6 +47,8 @@ export type RevealPin = {
   priority: number;
   /** The name drawn under the pin; its length sets the pin's room. */
   title: string;
+  /** Drawn as an experience's photo card, which takes more room. */
+  card?: boolean;
 };
 
 /** Each pin's priority (lower goes first): the experiences in list order,
@@ -102,8 +104,9 @@ export function allLevels(): number[] {
 // A pin's room around its anchor, in dp: the pin, and its name below it.
 type Room = { half: number; top: number; bottom: number };
 
-/** The room a pin with this name takes (dp, relative to the pin's centre). */
-export function roomFor(title: string): Room {
+/** The room a pin with this name takes (dp, relative to the pin's centre);
+ *  an experience's photo card (`card`) is bigger than a pin. */
+export function roomFor(title: string, card = false): Room {
   const b = REVEAL_BOX;
   const chars = [...title].length;
   const wide = chars * b.charWidth;
@@ -112,13 +115,13 @@ export function roomFor(title: string): Room {
     b.maxLines,
     Math.max(1, Math.ceil(wide / b.maxTitleWidth)),
   );
+  const half = card ? REVEAL_CARD.half : b.pinHalf;
+  const top = card ? REVEAL_CARD.top : b.pinHalf;
+  const titleTop = card ? REVEAL_CARD.titleTop : b.titleTop;
   return {
-    half: Math.max(b.pinHalf, width / 2) + b.gap,
-    top: b.pinHalf + b.gap,
-    bottom:
-      chars === 0
-        ? b.pinHalf + b.gap
-        : b.titleTop + lines * b.lineHeight + b.gap,
+    half: Math.max(half, width / 2) + b.gap,
+    top: top + b.gap,
+    bottom: chars === 0 ? top + b.gap : titleTop + lines * b.lineHeight + b.gap,
   };
 }
 
@@ -209,7 +212,7 @@ export function buildReveal(pins: readonly RevealPin[]): Reveal {
   );
   const mx = order.map((p) => mercX(p.lng));
   const my = order.map((p) => mercY(p.lat));
-  const rooms = order.map((p) => roomFor(p.title));
+  const rooms = order.map((p) => roomFor(p.title, p.card));
   const min = new Float64Array(order.length).fill(Infinity);
   const placed: number[] = [];
   for (const level of allLevels()) {
@@ -286,7 +289,7 @@ let last: { sig: string; reveal: Reveal } | null = null;
 function signature(pins: readonly RevealPin[]): string {
   let s = "";
   for (const p of pins)
-    s += `${p.id}|${p.priority}|${p.lng}|${p.lat}|${p.title}\n`;
+    s += `${p.id}|${p.priority}|${p.lng}|${p.lat}|${p.title}|${p.card ? 1 : 0}\n`;
   return s;
 }
 
