@@ -37,6 +37,7 @@ import {
   Overlay,
   Pressable,
   Sheet,
+  SheetActions,
   StatusBarStyle,
   Text,
   type IconName,
@@ -285,6 +286,12 @@ export function SessionPicker({
   const currentWhen = current ? shortSessionLabel(current.start, now) : "";
   const pendingWhen = pending ? shortSessionLabel(pending.start, now) : "";
   const pendingFull = (pending?.spotsLeft ?? 1) <= 0;
+  const question =
+    user === "waitlisted"
+      ? `Du står på venteliste ${currentWhen}. Bytter du, går du ut av ventelisten og kan bli med ${pendingWhen} i stedet.`
+      : pendingFull
+        ? `Du er med ${currentWhen}. ${pendingWhen} er fullt, så du står på venteliste der i stedet.`
+        : `Du er med ${currentWhen}. Vil du bytte til ${pendingWhen}?`;
   return (
     <>
       <SessionSheet
@@ -309,16 +316,10 @@ export function SessionPicker({
         visible={pending !== null}
         onClose={() => setPending(null)}
         title="Bytte tid?"
+        description={question}
       >
         {(close) => (
-          <View className="gap-3">
-            <Text variant="caption" tone="muted">
-              {user === "waitlisted"
-                ? `Du står på venteliste ${currentWhen}. Bytter du, går du ut av ventelisten og kan bli med ${pendingWhen} i stedet.`
-                : pendingFull
-                  ? `Du er med ${currentWhen}. ${pendingWhen} er fullt, så du står på venteliste der i stedet.`
-                  : `Du er med ${currentWhen}. Vil du bytte til ${pendingWhen}?`}
-            </Text>
+          <SheetActions>
             <Button
               label={`Bytt til ${pendingWhen}`}
               variant="ink"
@@ -345,7 +346,7 @@ export function SessionPicker({
               variant="secondary"
               onPress={close}
             />
-          </View>
+          </SheetActions>
         )}
       </Sheet>
     </>
@@ -515,6 +516,7 @@ export function SessionSheet({
     return [...map.entries()];
   }, [sessions, now]);
   const picked = sessions.find((s) => s.id === draft) ?? null;
+  const pickedDay = picked ? isoDay(picked.start) : null;
   const price = exp.priceNok ? `${exp.priceNok} kr per person` : "Gratis";
   return (
     <Sheet
@@ -530,10 +532,14 @@ export function SessionSheet({
       >
         {marked.size > 1 ? (
           <MonthGrid
+            bare
             month={month}
             marked={marked}
-            selected={day}
-            onSelect={setDay}
+            // The picked time’s day is filled while no day narrows the
+            // list, so today’s ring no longer reads as the pick (sheets
+            // review 2026-12-24). A tap on that day narrows to it.
+            selected={day ?? pickedDay}
+            onSelect={(iso) => setDay(iso ?? (day ? null : pickedDay))}
             onMonthChange={(d) =>
               setMonth((m) => new Date(m.getFullYear(), m.getMonth() + d, 1))
             }
@@ -545,7 +551,9 @@ export function SessionSheet({
           .filter(([, list]) => !day || isoDay(list[0]!.start) === day)
           .map(([label, list]) => (
             <View key={label} className="gap-3">
-              <Text variant="label">{label}</Text>
+              <Text variant="title" accessibilityRole="header">
+                {label}
+              </Text>
               {list.map((s) => {
                 const full = s.spotsLeft <= 0;
                 const on = s.id === draft;
@@ -560,14 +568,11 @@ export function SessionSheet({
                       on ? "border-2 border-ink" : "border border-line"
                     }`}
                   >
-                    <View className="gap-1">
-                      <Text variant="body" weight="semibold">
-                        {timeRange(s.start, s.end)}
-                      </Text>
-                      <Text variant="caption" tone="muted">
-                        {price}
-                      </Text>
-                    </View>
+                    {/* The price shows once, in the footer (sheets review
+                        2026-12-24: it repeated on every row). */}
+                    <Text variant="body" weight="semibold">
+                      {timeRange(s.start, s.end)}
+                    </Text>
                     <Text
                       variant="caption"
                       tone={full ? "ink" : "muted"}
@@ -582,10 +587,15 @@ export function SessionSheet({
           ))}
       </ScrollView>
       {/* Sticky footer, as in the reference: the picked time and "Velg". */}
-      <View className="flex-row items-center gap-3 border-t border-line pt-3">
-        <Text variant="label" className="flex-1">
-          {picked ? shortSessionLabel(picked.start, now) : "Velg en tid"}
-        </Text>
+      <View className="flex-row items-center gap-3 border-t border-line bg-background pt-3">
+        <View className="flex-1 gap-1">
+          <Text variant="label">
+            {picked ? shortSessionLabel(picked.start, now) : "Velg en tid"}
+          </Text>
+          <Text variant="caption" tone="muted">
+            {price}
+          </Text>
+        </View>
         <View style={{ minWidth: 120 }}>
           <Button
             label="Velg"

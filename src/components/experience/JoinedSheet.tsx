@@ -89,7 +89,9 @@ function JoinedBody({
           </IconDisc>
         </Animated.View>
         <View className="flex-1 gap-1">
-          <Text variant="label" numberOfLines={2}>
+          {/* Sheets review 2026-12-24: the name sat at 14 pt, under the
+              rows below it. */}
+          <Text variant="title" numberOfLines={2}>
             {experience.title}
           </Text>
           <Text variant="caption" tone="muted" numberOfLines={2}>
@@ -114,7 +116,9 @@ function JoinedBody({
           </UIPressable>
         ))}
       </View>
-      <Button label="Ferdig" variant="secondary" onPress={close} />
+      {/* The sheet’s one button, filled: the grey one read as disabled
+          (sheets review 2026-12-24). */}
+      <Button label="Ferdig" variant="ink" onPress={close} />
     </View>
   );
 }

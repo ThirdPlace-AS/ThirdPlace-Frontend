@@ -62,7 +62,7 @@ export function ExperienceJoinBar({
   // PDF p23: leaving, paying and joining the waitlist confirm in a sheet.
   // Phase 18: "Du er med" after joining (screen benchmark).
   const [confirm, setConfirm] = useState<
-    "leave" | "waitlist" | "pay" | "joined" | null
+    "leave" | "leaveWaitlist" | "waitlist" | "pay" | "joined" | null
   >(null);
   if (!experience) return null;
 
@@ -98,8 +98,13 @@ export function ExperienceJoinBar({
             },
           }
         : { label: "Forlat", action: () => setConfirm("leave") };
+    // Leaving the waiting list asks first, as leaving does (sheets review
+    // 2026-12-24: it left at once).
     if (user === "waitlisted")
-      return { label: "Meld av venteliste", action: () => setUser("none") };
+      return {
+        label: "Meld av venteliste",
+        action: () => setConfirm("leaveWaitlist"),
+      };
     if (experience.status === "cancelled")
       return { label: "Avlyst", action: undefined, disabled: true };
     if (left <= 0)
@@ -207,6 +212,14 @@ export function ExperienceJoinBar({
         {confirm === "leave" ? (
           <LeaveSheet
             title={`Forlate ${experience.title}?`}
+            onClose={() => setConfirm(null)}
+            onConfirm={() => setUser("none")}
+          />
+        ) : null}
+        {confirm === "leaveWaitlist" ? (
+          <LeaveSheet
+            title="Meld av ventelisten?"
+            confirmLabel="Meld av"
             onClose={() => setConfirm(null)}
             onConfirm={() => setUser("none")}
           />

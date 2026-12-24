@@ -61,8 +61,10 @@ export function AttendeesContent({
           {exp.title} · {goingLabel(total)}
         </Text>
       ) : null}
+      {/* Every row 44 pt tall, linked or not (sheets review 2026-12-24:
+          «Du» and rows without a profile were shorter). */}
       {meShown ? (
-        <View className="flex-row items-center gap-3">
+        <View className="min-h-target flex-row items-center gap-3">
           <Avatar initials="DU" source={photoSource(me.avatar)} />
           <Text variant="body" className="flex-1">
             Du
@@ -109,7 +111,10 @@ export function AttendeesContent({
               <Icon name="chevron-forward" size="sm" tone="muted" />
             </UIPressable>
           ) : (
-            <View key={a.id} className="flex-row items-center gap-3">
+            <View
+              key={a.id}
+              className="min-h-target flex-row items-center gap-3"
+            >
               {body}
             </View>
           );

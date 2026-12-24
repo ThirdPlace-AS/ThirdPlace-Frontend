@@ -116,17 +116,11 @@ export function RatingsInfoSheet({
       visible={visible}
       onClose={onClose}
       title="Slik fungerer vurderinger"
+      // The explanation is the sheet’s muted line (sheets review
+      // 2026-12-24: two ink paragraphs).
+      description="Snittet øverst er regnet ut fra alle vurderingene på denne siden. Du kan sortere dem etter dato eller antall stjerner, og søke i teksten."
     >
-      <View className="gap-3">
-        <Text variant="body">
-          Snittet øverst er regnet ut fra alle vurderingene på denne siden.
-        </Text>
-        <Text variant="body">
-          Du kan sortere dem etter dato eller antall stjerner, og søke i
-          teksten.
-        </Text>
-        <Button label="Ok" variant="ink" onPress={onClose} />
-      </View>
+      <Button label="Ok" variant="ink" onPress={onClose} />
     </Sheet>
   );
 }

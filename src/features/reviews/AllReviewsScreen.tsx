@@ -20,8 +20,8 @@ import {
   Icon,
   LINK_SLOP,
   IconButton,
+  ListRow,
   Pressable,
-  RadioMark,
   Screen,
   SearchBar,
   Sheet,
@@ -212,28 +212,20 @@ function SortSheet({
   }
   return (
     <Sheet visible={visible} onClose={onClose} title="Sorter etter">
+      {/* The shared sheet rows; the body’s gap alone sits above Lagre
+          (sheets review 2026-12-24: 32 px). */}
       <View accessibilityRole="radiogroup">
-        {(Object.keys(REVIEW_SORT_LABEL) as ReviewSort[]).map((s) => {
-          const on = s === draft;
-          return (
-            <Pressable
-              key={s}
-              accessibilityRole="radio"
-              accessibilityState={{ checked: on }}
-              onPress={() => setDraft(s)}
-              contentClassName="flex-row items-center justify-between border-b border-line py-4"
-            >
-              <Text variant="body" weight={on ? "semibold" : "regular"}>
-                {REVIEW_SORT_LABEL[s]}
-              </Text>
-              <RadioMark checked={on} />
-            </Pressable>
-          );
-        })}
+        {(Object.keys(REVIEW_SORT_LABEL) as ReviewSort[]).map((s) => (
+          <ListRow
+            key={s}
+            variant="sheet"
+            title={REVIEW_SORT_LABEL[s]}
+            selected={s === draft}
+            onPress={() => setDraft(s)}
+          />
+        ))}
       </View>
-      <View className="pt-4">
-        <Button label="Lagre" variant="ink" onPress={() => onSave(draft)} />
-      </View>
+      <Button label="Lagre" variant="ink" onPress={() => onSave(draft)} />
     </Sheet>
   );
 }

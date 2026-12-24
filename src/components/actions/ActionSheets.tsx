@@ -6,13 +6,15 @@ import {
   Button,
   Card,
   ChipGroup,
+  Divider,
   Icon,
   IconDisc,
   Input,
+  ListRow,
   Pressable as UIPressable,
-  RadioMark,
   SearchBar,
   Sheet,
+  SheetActions,
   StarInput,
   Text,
 } from "@/components/ui";
@@ -141,7 +143,7 @@ function ShareToChat({ onSend }: { onSend: (chatId: string) => void }) {
   );
   if (mine.length === 0)
     return (
-      <Text variant="body" tone="muted">
+      <Text variant="body" tone="muted" className="py-6 text-center">
         Du har ingen chatter ennå.
       </Text>
     );
@@ -151,7 +153,9 @@ function ShareToChat({ onSend }: { onSend: (chatId: string) => void }) {
     : mine;
   const pickedChat = mine.find((c) => c.id === picked);
   return (
-    <View className="flex-1 gap-3 pb-4">
+    // No bottom padding of its own: the full-height sheet pads its foot
+    // (sheets review 2026-12-24: «Send» sat 16 px high).
+    <View className="flex-1 gap-3">
       <SearchBar
         size="sm"
         value={q}
@@ -167,42 +171,39 @@ function ShareToChat({ onSend }: { onSend: (chatId: string) => void }) {
         accessibilityRole="radiogroup"
         accessibilityLabel="Send til"
         ListEmptyComponent={
-          <Text variant="label" weight="medium" tone="muted" className="py-4">
+          <Text variant="body" tone="muted" className="py-6 text-center">
             Ingen chatter matcher «{q.trim()}».
           </Text>
         }
         renderItem={({ item: c }) => (
-          <UIPressable
-            accessibilityRole="radio"
-            accessibilityState={{ checked: picked === c.id }}
-            accessibilityLabel={c.name}
+          <ListRow
+            variant="sheet"
+            title={c.name}
+            selected={picked === c.id}
             onPress={() => setPicked(c.id)}
-            feedback="fill"
-            contentClassName="min-h-target flex-row items-center gap-3 py-2"
-          >
-            <Avatar
-              name={c.name}
-              initials={c.initials}
-              source={chatPicture(c)}
-              icon={chatIcon(c)}
-              size="md"
-              decorative
-            />
-            <Text variant="body" className="flex-1" numberOfLines={2}>
-              {c.name}
-            </Text>
-            <RadioMark checked={picked === c.id} />
-          </UIPressable>
+            leading={
+              <Avatar
+                name={c.name}
+                initials={c.initials}
+                source={chatPicture(c)}
+                icon={chatIcon(c)}
+                size="md"
+                decorative
+              />
+            }
+          />
         )}
       />
-      <Button
-        label={pickedChat ? `Send til ${pickedChat.name}` : "Send"}
-        variant="ink"
-        disabled={!pickedChat}
-        onPress={() => {
-          if (pickedChat) onSend(pickedChat.id);
-        }}
-      />
+      <View className="border-t border-line bg-background pt-3">
+        <Button
+          label={pickedChat ? `Send til ${pickedChat.name}` : "Send"}
+          variant="ink"
+          disabled={!pickedChat}
+          onPress={() => {
+            if (pickedChat) onSend(pickedChat.id);
+          }}
+        />
+      </View>
     </View>
   );
 }
@@ -237,41 +238,39 @@ export function ItemActionsSheet({
   actions,
   onClose,
 }: Base & { title: string; subtitle?: string; actions: ItemAction[] }) {
+  const ordered = destructiveLast(actions);
+  const firstDanger = ordered.findIndex((a) => a.destructive);
   return (
-    <Sheet visible onClose={onClose} title={title}>
+    <Sheet visible onClose={onClose} title={title} description={subtitle}>
       {(close) => (
-        <View className="gap-1">
-          {subtitle ? (
-            <Text variant="caption" tone="muted" className="pb-2">
-              {subtitle}
-            </Text>
-          ) : null}
-          {destructiveLast(actions).map((a) => (
-            <UIPressable
-              key={a.label}
-              accessibilityRole="button"
-              onPress={() => {
-                close();
-                if (a.afterClose) setTimeout(a.onPress, presentation.afterExit);
-                else a.onPress();
-              }}
-              contentClassName="flex-row items-center gap-3 rounded-sm py-3"
-            >
-              <IconDisc>
-                <Icon
-                  name={a.icon}
-                  size="md"
-                  tone={a.destructive ? "danger" : "ink"}
-                />
-              </IconDisc>
-              <Text
-                variant="body"
-                tone={a.destructive ? "danger" : undefined}
-                className="flex-1"
-              >
-                {a.label}
-              </Text>
-            </UIPressable>
+        <View>
+          {ordered.map((a, i) => (
+            <View key={a.label}>
+              {/* The destructive group sits apart from the rest (sheets
+                  review 2026-12-24). */}
+              {i === firstDanger && i > 0 ? <Divider /> : null}
+              <ListRow
+                variant="sheet"
+                title={a.label}
+                danger={a.destructive}
+                chevron={false}
+                onPress={() => {
+                  close();
+                  if (a.afterClose)
+                    setTimeout(a.onPress, presentation.afterExit);
+                  else a.onPress();
+                }}
+                leading={
+                  <IconDisc>
+                    <Icon
+                      name={a.icon}
+                      size="md"
+                      tone={a.destructive ? "danger" : "ink"}
+                    />
+                  </IconDisc>
+                }
+              />
+            </View>
           ))}
         </View>
       )}
@@ -308,31 +307,24 @@ export function ReportSheet({
       visible
       onClose={onClose}
       title={target ? `Rapporter ${target}` : "Rapporter"}
+      description="Hva er galt?"
     >
       {(close) => (
-        <View className="gap-3">
-          <Text variant="caption" tone="muted" importantForAccessibility="no">
-            Hva er galt?
-          </Text>
+        <>
+          {/* Plain radio rows, not five bordered cards (sheets review
+              2026-12-24). */}
           <View
-            className="gap-3"
             accessibilityRole="radiogroup"
             accessibilityLabel="Hva er galt?"
           >
             {REASONS.map((r) => (
-              <UIPressable
+              <ListRow
                 key={r}
-                accessibilityRole="radio"
-                accessibilityState={{ checked: reason === r }}
+                variant="sheet"
+                title={r}
+                selected={reason === r}
                 onPress={() => setReason(r)}
-                contentClassName="flex-row items-center justify-between rounded-md border border-line bg-surface px-4 py-4"
-                press="card"
-              >
-                <Text variant="label" weight="medium">
-                  {r}
-                </Text>
-                <RadioMark checked={reason === r} />
-              </UIPressable>
+              />
             ))}
           </View>
           {reason === OTHER ? (
@@ -345,7 +337,6 @@ export function ReportSheet({
               maxLength={500}
             />
           ) : null}
-
           <Button
             label="Send rapport"
             variant="ink"
@@ -355,7 +346,7 @@ export function ReportSheet({
               showToastAfterSheet(confirmToast.reportSent);
             }}
           />
-        </View>
+        </>
       )}
     </Sheet>
   );
@@ -373,14 +364,14 @@ export function BlockSheet({
 }) {
   const first = name.split(" ")[0];
   return (
-    <Sheet visible onClose={onClose} title={`Blokkere ${first}?`}>
+    <Sheet
+      visible
+      onClose={onClose}
+      title={`Blokkere ${first}?`}
+      description={`${first} legges til under Blokkerte brukere i Personvern. Der kan du oppheve blokkeringen.`}
+    >
       {(close) => (
-        <View className="gap-3">
-          <Text variant="label" weight="regular" tone="muted">
-            {first} legges til under Blokkerte brukere i Personvern. Der kan du
-            oppheve blokkeringen.
-          </Text>
-
+        <SheetActions>
           {/* The confirm names who it acts on, in the danger tone (review
             2026-11-18 CMP-09). */}
           <Button
@@ -395,24 +386,26 @@ export function BlockSheet({
           {/* The safe choice is the quiet one; only the red button is
               filled (HIG review PAGES-05). */}
           <Button label="Avbryt" variant="secondary" onPress={close} />
-        </View>
+        </SheetActions>
       )}
     </Sheet>
   );
 }
 
-// Forlate opplevelsen (p23).
+// Forlate opplevelsen (p23). Also confirms leaving a waiting list, with its
+// own words on the button.
 export function LeaveSheet({
   title = "Forlate opplevelsen?",
+  confirmLabel = "Forlat",
   onClose,
   onConfirm,
-}: Base & { title?: string; onConfirm: () => void }) {
+}: Base & { title?: string; confirmLabel?: string; onConfirm: () => void }) {
   return (
     <Sheet visible onClose={onClose} title={title}>
       {(close) => (
-        <View className="gap-3">
+        <SheetActions>
           <Button
-            label="Forlat"
+            label={confirmLabel}
             variant="danger"
             onPress={() => {
               onConfirm();
@@ -420,7 +413,7 @@ export function LeaveSheet({
             }}
           />
           <Button label="Bli værende" variant="secondary" onPress={close} />
-        </View>
+        </SheetActions>
       )}
     </Sheet>
   );
@@ -435,7 +428,7 @@ export function WaitlistSheet({
   return (
     <Sheet visible onClose={onClose} title="Bli med på ventelisten?">
       {(close) => (
-        <View className="gap-3">
+        <SheetActions>
           <Button
             label="Sett meg på ventelisten"
             variant="ink"
@@ -445,7 +438,7 @@ export function WaitlistSheet({
             }}
           />
           <Button label="Avbryt" variant="secondary" onPress={close} />
-        </View>
+        </SheetActions>
       )}
     </Sheet>
   );
@@ -470,30 +463,37 @@ export function PaySheet({
   return (
     <Sheet visible onClose={onClose} title="Bli med">
       {(close) => (
-        <View className="gap-3">
-          <Card className="gap-1" padding="compact">
-            <Text variant="label">{title}</Text>
-            <Text variant="caption" tone="muted">
-              {when}
-            </Text>
+        <>
+          {/* The ticket line inside the item's card, the price as large as
+              the name (sheets review 2026-12-24: a 14 pt price floated
+              under the card). */}
+          <Card className="gap-3" padding="compact">
+            <View className="gap-1">
+              <Text variant="title">{title}</Text>
+              <Text variant="caption" tone="muted">
+                {when}
+              </Text>
+            </View>
+            <Divider />
+            <View className="flex-row items-center justify-between">
+              <Text variant="body" tone="muted">
+                Billett
+              </Text>
+              <Text variant="title">{priceNok} kr</Text>
+            </View>
           </Card>
-          <View className="flex-row justify-between px-1">
-            <Text variant="caption" tone="muted">
-              Billett
-            </Text>
-            <Text variant="label">{priceNok} kr</Text>
-          </View>
-
-          <Button
-            label="Reserver plass"
-            variant="ink"
-            onPress={() => {
-              onJoined();
-              close();
-            }}
-          />
-          <Button label="Avbryt" variant="secondary" onPress={close} />
-        </View>
+          <SheetActions>
+            <Button
+              label="Reserver plass"
+              variant="ink"
+              onPress={() => {
+                onJoined();
+                close();
+              }}
+            />
+            <Button label="Avbryt" variant="secondary" onPress={close} />
+          </SheetActions>
+        </>
       )}
     </Sheet>
   );
@@ -510,12 +510,14 @@ export function CancelSheet({
 }: Base & { title: string; going: number; onConfirm: () => void }) {
   const [reason, setReason] = useState("");
   return (
-    <Sheet visible onClose={onClose} title={`Avlyse ${title}?`}>
+    <Sheet
+      visible
+      onClose={onClose}
+      title={`Avlyse ${title}?`}
+      description={`${going} er påmeldt. Du kan skrive en årsak (valgfritt).`}
+    >
       {(close) => (
-        <View className="gap-3">
-          <Text variant="label" weight="regular" tone="muted">
-            {going} er påmeldt. Du kan skrive en årsak (valgfritt).
-          </Text>
+        <>
           <Input
             label="Årsak (vises for deltakerne)"
             placeholder="F.eks. sykdom i bandet …"
@@ -524,21 +526,22 @@ export function CancelSheet({
             multiline
             maxLength={200}
           />
-
-          <Button
-            label="Avlys"
-            variant="danger"
-            onPress={() => {
-              onConfirm();
-              close();
-            }}
-          />
-          <Button
-            label="Behold opplevelsen"
-            variant="secondary"
-            onPress={close}
-          />
-        </View>
+          <SheetActions>
+            <Button
+              label="Avlys"
+              variant="danger"
+              onPress={() => {
+                onConfirm();
+                close();
+              }}
+            />
+            <Button
+              label="Behold opplevelsen"
+              variant="secondary"
+              onPress={close}
+            />
+          </SheetActions>
+        </>
       )}
     </Sheet>
   );
@@ -547,33 +550,36 @@ export function CancelSheet({
 // "En plass åpnet seg!" (PDF p24): a waitlist offer with a response window.
 export function SpotOfferSheet({ title, onClose }: Base & { title: string }) {
   return (
-    <Sheet visible onClose={onClose} title="En plass åpnet seg!">
+    <Sheet
+      visible
+      onClose={onClose}
+      title="En plass åpnet seg!"
+      description="Vil du ta plassen?"
+    >
       {(close) => (
-        <View className="gap-3">
-          <Card className="gap-1" padding="compact">
-            <Text variant="label">{title}</Text>
+        <>
+          <Card padding="compact">
+            <Text variant="title">{title}</Text>
           </Card>
-          <Text variant="label" weight="regular" tone="muted">
-            Vil du ta plassen?
-          </Text>
-
-          <Button
-            label="Ta plassen"
-            variant="ember"
-            onPress={() => {
-              close();
-              showToastAfterSheet(confirmToast.spotTaken);
-            }}
-          />
-          <Button
-            label="Gi den videre"
-            variant="secondary"
-            onPress={() => {
-              close();
-              showToastAfterSheet(confirmToast.spotPassed);
-            }}
-          />
-        </View>
+          <SheetActions>
+            <Button
+              label="Ta plassen"
+              variant="ember"
+              onPress={() => {
+                close();
+                showToastAfterSheet(confirmToast.spotTaken);
+              }}
+            />
+            <Button
+              label="Gi den videre"
+              variant="secondary"
+              onPress={() => {
+                close();
+                showToastAfterSheet(confirmToast.spotPassed);
+              }}
+            />
+          </SheetActions>
+        </>
       )}
     </Sheet>
   );
@@ -600,42 +606,43 @@ export function RateSheet({
   const [stars, setStars] = useState(0);
   const [liked, setLiked] = useState<string[]>([]);
   return (
-    <Sheet visible onClose={onClose} title={heading}>
+    <Sheet visible onClose={onClose} title={heading} description={title}>
       {(close) => (
-        <View className="gap-3">
-          <Text variant="caption" tone="muted">
-            {title}
-          </Text>
+        <>
           {/* One choice of five, the same control as Skriv anmeldelse
               (controls review 2026-12-24 item 113). */}
           <StarInput value={stars} onChange={setStars} label={heading} />
-          <Text variant="label" importantForAccessibility="no">
-            {chipsLabel}
-          </Text>
-          {/* Several can be picked: checkboxes (controls review item 112). */}
-          <ChipGroup
-            multiple
-            label={chipsLabel}
-            options={chips}
-            value={liked}
-            onChange={(p) =>
-              setLiked((s) =>
-                s.includes(p) ? s.filter((x) => x !== p) : [...s, p],
-              )
-            }
-          />
-          <Button
-            label="Send vurdering"
-            variant="ink"
-            disabled={stars === 0}
-            onPress={() => {
-              onSent?.({ stars, liked });
-              close();
-              showToastAfterSheet(confirmToast.ratingSent);
-            }}
-          />
-          <Button label="Hopp over" variant="secondary" onPress={close} />
-        </View>
+          <View className="gap-3">
+            <Text variant="title" importantForAccessibility="no">
+              {chipsLabel}
+            </Text>
+            {/* Several can be picked: checkboxes (controls review item 112). */}
+            <ChipGroup
+              multiple
+              label={chipsLabel}
+              options={chips}
+              value={liked}
+              onChange={(p) =>
+                setLiked((s) =>
+                  s.includes(p) ? s.filter((x) => x !== p) : [...s, p],
+                )
+              }
+            />
+          </View>
+          <SheetActions>
+            <Button
+              label="Send vurdering"
+              variant="ink"
+              disabled={stars === 0}
+              onPress={() => {
+                onSent?.({ stars, liked });
+                close();
+                showToastAfterSheet(confirmToast.ratingSent);
+              }}
+            />
+            <Button label="Hopp over" variant="secondary" onPress={close} />
+          </SheetActions>
+        </>
       )}
     </Sheet>
   );
