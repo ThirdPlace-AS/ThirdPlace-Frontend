@@ -15,9 +15,10 @@ import { SignInPrompt } from "@/components/SignInPrompt";
 import { IconButton, ListRow, Sheet } from "@/components/ui";
 import { groupById } from "@/fixtures";
 import { EntityPage } from "@/features/entity/EntityPage";
+import { presentation } from "@/theme";
 
 // Sheets close in 200 ms; the next one opens after that (one Modal at a time).
-const SHEET_SWAP_MS = 260;
+const SHEET_SWAP_MS = presentation.afterExit;
 
 export default function GroupScreen() {
   const { id = "" } = useLocalSearchParams<{ id: string }>();

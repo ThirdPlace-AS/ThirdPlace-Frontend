@@ -16,6 +16,7 @@ import {
 } from "@/lib/activeAccount";
 import { photoSource, useMyProfile } from "@/lib/myProfile";
 import { useBusinessAccount } from "@/lib/ownedBusinesses";
+import { presentation } from "@/theme";
 
 // The account switcher (review 2026-11-18 PR-08, 0526): a long press on the
 // Profil tab (PDF p27) opens one sheet; the chip at Profil's top that also
@@ -74,7 +75,7 @@ export function AccountSheet() {
   const afterClose = (go: () => void) => {
     closeAccountSheet();
     // The sheet leaves first (its exit is 200 ms), then the page opens.
-    setTimeout(go, 240);
+    setTimeout(go, presentation.afterExit);
   };
   const rows: Row[] = [
     {

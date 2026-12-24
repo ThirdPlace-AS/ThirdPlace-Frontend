@@ -654,7 +654,7 @@ function BioPage({ n }: StepPageProps) {
         ref={cardRef}
         collapsable={false}
         className={`rounded-md bg-surface ${
-          focused ? "border-2 border-ink" : "border border-line"
+          focused ? "border-2 border-ink" : "border border-edge"
         }`}
       >
         <ProfileHead />

@@ -182,7 +182,7 @@ export function ExperienceJoinBar({
             onJoined={() => {
               setUser("joined");
               // After the pay sheet has gone (one Modal at a time).
-              setTimeout(() => setConfirm("joined"), 260);
+              setTimeout(() => setConfirm("joined"), presentation.afterExit);
             }}
           />
         ) : null}

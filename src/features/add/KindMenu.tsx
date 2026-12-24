@@ -17,6 +17,7 @@ import type { SceneName } from "@/features/onboarding/art/scenes.generated";
 
 import { type AddDraft, type AddKind, advanceHint, stepsFor } from "./types";
 import { clearAddDraft, useAddDraft } from "./draftStore";
+import { presentation } from "@/theme";
 
 // Each kind's drawing, from the approved onboarding set (A2 plan
 // 2026-12-16): a shopfront with our pin for a place, a room set up with
@@ -130,7 +131,7 @@ function DraftCard({
             variant="danger"
             onPress={() => {
               setAskDelete(false);
-              setTimeout(clearAddDraft, 240);
+              setTimeout(clearAddDraft, presentation.afterExit);
             }}
           />
           <Button

@@ -1,7 +1,7 @@
 import { Image } from "expo-image";
 import { router, type Href } from "expo-router";
 import { useMemo, useState } from "react";
-import { FlatList, ScrollView, TextInput, View } from "react-native";
+import { FlatList, ScrollView, View } from "react-native";
 
 import {
   Badge,
@@ -10,6 +10,7 @@ import {
   pageBody,
   Pressable as UIPressable,
   Screen,
+  SearchBar,
   Text,
   Button,
   Chip,
@@ -24,8 +25,7 @@ import {
 } from "@/fixtures";
 import { useCreatedVersion } from "@/fixtures/created";
 import { libThumb } from "@/fixtures/images";
-import { gutterPx, useThemeColors } from "@/theme";
-import { fontFamilyFor } from "@/theme/fonts";
+import { gutterPx } from "@/theme";
 
 // Marketplace, per the design (PDF p15–p16) and master spec §13: a B2B
 // collaboration space where creators, businesses and enterprises offer
@@ -34,7 +34,6 @@ import { fontFamilyFor } from "@/theme/fonts";
 // opens as a page (/marketplace/[id], Phase 12 H4c). BLOCKED_CONTRACT_GAP: no offers,
 // contracts or payments exist — nothing is sent, saved or signed.
 export default function MarketplaceScreen() {
-  const colors = useThemeColors();
   const [query, setQuery] = useState("");
   const [type, setType] = useState<MockListingType | null>(null);
   // Filtre (PDF p16): only facets the fixtures carry — 'Kun gratis' reads
@@ -111,18 +110,12 @@ export default function MarketplaceScreen() {
                 </Text>
               </UIPressable>
             </View>
-            <View className="flex-row items-center gap-2 rounded-full border border-line bg-surface px-4">
-              <Icon name="search" size="md" tone="muted" />
-              <TextInput
-                value={query}
-                onChangeText={setQuery}
-                placeholder="Søk listings, samarbeid …"
-                placeholderTextColor={colors.muted}
-                className="flex-1 py-3 text-ink"
-                style={{ fontSize: 16, fontFamily: fontFamilyFor("regular") }}
-                accessibilityLabel="Søk i Marketplace"
-              />
-            </View>
+            <SearchBar
+              value={query}
+              onChangeText={setQuery}
+              placeholder="Søk listings, samarbeid …"
+              accessibilityLabel="Søk i Marketplace"
+            />
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}

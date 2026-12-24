@@ -11,7 +11,6 @@ export const duration = {
   fast: 150,
   base: 220,
   slow: 320,
-  fling: 180, // card/preview flung off-screen
   recenter: 500, // map camera recenter
   focus: 450, // map camera to a tapped pin (centred above the sheet; a pan, or a short zoom to street level)
   focusFar: 650, // the same when the tap also zooms in (the first one): the sheet arrives before the map rests
@@ -22,9 +21,7 @@ export const duration = {
 
 // Spring presets for `withSpring`.
 export const spring = {
-  snappy: { damping: 20, stiffness: 220, mass: 1 }, // preview / sheet settle / undo
-  gentle: { damping: 26, stiffness: 160, mass: 1 }, // content settle
-  card: { damping: 16, stiffness: 240, mass: 1 }, // crisp, tiny overshoot; Sveip's spring-back uses gesture.swipeReturnMs since 2026-11-18
+  snappy: { damping: 20, stiffness: 220, mass: 1 }, // the sliders' thumbs
   // The map's gorhom sheets after a drag (0572): critically damped, carries
   // the finger's speed, never past a snap (so never above the top one).
   sheet: { damping: 40, stiffness: 400, mass: 1, overshootClamping: true },
@@ -39,12 +36,19 @@ export const easing = {
   // sheet popped in; this one is 12 % (iOS sheet curve, 2026-11-27).
   sheet: [0.32, 0.72, 0, 1],
   exit: [0.3, 0, 0.8, 0.15], // things leaving — quick, accelerating
+  // Slow start, soft landing: a tab's page fading in (TabFade), whose first
+  // frames may come before the page is on screen.
+  fadeIn: [0.4, 0, 0.2, 1],
 } as const;
 
 // Sheet / overlay presentation.
 export const presentation = {
   enter: 320, // = duration.slow
   exit: 200,
+  // How long to wait after closing a sheet or overlay before the next step:
+  // another Modal (iOS refuses two at once), a toast (it would draw under
+  // the Modal), a share sheet or a page. The exit plus a margin (0982).
+  afterExit: 260,
   dismissRatio: 0.25, // drag past this fraction of the sheet height closes it
   dismissVelocity: 900, // px/s
 } as const;
@@ -59,8 +63,6 @@ export const origin = {
 
 // Gesture commit thresholds.
 export const gesture = {
-  flingVelocity: 600, // px/s past which a drag commits regardless of distance
-  dragCommitPx: 72, // px a card must travel to commit at low velocity
   // Swipe deck. Measured from a frame-by-frame screen recording of the
   // reference deck on the phone (2026-11-18) unless marked "chosen".
   swipeCommitRatio: 0.45, // × card width a slow drag must travel to commit (chosen; the clip had no slow drag-commit to read it from)

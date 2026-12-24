@@ -834,7 +834,7 @@ function AgePage(_: StepPageProps) {
                         ? "border-dangerText"
                         : emph
                           ? "border-ink"
-                          : "border-line"
+                          : "border-edge"
                     }`}
                     style={{
                       fontFamily: fontFamilyFor("medium"),

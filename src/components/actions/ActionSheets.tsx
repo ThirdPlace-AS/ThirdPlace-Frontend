@@ -9,6 +9,7 @@ import {
   Button,
   Chip,
   Input,
+  RadioMark,
   Sheet,
 } from "@/components/ui";
 import { showToastAfterSheet } from "@/components/Toast";
@@ -23,6 +24,7 @@ import {
 import { copyLink } from "@/lib/clipboard";
 import { isMember, useJoinedChats } from "@/lib/joinedChats";
 import { chats } from "@/fixtures";
+import { presentation } from "@/theme";
 
 // Shared action sheets, per the design (PDF p23): Del, Rapporter, Blokkere,
 // Forlate opplevelsen, Bli med på ventelisten. BLOCKED_CONTRACT_GAP: no share
@@ -97,7 +99,10 @@ export function ShareSheet({
                     return;
                   }
                   // The system share sheet, with the item link.
-                  setTimeout(() => void Share.share({ message: link }), 240);
+                  setTimeout(
+                    () => void Share.share({ message: link }),
+                    presentation.afterExit,
+                  );
                 }}
                 contentClassName="items-center gap-1"
               >
@@ -199,7 +204,7 @@ export function ItemActionsSheet({
               accessibilityRole="button"
               onPress={() => {
                 close();
-                if (a.afterClose) setTimeout(a.onPress, 240);
+                if (a.afterClose) setTimeout(a.onPress, presentation.afterExit);
                 else a.onPress();
               }}
               contentClassName="flex-row items-center gap-3 rounded-sm py-3"
@@ -255,11 +260,7 @@ export function ReportSheet({ onClose }: Base) {
               pressedScale={0.99}
             >
               <Text variant="label">{r}</Text>
-              <View
-                className={`h-5 w-5 rounded-full border-2 ${
-                  reason === r ? "border-ink bg-ink" : "border-line"
-                }`}
-              />
+              <RadioMark checked={reason === r} />
             </UIPressable>
           ))}
 

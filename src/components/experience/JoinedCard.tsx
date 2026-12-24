@@ -7,6 +7,7 @@ import type { MockExperience } from "@/fixtures";
 
 import { useExperienceJoin } from "../map/hooks/useExperienceJoin";
 import { joinedActions, useJoinSession } from "./joinedActions";
+import { presentation } from "@/theme";
 
 // «Du er med» on the page itself (review 2026-11-18 PR-03): once joined, the
 // page keeps what JoinedSheet showed for a moment (the time and meeting
@@ -64,7 +65,9 @@ export function JoinedCard({ experience }: { experience: MockExperience }) {
           onClose={() => setLeaving(false)}
           // After the sheet has gone: leaving unmounts this card, and the
           // sheet with it (one Modal at a time, 200 ms exit).
-          onConfirm={() => setTimeout(() => setUser("none"), 260)}
+          onConfirm={() =>
+            setTimeout(() => setUser("none"), presentation.afterExit)
+          }
         />
       ) : null}
     </View>

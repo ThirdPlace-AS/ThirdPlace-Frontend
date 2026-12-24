@@ -27,7 +27,7 @@ import { useLayoutEffect, useRef, useState, type ReactElement } from "react";
 import { Animated, Easing, View } from "react-native";
 
 import { useReducedMotion } from "@/hooks/useReducedMotion";
-import { duration } from "@/theme";
+import { duration, easing } from "@/theme";
 
 /** The scale a tab starts from as it fades in. */
 export const TAB_FADE_FROM_SCALE = 0.98;
@@ -40,7 +40,7 @@ export const TAB_FADE_MS = duration.slow;
 
 // Slow start, soft landing: the first frames change little, so a fade that
 // starts before the page is on screen loses nothing you would see.
-const CURVE = Easing.bezier(0.4, 0, 0.2, 1);
+const CURVE = Easing.bezier(...easing.fadeIn);
 
 /** Whether a tab's page fades in when it is opened. */
 export function tabFades(tab: string, reduced: boolean): boolean {

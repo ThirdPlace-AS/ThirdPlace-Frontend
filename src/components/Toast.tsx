@@ -8,7 +8,7 @@ import { Toaster, toast } from "sonner-native";
 import { LINK_TARGET, Icon, Pressable, Text } from "@/components/ui";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { useScreenReader } from "@/hooks/useScreenReader";
-import { duration, useElevation, gutterPx } from "@/theme";
+import { duration, useElevation, gutterPx, presentation } from "@/theme";
 
 const CARD_INSET = { marginHorizontal: gutterPx };
 // sonner's positioner has no height of its own (the toast inside is
@@ -71,7 +71,7 @@ export function showToast(t: ToastInput) {
 
 // Sheets exit in 200 ms; a toast fired from inside one would draw under the
 // Modal. Close the sheet first, then call this: it waits for the exit.
-const SHEET_EXIT_MS = 240;
+const SHEET_EXIT_MS = presentation.afterExit;
 export function showToastAfterSheet(t: ToastInput) {
   setTimeout(() => showToast(t), SHEET_EXIT_MS);
 }

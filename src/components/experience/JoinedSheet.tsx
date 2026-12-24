@@ -14,6 +14,7 @@ import {
 import type { MockExperience, MockSession } from "@/fixtures";
 
 import { joinedActions } from "./joinedActions";
+import { presentation } from "@/theme";
 
 // "Du er med" (Phase 18, from the screen benchmark: Airbnb's trip
 // confirmation, Uber's request card): after joining, the time and the
@@ -49,7 +50,7 @@ export function JoinedSheet({
           close={close}
           actions={joinedActions(experience, session, (run) => () => {
             close();
-            setTimeout(run, 240);
+            setTimeout(run, presentation.afterExit);
           })}
         />
       )}

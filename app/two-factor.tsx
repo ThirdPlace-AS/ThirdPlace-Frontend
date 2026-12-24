@@ -7,6 +7,7 @@ import {
   Icon,
   pageBody,
   Pressable as UIPressable,
+  RadioMark,
   Screen,
   Section,
   Sheet,
@@ -116,15 +117,7 @@ function TwoFactorPage() {
                         {m.hint}
                       </Text>
                     </View>
-                    <View
-                      className={`h-5 w-5 items-center justify-center rounded-full border-2 ${
-                        picked ? "border-ink bg-ink" : "border-line"
-                      }`}
-                    >
-                      {picked ? (
-                        <Icon name="checkmark" size="sm" tone="onInk" />
-                      ) : null}
-                    </View>
+                    <RadioMark checked={picked} />
                   </UIPressable>
                 );
               })}

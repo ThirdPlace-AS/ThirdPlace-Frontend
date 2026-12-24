@@ -59,7 +59,7 @@ import { MonthGrid } from "@/components/MonthGrid";
 import { useGoing } from "@/components/map/hooks/useGoing";
 import { env } from "@/lib/env";
 import { isMember, joinChat, useJoinedChats } from "@/lib/joinedChats";
-import { useScheme, media } from "@/theme";
+import { useScheme, media, presentation } from "@/theme";
 
 import { useExperienceSession } from "./useExperienceSession";
 
@@ -600,7 +600,7 @@ export function MeetingMap({
         onShowOnMap={() => {
           setFull(false);
           // After the Overlay's exit, so no Modal is left over the map.
-          setTimeout(onShowOnMap, 250);
+          setTimeout(onShowOnMap, presentation.afterExit);
         }}
       />
     </>

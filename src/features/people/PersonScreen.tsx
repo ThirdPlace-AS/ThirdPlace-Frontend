@@ -56,13 +56,14 @@ import { myHostedPublic } from "./myHosted";
 import { CoverTopBar, useCoverInset } from "./CoverTopBar";
 import { PersonProfileBody } from "./PersonProfileBody";
 import { ownFollowsHref, ProfileCounts, type FollowTab } from "./ProfileCounts";
+import { presentation } from "@/theme";
 
 // The body draws its cover edge to edge and keeps the gutter itself (0861).
 const PROFILE_PAGE = "grow pb-12";
 const PROFILE_PAGE_STYLE = { flexGrow: 1, paddingBottom: 48 } as const;
 
 // Sheets close in 200 ms; the next one opens after that (one Modal at a time).
-const SHEET_SWAP_MS = 260;
+const SHEET_SWAP_MS = presentation.afterExit;
 
 type SubSheet = "report" | "block";
 

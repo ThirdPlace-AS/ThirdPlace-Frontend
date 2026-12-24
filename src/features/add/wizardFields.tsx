@@ -8,6 +8,7 @@ import {
   IconButton,
   type IconName,
   Pressable as UIPressable,
+  RadioMark,
   SearchBar,
   Sheet,
   StepContent,
@@ -316,11 +317,7 @@ export function SelectRow({
           {hint}
         </Text>
       </View>
-      <View
-        className={`h-5 w-5 rounded-full border-2 ${
-          selected ? "border-ink bg-ink" : "border-edge"
-        }`}
-      />
+      <RadioMark checked={selected} />
     </Pressable>
   );
 }

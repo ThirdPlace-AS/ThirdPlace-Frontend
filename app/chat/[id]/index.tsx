@@ -30,6 +30,7 @@ import {
   Text,
   Button,
   type IconName,
+  useInAppTextScale,
   useLargeText,
 } from "@/components/ui";
 import { useGuestMode } from "@/components/map/hooks/useGuestMode";
@@ -430,6 +431,8 @@ function Composer({
   onSend: (text: string) => void;
 }) {
   const colors = useThemeColors();
+  // «Større tekst» reaches the composer as it does Input (0981).
+  const textScale = useInAppTextScale();
   const input = useRef<TextInputInstance>(null);
   const [initial] = useState(() => chatDraft(chatId));
   const text = useRef(initial);
@@ -463,8 +466,11 @@ function Composer({
       <View className="flex-row items-end gap-2">
         <TextInput
           accessibilityLabel="Melding"
-          className="max-h-28 flex-1 rounded-lg border border-line bg-surface px-4 py-3 text-ink"
-          style={{ fontFamily: fontFamilyFor("regular"), fontSize: 16 }}
+          className="max-h-28 flex-1 rounded-lg border border-edge bg-surface px-4 py-3 text-ink"
+          style={{
+            fontFamily: fontFamilyFor("regular"),
+            fontSize: 16 * textScale,
+          }}
           placeholder="Skriv en melding …"
           placeholderTextColor={colors.muted}
           ref={input}

@@ -53,6 +53,7 @@ import { editOf } from "./StartFrom";
 import { SubmittedState } from "./ReviewSteps";
 import { StepBody } from "./StepBody";
 import { firstOpenStep, KindMenu, SaveDraftSheet } from "./KindMenu";
+import { presentation } from "@/theme";
 
 export { moveStep, restoreStep } from "./wizardData";
 export { withStepPhotos } from "./StartFrom";
@@ -444,7 +445,7 @@ export function AddWizard() {
         onDiscard={() => {
           setAskDiscard(false);
           // After the sheet's exit, so the step does not swap under it.
-          setTimeout(leaveFirstStep, 240);
+          setTimeout(leaveFirstStep, presentation.afterExit);
         }}
       />
       <SaveDraftSheet
@@ -454,12 +455,12 @@ export function AddWizard() {
           const req = pendingSeed;
           setPendingSeed(null);
           saveAddDraft(draft);
-          if (req) setTimeout(() => seed(req), 240);
+          if (req) setTimeout(() => seed(req), presentation.afterExit);
         }}
         onDiscard={() => {
           const req = pendingSeed;
           setPendingSeed(null);
-          if (req) setTimeout(() => seed(req), 240);
+          if (req) setTimeout(() => seed(req), presentation.afterExit);
         }}
       />
       <SaveDraftSheet
@@ -468,11 +469,11 @@ export function AddWizard() {
         onSave={() => {
           setAskSave(false);
           saveAddDraft(draft);
-          setTimeout(leaveFirstStep, 240);
+          setTimeout(leaveFirstStep, presentation.afterExit);
         }}
         onDiscard={() => {
           setAskSave(false);
-          setTimeout(leaveFirstStep, 240);
+          setTimeout(leaveFirstStep, presentation.afterExit);
         }}
       />
     </Screen>
