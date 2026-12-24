@@ -39,6 +39,7 @@ import { placeOwner } from "@/lib/stories";
 import { usePageScroll } from "@/components/pageScroll";
 import { ReviewsSection } from "@/components/reviews/ReviewsSection";
 import {
+  Divider,
   Icon,
   LoadingImage,
   Text,
@@ -360,7 +361,7 @@ export function PlacePage({
             </View>
           )}
 
-          <View className="h-px bg-line" />
+          <Divider />
 
           <View className="gap-1">
             <InfoRow
@@ -448,12 +449,12 @@ export function PlacePage({
           />
           {isMenuVenue(place) ? (
             <>
-              <View className="h-px bg-line" />
+              <Divider />
               <MenuSection place={place} onNavigate={onNavigate} />
             </>
           ) : null}
 
-          <View className="h-px bg-line" />
+          <Divider />
 
           <View ref={reviewsAnchor} collapsable={false}>
             <ReviewsSection
@@ -462,7 +463,7 @@ export function PlacePage({
             />
           </View>
 
-          <View className="h-px bg-line" />
+          <Divider />
 
           <View className="gap-3">
             <Text variant="h1" accessibilityRole="header">
@@ -577,11 +578,11 @@ export function PlacePage({
             </View>
           ) : null}
 
-          <View className="h-px bg-line" />
+          <Divider />
 
           <KnowSection items={placeThingsToKnow(place)} />
 
-          <View className="h-px bg-line" />
+          <Divider />
 
           <View className="gap-1">
             <FooterLink

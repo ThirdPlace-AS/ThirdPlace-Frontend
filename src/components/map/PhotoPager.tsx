@@ -147,7 +147,7 @@ export function PhotoPager({
                 // 8 pt with a soft shadow (HIG review PAGES-10).
                 style={DOT}
                 className={`rounded-full ${
-                  i === Math.min(index, 4) ? "bg-white" : "bg-white/50"
+                  i === Math.min(index, 4) ? "bg-onMedia" : "bg-onMedia/50"
                 }`}
               />
             ))}

@@ -2,8 +2,8 @@ import { describe, expect, it, jest } from "@jest/globals";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 
 import { GuestLock } from "@/components/GuestLock";
-import { SearchBar } from "@/components/SearchBar";
 import { EmptyState } from "@/components/states/StateView";
+import { SearchBar } from "@/components/ui";
 
 describe("foundation components", () => {
   it("GuestLock shows the message", () => {

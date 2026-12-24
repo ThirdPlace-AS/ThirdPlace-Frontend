@@ -194,14 +194,14 @@ export function PhotoCarousel({
                   key={k}
                   style={{ width: 8, height: 4 }}
                   className={`rounded-full ${
-                    k === idx ? "bg-white" : "bg-white/30"
+                    k === idx ? "bg-onMedia" : "bg-onMedia/50"
                   }`}
                 />
               ) : (
                 <View
                   key={k}
                   className={`h-1 flex-1 rounded-full ${
-                    k === idx ? "bg-white" : "bg-white/30"
+                    k === idx ? "bg-onMedia" : "bg-onMedia/50"
                   }`}
                 />
               ),

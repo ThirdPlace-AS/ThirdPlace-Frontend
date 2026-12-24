@@ -13,6 +13,7 @@ import Animated, {
 } from "react-native-reanimated";
 
 import {
+  Divider,
   useLargeText,
   Header,
   Icon,
@@ -273,7 +274,7 @@ function ChatContent() {
         </View>
         <View className="h-2" />
         <Animated.View pointerEvents="none" style={hairline}>
-          <View className="h-px bg-line" />
+          <Divider />
         </Animated.View>
       </View>
 

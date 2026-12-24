@@ -39,6 +39,7 @@ import { usePageScroll } from "@/components/pageScroll";
 import { ReviewsSection } from "@/components/reviews/ReviewsSection";
 import { sortReviews } from "@/components/reviews/reviewSort";
 import {
+  Divider,
   Avatar,
   Icon,
   PhotoViewer,
@@ -353,7 +354,7 @@ export function ExperiencePage({
             <JoinedCard experience={exp} />
           ) : null}
 
-          <View className="h-px bg-line" />
+          <Divider />
 
           {/* Icon rows (the reference's host / where / time / included / review). */}
           <View className="gap-1">
@@ -467,7 +468,7 @@ export function ExperiencePage({
           {preview ? null : (
             <MomentsRow tag={{ kind: "experience", id: exp.id }} />
           )}
-          <View className="h-px bg-line" />
+          <Divider />
 
           <PreviewPart preview={preview} label="stegene" onEdit={edit("plan")}>
             {preview && exp.itinerary.length === 0 ? (
@@ -486,7 +487,7 @@ export function ExperiencePage({
             )}
           </PreviewPart>
 
-          <View className="h-px bg-line" />
+          <Divider />
 
           {/* A new experience has no reviews: the preview leaves them out. */}
           {preview ? null : (
@@ -498,7 +499,7 @@ export function ExperiencePage({
                 />
               </View>
 
-              <View className="h-px bg-line" />
+              <Divider />
             </>
           )}
 
@@ -506,7 +507,7 @@ export function ExperiencePage({
             <AvailabilitySection exp={exp} />
           </PreviewPart>
 
-          <View className="h-px bg-line" />
+          <Divider />
 
           <PreviewPart
             preview={preview}
@@ -619,13 +620,13 @@ export function ExperiencePage({
             )}
           </View>
 
-          <View className="h-px bg-line" />
+          <Divider />
 
           <PreviewPart preview={preview} label="rammene" onEdit={edit("frame")}>
             <ThingsToKnowSection exp={exp} />
           </PreviewPart>
 
-          {preview ? null : <View className="h-px bg-line" />}
+          {preview ? null : <Divider />}
 
           {/* Footer links. No "Sjekk inn når du er der": with no GPS
               arrival check it always said "Du er fremme!" (review
@@ -731,7 +732,7 @@ function ExperienceSkeleton() {
         <Skeleton pulse={pulse} height={26} width="95%" rounded="sm" />
         <Skeleton pulse={pulse} height={14} width="40%" rounded="sm" />
       </View>
-      <View className="h-px bg-line" />
+      <Divider />
       <View className="gap-6">
         {[0, 1, 2].map((i) => (
           <View key={i} className="flex-row items-center gap-4">

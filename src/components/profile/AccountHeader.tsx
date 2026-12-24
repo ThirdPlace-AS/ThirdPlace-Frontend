@@ -11,10 +11,9 @@
 import type { ReactNode } from "react";
 import { View } from "react-native";
 
-import { Avatar } from "@/components/Avatar";
 import { openStories } from "@/components/stories/StoryRows";
 import { StoryRing, ringedSize } from "@/components/stories/StoryRing";
-import { Pressable, Text } from "@/components/ui";
+import { Avatar, Pressable, Text } from "@/components/ui";
 import { liveStoriesOf, ringOf, useStoriesState } from "@/lib/stories";
 
 import type { PhotoSource } from "@/fixtures/photoSource";

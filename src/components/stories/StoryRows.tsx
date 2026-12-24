@@ -2,7 +2,7 @@ import { router, type Href } from "expo-router";
 import { useMemo } from "react";
 import { ScrollView, View } from "react-native";
 
-import { Text } from "@/components/ui";
+import { Divider, Text } from "@/components/ui";
 import { libThumb } from "@/fixtures/images";
 import { useFollowing } from "@/lib/following";
 import { useMyGroupIds } from "@/lib/groupMembership";
@@ -205,7 +205,7 @@ export function MomentsRow({
   // Inside the page's own padding, as its other sections.
   return (
     <>
-      {divider ? <View className="h-px bg-line" /> : null}
+      {divider ? <Divider /> : null}
       <View className="gap-3">
         <Text variant="h1" accessibilityRole="header">
           {title}

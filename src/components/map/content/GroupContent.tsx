@@ -2,7 +2,6 @@ import { router, type Href } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
 
-import { Avatar } from "@/components/Avatar";
 import { FaceStack } from "@/components/FaceStack";
 import { GuestLock } from "@/components/GuestLock";
 import { SignInPrompt } from "@/components/SignInPrompt";
@@ -30,6 +29,7 @@ import { joinGroup, leaveGroup, useIsGroupMember } from "@/lib/groupMembership";
 import { groupOwner } from "@/lib/stories";
 import { MomentsRow } from "@/components/stories/StoryRows";
 import {
+  Avatar,
   Button,
   Chip,
   initialsOf,

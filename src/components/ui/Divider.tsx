@@ -1,6 +1,7 @@
-// Divider — hairline separator in the `line` colour. `inset` indents it to
-// align with row content (e.g. past a leading avatar/icon).
-import { StyleSheet, View } from "react-native";
+// Divider — a 1 dp separator in the `line` colour, the weight of every section
+// line in the app (0983: the pages drew it by hand as `h-px bg-line`). `inset`
+// indents it to align with row content (e.g. past a leading avatar/icon).
+import { View } from "react-native";
 
 import { separatorClass } from "./base/separator";
 
@@ -10,7 +11,7 @@ export function Divider({ inset = 0 }: { inset?: number }) {
       accessible={false}
       importantForAccessibility="no"
       className={separatorClass}
-      style={{ height: StyleSheet.hairlineWidth, marginLeft: inset }}
+      style={{ height: 1, marginLeft: inset }}
     />
   );
 }

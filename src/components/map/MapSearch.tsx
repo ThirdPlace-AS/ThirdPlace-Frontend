@@ -4,6 +4,7 @@ import { Keyboard, Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import {
+  SearchBar,
   useTitleWrap,
   LINK_SLOP,
   ICON_SLOP,
@@ -18,7 +19,6 @@ import {
 } from "@/components/ui";
 import { experienceById, placeById } from "@/fixtures";
 import { coverForPlace, libThumb, smallImage } from "@/fixtures/images";
-import { SearchBar } from "@/components/SearchBar";
 import { wrapFactsLine } from "@/lib/factsLine";
 
 import { useRecentSearches } from "./hooks/useRecentSearches";

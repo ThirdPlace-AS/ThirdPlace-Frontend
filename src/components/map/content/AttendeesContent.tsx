@@ -1,9 +1,8 @@
 import { View } from "react-native";
 
-import { Avatar } from "@/components/Avatar";
 import { attendeesForExperience, experienceById, people } from "@/fixtures";
 import { libImage, type LibraryKey } from "@/fixtures/images";
-import { Text } from "@/components/ui";
+import { Avatar, Text } from "@/components/ui";
 import { goingLabel, useShowMeAsAttendee } from "@/lib/going";
 import { photoSource, useMyProfile } from "@/lib/myProfile";
 

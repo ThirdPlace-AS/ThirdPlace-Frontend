@@ -35,7 +35,7 @@ import {
 import { coverForPlace, imagePreview, libThumb } from "@/fixtures/images";
 import { useFocusOnMount } from "@/hooks/useFocusOnMount";
 import { distanceLabelFor } from "@/lib/origin";
-import { useThemeColors } from "@/theme";
+import { media, useThemeColors } from "@/theme";
 
 import { SEARCH_MAX } from "../data/limits";
 import { useOnbDraft, type OnbDraft } from "../draft";
@@ -67,8 +67,8 @@ const toggle = (list: readonly string[], v: string) =>
 const tileHeight = (screenH: number) =>
   Math.round(Math.min(128, Math.max(96, screenH * 0.14)));
 
-/** The prototype's .ktile::after, in its photo ink (26, 15, 8). */
-const TILE_SHADE = ["rgba(26,15,8,0)", "rgba(26,15,8,0.76)"] as const;
+/** The prototype's .ktile::after, in its photo ink. */
+const TILE_SHADE = media.tileFoot;
 
 function KindTile({
   label,

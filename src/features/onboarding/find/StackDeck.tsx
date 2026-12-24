@@ -85,11 +85,7 @@ const ACTIVATE_PX = 6;
 const VEIL_NEXT = 0.55;
 const VEIL_BACK = 0.75;
 // The name's backing fades in from the photo instead of a hard-edged band.
-const WORDS_FADE = [
-  "rgba(0,0,0,0)",
-  "rgba(0,0,0,0.45)",
-  "rgba(0,0,0,0.75)",
-] as const;
+const WORDS_FADE = media.nameFoot;
 // Each action takes the same column, so the three sit evenly and centred
 // whatever their labels' widths; the discs share one centre line.
 const ACTION_COL = 88;
@@ -333,7 +329,7 @@ function Card({
               <View
                 key={k}
                 style={{ width: 8, height: 4 }}
-                className={`rounded-full ${n === Math.min(photo, photos.length - 1) ? "bg-white" : "bg-white/30"}`}
+                className={`rounded-full ${n === Math.min(photo, photos.length - 1) ? "bg-onMedia" : "bg-onMedia/50"}`}
               />
             ))}
           </Animated.View>
@@ -407,7 +403,7 @@ function Card({
   );
 }
 
-const PILLS_FADE = ["rgba(0,0,0,0.3)", "rgba(0,0,0,0)"] as const;
+const PILLS_FADE = media.topFade;
 const PILLS_FADE_H = 48;
 /** At most this many vibe chips under the name (one row, as on Sveip). */
 const VIBES = 3;

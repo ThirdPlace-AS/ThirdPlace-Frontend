@@ -67,6 +67,14 @@ export const media = {
   /** A photo card's foot, so white text reads over any photo (Profil's
    *  Neste plan, 2026-12-19): clear at the top, dark under the words. */
   photoFoot: ["rgba(0,0,0,0)", "rgba(0,0,0,0.2)", "rgba(0,0,0,0.7)"] as const,
+  /** The onboarding stack card's name over its photo: darker than photoFoot,
+   *  the name is large and sits low (0983, was literals in StackDeck). */
+  nameFoot: ["rgba(0,0,0,0)", "rgba(0,0,0,0.45)", "rgba(0,0,0,0.75)"] as const,
+  /** A light shade from a photo's top edge, under pills drawn there. */
+  topFade: ["rgba(0,0,0,0.3)", "rgba(0,0,0,0)"] as const,
+  /** An interest tile's foot in the onboarding prototype's warm photo ink
+   *  (26, 15, 8), so its label reads over any photo. */
+  tileFoot: ["rgba(26,15,8,0)", "rgba(26,15,8,0.76)"] as const,
   /** Swipe card foot: the photo fades into `deck`, which then stays solid
    *  down behind the action row (the shadow is the card's, not a panel's). */
   gradientFoot: [
