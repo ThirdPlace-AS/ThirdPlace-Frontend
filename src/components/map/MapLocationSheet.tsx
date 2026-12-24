@@ -35,15 +35,23 @@ export function MapLocationSheet({
       <View className="items-center">
         <CategoryArt name="location" size={96} />
       </View>
-      <Text variant="caption" tone="muted">
+      {/* One body line, the explanation role in every sheet; the notices
+          below share one text role and the card radius (sheets review
+          2026-12-24: caption and label, rounded-sm). */}
+      <Text variant="body" tone="muted">
         Vi bruker posisjonen din bare til å vise steder og opplevelser i
         nærheten. Du kan også velge et område manuelt.
       </Text>
 
       {denied ? (
-        <View className="flex-row items-start gap-2 rounded-sm border border-line bg-surfaceMuted px-3 py-2">
+        <View className="flex-row items-start gap-2 rounded-sm border border-line bg-surfaceMuted p-3">
           <Icon name="information-circle-outline" size="md" tone="muted" />
-          <Text variant="caption" tone="muted" className="flex-1">
+          <Text
+            variant="label"
+            weight="regular"
+            tone="muted"
+            className="flex-1"
+          >
             Posisjon er avslått. Du kan slå den på i innstillinger, eller velge
             et område under.
           </Text>
@@ -51,9 +59,14 @@ export function MapLocationSheet({
       ) : null}
 
       {unavailable ? (
-        <View className="flex-row items-start gap-2 rounded-sm border border-line bg-surfaceMuted px-3 py-2">
+        <View className="flex-row items-start gap-2 rounded-sm border border-line bg-surfaceMuted p-3">
           <Icon name="warning-outline" size="md" tone="muted" />
-          <Text variant="caption" tone="muted" className="flex-1">
+          <Text
+            variant="label"
+            weight="regular"
+            tone="muted"
+            className="flex-1"
+          >
             Fant ikke posisjonen din. Sjekk at posisjon er slått på i telefonen
             og prøv igjen, eller velg et område under.
           </Text>
@@ -61,7 +74,7 @@ export function MapLocationSheet({
       ) : null}
 
       {granted && areaLabel ? (
-        <View className="flex-row items-center gap-2 rounded-sm border border-success bg-success/10 px-3 py-2">
+        <View className="flex-row items-center gap-2 rounded-sm border border-success bg-success/10 p-3">
           <Icon name="location" size="md" tone="success" />
           <Text variant="label" weight="regular" className="flex-1">
             {areaLabel}

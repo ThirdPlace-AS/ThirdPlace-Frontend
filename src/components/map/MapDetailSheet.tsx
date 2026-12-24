@@ -45,6 +45,7 @@ import {
   HeartToggle,
   BACK_ICON,
   IconButton,
+  type IconButtonSize,
   RootPortal,
   SheetHeader,
   Skeleton,
@@ -67,7 +68,6 @@ import {
   presentation,
   spring,
   useElevation,
-  gutterPx,
   useThemeColors,
 } from "@/theme";
 
@@ -112,6 +112,10 @@ const SHEET_SPRING = { ...spring.sheet };
 // undefined, or gorhom puts back its English default label).
 // The page sheet's handle; the floating card is placed under it (0581).
 const PAGE_HANDLE_H = 24;
+// The header keeps the body sides (px-6, the page sides since 0555), so the
+// name and the buttons line up with the content (sheets review 2026-12-24:
+// the header sat at 16, the body at 24).
+const HEADER_SIDE = { paddingHorizontal: 24 } as const;
 const BACKDROP_SILENT = {
   accessible: false,
   accessibilityLabel: null,
@@ -756,10 +760,7 @@ export const MapDetailSheet = memo(
                   // Under the page top bar it has faded out: no stray taps.
                   renderToHardwareTextureAndroid
                   pointerEvents={isPage && topIsPage ? "none" : "auto"}
-                  style={[
-                    { paddingHorizontal: gutterPx, overflow: "hidden" },
-                    headerStyle,
-                  ]}
+                  style={[HEADER_SIDE, { overflow: "hidden" }, headerStyle]}
                 >
                   <View className="pb-2" onLayout={onHeaderLayout}>
                     <SheetHeader
@@ -779,7 +780,11 @@ export const MapDetailSheet = memo(
                       }
                       onBack={nested ? onBack : undefined}
                       onClose={onClose}
-                      actions={pageInfo ? <ShareSave info={pageInfo} /> : null}
+                      actions={
+                        pageInfo ? (
+                          <ShareSave info={pageInfo} size="sm" />
+                        ) : null
+                      }
                     />
                   </View>
                 </Animated.View>
@@ -973,8 +978,15 @@ const PeekTitle = memo(function PeekTitle({
 // and save. Grows in with the drag; tappable only once the page is settled.
 /** Del + Lagre for a page (experience or place): in the page top bar, and
  *  next to ✕ in the sheet header at the lower snaps (they left the page
- *  body: no fact twice). */
-function ShareSave({ info }: { info: PageInfo }) {
+ *  body: no fact twice). `size="sm"` in the sheet header, the ✕'s size
+ *  (sheets review 2026-12-24: they were a size larger than it). */
+function ShareSave({
+  info,
+  size = "md",
+}: {
+  info: PageInfo;
+  size?: IconButtonSize;
+}) {
   const { isGuest } = useGuestMode();
   const { isSaved, toggle } = useMapSaved();
   const [promptOpen, setPromptOpen] = useState(false);
@@ -984,6 +996,7 @@ function ShareSave({ info }: { info: PageInfo }) {
       <IconButton
         icon="share-outline"
         label="Del"
+        size={size}
         onPress={() =>
           void Share.share({ message: info.shareMessage }).catch(() => {})
         }
@@ -993,6 +1006,7 @@ function ShareSave({ info }: { info: PageInfo }) {
       <HeartToggle
         kind="bookmark"
         selected={saved}
+        size={size}
         variant="ghost"
         onToggle={() => (isGuest ? setPromptOpen(true) : toggle(info.savedKey))}
       />
@@ -1129,7 +1143,7 @@ function PeekSkeleton({ pulse }: { pulse: SharedValue<number> }) {
     >
       <View
         className="h-12 flex-row items-center gap-3 pb-2"
-        style={{ paddingHorizontal: gutterPx }}
+        style={HEADER_SIDE}
       >
         {/* The name and its line (PeekTitle). */}
         <View className="flex-1 gap-2">

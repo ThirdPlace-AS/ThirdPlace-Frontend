@@ -387,7 +387,9 @@ function ViewerBody({
           pointerEvents="box-none"
           className="flex-row items-center justify-between px-gutter"
         >
-          <View className="w-10" />
+          {/* As wide as the ✕ (an md IconButton, 40), so the count sits in
+              the middle (sheets review 2026-12-24: w-10 is 35 on native). */}
+          <View style={{ width: 40 }} />
           <Text variant="label">{`${current + 1} av ${n}`}</Text>
           <IconButton icon="close" label="Lukk" onPress={onClose} />
         </View>

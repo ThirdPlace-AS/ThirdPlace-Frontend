@@ -413,9 +413,12 @@ export const MapBrowseSheet = memo(function MapBrowseSheet({
                   />
                 )
               ) : (
+                // The empty-result line every sheet uses (body muted; sheets
+                // review 2026-12-24: it was a caption). Not StateView: that
+                // needs a title, and there is only this line.
                 <View className="items-center gap-3 py-12">
                   <Icon name="compass-outline" size="xl" tone="muted" />
-                  <Text variant="caption" tone="muted" className="text-center">
+                  <Text variant="body" tone="muted" className="text-center">
                     {emptyMessage}
                   </Text>
                 </View>

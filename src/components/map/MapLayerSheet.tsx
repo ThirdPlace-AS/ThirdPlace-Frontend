@@ -14,9 +14,10 @@ import {
 } from "./mapStyles";
 
 import type { PhotoSource } from "@/fixtures/photoSource";
-// Kartlag, laid out after the founder's reference (2026-11-07): a centred
-// title and preview tiles in a three-column grid, the name under each and a
-// pink ring on the one in use.
+// Kartlag, laid out after the founder's reference (2026-11-07): preview tiles
+// in a three-column grid, the name under each and a pink ring on the one in
+// use. The title sits left like every other sheet's (sheets review
+// 2026-12-24; the reference centred it).
 // - Karttype (founder, 2026-11-07): Standard, Satellitt, Terreng.
 // - Kartstil: Auto (follow the time of day) and the four times of day; ⓘ says
 //   what Auto does and credits the previews' map sources.
@@ -97,6 +98,11 @@ export function MapLayerSheet({
   };
   const tileWidth =
     width > 0 ? Math.floor((width - GAP * (COLUMNS - 1)) / COLUMNS) : 0;
+  // The pixels the floor leaves go into the gaps, so the third tile ends on
+  // the gutter like the first starts on it (sheets review 2026-12-24: the
+  // right edge sat off the left's). Whole or half pixels: the sum is exact.
+  const gap =
+    tileWidth > 0 ? (width - tileWidth * COLUMNS) / (COLUMNS - 1) : GAP;
   const satelliteUri = satellitePreviewUri(tileWidth);
 
   const typeTiles = MAP_TYPES.map((t) => ({
@@ -130,17 +136,24 @@ export function MapLayerSheet({
   ];
 
   return (
-    <Sheet visible={visible} onClose={close} title="Kartlag" centerTitle>
+    <Sheet visible={visible} onClose={close} title="Kartlag">
       <View
         testID="kartlag-body"
         className="gap-6"
-        onLayout={(e) => setWidth(Math.round(e.nativeEvent.layout.width))}
+        // Down, not to the nearest: a width rounded up made the tiles one
+        // pixel too wide for the row, and the third wrapped.
+        onLayout={(e) => setWidth(Math.floor(e.nativeEvent.layout.width))}
       >
         <View className="gap-3">
           <Text variant="title" accessibilityRole="header">
             Karttype
           </Text>
-          <TileGrid label="Karttype" tiles={typeTiles} tileWidth={tileWidth} />
+          <TileGrid
+            label="Karttype"
+            tiles={typeTiles}
+            tileWidth={tileWidth}
+            gap={gap}
+          />
         </View>
 
         <View className="gap-3">
@@ -154,6 +167,9 @@ export function MapLayerSheet({
               size="sm"
               variant="ghost"
               selected={info}
+              // The row keeps the heading's height, so Kartstil sits as far
+              // above its tiles as Karttype does above its own.
+              className="-my-2"
               onPress={() => setInfo((v) => !v)}
             />
           </View>
@@ -172,7 +188,12 @@ export function MapLayerSheet({
               </Text>
             </View>
           ) : null}
-          <TileGrid label="Kartstil" tiles={styleTiles} tileWidth={tileWidth} />
+          <TileGrid
+            label="Kartstil"
+            tiles={styleTiles}
+            tileWidth={tileWidth}
+            gap={gap}
+          />
         </View>
       </View>
     </Sheet>
@@ -191,17 +212,20 @@ function TileGrid({
   label,
   tiles,
   tileWidth,
+  gap,
 }: {
   label: string;
   tiles: Tile[];
   tileWidth: number;
+  /** Across and down alike. */
+  gap: number;
 }) {
   return (
     <View
       accessibilityRole="radiogroup"
       accessibilityLabel={label}
       className="flex-row flex-wrap"
-      style={{ gap: GAP }}
+      style={{ gap }}
     >
       {tileWidth > 0
         ? tiles.map((t) => (

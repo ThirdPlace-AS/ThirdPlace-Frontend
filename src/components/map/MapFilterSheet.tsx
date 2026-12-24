@@ -3,7 +3,6 @@ import {
   useCallback,
   useEffect,
   useMemo,
-  useRef,
   useState,
   type Dispatch,
   type SetStateAction,
@@ -17,12 +16,12 @@ import {
   Card,
   Chip,
   Icon,
+  LINK_SLOP,
   Pressable as UIPressable,
   Sheet,
   Text,
   useSheetSettled,
 } from "@/components/ui";
-import { gutterPx, useElevation } from "@/theme";
 import { Calendar } from "@/components/Calendar";
 import { CheckboxRow } from "@/components/CheckboxRow";
 import { PriceHistogram } from "./PriceHistogram";
@@ -206,6 +205,8 @@ export function pickedMeta(n: number): string | undefined {
 
 // A titled block on the flat sheet, split from the one above by a hairline
 // (benchmark F1: PDF p5 and the reference draw flat sections, not cards).
+// The heading is `h2`, a step above its rows (sheets review 2026-12-24: it
+// was `body semibold`, the same as Kategori's rows).
 function Section({
   title,
   subtitle,
@@ -218,7 +219,7 @@ function Section({
   return (
     <View className="gap-3 border-t border-line pb-2 pt-6">
       <View className="gap-1">
-        <Text variant="body" weight="semibold">
+        <Text variant="h2" accessibilityRole="header">
           {title}
         </Text>
         {subtitle ? (
@@ -329,10 +330,11 @@ const CategoryRow = memo(function CategoryRow({
       // activities mounted up front made Filtre slow to open (0319).
       lazy
     >
+      {/* `md` chips like the sheet's other groups (sheets review
+          2026-12-24: these were `sm`). */}
       <View className="flex-row flex-wrap gap-2 pb-3 pt-1">
         <Chip
           variant="outline"
-          size="sm"
           role="checkbox"
           label="Alle"
           selected={whole}
@@ -342,7 +344,6 @@ const CategoryRow = memo(function CategoryRow({
           <Chip
             key={i.id}
             variant="outline"
-            size="sm"
             role="checkbox"
             label={i.label}
             selected={picks.includes(i.id)}
@@ -372,7 +373,9 @@ function ChipGroup({
     ? items
     : items.filter((t, i) => i < visible || selected(t.label));
   return (
-    <View className="gap-3">
+    // gap-1 + the link's py-3: its text sits 16 under the chips as before,
+    // with a 48 dp tall target (sheets review 2026-12-24: it was py-1).
+    <View className="gap-1">
       <View className="flex-row flex-wrap gap-2">
         {shown.map((t) => (
           <TypeChip
@@ -384,14 +387,14 @@ function ChipGroup({
           />
         ))}
       </View>
-      {expanded ? (
-        items.length > visible
-      ) : shown.length < items.length ? (
+      {/* Folded: only while something is hidden. Open: «Vis mindre» folds it
+          again (the old ternary rendered `false` there, so it never showed). */}
+      {(expanded ? items.length > visible : shown.length < items.length) ? (
         <UIPressable
           accessibilityRole="button"
           accessibilityState={{ expanded }}
           onPress={() => setExpanded((e) => !e)}
-          contentClassName="flex-row items-center gap-1 py-1"
+          contentClassName="flex-row items-center gap-1 py-3"
         >
           <Text variant="body" weight="semibold" className="underline">
             {expanded ? "Vis mindre" : "Vis mer"}
@@ -429,14 +432,17 @@ const ACCESSIBILITY_GROUPS: { title: string; items: AccessibilityOption[] }[] =
     },
   ];
 
-// One card of the top Where/When/Who accordion (single-open). Collapsed shows a
-// muted label (left) + bold value (right); expanded shows a large title and the
-// children beneath — matching the reference Where/When/Who flow.
+// One row of the top Where/When/Who accordion (single-open). Collapsed shows a
+// muted label (left) + bold value (right); expanded shows a title and the
+// children beneath — matching the reference Where/When/Who flow. The three
+// rows sit in one flat bordered group split by hairlines (sheets review
+// 2026-12-24: three shadowed cards outweighed the flat sections below).
 function SearchRow({
   label,
   title,
   value,
   open,
+  divider = false,
   onToggle,
   children,
 }: {
@@ -444,64 +450,60 @@ function SearchRow({
   title: string;
   value: string;
   open: boolean;
+  /** A hairline above the row (every row but the first). */
+  divider?: boolean;
   onToggle: () => void;
   children: React.ReactNode;
 }) {
-  // Soft card shadow for the Where/When/Who cards (className can't express
-  // an arbitrary cross-platform shadow, so it lives in a style object).
-  const cardShadow = useElevation().card;
-  if (open) {
-    return (
-      <Card style={cardShadow} className="gap-4">
+  return (
+    <View className={divider ? "border-t border-line" : undefined}>
+      {open ? (
+        <View className="gap-4 p-4">
+          <UIPressable
+            accessibilityRole="button"
+            accessibilityState={{ expanded: true }}
+            onPress={onToggle}
+            contentClassName="flex-row items-center justify-between"
+          >
+            <Text variant="h2" accessibilityRole="text">
+              {title}
+            </Text>
+            <Icon name="chevron-up" size="md" tone="ink" />
+          </UIPressable>
+          {children}
+        </View>
+      ) : (
         <UIPressable
           accessibilityRole="button"
-          accessibilityState={{ expanded: true }}
+          accessibilityState={{ expanded: false }}
+          accessibilityLabel={`${label}, ${value}`}
           onPress={onToggle}
-          contentClassName="flex-row items-center justify-between"
+          contentClassName="flex-row items-center justify-between gap-2 p-4"
+          feedback="fill"
         >
-          <Text variant="h2" weight="bold" accessibilityRole="text">
-            {title}
+          <Text variant="body" tone="muted" className="shrink-0">
+            {label}
           </Text>
-          <Icon name="chevron-up" size="md" tone="ink" />
+          <View className="flex-1 flex-row items-center justify-end gap-2">
+            <Text
+              numberOfLines={1}
+              variant="body"
+              weight="semibold"
+              className="shrink text-right"
+            >
+              {value}
+            </Text>
+            <Icon name="chevron-down" size="md" tone="muted" />
+          </View>
         </UIPressable>
-        {children}
-      </Card>
-    );
-  }
-  return (
-    <UIPressable
-      accessibilityRole="button"
-      accessibilityState={{ expanded: false }}
-      accessibilityLabel={`${label}, ${value}`}
-      onPress={onToggle}
-      contentStyle={cardShadow}
-      contentClassName="flex-row items-center justify-between gap-2 rounded-md border border-line bg-surface p-4"
-      press="card"
-    >
-      <Text variant="body" tone="muted" className="shrink-0">
-        {label}
-      </Text>
-      <View className="flex-1 flex-row items-center justify-end gap-2">
-        <Text
-          numberOfLines={1}
-          variant="body"
-          weight="semibold"
-          className="shrink text-right"
-        >
-          {value}
-        </Text>
-        <Icon name="chevron-down" size="md" tone="muted" />
-      </View>
-    </UIPressable>
+      )}
+    </View>
   );
 }
 
-const SCROLL_BLEED = { marginHorizontal: -gutterPx } as const;
-const SCROLL_CONTENT = {
-  gap: 16,
-  paddingBottom: 8,
-  paddingHorizontal: gutterPx,
-} as const;
+// The scroll used to reach out over the sheet's gutter so the Hvor/Når/Hvem
+// cards' shadows kept their corners (0589); the group is flat now.
+const SCROLL_CONTENT = { gap: 16, paddingBottom: 8 } as const;
 
 export function MapFilterSheet({
   visible,
@@ -524,12 +526,6 @@ export function MapFilterSheet({
   onClose: () => void;
   onApply: (f: MapFilters) => void;
 }) {
-  // Large "Filtre" at the top of the content; the header takes the title
-  // once it has scrolled away (benchmark F2).
-  const [headerTitle, setHeaderTitle] = useState(false);
-  // A reopened sheet starts at its top, so the big title shows again and the
-  // header must not repeat it (it kept "Filtre" from the last scroll).
-  if (!visible && headerTitle) setHeaderTitle(false);
   // Hvor/Når/Hvem: the open section lives here so system back closes it
   // before it closes Filtre (0454); a reopened sheet starts with none open.
   const [openSection, setOpenSection] = useState<OpenSection>(null);
@@ -540,7 +536,10 @@ export function MapFilterSheet({
       visible={visible}
       onClose={onClose}
       onSystemBack={openSection ? closeSection : undefined}
-      title={headerTitle ? "Filtre" : undefined}
+      // «Filtre» stays in the header from the start: one row with ✕, no
+      // second heading in the body (sheets review 2026-12-24: an empty ✕
+      // row sat above the body's title until it scrolled away).
+      title="Filtre"
       fullHeight
     >
       {/* Mount the body only while open so its draft seeds fresh from `filters`
@@ -554,7 +553,6 @@ export function MapFilterSheet({
           count={count}
           onClose={onClose}
           onApply={onApply}
-          onTitleScrolledAway={setHeaderTitle}
           openSection={openSection}
           setOpenSection={setOpenSection}
         />
@@ -664,7 +662,6 @@ function FilterBody({
   count,
   onClose,
   onApply,
-  onTitleScrolledAway,
   openSection,
   setOpenSection,
 }: {
@@ -675,11 +672,9 @@ function FilterBody({
   count?: (draft: MapFilters) => number;
   onClose: () => void;
   onApply: (f: MapFilters) => void;
-  onTitleScrolledAway: (away: boolean) => void;
   openSection: OpenSection;
   setOpenSection: Dispatch<SetStateAction<OpenSection>>;
 }) {
-  const titleAway = useRef(false);
   const settled = useSheetSettled();
   const [draft, setDraft] = useState<MapFilters>(filters);
   const [langExpanded, setLangExpanded] = useState(false);
@@ -794,8 +789,8 @@ function FilterBody({
   const searchRows = useMemo(
     () => (
       <>
-        {/* Where / When / Who (single-open accordion) */}
-        <View className="gap-4">
+        {/* Where / When / Who (single-open accordion), one flat group */}
+        <Card padding="none" className="overflow-hidden">
           <SearchRow
             label="Hvor"
             title="Hvor?"
@@ -817,6 +812,7 @@ function FilterBody({
             label="Når"
             title="Når?"
             value={whenValue}
+            divider
             open={openSection === "when"}
             onToggle={() => toggleSection("when")}
           >
@@ -927,6 +923,7 @@ function FilterBody({
                   ? `${guestTotal} gjester`
                   : "Legg til gjester"
             }
+            divider
             open={openSection === "who"}
             onToggle={() => toggleSection("who")}
           >
@@ -987,7 +984,7 @@ function FilterBody({
               />
             </View>
           </SearchRow>
-        </View>
+        </Card>
       </>
     ),
     [
@@ -1265,33 +1262,37 @@ function FilterBody({
               />
             ))}
           </View>
-          <Text variant="label">Sorter etter</Text>
-          <View
-            className="flex-row flex-wrap gap-2"
-            accessibilityRole="radiogroup"
-            accessibilityLabel="Sorter etter"
-          >
-            <Chip
-              label="Standard"
-              variant="outline"
-              role="radio"
-              selected={draft.ratingSort === null}
-              onPress={() => setDraft((d) => ({ ...d, ratingSort: null }))}
-            />
-            <Chip
-              label="Høyest vurdert"
-              variant="outline"
-              role="radio"
-              selected={draft.ratingSort === "best"}
-              onPress={() => setRatingSort("best")}
-            />
-            <Chip
-              label="Flest anmeldelser"
-              variant="outline"
-              role="radio"
-              selected={draft.ratingSort === "most"}
-              onPress={() => setRatingSort("most")}
-            />
+          {/* The label sits with its radios, apart from the stars above
+              (sheets review 2026-12-24: it floated halfway between). */}
+          <View className="gap-2 pt-2">
+            <Text variant="label">Sorter etter</Text>
+            <View
+              className="flex-row flex-wrap gap-2"
+              accessibilityRole="radiogroup"
+              accessibilityLabel="Sorter etter"
+            >
+              <Chip
+                label="Standard"
+                variant="outline"
+                role="radio"
+                selected={draft.ratingSort === null}
+                onPress={() => setDraft((d) => ({ ...d, ratingSort: null }))}
+              />
+              <Chip
+                label="Høyest vurdert"
+                variant="outline"
+                role="radio"
+                selected={draft.ratingSort === "best"}
+                onPress={() => setRatingSort("best")}
+              />
+              <Chip
+                label="Flest anmeldelser"
+                variant="outline"
+                role="radio"
+                selected={draft.ratingSort === "most"}
+                onPress={() => setRatingSort("most")}
+              />
+            </View>
           </View>
         </Section>
       </>
@@ -1347,10 +1348,13 @@ function FilterBody({
   const accessSection = useMemo(
     () => (
       <>
-        {/* Tilgjengelighetsfunksjoner — collapsed, grouped (benchmark F7) */}
-        <View className="border-t border-line py-2">
+        {/* Tilgjengelighetsfunksjoner — collapsed, grouped (benchmark F7).
+            pt-4 + the row's own py-2: 24 above its title like every section
+            (sheets review 2026-12-24: it was 16). */}
+        <View className="border-t border-line pb-2 pt-4">
           <Accordion
             title="Tilgjengelighetsfunksjoner"
+            heading
             subtitle="Oppgitt av stedet"
             meta={pickedMeta(draft.accessibility.length)}
             lazy
@@ -1381,10 +1385,11 @@ function FilterBody({
         </View>
         {/* Mat (F28): the onboarding's 24 diet answers, read against each
             venue's own menu labels. */}
-        <View className="border-t border-line py-2">
+        <View className="border-t border-line pb-2 pt-4">
           <Accordion
             title="Mat"
             subtitle="Merket av stedet"
+            heading
             meta={pickedMeta(draft.diet.length)}
             lazy
           >
@@ -1450,26 +1455,10 @@ function FilterBody({
     <View className="flex-1 gap-4">
       <ScrollView
         className="flex-1"
-        // The scroll reaches out over the sheet's gutter and pads it back,
-        // so the cards' shadows keep their round corners: Android clips a
-        // ScrollView's content to its box, which cut them straight at the
-        // card's sides (user 2026-11-28, 0589).
-        style={SCROLL_BLEED}
         contentContainerStyle={SCROLL_CONTENT}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
-        scrollEventThrottle={32}
-        onScroll={(e) => {
-          const away = e.nativeEvent.contentOffset.y > 36;
-          if (away !== titleAway.current) {
-            titleAway.current = away;
-            onTitleScrolledAway(away);
-          }
-        }}
       >
-        <Text variant="h1" accessibilityRole="header">
-          Filtre
-        </Text>
         {/* pb-2: 24 above the first divider, like each section's (8 + gap 16). */}
         <View className="pb-2">{searchRows}</View>
 
@@ -1521,7 +1510,10 @@ function FilterBody({
                   }))
                 : setOpenSection("who")
             }
-            contentClassName="px-2 py-3"
+            // Flush with the gutter; the slop keeps the target wide
+            // (sheets review 2026-12-24: px-2 pushed it in).
+            hitSlop={LINK_SLOP}
+            contentClassName="py-3"
           >
             <Text variant="body" weight="semibold" className="underline">
               {hasDate ? "Nullstill" : "Hopp over"}
@@ -1551,7 +1543,8 @@ function FilterBody({
               setLangExpanded(false);
               setOpenSection(null);
             }}
-            contentClassName="px-2 py-3"
+            hitSlop={LINK_SLOP}
+            contentClassName="py-3"
           >
             <Text
               variant="body"
