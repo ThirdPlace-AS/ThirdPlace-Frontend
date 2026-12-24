@@ -30,7 +30,6 @@ import {
   type LayoutChangeEvent,
   Modal,
   Pressable as RNPressable,
-  ScrollView,
   StyleSheet,
   View,
   useWindowDimensions,
@@ -40,6 +39,10 @@ import {
   Gesture,
   GestureDetector,
   GestureHandlerRootView,
+  ScrollView as GHScrollView,
+  type PanGestureHandlerEventPayload,
+  type GestureUpdateEvent,
+  type GestureStateChangeEvent,
 } from "react-native-gesture-handler";
 import Animated, {
   Easing,
@@ -333,6 +336,42 @@ function SheetEngine({
   const [dragging, setDragging] = useState(false);
   if (!mounted && dragging) setDragging(false);
 
+  // The body's scroll offset and the drag's translation at the moment the
+  // body reached its top: a pull that starts mid-list scrolls to the top
+  // first, then moves the card from there, without a jump.
+  const bodyY = useSharedValue(0);
+  const pullFrom = useSharedValue(0);
+  const release = (
+    e: GestureStateChangeEvent<PanGestureHandlerEventPayload>,
+  ) => {
+    "worklet";
+    const far = drag.value > cardH.value * presentation.dismissRatio;
+    if (far || e.velocityY > presentation.dismissVelocity) {
+      // Off the bottom at the release speed (ease-out starts at 3× the
+      // average), never longer than the exit.
+      const rest = Math.max(0, cardH.value - drag.value);
+      const v = Math.max(1, e.velocityY);
+      const ms = Math.min(
+        presentation.exit,
+        Math.max(FLING_MIN_MS, ((3 * rest) / v) * 1000),
+      );
+      drag.value = withTiming(cardH.value, {
+        duration: ms,
+        easing: FLING_OUT,
+      });
+      runOnJS(close)();
+    } else {
+      // Back to rest without bouncing past it: an overshoot lifted the
+      // card off the bottom edge for a frame or two.
+      drag.value = withSpring(
+        0,
+        { ...spring.snappy, overshootClamping: true },
+        (finished) => {
+          if (finished) runOnJS(setDragging)(false);
+        },
+      );
+    }
+  };
   const pan = Gesture.Pan()
     .activeOffsetY(8)
     .failOffsetY(-8)
@@ -342,33 +381,35 @@ function SheetEngine({
     .onUpdate((e) => {
       drag.value = Math.max(0, e.translationY);
     })
-    .onEnd((e) => {
-      const far = drag.value > cardH.value * presentation.dismissRatio;
-      if (far || e.velocityY > presentation.dismissVelocity) {
-        // Off the bottom at the release speed (ease-out starts at 3× the
-        // average), never longer than the exit.
-        const rest = Math.max(0, cardH.value - drag.value);
-        const v = Math.max(1, e.velocityY);
-        const ms = Math.min(
-          presentation.exit,
-          Math.max(FLING_MIN_MS, ((3 * rest) / v) * 1000),
-        );
-        drag.value = withTiming(cardH.value, {
-          duration: ms,
-          easing: FLING_OUT,
-        });
-        runOnJS(close)();
-      } else {
-        // Back to rest without bouncing past it: an overshoot lifted the
-        // card off the bottom edge for a frame or two.
-        drag.value = withSpring(
-          0,
-          { ...spring.snappy, overshootClamping: true },
-          (finished) => {
-            if (finished) runOnJS(setDragging)(false);
-          },
-        );
+    .onEnd(release);
+  // The body drags the card down too while it rests at its top (controls
+  // review 2026-12-24 item 115, as iOS and Material bottom sheets do), working
+  // alongside the body's own scroll.
+  const bodyScroll = Gesture.Native();
+  const bodyPan = Gesture.Pan()
+    .activeOffsetY(8)
+    .failOffsetY(-8)
+    .failOffsetX([-16, 16])
+    .simultaneousWithExternalGesture(bodyScroll)
+    .onStart((e: GestureUpdateEvent<PanGestureHandlerEventPayload>) => {
+      pullFrom.value = e.translationY;
+      runOnJS(setDragging)(true);
+    })
+    .onUpdate((e) => {
+      if (bodyY.value > 0) {
+        pullFrom.value = e.translationY;
+        return;
       }
+      drag.value = Math.max(0, e.translationY - pullFrom.value);
+    })
+    .onEnd((e) => {
+      // A pull that only scrolled the body never closes the sheet, however
+      // fast the finger left.
+      if (drag.value <= 0) {
+        runOnJS(setDragging)(false);
+        return;
+      }
+      release(e);
     });
   const animate = !settled || dragging;
   useEffect(() => {
@@ -495,17 +536,29 @@ function SheetEngine({
                     </SheetSettledContext.Provider>
                   </View>
                 ) : (
-                  <ScrollView
-                    style={{ flexGrow: 0, flexShrink: 1 }}
-                    contentContainerClassName="gap-4 px-gutter"
-                    keyboardShouldPersistTaps="handled"
-                    bounces={false}
-                    overScrollMode="never"
-                  >
-                    <SheetSettledContext.Provider value={settled || reduced}>
-                      {body}
-                    </SheetSettledContext.Provider>
-                  </ScrollView>
+                  <GestureDetector gesture={bodyPan}>
+                    <View collapsable={false} style={{ flexShrink: 1 }}>
+                      <GestureDetector gesture={bodyScroll}>
+                        <GHScrollView
+                          style={{ flexGrow: 0, flexShrink: 1 }}
+                          contentContainerClassName="gap-4 px-gutter"
+                          keyboardShouldPersistTaps="handled"
+                          bounces={false}
+                          overScrollMode="never"
+                          scrollEventThrottle={16}
+                          onScroll={(e) => {
+                            bodyY.value = e.nativeEvent.contentOffset.y;
+                          }}
+                        >
+                          <SheetSettledContext.Provider
+                            value={settled || reduced}
+                          >
+                            {body}
+                          </SheetSettledContext.Provider>
+                        </GHScrollView>
+                      </GestureDetector>
+                    </View>
+                  </GestureDetector>
                 )}
               </View>
             </Animated.View>

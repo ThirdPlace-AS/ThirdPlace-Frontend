@@ -54,3 +54,19 @@ describe("FilterPills fade", () => {
     expect(screen.UNSAFE_getByType(LinearGradient)).toBeTruthy();
   });
 });
+
+// Controls review 2026-12-24 #119: one choice of several reads as radios in
+// a group, and the picked pill is scrolled into view.
+describe("FilterPills as a single choice", () => {
+  it("is a radio group whose picked pill is checked", () => {
+    render(<FilterPills pills={PILLS} value="unread" onChange={jest.fn()} />);
+    const picked = screen.getByLabelText("Filter: Ulest");
+    expect(picked.props.accessibilityRole).toBe("radio");
+    expect(picked.props.accessibilityState).toEqual(
+      expect.objectContaining({ checked: true }),
+    );
+    expect(
+      screen.getByLabelText("Filter: Alle").props.accessibilityState,
+    ).toEqual(expect.objectContaining({ checked: false }));
+  });
+});

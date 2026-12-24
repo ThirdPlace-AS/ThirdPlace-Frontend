@@ -28,7 +28,7 @@ export function SearchBar({
   size = "md",
   outline = false,
   accessibilityLabel,
-  autoCapitalize,
+  autoCapitalize = "none",
   focusRing = false,
   maxLength,
 }: {
@@ -113,6 +113,10 @@ export function SearchBar({
           onBlur?.();
         }}
         autoCapitalize={autoCapitalize}
+        // Names, handles and places: no leading capital, no autocorrect
+        // (controls review 2026-12-24 item 114, as iOS search fields and Google
+        // Maps do).
+        autoCorrect={false}
         onSubmitEditing={(e) => onSubmit?.(e.nativeEvent.text)}
         autoFocus={autoFocus && focusAfterMs === undefined}
         editable={editable}
