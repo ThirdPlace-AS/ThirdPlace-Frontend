@@ -445,8 +445,10 @@ export const MapboxMap = memo(function MapboxMap({
   const handleMapIdle = useCallback(
     (s: MapIdle) => {
       const z = s?.properties?.zoom;
-      if (typeof z === "number" && Number.isFinite(z)) zoomRef.current = z;
-      levels.release();
+      if (typeof z === "number" && Number.isFinite(z)) {
+        zoomRef.current = z;
+        levels.settle(z);
+      } else levels.release();
     },
     [levels],
   );
@@ -958,7 +960,7 @@ const PinImages = memo(function PinImages() {
 });
 
 // Invisible enlarged hit target (48 dp) for the pins shown, so taps NEAR a
-// pin still register (the visible pin is 33 dp). ShapeSource.onPress
+// pin still register (the visible pin is 29 dp). ShapeSource.onPress
 // hit-tests this layer too.
 const HIT_STYLE: CircleStyle = {
   circleColor: pin.ink,

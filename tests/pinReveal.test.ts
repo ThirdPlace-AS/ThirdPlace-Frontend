@@ -238,6 +238,19 @@ describe("createLevelStore", () => {
     s.update(12.6);
     expect(s.get()).toBe(12.5);
   });
+  it("at rest the level is the zoom's own, without hysteresis", () => {
+    const s = createLevelStore(15.6);
+    s.aim(12);
+    s.release();
+    // A flight frame skipped past 12 to just below it, then rested at 12.
+    s.update(11.95);
+    s.update(12);
+    expect(s.get()).toBe(11.5);
+    s.settle(12);
+    expect(s.get()).toBe(12);
+    s.settle(11.97);
+    expect(s.get()).toBe(11.5);
+  });
   it("aiming at the current level holds nothing", () => {
     const s = createLevelStore(13.3);
     s.aim(13.4);

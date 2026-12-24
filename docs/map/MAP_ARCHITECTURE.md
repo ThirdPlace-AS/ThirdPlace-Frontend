@@ -160,9 +160,10 @@ composing hooks and components under `src/components/map/`.
   edge outside an experience's ink ring, which alone vanished on night maps
   (user 2026-11-11). The selection ring (`PIN_SELECTED_RING`) stays outside
   both. SoftMap draws the same with a shadow and padding.
-- Size: a full pin is 33 dp across with a 16 dp glyph (`PIN_SIZE`,
+- Size: a full pin is 29 dp across with a 14 dp glyph (`PIN_SIZE`,
   `PIN_GLYPH`). 0950 tried 15 dp, the basemap's own icon size; the user
-  put the old size back the same day (0956). The selection ring, the
+  put the old 33 dp back the same day (0956), then asked for «a lil
+  smaller» (0974). The selection ring, the
   title's offset (`PIN_TITLE_OFFSET`) and the room a pin needs to show
   (`REVEAL_BOX`) scale with it; the invisible tap
   target stays 48 dp.
@@ -256,7 +257,9 @@ composing hooks and components under `src/components/map/`.
     shape. The level store (`createLevelStore`, moved from the cluster code:
     written on every camera frame, held 0.1 past each edge, `aim` for the
     app's own camera moves so the levels on the way are skipped, `release` on
-    a touch or at rest) renders `PinsSource` only when the level changes. The
+    a touch, `settle` at rest: the resting zoom's own level with no hold, so
+    a flight that skipped a frame past an edge cannot leave out pins the
+    results frame counted, 0974) renders `PinsSource` only when the level changes. The
     pins a change adds grow in over 250 ms (`motion.duration.pinReveal`), the
     ones it drops shrink out over 150 ms (`pinHide`), in the pop's twin layers
     picked by a `minLevel` range; titles fade by Mapbox's own symbol fade. A

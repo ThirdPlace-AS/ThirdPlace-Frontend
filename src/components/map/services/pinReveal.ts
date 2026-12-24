@@ -334,6 +334,8 @@ export type LevelStore = {
   update(zoom: number): void;
   aim(zoom: number): void;
   release(): void;
+  /** The camera at rest: the level its zoom gives, no hysteresis. */
+  settle(zoom: number): void;
 };
 
 export function createLevelStore(zoom: number): LevelStore {
@@ -377,6 +379,16 @@ export function createLevelStore(zoom: number): LevelStore {
       if (aimed === null) return;
       aimed = null;
       follow();
+    },
+    // Hysteresis is for a moving camera (no flicker at a boundary). At rest
+    // the level is the zoom's own: a flight that skipped a frame past a
+    // boundary held the level below, and a camera framed to rest at zoom 12
+    // left out the pins that first show at 12 (phone 2026-12-24).
+    settle(z) {
+      if (!Number.isFinite(z)) return;
+      aimed = null;
+      last = z;
+      set(levelFor(z, null));
     },
   };
 }
