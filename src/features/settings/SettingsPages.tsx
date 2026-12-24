@@ -21,6 +21,7 @@ import {
   Card,
   Chip,
   EmptyState,
+  Field,
   FormPage,
   Icon,
   type IconName,
@@ -86,7 +87,9 @@ function Session({
     <Card className="flex-row items-center gap-3" padding="compact">
       <Icon name={icon} size="md" tone="ink" />
       <View className="flex-1">
-        <Text variant="label">{name}</Text>
+        <Text variant="body" weight="semibold">
+          {name}
+        </Text>
         <Text variant="caption" tone="muted">
           {meta}
         </Text>
@@ -102,28 +105,6 @@ function Session({
         </UIPressable>
       ) : null}
     </Card>
-  );
-}
-
-// Passord on Kontoinformasjon (PDF p19): "•••••••• · Endre", drawn like the
-// fields above it.
-function PasswordRow() {
-  return (
-    <View className="gap-2">
-      <Text variant="label">Passord</Text>
-      <UIPressable
-        accessibilityRole="button"
-        accessibilityLabel="Passord. Endre"
-        onPress={() => router.push("/settings/password" as Href)}
-        press="card"
-        contentClassName="min-h-target flex-row items-center gap-2 rounded-md border border-line bg-surface px-3"
-      >
-        <Text variant="body" className="flex-1" numberOfLines={1}>
-          {"•".repeat(8)}
-        </Text>
-        <Text variant="label">Endre</Text>
-      </UIPressable>
-    </View>
   );
 }
 
@@ -152,40 +133,6 @@ const SESSIONS: DeviceSession[] = [
     meta: "Sist aktiv for 2 dager siden",
   },
 ];
-
-function LinkRow({
-  icon,
-  label,
-  href,
-  value,
-}: {
-  icon: IconName;
-  label: string;
-  href: Href;
-  /** The setting's state before the chevron («På», «Av»). */
-  value?: string;
-}) {
-  return (
-    <UIPressable
-      accessibilityRole="button"
-      accessibilityLabel={value ? `${label}, ${value}` : undefined}
-      onPress={() => router.push(href)}
-      contentClassName="flex-row items-center gap-3 rounded-md border border-line bg-surface p-3"
-      press="card"
-    >
-      <Icon name={icon} size="md" tone="ink" />
-      <Text variant="label" className="flex-1">
-        {label}
-      </Text>
-      {value ? (
-        <Text variant="label" weight="regular" tone="muted">
-          {value}
-        </Text>
-      ) : null}
-      <Icon name="chevron-forward" size="sm" tone="muted" />
-    </UIPressable>
-  );
-}
 
 // Kontoinformasjon (PDF p19): E-post, Telefon, Passord, Aktive økter.
 // HIG review Low (0856): «Lagre endringer» turns on once E-post or Telefon
@@ -248,18 +195,28 @@ export function AccountScreen() {
         onChangeText={setPhone}
         error={tried ? phoneError(phone) || undefined : undefined}
       />
-      <PasswordRow />
-      <LinkRow
-        icon="shield-checkmark-outline"
-        label="Totrinnsbekreftelse"
-        href="/two-factor"
-        value={twoFactor ? "På" : "Av"}
-      />
-      <LinkRow
-        icon="id-card-outline"
-        label="Aldersverifisering"
-        href="/age-verification"
-      />
+      {/* One card of settings rows (audit P9: three hand-drawn boxes, the
+          password one drawn like a field it was not). PDF p19 «•••••••• ·
+          Endre» keeps its word as the row's value. */}
+      <SettingsCard>
+        <NavRow
+          icon="lock-closed-outline"
+          label="Passord"
+          value="Endre"
+          onPress={() => router.push("/settings/password" as Href)}
+        />
+        <NavRow
+          icon="shield-checkmark-outline"
+          label="Totrinnsbekreftelse"
+          value={twoFactor ? "På" : "Av"}
+          onPress={() => router.push("/two-factor" as Href)}
+        />
+        <NavRow
+          icon="id-card-outline"
+          label="Aldersverifisering"
+          onPress={() => router.push("/age-verification" as Href)}
+        />
+      </SettingsCard>
       <Section title="Aktive økter" className="pt-2">
         {sessions.map((s) => (
           <Session
@@ -311,7 +268,7 @@ export function AccountScreen() {
         onClose={() => setSignOutOthers(false)}
         title="Logg ut alle andre enheter?"
       >
-        <Text variant="label" weight="regular">
+        <Text variant="body" tone="muted">
           {`${others.map((s) => s.name).join(", ")} blir logget ut. Denne enheten er fortsatt logget inn.`}
         </Text>
         <View className="mt-1 gap-2">
@@ -336,7 +293,7 @@ export function AccountScreen() {
         onClose={() => setAskOne(false)}
         title={`Logg ut ${oneDevice?.name ?? "enheten"}?`}
       >
-        <Text variant="label" weight="regular">
+        <Text variant="body" tone="muted">
           {`${oneDevice?.name ?? "Enheten"} blir logget ut. Denne enheten er fortsatt logget inn.`}
         </Text>
         <View className="mt-1 gap-2">
@@ -513,7 +470,9 @@ export function LinkedAccountsScreen() {
       >
         <Icon name="person-circle-outline" size="md" tone="ink" />
         <View className="flex-1">
-          <Text variant="label">{me.name}</Text>
+          <Text variant="body" weight="semibold">
+            {me.name}
+          </Text>
           <Text variant="caption" tone="muted">
             Utforsker
           </Text>
@@ -542,7 +501,9 @@ export function LinkedAccountsScreen() {
         >
           <Icon name="tp-business" size="md" tone="ink" />
           <View className="flex-1">
-            <Text variant="label">{acct.title}</Text>
+            <Text variant="body" weight="semibold">
+              {acct.title}
+            </Text>
             <Text variant="caption" tone="muted">
               {acct.kind}
             </Text>
@@ -660,7 +621,9 @@ export function LanguageScreen() {
   return (
     <Page title="Språk og region" density="sections">
       <SettingsCard>
-        <NavRow icon="language-outline" label="Norsk (bokmål)" />
+        {/* Labelled, with the language as its value (audit P15: a lone
+            «Norsk (bokmål)» said nothing about what it was). */}
+        <NavRow icon="language-outline" label="Språk" value="Norsk (bokmål)" />
       </SettingsCard>
     </Page>
   );
@@ -802,7 +765,6 @@ export function BlockedUsersScreen() {
           icon="ban-outline"
           title="Ingen blokkerte brukere"
           message="Når du blokkerer noen, ser du dem her."
-          fill={false}
         />
       ) : null}
       {list.map((b) => (
@@ -812,7 +774,9 @@ export function BlockedUsersScreen() {
           padding="compact"
         >
           <View className="flex-1">
-            <Text variant="label">{b.name}</Text>
+            <Text variant="body" weight="semibold">
+              {b.name}
+            </Text>
             <Text variant="caption" tone="muted">
               {b.blocked ? b.detail : "Ikke blokkert"}
             </Text>
@@ -879,22 +843,24 @@ export function DeleteAccountScreen() {
           is decided (founder 2026-11-07, Phase 15). */}
       {/* One reason or none: a radio group that a second tap clears
           (controls review 2026-12-24, item 103). */}
-      <Text variant="label">Hvorfor sletter du? (valgfritt)</Text>
-      <View
-        className="flex-row flex-wrap gap-2"
-        accessibilityRole="radiogroup"
-        accessibilityLabel="Hvorfor sletter du? (valgfritt)"
-      >
-        {reasons.map((r) => (
-          <Chip
-            key={r}
-            label={r}
-            role="radio"
-            selected={reason === r}
-            onPress={() => setReason((cur) => (cur === r ? null : r))}
-          />
-        ))}
-      </View>
+      {/* Label and chips as one field, 8 apart like the input below (P16). */}
+      <Field label="Hvorfor sletter du? (valgfritt)">
+        <View
+          className="flex-row flex-wrap gap-2"
+          accessibilityRole="radiogroup"
+          accessibilityLabel="Hvorfor sletter du? (valgfritt)"
+        >
+          {reasons.map((r) => (
+            <Chip
+              key={r}
+              label={r}
+              role="radio"
+              selected={reason === r}
+              onPress={() => setReason((cur) => (cur === r ? null : r))}
+            />
+          ))}
+        </View>
+      </Field>
       <Input
         label="Skriv «SLETT» for å bekrefte"
         value={confirm}

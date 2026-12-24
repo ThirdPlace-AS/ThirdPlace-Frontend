@@ -34,9 +34,10 @@ export function CrashScreen({ retry }: ErrorBoundaryProps) {
       <Text
         accessibilityRole="header"
         style={{
-          fontFamily: fontFamilyFor("bold"),
-          fontSize: 24,
-          lineHeight: 30,
+          // SystemState's title, 22/26 semibold (audit P31).
+          fontFamily: fontFamilyFor("semibold"),
+          fontSize: 22,
+          lineHeight: 26,
           textAlign: "center",
           color: c.ink,
         }}
@@ -47,7 +48,7 @@ export function CrashScreen({ retry }: ErrorBoundaryProps) {
         style={{
           fontFamily: fontFamilyFor("regular"),
           fontSize: 16,
-          lineHeight: 22,
+          lineHeight: 24,
           textAlign: "center",
           color: c.muted,
           marginBottom: 12,
@@ -101,7 +102,8 @@ function CrashButton({
     >
       <Text
         style={{
-          fontFamily: fontFamilyFor("semibold"),
+          // Button's label weight.
+          fontFamily: fontFamilyFor("medium"),
           fontSize: 16,
           color: primary ? c.onInk : c.ink,
         }}

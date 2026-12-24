@@ -276,6 +276,7 @@ export default function SettingsScreen() {
                       label={r.label}
                       value={r.value}
                       onPress={r.onPress}
+                      locked={guest.isGuest && r.accountOnly}
                     />
                   ))}
               </SettingsSection>
@@ -289,9 +290,12 @@ export default function SettingsScreen() {
               }
             />
 
-            <Text variant="caption" tone="muted" className="px-1 text-center">
-              {memberSince}
-            </Text>
+            {/* A guest is no member yet. */}
+            {guest.isGuest ? null : (
+              <Text variant="caption" tone="muted" className="px-1 text-center">
+                {memberSince}
+              </Text>
+            )}
           </>
         )}
       </ScrollView>
@@ -304,7 +308,7 @@ export default function SettingsScreen() {
         onClose={() => setLogoutOpen(false)}
         title="Logg ut"
       >
-        <Text variant="label" weight="regular">
+        <Text variant="body" tone="muted">
           Vil du logge ut av ThirdPlace?
         </Text>
 

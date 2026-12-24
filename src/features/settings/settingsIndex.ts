@@ -45,7 +45,7 @@ export const PAGE_ROWS = {
     "Del aktivitet med venner",
     "Personalisert innhold",
     "Analytiske data",
-    "GDPR: Last ned dine data",
+    "Eksporter data",
     "Slett konto",
   ],
   "Språk og region": ["Norsk (bokmål)"],

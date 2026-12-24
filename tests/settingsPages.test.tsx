@@ -81,6 +81,9 @@ describe("settings pages", () => {
       fireEvent.press(screen.getByText("Kontoinformasjon"));
       expect(mockPush).not.toHaveBeenCalled();
       expect(screen.getByText(/for å se kontoinformasjon/)).toBeTruthy();
+      // Locked rows say so; open ones do not, and no «Medlem siden».
+      expect(screen.getAllByHintText("Krever innlogging").length).toBe(6);
+      expect(screen.queryByText(/Medlem siden/)).toBeNull();
     } finally {
       act(() => g.result.current.setGuest(false));
     }
@@ -129,7 +132,7 @@ describe("settings pages", () => {
 
   it("Passord opens Endre passord, which saves only a valid new password", () => {
     render(<AccountScreen />, { wrapper });
-    fireEvent.press(screen.getByLabelText("Passord. Endre"));
+    fireEvent.press(screen.getByLabelText("Passord, Endre"));
     expect(mockPush).toHaveBeenCalledWith("/settings/password");
     screen.unmount();
     render(<ChangePasswordScreen />, { wrapper });

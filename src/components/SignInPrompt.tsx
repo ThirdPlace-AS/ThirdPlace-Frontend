@@ -26,7 +26,7 @@ export function SignInPrompt({
     <Sheet visible={visible} onClose={onClose} title="Logg inn">
       <View className="flex-row items-center gap-2">
         <Icon name="lock-closed-outline" size="md" tone="muted" />
-        <Text variant="caption" tone="muted" className="flex-1">
+        <Text variant="body" tone="muted" className="flex-1">
           Du må ha en konto for å {action}. Utforsking er åpent for alle.
         </Text>
       </View>

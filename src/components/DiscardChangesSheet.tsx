@@ -21,7 +21,7 @@ export function DiscardChangesSheet({
 }) {
   return (
     <Sheet visible={visible} onClose={onStay} title="Forkaste endringene?">
-      <Text variant="label" weight="regular">
+      <Text variant="body" tone="muted">
         Det du har endret, blir ikke lagret.
       </Text>
       <View className="mt-1 gap-2">

@@ -200,7 +200,7 @@ describe("Personvern grouped by question", () => {
 describe("Personvernsjekk", () => {
   it("walks the same switches as Personvern, one group at a time", () => {
     render(<PrivacyCheckScreen />, { wrapper });
-    expect(screen.getByText("1 av 3")).toBeTruthy();
+    expect(screen.getByLabelText("Personvernsjekk, 1 av 3")).toBeTruthy();
     expect(screen.getByText("Hvem kan se deg")).toBeTruthy();
     fireEvent(
       screen.getByRole("switch", { name: "Synlig på kartet" }),
@@ -221,7 +221,7 @@ describe("Personvernsjekk", () => {
       true,
     );
     fireEvent.press(screen.getByText("Forrige"));
-    expect(screen.getByText("2 av 3")).toBeTruthy();
+    expect(screen.getByLabelText("Personvernsjekk, 2 av 3")).toBeTruthy();
     fireEvent.press(screen.getByText("Neste"));
     fireEvent.press(screen.getByText("Ferdig"));
     expect(mockBack).toHaveBeenCalledTimes(1);

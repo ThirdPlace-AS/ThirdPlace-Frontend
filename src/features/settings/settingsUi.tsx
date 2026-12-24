@@ -55,6 +55,7 @@ export function NavRow({
   value,
   onPress,
   danger,
+  locked,
 }: {
   icon: IconName;
   label: string;
@@ -62,6 +63,10 @@ export function NavRow({
   /** Without onPress the row is plain text (no chevron, no press). */
   onPress?: () => void;
   danger?: boolean;
+  /** A guest's account-only row: a lock where the chevron was, and the
+   *  press asks them to sign in (phone walk 2026-12-24: the rows looked
+   *  like they would open). */
+  locked?: boolean;
 }) {
   return (
     <View className="border-b border-line">
@@ -71,6 +76,13 @@ export function NavRow({
         value={value}
         onPress={onPress}
         danger={danger}
+        chevron={locked ? false : undefined}
+        trailing={
+          locked ? (
+            <Icon name="lock-closed-outline" size="sm" tone="muted" />
+          ) : undefined
+        }
+        accessibilityHint={locked ? "Krever innlogging" : undefined}
       />
     </View>
   );

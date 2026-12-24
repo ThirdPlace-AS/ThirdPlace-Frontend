@@ -2,20 +2,18 @@ import { GuestPage } from "@/components/GuestPage";
 import { Ionicons } from "@expo/vector-icons";
 import { router, type Href } from "expo-router";
 import { useState } from "react";
-import { ScrollView, View } from "react-native";
+import { View } from "react-native";
 import {
   Button,
   Card,
   Icon,
-  pageBody,
+  Page,
   Pressable as UIPressable,
   RadioMark,
-  Screen,
   Section,
   Sheet,
   Text,
 } from "@/components/ui";
-import { RouteHeader } from "@/components/RouteHeader";
 import { showToastAfterSheet } from "@/components/Toast";
 import { confirmToast } from "@/copy/confirm";
 import { maskPhone } from "@/features/settings/maskPhone";
@@ -68,136 +66,134 @@ function TwoFactorPage() {
   const inUse = METHODS.find((m) => m.key === active);
 
   return (
-    <Screen edges={["top"]}>
-      <RouteHeader title="Totrinnsbekreftelse" />
-      <ScrollView contentContainerClassName={pageBody.sections}>
-        <Card
-          accessible
-          accessibilityLabel={`Status: ${inUse ? `på, ${inUse.label}` : "av"}`}
-          className="flex-row items-center gap-3"
-        >
-          <Icon
-            name={inUse ? "shield-checkmark" : "shield-outline"}
-            size="md"
-            tone={inUse ? "success" : "muted"}
-          />
-          <View className="flex-1">
-            <Text variant="body" weight="semibold">
-              {inUse ? "På" : "Av"}
-            </Text>
-            <Text variant="caption" tone="muted">
-              {inUse
-                ? `Du bekrefter med ${inUse.key === "sms" ? "SMS" : "autentiseringsappen"} når du logger inn.`
-                : "Du logger inn med passordet alene."}
-            </Text>
-          </View>
-        </Card>
+    // The title in the bar, as the other pages under Innstillinger (P8).
+    <Page title="Totrinnsbekreftelse" density="sections">
+      <Card
+        accessible
+        accessibilityLabel={`Status: ${inUse ? `på, ${inUse.label}` : "av"}`}
+        className="flex-row items-center gap-3"
+      >
+        <Icon
+          name={inUse ? "shield-checkmark" : "shield-outline"}
+          size="md"
+          tone={inUse ? "success" : "muted"}
+        />
+        <View className="flex-1">
+          <Text variant="body" weight="semibold">
+            {inUse ? "På" : "Av"}
+          </Text>
+          <Text variant="caption" tone="muted">
+            {inUse
+              ? `Du bekrefter med ${inUse.key === "sms" ? "SMS" : "autentiseringsappen"} når du logger inn.`
+              : "Du logger inn med passordet alene."}
+          </Text>
+        </View>
+      </Card>
 
-        {inUse ? (
-          <Button
-            label="Slå av totrinnsbekreftelse"
-            variant="secondary"
-            onPress={() => setAskOff(true)}
-          />
-        ) : (
-          <>
-            <Section title="Metode" className="pt-2">
-              {/* One radio group (controls review 2026-12-24, item 124). */}
-              <View
-                accessibilityRole="radiogroup"
-                accessibilityLabel="Metode"
-                className="gap-3"
-              >
-                {METHODS.map((m) => {
-                  const on = method === m.key;
-                  const off = m.key === "sms" && !phone;
-                  const hint =
-                    m.key === "sms"
-                      ? phone
-                        ? `Kode sendes til ${phone}`
-                        : "Legg til et telefonnummer først"
-                      : m.hint;
-                  return (
-                    <UIPressable
-                      key={m.key}
-                      accessibilityRole="radio"
-                      accessibilityState={{ checked: on, disabled: off }}
-                      accessibilityLabel={`${m.label}, ${hint}`}
-                      disabled={off}
-                      onPress={() => setMethod(m.key)}
-                      contentClassName={`flex-row items-center gap-3 rounded-md border bg-surface p-4 ${
-                        on ? "border-ink" : "border-line"
-                      }`}
-                      press="card"
-                    >
-                      <Icon name={m.icon} size="md" tone="ink" />
-                      <View className="flex-1">
-                        <Text variant="body" weight="semibold">
-                          {m.label}
-                        </Text>
-                        <Text variant="caption" tone="muted">
-                          {hint}
-                        </Text>
-                      </View>
-                      <RadioMark checked={on} />
-                    </UIPressable>
-                  );
-                })}
-              </View>
-              {phone ? null : (
-                <UIPressable
-                  accessibilityRole="button"
-                  onPress={() => router.push("/settings/account" as Href)}
-                  contentClassName="flex-row items-center gap-3 rounded-md border border-line bg-surface p-4"
-                  press="card"
-                >
-                  <Icon name="add-circle-outline" size="md" tone="ink" />
-                  <Text variant="label" className="flex-1">
-                    Legg til telefonnummer
-                  </Text>
-                  <Icon name="chevron-forward" size="sm" tone="muted" />
-                </UIPressable>
-              )}
-            </Section>
-
-            {method === "app" ? (
-              <Section title="QR-kode" className="pt-2">
-                <Card className="items-center gap-2">
-                  <View
-                    className="items-center justify-center rounded-md bg-surfaceMuted"
-                    style={{ height: 128, width: 128 }}
+      {inUse ? (
+        <Button
+          label="Slå av totrinnsbekreftelse"
+          variant="secondary"
+          onPress={() => setAskOff(true)}
+        />
+      ) : (
+        <>
+          <Section title="Metode" className="pt-2">
+            {/* One radio group (controls review 2026-12-24, item 124). */}
+            <View
+              accessibilityRole="radiogroup"
+              accessibilityLabel="Metode"
+              className="gap-3"
+            >
+              {METHODS.map((m) => {
+                const on = method === m.key;
+                const off = m.key === "sms" && !phone;
+                const hint =
+                  m.key === "sms"
+                    ? phone
+                      ? `Kode sendes til ${phone}`
+                      : "Legg til et telefonnummer først"
+                    : m.hint;
+                return (
+                  <UIPressable
+                    key={m.key}
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked: on, disabled: off }}
+                    accessibilityLabel={`${m.label}, ${hint}`}
+                    disabled={off}
+                    onPress={() => setMethod(m.key)}
+                    contentClassName={`flex-row items-center gap-3 rounded-md border bg-surface p-4 ${
+                      on ? "border-ink" : "border-line"
+                    }`}
+                    press="card"
                   >
-                    <Icon name="qr-code-outline" size="3xl" tone="muted" />
-                  </View>
-                  <Text variant="caption" tone="muted">
-                    Skann med autentiseringsappen
-                  </Text>
-                </Card>
-              </Section>
-            ) : null}
+                    <Icon name={m.icon} size="md" tone="ink" />
+                    <View className="flex-1">
+                      <Text variant="body" weight="semibold">
+                        {m.label}
+                      </Text>
+                      <Text variant="caption" tone="muted">
+                        {hint}
+                      </Text>
+                    </View>
+                    <RadioMark checked={on} />
+                  </UIPressable>
+                );
+              })}
+            </View>
+            {phone ? null : (
+              <UIPressable
+                accessibilityRole="button"
+                onPress={() => router.push("/settings/account" as Href)}
+                contentClassName="flex-row items-center gap-3 rounded-md border border-line bg-surface p-4"
+                press="card"
+              >
+                <Icon name="add-circle-outline" size="md" tone="ink" />
+                <Text variant="body" className="flex-1">
+                  Legg til telefonnummer
+                </Text>
+                <Icon name="chevron-forward" size="sm" tone="muted" />
+              </UIPressable>
+            )}
+          </Section>
 
-            {/* No «Backupkoder lagres etter aktivering»: no step shows
+          {method === "app" ? (
+            <Section title="QR-kode" className="pt-2">
+              <Card className="items-center gap-2">
+                <View
+                  className="items-center justify-center rounded-md bg-surfaceMuted"
+                  style={{ height: 128, width: 128 }}
+                >
+                  <Icon name="qr-code-outline" size="3xl" tone="muted" />
+                </View>
+                <Text variant="caption" tone="muted">
+                  Skann med autentiseringsappen
+                </Text>
+              </Card>
+            </Section>
+          ) : null}
+
+          {/* No «Backupkoder lagres etter aktivering»: no step shows
                 backup codes yet (controls review 2026-12-24, item 8). */}
 
-            <Button
-              label="Slå på totrinnsbekreftelse"
-              variant="ink"
-              onPress={() =>
-                router.push({
-                  pathname: "/verify-code",
-                  params: { mode: "identity", method },
-                })
-              }
-            />
-          </>
-        )}
-      </ScrollView>
+          <Button
+            label="Slå på totrinnsbekreftelse"
+            variant="ink"
+            onPress={() =>
+              router.push({
+                pathname: "/verify-code",
+                params: { mode: "identity", method },
+              })
+            }
+          />
+        </>
+      )}
       <Sheet
         visible={askOff}
         onClose={() => setAskOff(false)}
         title="Slå av totrinnsbekreftelse?"
       >
-        <Text variant="label" weight="regular">
+        <Text variant="body" tone="muted">
           Da logger du inn med passordet alene.
         </Text>
         <View className="mt-1 gap-2">
@@ -217,7 +213,7 @@ function TwoFactorPage() {
           />
         </View>
       </Sheet>
-    </Screen>
+    </Page>
   );
 }
 

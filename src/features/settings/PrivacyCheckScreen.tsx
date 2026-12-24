@@ -3,7 +3,7 @@ import { useState } from "react";
 import { View } from "react-native";
 
 import { showToast } from "@/components/Toast";
-import { FadeSwap, FormPage, Text, Button } from "@/components/ui";
+import { FadeSwap, FormPage, ProgressBar, Text, Button } from "@/components/ui";
 import { confirmToast } from "@/copy";
 import { goBackOr } from "@/lib/navigation";
 import { useStepBack } from "@/lib/useStepBack";
@@ -59,21 +59,15 @@ export default function PrivacyCheckScreen() {
         </View>
       }
     >
-      <View className="gap-2 pt-2">
-        <Text variant="caption" tone="muted">
-          {step + 1} av {STEPS.length}
-        </Text>
-        <View
-          accessibilityRole="progressbar"
-          accessibilityLabel="Personvernsjekk"
-          accessibilityValue={{ min: 1, max: STEPS.length, now: step + 1 }}
-          className="h-1.5 overflow-hidden rounded-full bg-surfaceMuted"
-        >
-          <View
-            className="h-full rounded-full bg-ink"
-            style={{ width: `${((step + 1) / STEPS.length) * 100}%` }}
-          />
-        </View>
+      {/* The wizards' bar, no visible counter (audit P23); the screen
+          reader still hears the step. */}
+      <View className="pt-2">
+        <ProgressBar
+          fill={(step + 1) / STEPS.length}
+          label={`Personvernsjekk, ${step + 1} av ${STEPS.length}`}
+          valueText={null}
+          inset={0}
+        />
       </View>
       <FadeSwap swapKey={current.key}>
         <View className="gap-3">
