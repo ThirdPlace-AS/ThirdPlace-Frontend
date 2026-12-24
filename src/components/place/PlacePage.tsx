@@ -80,6 +80,7 @@ import { isPlaceOpen } from "@/lib/openingHours";
 import {
   ITEM_TYPE_ICON,
   experienceTypeLabel,
+  placeTypeLabel,
 } from "@/components/map/services/itemType";
 import { NEARBY_M, distanceMeters } from "@/lib/distance";
 import { distanceLabelFor, useOrigin } from "@/lib/origin";
@@ -336,7 +337,14 @@ export function PlacePage({
             // an enterprise's page (2026-12-19).
             <AccountHeader
               name={place.name}
-              line={`${PLACE_KIND_LABEL[place.kind]} · ${place.category}`}
+              // The word the top bar leaves out: it already says «Kafé» for a
+              // business and «Organisasjon» for an organisation (phone walk
+              // 2026-12-24: «Kafé» showed twice).
+              line={
+                placeTypeLabel(place) === place.category
+                  ? PLACE_KIND_LABEL[place.kind]
+                  : place.category || PLACE_KIND_LABEL[place.kind]
+              }
               about={place.about}
               logo={libThumb(coverForPlace(place))}
               ownerId={placeOwner(place.id)}

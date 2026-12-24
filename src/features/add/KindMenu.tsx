@@ -227,7 +227,7 @@ export function KindMenu({
               <SceneView
                 name={KIND_ART[r.kind].scene}
                 on={KIND_ART[r.kind].on}
-                style={large ? LARGE_KIND_ART : { width: "100%" }}
+                style={large ? LARGE_KIND_ART : KIND_ART_BOX}
               />
             </View>
           </UIPressable>
@@ -256,8 +256,11 @@ export function KindMenu({
   );
 }
 
+/** One 3:2 box for every kind's drawing, so the square Sted scene is no
+ *  taller than the other two (phone walk 2026-12-24); it sits centred. */
+const KIND_ART_BOX = { width: "100%", aspectRatio: 3 / 2 } as const;
 /** A stacked card's drawing: as tall as a card's words, from the right. */
-const LARGE_KIND_ART = { height: 140 } as const;
+const LARGE_KIND_ART = { height: 140, aspectRatio: 3 / 2 } as const;
 
 /** The kinds fill the screen at normal size; at large text they scroll. */
 function KindMenuBody({

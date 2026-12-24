@@ -406,6 +406,9 @@ export function AvailabilitySection({ exp }: { exp: MockExperience }) {
               accessibilityLabel={`${dayLabel(s.start, now)}, ${timeRange(s.start, s.end)}, ${yours ?? placesLeft(s)}${social ? `, ${goingLabel(going.count)}` : ""}`}
               onPress={() => setSheetAt(s.id)}
               style={{ width: 200 }}
+              // Same height as the first card with its faces (phone walk
+              // 2026-12-24: the others were 60 px shorter).
+              fill
               contentClassName={`gap-1 rounded-md p-4 ${
                 on ? "border-2 border-ink" : "border border-line"
               }`}

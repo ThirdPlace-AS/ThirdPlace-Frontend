@@ -3589,7 +3589,9 @@ export const profile = {
   activity: [
     { experienceId: "e6", role: "Arrangert", meta: "★ 4,9 · 38 deltakere" },
     { experienceId: "e3", role: "Deltok", meta: "lørdag" },
-    { experienceId: "e1", role: "Arrangert", meta: "★ 4,7 · 12 deltakere" },
+    // Went to an earlier Morgenkaffe: Maria hosts it and the next one is in
+    // plans (phone walk 2026-12-24: it read as hosted by both).
+    { experienceId: "e1", role: "Deltok", meta: "onsdag" },
   ] as MockProfileActivity[],
   // Places the user has "been" — MOCK history, references real place fixtures.
   visited: [

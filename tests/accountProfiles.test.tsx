@@ -156,9 +156,8 @@ describe("the account header on place pages", () => {
     const p1 = placeById("p1")!;
     render(<PlacePage place={p1} onNavigate={jest.fn()} />, { wrapper });
     expect(screen.getByTestId("account-header")).toBeTruthy();
-    expect(screen.getByTestId("account-line").props.children).toBe(
-      `Bedrift · ${p1.category}`,
-    );
+    // The top bar says the category; the line says what kind it is.
+    expect(screen.getByTestId("account-line").props.children).toBe("Bedrift");
     // Its story up (MOCK): the photo plays it.
     expect(
       liveStoriesOf(getStoriesState(), placeOwner("p1")).length,
@@ -177,8 +176,9 @@ describe("the account header on place pages", () => {
       <PlacePage place={org} onNavigate={jest.fn()} />,
       { wrapper },
     );
+    // The top bar says «Organisasjon»; the line says its category.
     expect(screen.getByTestId("account-line").props.children).toBe(
-      `Organisasjon · ${org.category}`,
+      org.category,
     );
     unmount();
     render(
