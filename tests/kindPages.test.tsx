@@ -192,7 +192,8 @@ describe("an Arrangement's page", () => {
     expect(nav).toHaveBeenCalledWith(`/place/${org.id}`);
     expect(screen.getByText("Program")).toBeTruthy();
     expect(screen.queryByText("Hva dere skal gjøre")).toBeNull();
-    expect(screen.getByText(/^2 dager · /)).toBeTruthy();
+    // The times' caption; the duration has its own row.
+    expect(screen.getByText("2 dager")).toBeTruthy();
     // "Festival" is in the top bar, not repeated as a chip.
     expect(fest.tags).toContain("Festival");
     expect(experienceChips(fest)).not.toContain("Festival");

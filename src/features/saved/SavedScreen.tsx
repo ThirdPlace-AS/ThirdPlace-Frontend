@@ -29,7 +29,7 @@ import {
   placeById,
   placeRating,
 } from "@/fixtures";
-import { experienceTypeLabel } from "@/components/map/services/itemType";
+import { experienceKindLabel } from "@/components/map/services/itemType";
 import { coverForPlace, libImage } from "@/fixtures/images";
 import { Illustration } from "@/components/illustrations/Illustration";
 import { formatRating } from "@/lib/format";
@@ -40,7 +40,7 @@ import type { PhotoSource } from "@/fixtures/photoSource";
 // className on an animated component); the values the classes
 // "gap-2 px-gutter pb-12 flex-grow" resolve to (true px since 0427).
 const LIST_CONTENT = {
-  gap: 20,
+  gap: 16,
   paddingHorizontal: gutterPx,
   paddingBottom: 48,
   flexGrow: 1,
@@ -131,7 +131,10 @@ export default function SavedScreen() {
                   key,
                   kind: p.kind === "bedrift" ? "business" : "place",
                   title: p.name,
-                  meta: `${PLACE_KIND_LABEL[p.kind]} · ★ ${formatRating(placeRating(p.id).score)}`,
+                  // No star without a review.
+                  meta: placeRating(p.id).count
+                    ? `${PLACE_KIND_LABEL[p.kind]} · ★ ${formatRating(placeRating(p.id).score)}`
+                    : PLACE_KIND_LABEL[p.kind],
                   placeId: p.id,
                   href: `/place/${p.id}` as Href,
                   mapKey: key,
@@ -147,7 +150,7 @@ export default function SavedScreen() {
                   key,
                   kind: "experience",
                   title: e.title,
-                  meta: `${experienceTypeLabel(e)} · ${whenLabel(e)}`,
+                  meta: `${experienceKindLabel(e)} · ${whenLabel(e)}`,
                   placeId: e.placeId,
                   photo: e.photos[0],
                   href: `/experience/${e.id}` as Href,

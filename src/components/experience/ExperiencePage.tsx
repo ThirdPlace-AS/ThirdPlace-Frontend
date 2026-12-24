@@ -75,7 +75,11 @@ import { useElevation, useRaisedEdge } from "@/theme";
 import { useExperienceJoin } from "../map/hooks/useExperienceJoin";
 import { useGoing } from "../map/hooks/useGoing";
 import { useGuestMode } from "../map/hooks/useGuestMode";
-import { ITEM_TYPE_ICON, experienceTypeLabel } from "../map/services/itemType";
+import {
+  ITEM_TYPE_ICON,
+  experienceKindLabel,
+  experienceTypeLabel,
+} from "../map/services/itemType";
 import { PhotoPager } from "../map/PhotoPager";
 import type { SheetTarget } from "../map/sheetTypes";
 import {
@@ -599,7 +603,7 @@ export function ExperiencePage({
                     photo={e.photos[0]}
                     label={[
                       e.title,
-                      e.category,
+                      experienceKindLabel(e),
                       e.duration,
                       e.priceNok ? `${e.priceNok} kr` : "Gratis",
                       r.count ? `${formatRating(r.score)} av 5` : null,
@@ -607,7 +611,7 @@ export function ExperiencePage({
                       .filter(Boolean)
                       .join(", ")}
                     lines={[
-                      `${e.category} · ${e.duration}`,
+                      `${experienceKindLabel(e)} · ${e.duration}`,
                       `${e.priceNok ? `${e.priceNok} kr` : "Gratis"}${
                         r.count ? ` · ★ ${formatRating(r.score)}` : ""
                       }`,
@@ -651,9 +655,8 @@ export function ExperiencePage({
               <Text variant="display" weight="semibold" className="text-center">
                 {hostName}
               </Text>
-              <Text variant="caption" tone="muted">
-                {host ? `Vert · ${host.area}` : "Vert"}
-              </Text>
+              {/* No «Vert · area» caption (layout review 2026-12-24: shown
+                  once, in the heading and the host row). */}
             </UIPressable>
             {host?.bio ? <Text variant="body">{host.bio}</Text> : null}
             {mine || preview ? null : (

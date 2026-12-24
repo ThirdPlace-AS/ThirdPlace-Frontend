@@ -147,7 +147,7 @@ export function ExperienceJoinBar({
             .filter(Boolean)
             .join(", ")}
         >
-          <Text variant="body" weight="bold" numberOfLines={1}>
+          <Text variant="title" numberOfLines={1}>
             {experience.priceNok ? `${experience.priceNok} kr` : "Gratis"}
           </Text>
           {/* Two lines stay for the longer joined and waitlist texts

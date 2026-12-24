@@ -11,13 +11,7 @@ import {
   PlacePage,
   placeThingsToKnow,
 } from "@/components/place/PlacePage";
-import {
-  areaLabel,
-  placeById,
-  places,
-  ratingOf,
-  reviewsForPlace,
-} from "@/fixtures";
+import { placeById, places, ratingOf, reviewsForPlace } from "@/fixtures";
 import { formatRating } from "@/lib/format";
 import { distanceLabelFor } from "@/lib/origin";
 
@@ -65,13 +59,9 @@ describe("PlacePage", () => {
     expect(screen.queryByText(/\(\d{3,}\)/)).toBeNull();
   });
 
-  it("the address row says what it is, where, and how far away (2026-11-09)", () => {
+  it("the address row says how far away (2026-11-09)", () => {
     render(<PlacePage place={p1} onNavigate={jest.fn()} />, { wrapper });
-    expect(
-      screen.getByText(
-        `${p1.category} · ${areaLabel(p1.coord)} · ${distanceLabelFor(p1.coord)}`,
-      ),
-    ).toBeTruthy();
+    expect(screen.getByText(distanceLabelFor(p1.coord))).toBeTruthy();
   });
 
   it("links to all reviews, writing a review and nearby places", () => {

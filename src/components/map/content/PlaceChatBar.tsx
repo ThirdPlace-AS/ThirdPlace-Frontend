@@ -42,7 +42,7 @@ export function PlaceChatBar({ placeId }: { placeId: string }) {
   return (
     <View className={large ? "gap-3" : "flex-row items-center gap-3"}>
       <View className={large ? undefined : "flex-1"}>
-        <Text variant="body" weight="bold" numberOfLines={1}>
+        <Text variant="title" numberOfLines={1}>
           Samtalen
         </Text>
         <Text variant="caption" tone="muted" numberOfLines={large ? 2 : 1}>

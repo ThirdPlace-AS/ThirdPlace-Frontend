@@ -115,19 +115,25 @@ export function AllReviewsScreen({ kind }: { kind: "experience" | "place" }) {
         contentContainerClassName="px-gutter pb-12"
         ListHeaderComponent={
           <View className="gap-1 pb-4 pt-4">
-            <Text
-              variant="display"
-              accessibilityRole="header"
-              accessibilityLabel={
-                count ? `${formatRating(score)} av 5` : "Ingen vurderinger ennå"
-              }
-            >
-              {count ? `★ ${formatRating(score)}` : "Ingen vurderinger ennå"}
-            </Text>
+            {count > 0 ? (
+              <Text
+                variant="display"
+                accessibilityRole="header"
+                accessibilityLabel={`${formatRating(score)} av 5`}
+              >
+                {`★ ${formatRating(score)}`}
+              </Text>
+            ) : (
+              <Text variant="body" tone="muted">
+                Ingen vurderinger ennå
+              </Text>
+            )}
             {/* «Ingen vurderinger ennå» once: no «0 vurderinger» under it. */}
             {count > 0 ? (
               <View className="flex-row items-center justify-between">
-                <Text variant="h2">{reviewCountLabel(count)}</Text>
+                <Text variant="body" tone="muted">
+                  {reviewCountLabel(count)}
+                </Text>
                 {count > 1 ? (
                   <Pressable
                     accessibilityRole="button"

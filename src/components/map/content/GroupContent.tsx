@@ -144,16 +144,15 @@ function useGroupJoin(id: string) {
  *  the one action stays in reach while the page scrolls. */
 export function GroupJoinBar({ id }: { id: string }) {
   const group = groupById(id);
-  const { member, button, sheets } = useGroupJoin(id);
+  const { button, sheets } = useGroupJoin(id);
   if (!group) return null;
   return (
     <View className="flex-row items-center gap-3">
       <View className="flex-1">
-        <Text variant="label" numberOfLines={1}>
-          {group.name}
-        </Text>
+        {/* No group name or «Du er medlem» (layout review 2026-12-24: shown
+            once, in the page header and on the button). */}
         <Text variant="caption" tone="muted" numberOfLines={1}>
-          {member ? "Du er medlem" : membersLabel(group.memberCount)}
+          {membersLabel(group.memberCount)}
         </Text>
       </View>
       <View style={{ minWidth: 150 }}>{button}</View>
@@ -194,11 +193,6 @@ export function GroupContent({
   const chatVisible =
     !isGuest && (member || chat === undefined || chat.access === "open");
 
-  // The line under the photos (2026-12-19, after Meetup, Facebook Groups,
-  // Strava clubs): what it is about, where it meets, how many are in it.
-  const meta = [topics[0], home ? areaLabel(home.coord) : undefined]
-    .filter(Boolean)
-    .join(" · ");
   const pile: GoingFace[] = faces.map((f) => {
     const name = f.name ?? f.initials ?? "";
     return { key: f.key, name, initials: f.initials ?? initialsOf(name) };
@@ -217,17 +211,12 @@ export function GroupContent({
         <View
           className="flex-row items-center gap-3"
           accessible
-          accessibilityLabel={[meta, membersLabel(group.memberCount)]
-            .filter(Boolean)
-            .join(", ")}
+          accessibilityLabel={membersLabel(group.memberCount)}
         >
           <FaceStack faces={pile} count={group.memberCount} />
           <View className="flex-1">
-            {meta ? (
-              <Text variant="label" numberOfLines={1}>
-                {meta}
-              </Text>
-            ) : null}
+            {/* No «topic · area» (layout review 2026-12-24: shown once, in
+                the chips and «Møtes på»). */}
             <Text variant="caption" tone="muted">
               {membersLabel(group.memberCount)}
             </Text>
@@ -293,9 +282,7 @@ export function GroupContent({
           <Text variant="h1" accessibilityRole="header">
             Regler
           </Text>
-          <Text variant="label" weight="regular">
-            {group.rules}
-          </Text>
+          <Text variant="body">{group.rules}</Text>
         </View>
       ) : null}
 

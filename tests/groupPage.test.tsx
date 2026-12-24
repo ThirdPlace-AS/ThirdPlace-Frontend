@@ -50,19 +50,16 @@ function at(text: string) {
 }
 
 describe("the group page's top", () => {
-  it("names what it is about, where it meets and how many are in it", () => {
+  it("says how many are in it, without repeating topic and area", () => {
     render(<GroupContent id="g1" />, { wrapper });
-    const home = g1.homePlaceId ? placeById(g1.homePlaceId) : undefined;
-    const first = g1.interests[0];
-    const topic = first ? (interestById(first)?.label ?? first) : undefined;
-    const meta = [topic, home ? areaLabel(home.coord) : undefined]
-      .filter(Boolean)
-      .join(" · ");
+    const home = placeById(g1.homePlaceId!)!;
+    const topic = interestById(g1.interests[0]!)!.label;
     expect(
-      screen.getByLabelText(
-        [meta, membersLabel(g1.memberCount)].filter(Boolean).join(", "),
-      ),
-    ).toBeTruthy();
+      screen.getAllByLabelText(membersLabel(g1.memberCount)).length,
+    ).toBeGreaterThan(0);
+    expect(
+      screen.queryByText(`${topic} · ${areaLabel(home.coord)}`),
+    ).toBeNull();
   });
 
   it("puts the one action above the next meeting, rules and members", () => {

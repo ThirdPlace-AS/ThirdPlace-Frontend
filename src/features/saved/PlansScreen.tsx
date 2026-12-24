@@ -23,7 +23,7 @@ import { MonthGrid } from "@/components/MonthGrid";
 import { isoDay } from "@/lib/dates";
 import { myRatingLabel, saveMyRating, useMyRatings } from "@/lib/myRatings";
 import { joinChat } from "@/lib/joinedChats";
-import { useMyPlans } from "@/lib/myPlans";
+import { JOINED_NOTE, useMyPlans, WAITLIST_NOTE } from "@/lib/myPlans";
 import {
   chatForExperience,
   experienceById,
@@ -41,6 +41,19 @@ const TABS: { key: MockPlanState; label: string }[] = [
   { key: "past", label: "Tidligere" },
   { key: "cancelled", label: "Avlyst" },
 ];
+
+// A note that only repeats the open tab is left out (layout review
+// 2026-12-24: shown once, in the tab); «Avlyst av verten» and «Du
+// arrangerer» add a fact.
+const TAB_NOTE: Partial<Record<MockPlanState, string>> = {
+  upcoming: JOINED_NOTE,
+  waitlisted: WAITLIST_NOTE,
+  past: "Du deltok",
+};
+
+function planMeta(when: string, plan: { state: MockPlanState; note: string }) {
+  return plan.note === TAB_NOTE[plan.state] ? when : `${when} · ${plan.note}`;
+}
 
 // Mine planer — REQUIRED_V1 (master spec §11, REG §4): upcoming, past,
 // cancelled and waitlisted plans. No PDF page of its own; it follows the
@@ -235,8 +248,8 @@ function PlansContent() {
                     </View>
                     <View className="gap-1 px-4 pt-3">
                       <Text variant="title">{exp.title}</Text>
-                      <Text variant="label" weight="regular" tone="muted">
-                        {exp.when} · {item.note}
+                      <Text variant="caption" tone="muted">
+                        {planMeta(exp.when, item)}
                       </Text>
                     </View>
                   </>
@@ -253,11 +266,9 @@ function PlansContent() {
                       ) : null}
                     </View>
                     <View className="flex-1 gap-1">
-                      <Text variant="body" weight="semibold">
-                        {exp.title}
-                      </Text>
+                      <Text variant="title">{exp.title}</Text>
                       <Text variant="caption" tone="muted">
-                        {exp.when} · {item.note}
+                        {planMeta(exp.when, item)}
                       </Text>
                     </View>
                   </>

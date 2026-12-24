@@ -48,7 +48,6 @@ import {
 } from "@/components/ui";
 import {
   PLACE_KIND_LABEL,
-  areaLabel,
   businessForPlace,
   chatForPlace,
   experiences,
@@ -378,12 +377,15 @@ export function PlacePage({
               title={place.address}
               // How far away it is, from the person (the map's place sheet showed
               // it before it became this page, 2026-11-09).
-              subtitle={`${place.category} · ${areaLabel(place.coord)} · ${distanceLabelFor(place.coord, origin)}`}
+              // Category and area left out (layout review 2026-12-24: shown
+              // once, in the title block and the address).
+              subtitle={distanceLabelFor(place.coord, origin)}
             />
             <InfoRow
               icon="time-outline"
               title={isPlaceOpen(place) ? "Åpent nå" : "Stengt nå"}
               subtitle={place.hours}
+              lines={2}
             />
             <InfoRow
               icon="pricetag-outline"

@@ -100,7 +100,7 @@ export function MapLocationSheet({
       ) : null}
 
       <View className="gap-2">
-        <Text variant="label">Velg område</Text>
+        <Text variant="title">Velg område</Text>
         <AreaChips value={selectedAreaName ?? null} onChange={onSelectArea} />
       </View>
     </Sheet>

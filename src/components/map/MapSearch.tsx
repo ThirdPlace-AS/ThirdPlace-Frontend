@@ -274,7 +274,7 @@ function RecentSearches({
   return (
     <View className="gap-1">
       <View className="flex-row items-center justify-between">
-        <Text variant="label" accessibilityRole="header">
+        <Text variant="title" accessibilityRole="header">
           Nylige søk
         </Text>
         <UIPressable
@@ -297,7 +297,10 @@ function RecentSearches({
             className="flex-1"
             contentClassName="flex-row items-center gap-3"
           >
-            <Icon name="time-outline" size="md" tone="muted" />
+            {/* The other rows' leading box, so the text edges line up. */}
+            <View style={LEAD} className="items-center justify-center">
+              <Icon name="time-outline" size="md" tone="muted" />
+            </View>
             <Text variant="body">{q}</Text>
           </UIPressable>
           <UIPressable
@@ -330,7 +333,7 @@ function RecentlyViewed({
   return (
     <View className="gap-1">
       <View className="flex-row items-center justify-between">
-        <Text variant="label" accessibilityRole="header">
+        <Text variant="title" accessibilityRole="header">
           Nylig sett
         </Text>
         <UIPressable
@@ -401,7 +404,7 @@ function ResultGroup({
   if (items.length === 0) return null;
   return (
     <View className="gap-1">
-      <Text variant="label" accessibilityRole="header">
+      <Text variant="title" accessibilityRole="header">
         {title}
       </Text>
       {items.map((r) => (

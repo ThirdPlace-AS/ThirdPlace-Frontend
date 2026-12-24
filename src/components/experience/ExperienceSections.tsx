@@ -372,14 +372,13 @@ export function AvailabilitySection({ exp }: { exp: MockExperience }) {
         <Text variant="h1" accessibilityRole="header">
           Ledige tider
         </Text>
+        {/* No duration (layout review 2026-12-24: shown once, in its row). */}
         <Text variant="caption" tone="muted">
-          {`${
-            exp.format === "event"
-              ? (exp.days ?? 1) > 1
-                ? `${exp.days} dager`
-                : "Én dag"
-              : exp.repeat
-          } · ${exp.duration}`}
+          {exp.format === "event"
+            ? (exp.days ?? 1) > 1
+              ? `${exp.days} dager`
+              : "Én dag"
+            : exp.repeat}
         </Text>
       </View>
       <RailScrollView
@@ -914,7 +913,6 @@ export function ChatSection({
           // Outlined once joined: a grey fill on the white card read as
           // disabled (HIG review PHONE-23).
           variant={member ? "outline" : "ink"}
-          rounded="full"
           onPress={open}
         />
       </View>

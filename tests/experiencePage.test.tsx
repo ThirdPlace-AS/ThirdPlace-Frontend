@@ -26,6 +26,7 @@ import {
   hostPerson,
   moreExperiences,
 } from "@/components/experience/experienceMeta";
+import { experienceKindLabel } from "@/components/map/services/itemType";
 import { PageScrollContext } from "@/components/pageScroll";
 import { interestById } from "@/fixtures/catalog/interests";
 import {
@@ -212,7 +213,7 @@ describe("ExperiencePage", () => {
     fireEvent.press(
       screen.getByRole("button", {
         // The card reads its title, kind, length, price and rating.
-        name: new RegExp(`^${other.title}, ${other.category}, `),
+        name: new RegExp(`^${other.title}, ${experienceKindLabel(other)}, `),
       }),
     );
     expect(onNavigate).toHaveBeenCalledWith(`/experience/${other.id}`);
