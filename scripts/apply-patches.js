@@ -55,6 +55,25 @@ const PATCHES = [
       ],
     ],
   },
+  {
+    // React Native 0.88 warns when its ImageBackground export is read, and
+    // css-interop read it at start-up for a className mapping the app never
+    // uses (ledger TP-PHASE0-FE-0967). No upstream fix yet.
+    pkg: "react-native-css-interop",
+    version: "0.2.7",
+    fixedIn: null,
+    file: "react-native-css-interop+0.2.7.patch",
+    markers: [
+      [
+        "dist/runtime/components.js",
+        "ThirdPlace patch: no ImageBackground (0967)",
+      ],
+      [
+        "src/runtime/components.ts",
+        "ThirdPlace patch: no ImageBackground (0967)",
+      ],
+    ],
+  },
 ];
 
 function compare(a, b) {
