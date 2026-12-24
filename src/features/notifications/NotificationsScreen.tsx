@@ -321,6 +321,7 @@ function NotificationsContent() {
                     isRead={entry.items.every((x) => readIds.has(x.id))}
                     onOpen={() => open(entry)}
                     onMore={() => setMenuFor(entry)}
+                    onDelete={() => setDeleteFor(entry)}
                     follow={
                       person
                         ? {
@@ -413,7 +414,9 @@ const NEW_GROUP = "Nye";
 const ACTION_W = 72;
 
 // A row that swipes left to show «…» and Slett (0561). Screen readers get
-// the same two as accessibility actions on the row.
+// the same two as accessibility actions on the row's own button
+// (NotificationRow), not on this wrapper, which TalkBack never focuses
+// (controls review 2026-12-24, item 11).
 function SwipeRow({
   children,
   onOpen,
@@ -458,19 +461,7 @@ function SwipeRow({
         </View>
       )}
     >
-      <View
-        className="bg-background"
-        accessibilityActions={[
-          { name: "more", label: "Flere valg" },
-          { name: "delete", label: "Slett" },
-        ]}
-        onAccessibilityAction={(e) => {
-          if (e.nativeEvent.actionName === "more") onMore();
-          if (e.nativeEvent.actionName === "delete") onDelete();
-        }}
-      >
-        {children}
-      </View>
+      <View className="bg-background">{children}</View>
     </ReanimatedSwipeable>
   );
 }
@@ -574,6 +565,7 @@ function NotificationRow({
   isRead,
   onOpen,
   onMore,
+  onDelete,
   follow,
 }: {
   n: MockNotification;
@@ -586,6 +578,8 @@ function NotificationRow({
   /** A long press opens the row's Flere valg, as the swipe does
    *  (HIG review ACCOUNT-12, 0856). */
   onMore?: () => void;
+  /** Slett, for a screen reader (the swipe shows it to the eye). */
+  onDelete?: () => void;
   follow?: { following: boolean; onPress: () => void };
 }) {
   const thumb: PhotoSource | undefined = follow
@@ -595,6 +589,14 @@ function NotificationRow({
   // Instagram (2026-12-19); Flere valg stays on the swipe and the screen
   // reader's actions. A row of several people keeps the long press menu.
   const peek = second ? {} : peekProps(notificationPerson(n)?.id);
+  // One list of screen-reader actions on the focused button: the peek's
+  // (when the row is about one person), then Flere valg and Slett. The
+  // peek's own spread used to replace them (item 11).
+  const actions = [
+    ...(peek.accessibilityActions ?? []),
+    ...(onMore ? [{ name: "more", label: "Flere valg" }] : []),
+    ...(onDelete ? [{ name: "delete", label: "Slett" }] : []),
+  ];
   return (
     <View className="flex-row items-center gap-3">
       <UIPressable
@@ -602,8 +604,15 @@ function NotificationRow({
         accessibilityLabel={`${actor} ${n.text}${isRead ? "" : ", ulest"}`}
         accessibilityHint="Åpner det varselet gjelder"
         onPress={onOpen}
-        onLongPress={onMore}
-        {...peek}
+        onLongPress={peek.onLongPress ?? onMore}
+        delayLongPress={peek.delayLongPress}
+        accessibilityActions={actions}
+        onAccessibilityAction={(e) => {
+          const name = e.nativeEvent.actionName;
+          if (name === "more") onMore?.();
+          else if (name === "delete") onDelete?.();
+          else peek.onAccessibilityAction?.(e);
+        }}
         className="flex-1"
         contentClassName="flex-row items-center gap-3 py-2"
         press="card"

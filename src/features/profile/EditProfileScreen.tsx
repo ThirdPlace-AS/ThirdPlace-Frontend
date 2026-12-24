@@ -71,6 +71,10 @@ import { InterestPicker } from "@/components/pickers/InterestPicker";
 import { useConfirmLeave } from "@/lib/useConfirmLeave";
 import { DiscardChangesSheet } from "@/components/DiscardChangesSheet";
 
+// A picked interest: 40 tall like a chip, 48 to touch.
+const CHIP_BOX = { minHeight: 40 } as const;
+const CHIP_SLOP = { top: 4, bottom: 4 } as const;
+
 export default function EditProfileScreen() {
   const me = useMyProfile();
   const [name, setName] = useState(me.name);
@@ -192,6 +196,10 @@ export default function EditProfileScreen() {
         value={name}
         onChangeText={setName}
         maxLength={NAME_MAX}
+        // A name: the keyboard offers it and capitalises each word
+        // (controls review 2026-12-24, item 117).
+        autoComplete="name"
+        autoCapitalize="words"
       />
       <View className="gap-1">
         <Input
@@ -209,19 +217,29 @@ export default function EditProfileScreen() {
 
       <View className="gap-2">
         <Text variant="label">Interesser</Text>
-        {/* Drag to reorder (P9): hold a chip and drag; a tap removes it. */}
+        {/* Drag to reorder (P9): hold a chip and drag; a tap removes it,
+            which its ✕ now shows (controls review 2026-12-24, item 89). */}
         <SortableChips
           items={interests.map((i, index) => ({
             key: i,
             node: (
-              <Chip
-                label={i}
-                selected
-                onPress={() => toggleInterest(i)}
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={i}
                 accessibilityHint="Trykk for å fjerne, hold og dra for å flytte"
                 accessibilityActions={moveActions(index, interests.length)}
                 onAccessibilityAction={onMoveAction(index, moveInterest)}
-              />
+                onPress={() => toggleInterest(i)}
+                press="small"
+                hitSlop={CHIP_SLOP}
+                contentClassName="flex-row items-center gap-2 rounded-full bg-ink pl-4 pr-3"
+                contentStyle={CHIP_BOX}
+              >
+                <Text variant="label" tone="onInk">
+                  {i}
+                </Text>
+                <Icon name="close" size="sm" tone="onInk" />
+              </Pressable>
             ),
           }))}
           trailing={
@@ -392,7 +410,9 @@ export default function EditProfileScreen() {
         title="Språk"
         fullHeight
       >
-        <View className="flex-1 gap-3 px-gutter pb-4">
+        {/* The tall sheet keeps the gutter itself (item 120: it was
+            doubled). */}
+        <View className="flex-1 gap-3 pb-4">
           <ChecklistPicker
             label="Språk"
             options={PROFILE_LANGUAGES}
@@ -414,7 +434,7 @@ export default function EditProfileScreen() {
         title="Nasjonalitet"
         fullHeight
       >
-        <View className="flex-1 gap-3 px-gutter pb-4">
+        <View className="flex-1 gap-3 pb-4">
           <ChecklistPicker
             label="Nasjonalitet"
             options={COUNTRIES}
@@ -439,13 +459,20 @@ export default function EditProfileScreen() {
         visible={interestsOpen}
         onClose={() => setInterestsOpen(false)}
         title="Interesser"
+        // Tall, with the search on top and «Ferdig (n)» at the foot while
+        // the 84 interests scroll between (item 90).
+        fullHeight
       >
-        <InterestPicker value={interests} onToggle={toggleInterest} />
-        <Button
-          label="Ferdig"
-          variant="ink"
-          onPress={() => setInterestsOpen(false)}
-        />
+        <View className="flex-1 gap-3 pb-4">
+          <InterestPicker fill value={interests} onToggle={toggleInterest} />
+          <Button
+            label={
+              interests.length > 0 ? `Ferdig (${interests.length})` : "Ferdig"
+            }
+            variant="ink"
+            onPress={() => setInterestsOpen(false)}
+          />
+        </View>
       </Sheet>
 
       {/* The draft as others will see it (Hinge's "View"): the same body as

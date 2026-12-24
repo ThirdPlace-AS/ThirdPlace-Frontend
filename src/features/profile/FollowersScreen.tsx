@@ -8,11 +8,14 @@
 import { router, useLocalSearchParams, type Href } from "expo-router";
 import { useState } from "react";
 
+import { showToastAfterSheet } from "@/components/Toast";
 import { EmptyState, Page } from "@/components/ui";
+import { followerRemovedToast } from "@/copy";
 import { people } from "@/fixtures";
 import { FollowLists } from "@/features/people/FollowLists";
 import {
   followerPeople,
+  removeFollower,
   useFollowing,
   useRemovedFollowers,
 } from "@/lib/following";
@@ -64,6 +67,18 @@ export default function FollowersScreen() {
         list={list}
         following={set}
         onFollowed={keep}
+        // Someone who follows you can be taken off your list, as on
+        // Instagram (controls review 2026-12-24, item 88).
+        onRemoveFollower={
+          active === "followers"
+            ? (p) => {
+                removeFollower(p.id);
+                showToastAfterSheet(
+                  followerRemovedToast(p.name.split(" ")[0] ?? p.name),
+                );
+              }
+            : undefined
+        }
       />
     </Page>
   );

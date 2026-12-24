@@ -23,17 +23,12 @@ import {
 } from "@/components/ui";
 import type { MockChat } from "@/fixtures";
 import { unreadOf, useChatReads } from "@/lib/chatReads";
+import { chatDraft } from "@/lib/chatDrafts";
+import { useIsChatMuted } from "@/lib/mutedChats";
 
-import { chatPicture } from "./chatPicture";
+import { chatIcon, chatPicture } from "./chatPicture";
 
-/** The glyph a chat without a face shows (experience or place). */
-export function chatIcon(chat: MockChat): IconName | undefined {
-  return chat.type === "experience"
-    ? "tp-experience"
-    : chat.type === "place" || chat.type === "business"
-      ? "cafe-outline"
-      : undefined;
-}
+export { chatIcon };
 
 export function ChatRow({
   chat,
@@ -59,10 +54,19 @@ export function ChatRow({
   const unread =
     count > 0 ? `, ${count} ${count === 1 ? "ulest" : "uleste"}` : "";
   const pin = pinned ? ", festet" : "";
+  // A muted chat shows a struck bell and says so (controls review
+  // 2026-12-24 item 82); a half-written message shows as «Utkast: …» in place of
+  // the last message, as WhatsApp and Telegram show it (item 83). The draft map
+  // is read on each render; the Chat tab renders again when it comes back
+  // into focus.
+  const muted = useIsChatMuted(chat.id);
+  const draft = chatDraft(chat.id).trim();
+  const preview = draft ? `Utkast: ${draft}` : chat.last;
+  const mute = muted ? ", dempet" : "";
   return (
     <UIPressable
       accessibilityRole="button"
-      accessibilityLabel={`${chat.name}, ${chat.last}, ${chat.time}${unread}${pin}`}
+      accessibilityLabel={`${chat.name}, ${preview}, ${chat.time}${unread}${pin}${mute}`}
       onPress={onPress}
       onLongPress={onLongPress}
       delayLongPress={320}
@@ -112,11 +116,11 @@ export function ChatRow({
         </Text>
         <Text
           variant="caption"
-          tone={count > 0 ? "ink" : "muted"}
+          tone={draft ? "ember" : count > 0 ? "ink" : "muted"}
           weight={count > 0 ? "medium" : "regular"}
           {...wrap}
         >
-          {chat.last}
+          {preview}
         </Text>
       </View>
       <View className="items-end gap-1">
@@ -128,6 +132,9 @@ export function ChatRow({
           {chat.time}
         </Text>
         <View className="h-5 flex-row items-center gap-1">
+          {muted ? (
+            <Icon name="notifications-off-outline" size="sm" tone="muted" />
+          ) : null}
           {pinned ? <Icon name="pin" size="sm" tone="muted" /> : null}
           {count > 0 ? (
             <View className="h-5 min-w-5 items-center justify-center rounded-full bg-emberStrong px-2">

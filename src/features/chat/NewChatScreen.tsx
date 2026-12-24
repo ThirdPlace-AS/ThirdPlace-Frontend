@@ -15,7 +15,7 @@ import {
   Pressable as UIPressable,
   Text,
   Button,
-  Chip,
+  ChipGroup,
   Input,
 } from "@/components/ui";
 import { confirmToast } from "@/copy";
@@ -31,6 +31,7 @@ const MEMBER_SLOP = { top: 4, bottom: 4 } as const;
 // What is missing, said under the button and on the field (HIG review
 // CREATE-07), as the Legg til wizard does.
 const NAME_HINT = "Gi chatten et navn.";
+const ACCESS_OPTIONS = Object.keys(CHAT_ACCESS_LABEL) as MockChatAccess[];
 
 export default function NewChatScreen() {
   const [name, setName] = useState("");
@@ -88,17 +89,21 @@ export default function NewChatScreen() {
         error={tried && missing ? NAME_HINT : undefined}
       />
       <View className="gap-2">
-        <Text variant="label">Type</Text>
-        <View className="flex-row flex-wrap gap-2">
-          {(Object.keys(CHAT_ACCESS_LABEL) as MockChatAccess[]).map((a) => (
-            <Chip
-              key={a}
-              label={CHAT_ACCESS_LABEL[a]}
-              selected={access === a}
-              onPress={() => setAccess(a)}
-            />
-          ))}
-        </View>
+        <Text variant="label" importantForAccessibility="no">
+          Type
+        </Text>
+        {/* One of three: a radio group (controls review 2026-12-24 item 112). */}
+        <ChipGroup
+          label="Type"
+          options={ACCESS_OPTIONS.map((a) => CHAT_ACCESS_LABEL[a])}
+          value={CHAT_ACCESS_LABEL[access]}
+          onChange={(label) => {
+            const next = ACCESS_OPTIONS.find(
+              (a) => CHAT_ACCESS_LABEL[a] === label,
+            );
+            if (next) setAccess(next);
+          }}
+        />
       </View>
       <View className="gap-2">
         <Text variant="label">Medlemmer</Text>
@@ -140,12 +145,9 @@ export default function NewChatScreen() {
       </View>
       {search ? (
         <UserSearch
-          onPick={(p) =>
-            setMembers((m) =>
-              m.some((x) => x.id === p.id)
-                ? m
-                : [...m, { id: p.id, name: p.name }],
-            )
+          initial={members.map((m) => m.id)}
+          onDone={(picked) =>
+            setMembers(picked.map((p) => ({ id: p.id, name: p.name })))
           }
           onClose={() => setSearch(false)}
         />

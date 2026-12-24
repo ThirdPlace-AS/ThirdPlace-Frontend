@@ -132,6 +132,9 @@ describe("chat pages", () => {
     fireEvent.press(screen.getByText("Legg til"));
     const first = people[0]!;
     fireEvent.press(screen.getByText(first.name));
+    // Søk brukere takes several before «Ferdig (n)» (controls review
+    // 2026-12-24, item 81).
+    fireEvent.press(screen.getByText("Ferdig (1)"));
     expect(screen.getByLabelText(`Fjern ${first.name}`)).toBeTruthy();
     expect(blocked()).toBe(true);
     fireEvent.press(screen.getByLabelText(`Fjern ${first.name}`));

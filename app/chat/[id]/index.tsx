@@ -55,6 +55,12 @@ import { confirmToast } from "@/copy";
 import { joinChat, useJoinedChats } from "@/lib/joinedChats";
 import { goBackOr } from "@/lib/navigation";
 import { chatPicture } from "@/features/chat/chatPicture";
+import {
+  MessageText,
+  messageLinks,
+  openMessageLink,
+} from "@/features/chat/messageLinks";
+import { ReportSheet } from "@/components/actions/ActionSheets";
 import { useStepBack } from "@/lib/useStepBack";
 import { claimHint, markHintSeen, useHintSeen } from "@/lib/hints";
 import { HintBanner } from "@/components/HintBanner";
@@ -84,6 +90,13 @@ export default function ChatThreadScreen() {
     [id, thread.sent],
   );
   const [replyTo, setReplyTo] = useState<Reply | null>(null);
+  // A message being reported (controls review 2026-12-24 item 27).
+  const [reportFor, setReportFor] = useState<ThreadMessage | null>(null);
+  // The message a tapped quote scrolled to, lit for a moment (item 86).
+  const [lit, setLit] = useState<string | null>(null);
+  // «Til nyeste» shows once you have scrolled up from the end (item 85).
+  const [awayFromEnd, setAwayFromEnd] = useState(false);
+  const isDm = chat?.type === "dm";
   // The message whose reaction row is open (long press).
   const [menuFor, setMenuFor] = useState<string | null>(null);
   // "Nye meldinger" (Phase 18, WhatsApp / Telegram): a line above the first
@@ -134,7 +147,7 @@ export default function ChatThreadScreen() {
     [],
   );
   // The keyboard covers the newest lines unless the list follows it
-  // (review 2026-12-19, Chat #2). Once more when it has finished opening:
+  // (review 2026-12-19, Chat item 2). Once more when it has finished opening:
   // the list follows each shrink, but the last frame of padding sent no
   // layout and the newest bubble stayed 20 px under the composer.
   useEffect(
@@ -168,6 +181,51 @@ export default function ChatThreadScreen() {
     setReplyTo({ author: m.mine ? "deg selv" : m.author, text: m.text });
   }, []);
   const cancelReply = useCallback(() => setReplyTo(null), []);
+  const startReport = useCallback((m: ThreadMessage) => {
+    setMenuFor(null);
+    setReportFor(m);
+  }, []);
+  // A tap on a quote goes to the message it quotes and lights it briefly,
+  // as WhatsApp and Telegram do (item 86). Replies carry the author and text,
+  // not an id, so the newest earlier message with both is the one.
+  const litTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (litTimer.current) clearTimeout(litTimer.current);
+    },
+    [],
+  );
+  const goToQuoted = useCallback(
+    (from: ThreadMessage) => {
+      const reply = from.replyTo;
+      if (!reply) return;
+      const at = messages.findIndex((m) => m.id === from.id);
+      let index = -1;
+      for (let i = (at < 0 ? messages.length : at) - 1; i >= 0; i--) {
+        const m = messages[i]!;
+        const sameAuthor =
+          reply.author === "deg selv"
+            ? m.mine
+            : !m.mine && m.author === reply.author;
+        if (sameAuthor && m.text === reply.text) {
+          index = i;
+          break;
+        }
+      }
+      if (index < 0) return;
+      setMenuFor(null);
+      listRef.current?.scrollToIndex({
+        index,
+        viewPosition: 0.4,
+        animated: true,
+      });
+      const target = messages[index]!.id;
+      setLit(target);
+      if (litTimer.current) clearTimeout(litTimer.current);
+      litTimer.current = setTimeout(() => setLit(null), LIT_MS);
+    },
+    [messages],
+  );
   // System back undoes the last step first (0582): an open reaction row
   // closes, then a reply being written is dropped (the typed text stays),
   // and only then does back leave the thread.
@@ -194,22 +252,41 @@ export default function ChatThreadScreen() {
   const joinedHere = useJoinedChats().has(id ?? "");
   const firstSentId = thread.sent[0]?.id;
   const renderItem = useCallback(
-    ({ item }: { item: ThreadMessage }) => (
-      <View className="gap-3">
-        {joinedHere && item.id === firstSentId ? <JoinedLine /> : null}
-        {item.id === newFrom ? <NewMessagesLine /> : null}
-        <Bubble
-          message={item}
-          reaction={thread.reactions[item.id]}
-          menuOpen={menuFor === item.id}
-          canReply={canReply}
-          onToggleMenu={toggleMenu}
-          onReact={react}
-          onReply={startReply}
-        />
-      </View>
-    ),
+    ({ item, index }: { item: ThreadMessage; index: number }) => {
+      // In a group the sender's name tops their run of messages and their
+      // face sits by its last one; a direct message shows neither, there is
+      // only one other person (controls review 2026-12-24 item 87).
+      const prev = messages[index - 1];
+      const next = messages[index + 1];
+      const sameAs = (m: ThreadMessage | undefined) =>
+        !!m && !m.mine && m.author === item.author;
+      return (
+        <View className="gap-3">
+          {joinedHere && item.id === firstSentId ? <JoinedLine /> : null}
+          {item.id === newFrom ? <NewMessagesLine /> : null}
+          <Bubble
+            message={item}
+            reaction={thread.reactions[item.id]}
+            menuOpen={menuFor === item.id}
+            canReply={canReply}
+            dm={isDm}
+            showName={!isDm && !item.mine && !sameAs(prev)}
+            showFace={!isDm && !item.mine && !sameAs(next)}
+            lit={lit === item.id}
+            onToggleMenu={toggleMenu}
+            onReact={react}
+            onReply={startReply}
+            onReport={isGuest ? undefined : startReport}
+            onQuote={goToQuoted}
+          />
+        </View>
+      );
+    },
     [
+      messages,
+      isDm,
+      lit,
+      isGuest,
       joinedHere,
       firstSentId,
       newFrom,
@@ -219,6 +296,8 @@ export default function ChatThreadScreen() {
       toggleMenu,
       react,
       startReply,
+      startReport,
+      goToQuoted,
     ],
   );
 
@@ -248,30 +327,51 @@ export default function ChatThreadScreen() {
           label="Tilbake"
           onPress={() => goBackOr("/chat")}
         />
-        {/* The chat's own picture, as its row in the list shows it. */}
-        <Avatar
-          name={chat.name}
-          initials={chat.initials}
-          source={chatPicture(chat)}
-          size="md"
-          decorative
-        />
-        <View className="flex-1 gap-1">
-          <Text variant="body" weight="semibold" numberOfLines={1}>
-            {chat.name}
-          </Text>
-          {/* Two lines: on a 360 pt phone the count was cut off (HIG
+        {/* Picture and name are one button, as in WhatsApp and Messenger
+            (controls review 2026-12-24 item 77): a direct message opens the
+            person's page, any other chat its info. */}
+        <UIPressable
+          accessibilityRole="button"
+          accessibilityLabel={
+            isDm && chat.personId
+              ? `${chat.name}. Se profil`
+              : `${chat.name}. Åpne chat-info`
+          }
+          onPress={() =>
+            router.push(
+              (isDm && chat.personId
+                ? `/people/${chat.personId}`
+                : `/chat/${chat.id}/info`) as Href,
+            )
+          }
+          className="flex-1"
+          contentClassName="flex-row items-center gap-3"
+        >
+          {/* The chat's own picture, as its row in the list shows it. */}
+          <Avatar
+            name={chat.name}
+            initials={chat.initials}
+            source={chatPicture(chat)}
+            size="md"
+            decorative
+          />
+          <View className="flex-1 gap-1">
+            <Text variant="body" weight="semibold" numberOfLines={1}>
+              {chat.name}
+            </Text>
+            {/* Two lines: on a 360 pt phone the count was cut off (HIG
               review PHONE-21). */}
-          <Text variant="caption" tone="muted" numberOfLines={2}>
-            {[
-              CHAT_TYPE_LABEL[chat.type],
-              chat.type === "dm" ? null : CHAT_ACCESS_LABEL[chat.access],
-              chat.members ? `${chat.members} i chatten` : null,
-            ]
-              .filter(Boolean)
-              .join(" · ")}
-          </Text>
-        </View>
+            <Text variant="caption" tone="muted" numberOfLines={2}>
+              {[
+                CHAT_TYPE_LABEL[chat.type],
+                chat.type === "dm" ? null : CHAT_ACCESS_LABEL[chat.access],
+                chat.members ? `${chat.members} i chatten` : null,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </Text>
+          </View>
+        </UIPressable>
         <IconButton
           icon="information-circle-outline"
           label="Chat-info"
@@ -318,68 +418,103 @@ export default function ChatThreadScreen() {
 
       {/* Edge-to-edge Android does not resize for the keyboard either. */}
       <KeyboardAvoider>
-        <FlatList
-          ref={listRef}
-          data={messages}
-          keyExtractor={(m) => m.id}
-          // Short threads sit just above the composer, like any chat.
-          // Space between messages is a separator inside each cell, never
-          // the container's gap: with a gap the list found no cell between
-          // two bubbles and rendered the whole thread (0967).
-          contentContainerClassName="grow justify-end p-gutter"
-          ItemSeparatorComponent={MessageGap}
-          // To the end on open and for a new message only: a reaction or
-          // an opened menu changes the size too (review 2026-12-19, Chat #1).
-          onContentSizeChange={() => {
-            if (messages.length === shownCount.current) {
-              if (Date.now() < followUntil.current) toEnd(false);
-              return;
-            }
-            const first = shownCount.current < 0;
-            shownCount.current = messages.length;
-            if (first || nearEnd.current) {
-              followUntil.current = Date.now() + FOLLOW_MS;
-              toEnd(!first);
-            }
-          }}
-          onLayout={(e) => {
-            const h = e.nativeEvent.layout.height;
-            const shrank = h < listH.current;
-            listH.current = h;
-            // A shrink that starts at the end follows to its end: the
-            // scroll events in between can read as "not near the end".
-            if (!shrank || !(nearEnd.current || kbFollow.current)) return;
-            kbFollow.current = true;
-            // Next frame, or the scroll lands before this height is mounted.
-            requestAnimationFrame(() => toEnd(false));
-          }}
-          onScroll={(e) => {
-            const { contentOffset, contentSize, layoutMeasurement } =
-              e.nativeEvent;
-            nearEnd.current =
-              contentSize.height -
-                (contentOffset.y + layoutMeasurement.height) <
-              NEAR_END;
-          }}
-          scrollEventThrottle={100}
-          onScrollBeginDrag={() => setMenuFor(null)}
-          keyboardShouldPersistTaps="handled"
-          ListEmptyComponent={
-            <View className="flex-1 items-center justify-center py-10">
-              <Text variant="caption" tone="muted" className="text-center">
-                Ingen meldinger ennå.
-              </Text>
-            </View>
-          }
-          renderItem={renderItem}
-          ListFooterComponent={
-            joinedHere && !firstSentId && messages.length > 0 ? (
-              <View className="pt-3">
-                <JoinedLine />
+        <View className="flex-1">
+          <FlatList
+            ref={listRef}
+            data={messages}
+            keyExtractor={(m) => m.id}
+            // Short threads sit just above the composer, like any chat.
+            // Space between messages is a separator inside each cell, never
+            // the container's gap: with a gap the list found no cell between
+            // two bubbles and rendered the whole thread (0967).
+            contentContainerClassName="grow justify-end p-gutter"
+            ItemSeparatorComponent={MessageGap}
+            // To the end on open and for a new message only: a reaction or
+            // an opened menu changes the size too (review 2026-12-19, Chat item 1).
+            onContentSizeChange={() => {
+              if (messages.length === shownCount.current) {
+                if (Date.now() < followUntil.current) toEnd(false);
+                return;
+              }
+              const first = shownCount.current < 0;
+              shownCount.current = messages.length;
+              if (first || nearEnd.current) {
+                followUntil.current = Date.now() + FOLLOW_MS;
+                toEnd(!first);
+              }
+            }}
+            onLayout={(e) => {
+              const h = e.nativeEvent.layout.height;
+              const shrank = h < listH.current;
+              listH.current = h;
+              // A shrink that starts at the end follows to its end: the
+              // scroll events in between can read as "not near the end".
+              if (!shrank || !(nearEnd.current || kbFollow.current)) return;
+              kbFollow.current = true;
+              // Next frame, or the scroll lands before this height is mounted.
+              requestAnimationFrame(() => toEnd(false));
+            }}
+            onScroll={(e) => {
+              const { contentOffset, contentSize, layoutMeasurement } =
+                e.nativeEvent;
+              const gap =
+                contentSize.height -
+                (contentOffset.y + layoutMeasurement.height);
+              nearEnd.current = gap < NEAR_END;
+              // React renders only when the button comes or goes.
+              const away = gap > JUMP_FROM;
+              setAwayFromEnd((cur) => (cur === away ? cur : away));
+            }}
+            // A quoted message far up has not been laid out yet: scroll near
+            // it by the average height, then once more to it.
+            onScrollToIndexFailed={(info) => {
+              listRef.current?.scrollToOffset({
+                offset: info.averageItemLength * info.index,
+                animated: false,
+              });
+              setTimeout(
+                () =>
+                  listRef.current?.scrollToIndex({
+                    index: info.index,
+                    viewPosition: 0.4,
+                    animated: true,
+                  }),
+                RETRY_MS,
+              );
+            }}
+            scrollEventThrottle={100}
+            onScrollBeginDrag={() => setMenuFor(null)}
+            keyboardShouldPersistTaps="handled"
+            ListEmptyComponent={
+              <View className="flex-1 items-center justify-center py-10">
+                <Text variant="caption" tone="muted" className="text-center">
+                  Ingen meldinger ennå.
+                </Text>
               </View>
-            ) : undefined
-          }
-        />
+            }
+            renderItem={renderItem}
+            ListFooterComponent={
+              joinedHere && !firstSentId && messages.length > 0 ? (
+                <View className="pt-3">
+                  <JoinedLine />
+                </View>
+              ) : undefined
+            }
+          />
+          {awayFromEnd ? (
+            <IconButton
+              icon="chevron-down"
+              label="Til nyeste melding"
+              variant="filled"
+              onPress={() => {
+                nearEnd.current = true;
+                setAwayFromEnd(false);
+                toEnd(true);
+              }}
+              className="absolute bottom-3 right-4"
+            />
+          ) : null}
+        </View>
 
         {chat.status === "archived" ? (
           <View className="border-t border-line px-gutter py-3">
@@ -404,6 +539,12 @@ export default function ChatThreadScreen() {
           />
         )}
       </KeyboardAvoider>
+      {reportFor ? (
+        <ReportSheet
+          target={`meldingen fra ${reportFor.author.split(" ")[0]}`}
+          onClose={() => setReportFor(null)}
+        />
+      ) : null}
       <SignInPrompt
         visible={promptOpen}
         onClose={() => setPromptOpen(false)}
@@ -542,6 +683,13 @@ const REPLY_SWIPE = 56;
 const NEAR_END = 120;
 // How long the list keeps following a new bubble's later layout passes.
 const FOLLOW_MS = 600;
+// «Til nyeste» shows this far from the end (about two screens of messages
+// read back would be far; one bubble's height is not).
+const JUMP_FROM = 400;
+// How long a quoted message stays lit after its quote is tapped.
+const LIT_MS = 1200;
+const RETRY_MS = 120;
+const FACE_W = 32;
 const REACTION_SIZE = { width: 48, height: 44 };
 const REACTION_SLOP = { top: 2, bottom: 2 };
 
@@ -555,7 +703,13 @@ const Bubble = memo(function Bubble({
   onToggleMenu: toggleMenuFor,
   onReact: reactTo,
   onReply: replyTo,
+  onReport: reportIt,
+  onQuote: quoteTap,
   canReply,
+  dm = false,
+  showName = true,
+  showFace = true,
+  lit = false,
 }: {
   message: ThreadMessage;
   reaction: string | undefined;
@@ -563,7 +717,19 @@ const Bubble = memo(function Bubble({
   onToggleMenu: (messageId: string) => void;
   onReact: (messageId: string, emoji: string) => void;
   onReply: (message: ThreadMessage) => void;
+  /** «Rapporter» on someone else's message; absent for a guest. */
+  onReport?: (message: ThreadMessage) => void;
+  /** A tap on the quote inside a reply. */
+  onQuote?: (message: ThreadMessage) => void;
   canReply: boolean;
+  /** A direct message: no names or faces by the bubbles. */
+  dm?: boolean;
+  /** The sender's name over the first bubble of their run. */
+  showName?: boolean;
+  /** The sender's face by the last bubble of their run. */
+  showFace?: boolean;
+  /** Lit for a moment after a quote led here. */
+  lit?: boolean;
 }) {
   const onToggleMenu = () => toggleMenuFor(message.id);
   // With larger text a bubble may use more of the row, so lines do not
@@ -571,6 +737,10 @@ const Bubble = memo(function Bubble({
   const large = useLargeText();
   const onReact = (emoji: string) => reactTo(message.id, emoji);
   const onReply = () => replyTo(message);
+  const onReport =
+    reportIt && !message.mine ? () => reportIt(message) : undefined;
+  const onQuote = quoteTap ? () => quoteTap(message) : undefined;
+  const links = messageLinks(message.text);
   // «Kopier» (HIG review CREATE-17): the long press belongs to the
   // reactions, so copying sits beside «Svar» under them.
   const onCopy = () => {
@@ -629,10 +799,18 @@ const Bubble = memo(function Bubble({
         { name: "react", label: "Reager" },
         ...(canReply ? [{ name: "reply", label: "Svar" }] : []),
         ...(canCopy() ? [{ name: "copy", label: "Kopier" }] : []),
+        ...(links.length > 0 ? [{ name: "link", label: "Åpne lenken" }] : []),
+        ...(message.replyTo && onQuote
+          ? [{ name: "quote", label: "Gå til meldingen det svares på" }]
+          : []),
+        ...(onReport ? [{ name: "report", label: "Rapporter" }] : []),
       ]}
       onAccessibilityAction={(e) => {
         const name = e.nativeEvent.actionName;
         if (name === "reply") onReply();
+        else if (name === "link") openMessageLink(links[0]!);
+        else if (name === "quote") onQuote?.();
+        else if (name === "report") onReport?.();
         else if (name === "copy")
           void copyText(message.text).then((ok) => {
             if (ok) showToast(confirmToast.textCopied);
@@ -641,22 +819,34 @@ const Bubble = memo(function Bubble({
       }}
     >
       {mine ? (
-        <View className="rounded-md rounded-br-sm bg-ink px-4 py-3">
-          {message.replyTo ? <Quote reply={message.replyTo} onInk /> : null}
-          <Text variant="body" tone="onInk">
-            {message.text}
-          </Text>
+        <View
+          className={`rounded-md rounded-br-sm px-4 py-3 ${
+            lit ? "bg-emberStrong" : "bg-ink"
+          }`}
+        >
+          {message.replyTo ? (
+            <Quote reply={message.replyTo} onInk onPress={onQuote} />
+          ) : null}
+          <MessageText variant="body" tone="onInk" text={message.text} />
           <Text variant="caption" tone="onInk" className="pt-1 opacity-70">
             {message.time}
           </Text>
         </View>
       ) : (
-        <View className="rounded-md rounded-bl-sm border border-line bg-surface px-4 py-3">
-          <Text variant="caption" weight="semibold" tone="muted">
-            {message.author}
-          </Text>
-          {message.replyTo ? <Quote reply={message.replyTo} /> : null}
-          <Text variant="body">{message.text}</Text>
+        <View
+          className={`rounded-md rounded-bl-sm border px-4 py-3 ${
+            lit ? "border-ember bg-surfaceMuted" : "border-line bg-surface"
+          }`}
+        >
+          {showName ? (
+            <Text variant="caption" weight="semibold" tone="muted">
+              {message.author}
+            </Text>
+          ) : null}
+          {message.replyTo ? (
+            <Quote reply={message.replyTo} onPress={onQuote} />
+          ) : null}
+          <MessageText variant="body" text={message.text} />
           <Text variant="caption" tone="muted" className="pt-1">
             {message.time}
           </Text>
@@ -680,21 +870,26 @@ const Bubble = memo(function Bubble({
           onReact={canReply ? onReact : undefined}
           onReply={canReply ? onReply : undefined}
           onCopy={canCopy() ? onCopy : undefined}
+          onReport={onReport}
           alignEnd={mine}
         />
       ) : null}
       <GestureDetector gesture={pan}>
         <Animated.View style={slide}>
-          {mine ? (
+          {mine || dm ? (
             body
           ) : (
             <View className="flex-row items-end gap-2">
-              <Avatar
-                name={message.author}
-                initials={message.initials}
-                size="sm"
-                decorative
-              />
+              {showFace ? (
+                <Avatar
+                  name={message.author}
+                  initials={message.initials}
+                  size="sm"
+                  decorative
+                />
+              ) : (
+                <View style={{ width: FACE_W }} />
+              )}
               <View className="shrink">{body}</View>
             </View>
           )}
@@ -708,7 +903,7 @@ const Bubble = memo(function Bubble({
           // A 26 dp badge: 48 to touch (HIG review 0836; 48 since 2026-12-24).
           hitSlop={{ top: 10, bottom: 12, left: 10, right: 10 }}
           press="small"
-          className={mine ? "self-end" : "ml-10 self-start"}
+          className={mine ? "self-end" : dm ? "self-start" : "ml-10 self-start"}
           contentClassName="rounded-full border border-line bg-surface px-2 py-1"
         >
           <Text variant="caption">{reaction}</Text>
@@ -719,9 +914,22 @@ const Bubble = memo(function Bubble({
 });
 
 // The quoted message inside a reply.
-function Quote({ reply, onInk = false }: { reply: Reply; onInk?: boolean }) {
+// A tap on it goes to the message it quotes (item 86); the bubble's own
+// accessibility action does the same for a screen reader.
+function Quote({
+  reply,
+  onInk = false,
+  onPress,
+}: {
+  reply: Reply;
+  onInk?: boolean;
+  onPress?: () => void;
+}) {
   return (
-    <View
+    <Pressable
+      onPress={onPress}
+      disabled={!onPress}
+      accessible={false}
       className={`mb-2 rounded-sm border-l-2 px-2 py-1 ${
         onInk ? "border-onInk bg-onInk/15" : "border-ember bg-surfaceMuted"
       }`}
@@ -741,17 +949,19 @@ function Quote({ reply, onInk = false }: { reply: Reply; onInk?: boolean }) {
       >
         {reply.text}
       </Text>
-    </View>
+    </Pressable>
   );
 }
 
-// Long press: a reaction row over the message, and «Svar» and «Kopier»
-// under it (one row did not fit a 360 pt phone with both).
+// Long press: a reaction row over the message, «Svar» and «Kopier» under it
+// (one row did not fit a 360 pt phone with both), and «Rapporter» under
+// those on someone else's message.
 function ReactionBar({
   current,
   onReact,
   onReply,
   onCopy,
+  onReport,
   alignEnd,
 }: {
   current: string | undefined;
@@ -759,6 +969,8 @@ function ReactionBar({
   onReact?: (emoji: string) => void;
   onReply?: () => void;
   onCopy?: () => void;
+  /** Someone else's message only. */
+  onReport?: () => void;
   alignEnd: boolean;
 }) {
   const side = alignEnd ? "self-end" : "self-start";
@@ -806,6 +1018,15 @@ function ReactionBar({
           {onCopy ? (
             <BarAction icon="copy-outline" label="Kopier" onPress={onCopy} />
           ) : null}
+        </View>
+      ) : null}
+      {/* On its own row: three did not fit beside each other on a 360 pt
+          phone (controls review 2026-12-24 item 27). */}
+      {onReport ? (
+        <View
+          className={`flex-row items-center rounded-full border border-line bg-surface px-2 ${side}`}
+        >
+          <BarAction icon="flag-outline" label="Rapporter" onPress={onReport} />
         </View>
       ) : null}
     </View>

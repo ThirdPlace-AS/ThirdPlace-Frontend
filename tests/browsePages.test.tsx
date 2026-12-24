@@ -115,7 +115,7 @@ describe("write a review page", () => {
     expect(screen.getByText(`Anmeld ${p.name}`)).toBeTruthy();
     fireEvent.press(screen.getByText("Send anmeldelse"));
     expect(mockBack).not.toHaveBeenCalled();
-    fireEvent.press(screen.getByLabelText("4 stjerner"));
+    fireEvent.press(screen.getByLabelText("4 av 5 stjerner"));
     fireEvent.press(screen.getByText("Send anmeldelse"));
     expect(mockBack).toHaveBeenCalledTimes(1);
   });
@@ -129,10 +129,18 @@ describe("write a review page", () => {
     expect(screen.queryByText("Send anmeldelse")).toBeNull();
   });
 
-  it("names one star in the singular and labels the field", () => {
+  // One star control for Skriv anmeldelse and «Hvordan var det?» (controls
+  // review 2026-12-24, item 113): «n av 5 stjerner», one radio group.
+  it("names each star out of five, as a radio group, and labels the field", () => {
     mockParams = { kind: "place", id: "p1" };
     render(<WriteReviewScreen />, { wrapper });
-    expect(screen.getByLabelText("1 stjerne")).toBeTruthy();
+    expect(screen.getByLabelText("1 av 5 stjerner")).toBeTruthy();
+    expect(
+      screen.getByLabelText("5 av 5 stjerner").props.accessibilityRole,
+    ).toBe("radio");
+    expect(
+      screen.getByLabelText("Hvor fornøyd var du?").props.accessibilityRole,
+    ).toBe("radiogroup");
     expect(screen.getByText("Din anmeldelse")).toBeTruthy();
   });
 });

@@ -105,6 +105,7 @@ export {
 export { FilterPills, type FilterPill } from "./FilterPills";
 export { FollowButton } from "./FollowButton";
 export { HeartToggle, type HeartKind } from "./HeartToggle";
+export { StarInput, starLabel } from "./StarInput";
 export { PopIcon } from "./PopIcon";
 export {
   Skeleton,

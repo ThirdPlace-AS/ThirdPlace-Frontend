@@ -34,11 +34,17 @@ import { whenLabel } from "@/lib/whenLabel";
 import { directChatFor } from "@/fixtures/created";
 import { libImage } from "@/fixtures/images";
 import {
+  isFollower,
+  removeFollower,
   toggleFollow,
   useFollowing,
   usePersonCounts,
   useProfileCounts,
+  useRemovedFollowers,
 } from "@/lib/following";
+import { setBlocked, useBlocked } from "@/lib/blocked";
+import { showToast, showToastAfterSheet } from "@/components/Toast";
+import { followerRemovedToast } from "@/copy";
 import {
   photoSource,
   publicMeta,
@@ -89,9 +95,14 @@ export default function PersonScreen() {
   const coverInset = useCoverInset(true);
   const stories = useProfileStories(person?.id ?? "");
   const counts = usePersonCounts(person?.id ?? "");
+  // Blocked from here or Blokkerte brukere (controls review 2026-12-24 item 20):
+  // Følg and Melding give way to «Opphev blokkering».
+  const blocked = useBlocked().some((e) => e.key === id && e.blocked);
+  // «Fjern følger» while they follow you (item 88).
+  useRemovedFollowers();
 
   // Your own page; a guest has none and gets the lock, not «Fant ikke
-  // personen» (whole-app review 2026-12-19, Profil #6).
+  // personen» (whole-app review 2026-12-19, Profil item 6).
   if (id === "me")
     return (
       <GuestPage
@@ -139,6 +150,20 @@ export default function PersonScreen() {
     }, SHEET_SWAP_MS);
   };
 
+  const firstName = person.name.split(" ")[0] ?? person.name;
+  const followsYou = isFollower(person.id);
+  const unblock = (fromSheet = false) => {
+    setBlocked(person.id, false);
+    const toast = { title: `${firstName} er ikke lenger blokkert` };
+    if (fromSheet) showToastAfterSheet(toast);
+    else showToast(toast);
+  };
+  const dropFollower = () => {
+    setMenu(false);
+    removeFollower(person.id);
+    showToastAfterSheet(followerRemovedToast(firstName));
+  };
+
   const message = () => {
     if (isGuest) {
       setSignIn("sende meldinger");
@@ -181,32 +206,48 @@ export default function PersonScreen() {
             />
           }
           actions={
-            <>
-              <View className="flex-1">
-                <FollowButton
-                  following={isFollowing}
-                  onPress={() =>
-                    isGuest ? setSignIn("følge folk") : toggleFollow(person.id)
-                  }
-                  followLabel={
-                    viewer().followerIds.includes(person.id)
-                      ? "Følg tilbake"
-                      : "Følg"
-                  }
-                  name={person.name}
-                  size="md"
-                  fullWidth
-                />
-              </View>
-              <View className="flex-1">
+            blocked ? (
+              <View className="flex-1 gap-2">
+                <Text variant="label" tone="muted">
+                  Blokkert
+                </Text>
                 <Button
-                  label="Melding"
+                  label="Opphev blokkering"
                   variant="secondary"
                   size="sm"
-                  onPress={message}
+                  onPress={() => unblock()}
                 />
               </View>
-            </>
+            ) : (
+              <>
+                <View className="flex-1">
+                  <FollowButton
+                    following={isFollowing}
+                    onPress={() =>
+                      isGuest
+                        ? setSignIn("følge folk")
+                        : toggleFollow(person.id)
+                    }
+                    followLabel={
+                      viewer().followerIds.includes(person.id)
+                        ? "Følg tilbake"
+                        : "Følg"
+                    }
+                    name={person.name}
+                    size="md"
+                    fullWidth
+                  />
+                </View>
+                <View className="flex-1">
+                  <Button
+                    label="Melding"
+                    variant="secondary"
+                    size="sm"
+                    onPress={message}
+                  />
+                </View>
+              </>
+            )
           }
         />
       </Animated.ScrollView>
@@ -248,13 +289,33 @@ export default function PersonScreen() {
           title="Rapporter"
           onPress={() => openSub("report")}
         />
-        <ListRow
-          icon="ban-outline"
-          title="Blokker"
-          onPress={() => openSub("block")}
-        />
+        {followsYou && !isGuest ? (
+          <ListRow
+            icon="person-remove-outline"
+            title="Fjern følger"
+            onPress={dropFollower}
+          />
+        ) : null}
+        {blocked ? (
+          <ListRow
+            icon="ban-outline"
+            title="Opphev blokkering"
+            onPress={() => {
+              setMenu(false);
+              unblock(true);
+            }}
+          />
+        ) : (
+          <ListRow
+            icon="ban-outline"
+            title="Blokker"
+            onPress={() => openSub("block")}
+          />
+        )}
       </Sheet>
-      {sub === "report" ? <ReportSheet onClose={() => setSub(null)} /> : null}
+      {sub === "report" ? (
+        <ReportSheet target={firstName} onClose={() => setSub(null)} />
+      ) : null}
       {sub === "block" ? (
         <BlockSheet
           name={person.name}

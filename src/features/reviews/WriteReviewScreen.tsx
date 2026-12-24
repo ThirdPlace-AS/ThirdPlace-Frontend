@@ -4,21 +4,18 @@
 // (BLOCKED_CONTRACT_GAP: no review contract).
 import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { View } from "react-native";
 
 import { DiscardChangesSheet } from "@/components/DiscardChangesSheet";
 import { showToast } from "@/components/Toast";
 import {
-  ICON_TARGET,
   EmptyState,
   FormPage,
   Header,
-  Icon,
   Input,
   Screen,
+  StarInput,
   Text,
   Button,
-  Pressable,
 } from "@/components/ui";
 import { confirmToast } from "@/copy";
 import { experienceById, placeById } from "@/fixtures";
@@ -33,7 +30,7 @@ export default function WriteReviewScreen() {
   const experience = kind === "experience";
   const name = experience ? experienceById(id)?.title : placeById(id)?.name;
   // An id that resolves to nothing has nothing to review: it used to show a
-  // working form and «Send» (whole-app review 2026-12-19, Detail #8).
+  // working form and «Send» (whole-app review 2026-12-19, Detail item 8).
   if (!name) {
     return (
       <Screen edges={["top", "bottom"]}>
@@ -78,26 +75,13 @@ function ReviewForm({
       }
     >
       <Text variant="label">Hvor fornøyd var du?</Text>
-      <View className="flex-row" accessibilityRole="radiogroup">
-        {[1, 2, 3, 4, 5].map((n) => (
-          <Pressable
-            key={n}
-            accessibilityRole="radio"
-            accessibilityState={{ checked: n === rating }}
-            accessibilityLabel={n === 1 ? "1 stjerne" : `${n} stjerner`}
-            onPress={() => setRating(n)}
-            // 44 × 44 each, side by side (HIG review PAGES-07, 0836).
-            style={ICON_TARGET}
-          >
-            <Icon
-              name={n <= rating ? "star" : "star-outline"}
-              size="xl"
-              tone={n <= rating ? "ink" : "muted"}
-            />
-          </Pressable>
-        ))}
-      </View>
-      {/* The shared field (review 2026-12-19, Detail #9): label, focus ring,
+      {/* The shared star control (controls review 2026-12-24 item 113). */}
+      <StarInput
+        value={rating}
+        onChange={setRating}
+        label="Hvor fornøyd var du?"
+      />
+      {/* The shared field (review 2026-12-19, Detail item 9): label, focus ring,
           text size and dark theme come with it. */}
       <Input
         label="Din anmeldelse"

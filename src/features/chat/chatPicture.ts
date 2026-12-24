@@ -13,6 +13,17 @@ import {
 import { coverForPlace, libImage } from "@/fixtures/images";
 
 import type { PhotoSource } from "@/fixtures/photoSource";
+import type { IconName } from "@/components/ui";
+
+/** The glyph a chat without a face shows (experience or place). */
+export function chatIcon(chat: MockChat): IconName | undefined {
+  return chat.type === "experience"
+    ? "tp-experience"
+    : chat.type === "place" || chat.type === "business"
+      ? "cafe-outline"
+      : undefined;
+}
+
 /** The chat's own picture, when it has one. */
 export function chatPicture(chat: MockChat): PhotoSource | undefined {
   if (chat.personId) {

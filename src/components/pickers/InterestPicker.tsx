@@ -4,7 +4,7 @@
 // category headings; a search matches a name or an older one ("Bøker" finds
 // Litteratur). Values are interest labels, as the stores keep them.
 import { useMemo, useState } from "react";
-import { View } from "react-native";
+import { ScrollView, View } from "react-native";
 
 import { MARKER_LABEL } from "@/components/map/services/markerCategory";
 import { ChipGroup, Text } from "@/components/ui";
@@ -51,22 +51,64 @@ export function InterestPicker({
   value,
   onToggle,
   autoFocus = false,
+  fill = false,
 }: {
   /** The chosen interests' labels. */
   value: readonly string[];
   onToggle: (label: string) => void;
   autoFocus?: boolean;
+  /** In a tall sheet: the search stays put and the sections scroll under
+   *  it (controls review 2026-12-24, item 90). */
+  fill?: boolean;
 }) {
   const [query, setQuery] = useState("");
   const sections = useMemo(() => interestSections(query), [query]);
+  const search = (
+    <SearchField
+      value={query}
+      onChange={setQuery}
+      placeholder="Søk etter en interesse"
+      autoFocus={autoFocus}
+    />
+  );
+  const body =
+    sections.length === 0 ? (
+      <Text variant="caption" tone="muted">
+        {`Ingen interesser passer «${query.trim()}».`}
+      </Text>
+    ) : (
+      sections.map((s) => (
+        <View key={s.title} className="gap-2">
+          <Text variant="micro" tone="muted">
+            {s.title}
+          </Text>
+          <ChipGroup
+            multiple
+            label={s.title}
+            options={s.items.map((i) => i.label)}
+            value={value}
+            onChange={onToggle}
+          />
+        </View>
+      ))
+    );
+  if (fill)
+    return (
+      <View className="flex-1 gap-3">
+        {search}
+        <ScrollView
+          className="flex-1"
+          contentContainerClassName="gap-4 pb-4"
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+        >
+          {body}
+        </ScrollView>
+      </View>
+    );
   return (
     <View className="gap-4">
-      <SearchField
-        value={query}
-        onChange={setQuery}
-        placeholder="Søk etter en interesse"
-        autoFocus={autoFocus}
-      />
+      {search}
       {sections.length === 0 ? (
         <Text variant="caption" tone="muted">
           {`Ingen interesser passer «${query.trim()}».`}

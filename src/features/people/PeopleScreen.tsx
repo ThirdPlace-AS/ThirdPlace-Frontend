@@ -13,8 +13,10 @@ import {
   Text,
   Button,
   Chip,
+  SearchBar,
   Sheet,
 } from "@/components/ui";
+import { foldNb } from "@/lib/foldNb";
 import { SignInPrompt } from "@/components/SignInPrompt";
 import { useGuestMode } from "@/components/map/hooks/useGuestMode";
 import { people, type MockPerson } from "@/fixtures";
@@ -42,6 +44,10 @@ export default function PeopleScreen() {
   const [tab, setTab] = useState<"all" | "near" | "interests">("all");
   const [filterOpen, setFilterOpen] = useState(false);
   const [filterTags, setFilterTags] = useState<string[]>([]);
+  // A name or @handle (controls review 2026-12-24, item 80), folded so
+  // «oystein» finds «Øystein».
+  const [query, setQuery] = useState("");
+  const needle = foldNb(query.trim());
   const allTags = Array.from(new Set(people.flatMap((p) => p.interests)));
   const shared = (p: MockPerson) =>
     p.interests.filter((i) => me.interests.includes(i));
@@ -54,6 +60,8 @@ export default function PeopleScreen() {
     return area ? distanceFromOrigin(area.coord, origin) : Infinity;
   };
   const filtered = people.filter((p) => {
+    if (needle && !foldNb(`${p.name} ${p.handle}`).includes(needle))
+      return false;
     if (tab === "near" && away(p) > NEAR_M) return false;
     if (tab === "interests" && shared(p).length === 0) return false;
     if (filterTags.length && !p.interests.some((i) => filterTags.includes(i)))
@@ -74,20 +82,35 @@ export default function PeopleScreen() {
   return (
     <Screen edges={["top"]}>
       <Header title="Oppdag folk" />
+      <View className="px-gutter pb-2">
+        <SearchBar
+          value={query}
+          onChangeText={setQuery}
+          placeholder="Søk etter navn eller brukernavn"
+          accessibilityLabel="Søk etter folk"
+        />
+      </View>
       <FlatList
         data={list}
         keyExtractor={(p) => p.id}
         contentContainerClassName="px-gutter pb-12"
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
         ListEmptyComponent={
           <EmptyState
             fill={false}
             icon="people-outline"
             title="Ingen treff"
-            message="Prøv et annet filter."
+            message={
+              needle
+                ? `Ingen matcher «${query.trim()}».`
+                : "Prøv et annet filter."
+            }
             actionLabel="Vis alle"
             onAction={() => {
               setTab("all");
               setFilterTags([]);
+              setQuery("");
             }}
           />
         }

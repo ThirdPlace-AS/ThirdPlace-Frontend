@@ -1,8 +1,10 @@
+import * as ExpoRouter from "expo-router";
 import { router, type Href } from "expo-router";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useReducer, useRef, useState } from "react";
 import {
   ScrollView,
   View,
+  type ScrollViewInstance,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
 } from "react-native";
@@ -51,8 +53,16 @@ import {
   usePinnedChats,
 } from "@/lib/pinnedChats";
 import { chats, type MockChat } from "@/fixtures";
+import { foldNb } from "@/lib/foldNb";
+import { toggleMutedChat, useIsChatMuted } from "@/lib/mutedChats";
 import { motion } from "@/theme/motion";
 import { GuestPage } from "@/components/GuestPage";
+
+// Read off the module: the tests' expo-router mocks leave these out.
+const useFocusEffect: typeof ExpoRouter.useFocusEffect =
+  ExpoRouter.useFocusEffect ?? (() => {});
+const useScrollToTop: typeof ExpoRouter.useScrollToTop =
+  ExpoRouter.useScrollToTop ?? (() => {});
 
 const chatKey = (c: MockChat) => c.id;
 const chatName = (c: MockChat) => c.name;
@@ -60,6 +70,7 @@ const chatName = (c: MockChat) => c.name;
 const SWIPE_WORD: Record<string, string> = {
   "Fest øverst": "Fest",
   "Merk som lest": "Lest",
+  "Opphev demping": "Lyd på",
 };
 
 // Chat tab, laid out per the design (PDF p9): search, "Aktive samtaler" (the
@@ -102,7 +113,16 @@ function ChatContent() {
   const reads = useChatReads();
   const reduced = useReducedMotion();
 
-  const q = query.trim().toLowerCase();
+  // Folded like every other search (controls review 2026-12-24 item 94): «ost»
+  // finds «Øst», «cafe» finds «Café».
+  const q = foldNb(query.trim());
+  // Drafts live in a plain map (src/lib/chatDrafts.ts): render again when
+  // the tab comes back into focus, so a row shows «Utkast: …» (item 83).
+  const [, refocus] = useReducer((n: number) => n + 1, 0);
+  useFocusEffect(useCallback(() => refocus(), []));
+  // A tap on the open Chat tab scrolls the list back to the top (item 100).
+  const listRef = useRef<ScrollViewInstance>(null);
+  useScrollToTop(listRef);
   // Experience and place chats the viewer has not joined stay out of the list.
   const joined = useJoinedChats();
   const created = useCreatedVersion();
@@ -124,9 +144,7 @@ function ChatContent() {
     () =>
       q
         ? mine.filter(
-            (c) =>
-              c.name.toLowerCase().includes(q) ||
-              c.last.toLowerCase().includes(q),
+            (c) => foldNb(c.name).includes(q) || foldNb(c.last).includes(q),
           )
         : mine,
     [mine, q],
@@ -188,56 +206,19 @@ function ChatContent() {
     if (openRow.current && openRow.current !== r) openRow.current.close();
     openRow.current = r;
   }, []);
-  // Long press: pin or unpin, and mark as read when there is something new.
-  const actionsOf = (c: MockChat): ItemAction[] => [
-    isPinned(c)
-      ? {
-          label: "Løsne",
-          icon: "remove-circle-outline",
-          onPress: () => togglePinnedChat(c.id),
-        }
-      : {
-          label: "Fest øverst",
-          icon: "pin-outline",
-          onPress: () => togglePinnedChat(c.id),
-        },
-    ...(unreadOf(c, reads) > 0
-      ? [
-          {
-            label: "Merk som lest",
-            icon: "checkmark-done-outline" as const,
-            onPress: () => markChatRead(c.id),
-          },
-        ]
-      : []),
-  ];
   const row = (c: MockChat) => (
-    <ContextMenu key={c.id} title={c.name} actions={actionsOf(c)}>
-      {(openMenu) => (
-        // The same actions behind a swipe to the left (HIG review
-        // CREATE-19): the long press alone was the only way to them.
-        <ChatSwipe
-          onOpen={onRowOpen}
-          actions={actionsOf(c).map((a) => ({
-            label: a.label,
-            short: SWIPE_WORD[a.label] ?? a.label,
-            icon: a.icon,
-            onPress: a.onPress,
-          }))}
-        >
-          <ChatRow
-            chat={c}
-            pinned={isPinned(c)}
-            onPress={() => openChat(c)}
-            onLongPress={openMenu}
-            onPicturePress={(from) => {
-              setPeekFrom(from);
-              setPeek(c);
-            }}
-          />
-        </ChatSwipe>
-      )}
-    </ContextMenu>
+    <ChatListItem
+      key={c.id}
+      chat={c}
+      pinned={isPinned(c)}
+      unread={unreadOf(c, reads)}
+      onOpen={openChat}
+      onRowOpen={onRowOpen}
+      onPicture={(from) => {
+        setPeekFrom(from);
+        setPeek(c);
+      }}
+    />
   );
 
   const reorderPinned = (next: MockChat[]) =>
@@ -266,9 +247,9 @@ function ChatContent() {
             onChangeText={setQuery}
             // The long hint was cut mid-word at large text (HIG review
             // PHONE-04, 0837).
-            placeholder={
-              large ? "Søk i samtaler" : "Søk i samtaler eller personer …"
-            }
+            // It searches your chats' names and last messages, not people
+            // (controls review 2026-12-24 item 84: it promised «personer»).
+            placeholder={large ? "Søk i samtaler" : "Søk i samtaler …"}
             accessibilityLabel="Søk i samtaler"
           />
         </View>
@@ -279,6 +260,7 @@ function ChatContent() {
       </View>
 
       <ScrollView
+        ref={listRef}
         contentContainerClassName="pb-28"
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
@@ -375,5 +357,84 @@ function ChatContent() {
       />
       <ChatPeek chat={peek} from={peekFrom} onClose={() => setPeek(null)} />
     </Screen>
+  );
+}
+
+// One chat in the list with its quick actions behind a long press and a swipe
+// to the left: pin or unpin, mute or unmute (controls review 2026-12-24 item 82),
+// and mark as read when there is something new.
+function ChatListItem({
+  chat: c,
+  pinned,
+  unread,
+  onOpen,
+  onRowOpen,
+  onPicture,
+}: {
+  chat: MockChat;
+  pinned: boolean;
+  unread: number;
+  onOpen: (c: MockChat) => void;
+  onRowOpen: (r: SwipeableMethods) => void;
+  onPicture: (from: Rect | null) => void;
+}) {
+  const muted = useIsChatMuted(c.id);
+  const actions: ItemAction[] = [
+    pinned
+      ? {
+          label: "Løsne",
+          icon: "remove-circle-outline",
+          onPress: () => togglePinnedChat(c.id),
+        }
+      : {
+          label: "Fest øverst",
+          icon: "pin-outline",
+          onPress: () => togglePinnedChat(c.id),
+        },
+    muted
+      ? {
+          label: "Opphev demping",
+          icon: "notifications-outline",
+          onPress: () => toggleMutedChat(c.id),
+        }
+      : {
+          label: "Demp",
+          icon: "notifications-off-outline",
+          onPress: () => toggleMutedChat(c.id),
+        },
+    ...(unread > 0
+      ? [
+          {
+            label: "Merk som lest",
+            icon: "checkmark-done-outline" as const,
+            onPress: () => markChatRead(c.id),
+          },
+        ]
+      : []),
+  ];
+  return (
+    <ContextMenu title={c.name} actions={actions}>
+      {(openMenu) => (
+        // The same actions behind a swipe to the left (HIG review
+        // CREATE-19): the long press alone was the only way to them.
+        <ChatSwipe
+          onOpen={onRowOpen}
+          actions={actions.map((a) => ({
+            label: a.label,
+            short: SWIPE_WORD[a.label] ?? a.label,
+            icon: a.icon,
+            onPress: a.onPress,
+          }))}
+        >
+          <ChatRow
+            chat={c}
+            pinned={pinned}
+            onPress={() => onOpen(c)}
+            onLongPress={openMenu}
+            onPicturePress={onPicture}
+          />
+        </ChatSwipe>
+      )}
+    </ContextMenu>
   );
 }

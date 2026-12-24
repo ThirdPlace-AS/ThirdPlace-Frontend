@@ -1,17 +1,19 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useState } from "react";
-import { Share, View } from "react-native";
+import { FlatList, Share, View } from "react-native";
 import {
+  Avatar,
   Button,
   Card,
-  Chip,
+  ChipGroup,
   Icon,
-  ICON_TARGET,
   IconDisc,
   Input,
   Pressable as UIPressable,
   RadioMark,
+  SearchBar,
   Sheet,
+  StarInput,
   Text,
 } from "@/components/ui";
 import { showToastAfterSheet } from "@/components/Toast";
@@ -24,6 +26,8 @@ import {
   byLastSent,
 } from "@/lib/chatThreads";
 import { copyLink } from "@/lib/clipboard";
+import { foldNb } from "@/lib/foldNb";
+import { chatIcon, chatPicture } from "@/features/chat/chatPicture";
 import { isMember, useJoinedChats } from "@/lib/joinedChats";
 import { chats } from "@/fixtures";
 import { presentation } from "@/theme";
@@ -41,7 +45,9 @@ type Base = { onClose: () => void };
 // chats inside the sheet and puts the link in the one you pick (HIG review
 // PAGES-02, 0835: it used to say «Delt i en melding» with nothing sent);
 // «Kopier» copies through the clipboard or, without one, opens the system
-// share sheet.
+// share sheet. Controls review 2026-12-24 items 28 and 93: a tap on a chat only
+// picks it, «Send» sends (one tap used to post, so a slip of the finger
+// landed in a group), with a search over your chats and their own pictures.
 export function ShareSheet({
   title,
   slug,
@@ -61,10 +67,11 @@ export function ShareSheet({
         onClose={onClose}
         title="Send til"
         onBack={() => setStep("main")}
+        fullHeight
       >
         {(close) => (
           <ShareToChat
-            onPick={(chatId) => {
+            onSend={(chatId) => {
               sendMessage(chatId, `${title}: ${link}`);
               close();
               showToastAfterSheet(confirmToast.sharedInMessage);
@@ -119,10 +126,13 @@ export function ShareSheet({
   );
 }
 
-// Your chats, the one you wrote in last first (as the Chat tab lists them).
-function ShareToChat({ onPick }: { onPick: (chatId: string) => void }) {
+// Your chats, the one you wrote in last first (as the Chat tab lists them):
+// a search on top, one chat picked at a time, «Send» pinned at the foot.
+function ShareToChat({ onSend }: { onSend: (chatId: string) => void }) {
   const joined = useJoinedChats();
   const threads = useThreads();
+  const [q, setQ] = useState("");
+  const [picked, setPicked] = useState<string | null>(null);
   const mine = byLastSent(
     chats
       .filter((c) => c.status === "active" && isMember(c, joined))
@@ -135,26 +145,64 @@ function ShareToChat({ onPick }: { onPick: (chatId: string) => void }) {
         Du har ingen chatter ennå.
       </Text>
     );
+  const needle = foldNb(q.trim());
+  const shown = needle
+    ? mine.filter((c) => foldNb(c.name).includes(needle))
+    : mine;
+  const pickedChat = mine.find((c) => c.id === picked);
   return (
-    <View className="gap-1">
-      {mine.map((c) => (
-        <UIPressable
-          key={c.id}
-          accessibilityRole="button"
-          accessibilityLabel={`Send til ${c.name}`}
-          onPress={() => onPick(c.id)}
-          contentClassName="min-h-target flex-row items-center gap-3 py-2"
-        >
-          <IconDisc>
-            <Text variant="caption" weight="semibold">
-              {c.initials}
-            </Text>
-          </IconDisc>
-          <Text variant="body" className="flex-1" numberOfLines={2}>
-            {c.name}
+    <View className="flex-1 gap-3 pb-4">
+      <SearchBar
+        size="sm"
+        value={q}
+        onChangeText={setQ}
+        placeholder="Søk i chattene dine"
+        accessibilityLabel="Søk i chattene dine"
+      />
+      <FlatList
+        data={shown}
+        keyExtractor={(c) => c.id}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        accessibilityRole="radiogroup"
+        accessibilityLabel="Send til"
+        ListEmptyComponent={
+          <Text variant="label" weight="medium" tone="muted" className="py-4">
+            Ingen chatter matcher «{q.trim()}».
           </Text>
-        </UIPressable>
-      ))}
+        }
+        renderItem={({ item: c }) => (
+          <UIPressable
+            accessibilityRole="radio"
+            accessibilityState={{ checked: picked === c.id }}
+            accessibilityLabel={c.name}
+            onPress={() => setPicked(c.id)}
+            feedback="fill"
+            contentClassName="min-h-target flex-row items-center gap-3 py-2"
+          >
+            <Avatar
+              name={c.name}
+              initials={c.initials}
+              source={chatPicture(c)}
+              icon={chatIcon(c)}
+              size="md"
+              decorative
+            />
+            <Text variant="body" className="flex-1" numberOfLines={2}>
+              {c.name}
+            </Text>
+            <RadioMark checked={picked === c.id} />
+          </UIPressable>
+        )}
+      />
+      <Button
+        label={pickedChat ? `Send til ${pickedChat.name}` : "Send"}
+        variant="ink"
+        disabled={!pickedChat}
+        onPress={() => {
+          if (pickedChat) onSend(pickedChat.id);
+        }}
+      />
     </View>
   );
 }
@@ -237,34 +285,66 @@ const REASONS = [
   "Trakassering",
   "Falsk informasjon",
   "Annet",
-];
+] as const;
+
+// The free text under «Annet».
+const OTHER = "Annet";
 
 // Rapporter (p23): reason picker. Whether a report is anonymous is a policy
-// the spec leaves open, so the sheet does not say (Phase 15).
-export function ReportSheet({ onClose }: Base) {
+// the spec leaves open, so the sheet does not say (Phase 15). Controls review
+// 2026-12-24 item 30: the reasons are one radio group, «Annet» opens an optional
+// text field, and the title names what is reported when the caller knows.
+export function ReportSheet({
+  onClose,
+  target,
+}: Base & {
+  /** Who or what is reported («Anna», «meldingen fra Anna»). */
+  target?: string;
+}) {
   const [reason, setReason] = useState<string | null>(null);
+  const [details, setDetails] = useState("");
   return (
-    <Sheet visible onClose={onClose} title="Rapporter">
+    <Sheet
+      visible
+      onClose={onClose}
+      title={target ? `Rapporter ${target}` : "Rapporter"}
+    >
       {(close) => (
         <View className="gap-3">
-          <Text variant="caption" tone="muted">
+          <Text variant="caption" tone="muted" importantForAccessibility="no">
             Hva er galt?
           </Text>
-          {REASONS.map((r) => (
-            <UIPressable
-              key={r}
-              accessibilityRole="radio"
-              accessibilityState={{ checked: reason === r }}
-              onPress={() => setReason(r)}
-              contentClassName="flex-row items-center justify-between rounded-md border border-line bg-surface px-4 py-4"
-              press="card"
-            >
-              <Text variant="label" weight="medium">
-                {r}
-              </Text>
-              <RadioMark checked={reason === r} />
-            </UIPressable>
-          ))}
+          <View
+            className="gap-3"
+            accessibilityRole="radiogroup"
+            accessibilityLabel="Hva er galt?"
+          >
+            {REASONS.map((r) => (
+              <UIPressable
+                key={r}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: reason === r }}
+                onPress={() => setReason(r)}
+                contentClassName="flex-row items-center justify-between rounded-md border border-line bg-surface px-4 py-4"
+                press="card"
+              >
+                <Text variant="label" weight="medium">
+                  {r}
+                </Text>
+                <RadioMark checked={reason === r} />
+              </UIPressable>
+            ))}
+          </View>
+          {reason === OTHER ? (
+            <Input
+              label="Fortell oss mer (valgfritt)"
+              placeholder="Hva skjedde?"
+              value={details}
+              onChangeText={setDetails}
+              multiline
+              maxLength={500}
+            />
+          ) : null}
 
           <Button
             label="Send rapport"
@@ -526,41 +606,24 @@ export function RateSheet({
           <Text variant="caption" tone="muted">
             {title}
           </Text>
-          {/* One choice of five: a radio group, each star 44 × 44 (HIG
-              review PAGES-06, 0836; WriteReviewScreen does the same). */}
-          <View className="flex-row" accessibilityRole="radiogroup">
-            {[1, 2, 3, 4, 5].map((n) => (
-              <UIPressable
-                key={n}
-                accessibilityRole="radio"
-                accessibilityState={{ checked: n === stars }}
-                accessibilityLabel={`${n} av 5 stjerner`}
-                onPress={() => setStars(n)}
-                style={ICON_TARGET}
-              >
-                <Icon
-                  name={n <= stars ? "star" : "star-outline"}
-                  size="xl"
-                  tone={n <= stars ? "ember" : "muted"}
-                />
-              </UIPressable>
-            ))}
-          </View>
-          <Text variant="label">{chipsLabel}</Text>
-          <View className="flex-row flex-wrap gap-2">
-            {chips.map((p) => (
-              <Chip
-                key={p}
-                label={p}
-                selected={liked.includes(p)}
-                onPress={() =>
-                  setLiked((s) =>
-                    s.includes(p) ? s.filter((x) => x !== p) : [...s, p],
-                  )
-                }
-              />
-            ))}
-          </View>
+          {/* One choice of five, the same control as Skriv anmeldelse
+              (controls review 2026-12-24 item 113). */}
+          <StarInput value={stars} onChange={setStars} label={heading} />
+          <Text variant="label" importantForAccessibility="no">
+            {chipsLabel}
+          </Text>
+          {/* Several can be picked: checkboxes (controls review item 112). */}
+          <ChipGroup
+            multiple
+            label={chipsLabel}
+            options={chips}
+            value={liked}
+            onChange={(p) =>
+              setLiked((s) =>
+                s.includes(p) ? s.filter((x) => x !== p) : [...s, p],
+              )
+            }
+          />
           <Button
             label="Send vurdering"
             variant="ink"

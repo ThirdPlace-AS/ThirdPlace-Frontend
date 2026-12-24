@@ -1,6 +1,6 @@
 // Venner (PDF p13): people who follow you and whom you follow
-// ("gjensidige følginger"), counted from those lists, with search and a DM
-// button that opens or starts the direct message. The header's person-add
+// ("gjensidige følginger"), counted from those lists, with search and a
+// Melding button that opens or starts the direct message. The header's person-add
 // opens Oppdag folk. Left out: the PDF's "Sist aktiv" lines and online dots,
 // because presence is not specified (MAP_BLOCKERS CB-2 / CB-3).
 // BLOCKED_CONTRACT_GAP: no follow-graph or messaging backend.
@@ -18,6 +18,7 @@ import {
   Button,
 } from "@/components/ui";
 import { directChatFor } from "@/fixtures/created";
+import { foldNb } from "@/lib/foldNb";
 import { PersonListRow } from "@/features/people/PersonListRow";
 import {
   friendPeople,
@@ -33,9 +34,10 @@ export default function FriendsScreen() {
 
   useRemovedFollowers();
   const friends = friendPeople(set);
-  const needle = q.trim().toLowerCase();
+  // Folded, and by @handle too (controls review 2026-12-24, item 94).
+  const needle = foldNb(q.trim());
   const shown = needle
-    ? friends.filter((p) => p.name.toLowerCase().includes(needle))
+    ? friends.filter((p) => foldNb(`${p.name} ${p.handle}`).includes(needle))
     : friends;
 
   return (
@@ -81,8 +83,9 @@ export default function FriendsScreen() {
                 line={p.area}
                 onPress={() => router.push(`/people/${p.id}` as Href)}
                 action={
+                  // «Melding», as on the person page (item 92: «DM» here).
                   <Button
-                    label="DM"
+                    label="Melding"
                     size="sm"
                     variant="secondary"
                     fullWidth={false}

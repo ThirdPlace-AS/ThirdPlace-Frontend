@@ -190,6 +190,24 @@ describe("the thread", () => {
     ).toBeTruthy();
   });
 
+  // Controls review 2026-12-24, item 77: the header is one button.
+  it("the header opens the person in a direct message, chat info elsewhere", async () => {
+    mockParams = { id: "c2" };
+    const dm = chatById("c2")!;
+    const view = render(<ChatThreadScreen />, { wrapper });
+    await act(async () => {});
+    fireEvent.press(screen.getByLabelText(`${dm.name}. Se profil`));
+    expect(mockPush).toHaveBeenLastCalledWith(`/people/${dm.personId}`);
+    view.unmount();
+    mockParams = { id: "c1" };
+    render(<ChatThreadScreen />, { wrapper });
+    await act(async () => {});
+    fireEvent.press(
+      screen.getByLabelText(`${chatById("c1")!.name}. Åpne chat-info`),
+    );
+    expect(mockPush).toHaveBeenLastCalledWith("/chat/c1/info");
+  });
+
   it("back from a cold link goes to the chat list (Chat #10)", async () => {
     mockCanGoBack = false;
     render(<ChatThreadScreen />, { wrapper });
@@ -205,9 +223,35 @@ describe("Inviter til chat (Chat #15, #20)", () => {
     expect(screen.queryByText("Kopier lenke")).toBeNull();
     expect(screen.queryByText("QR-kode")).toBeNull();
     expect(screen.queryByText(/thirdplace\.app\/join/)).toBeNull();
-    const first = people[0]!;
-    fireEvent.press(screen.getByLabelText(`Inviter ${first.name}`));
-    expect(screen.getByLabelText(`Invitert ${first.name}`)).toBeTruthy();
+    const button = screen.getAllByLabelText(/^Inviter /)[0]!;
+    const name = String(button.props.accessibilityLabel).replace(
+      "Inviter ",
+      "",
+    );
+    fireEvent.press(button);
+    expect(screen.getByLabelText(`Invitert ${name}`)).toBeTruthy();
+  });
+
+  // Controls review 2026-12-24, item 12.
+  it("leaves out members, sends an invite once and says when nobody matches", () => {
+    const chat = chatById("c1")!;
+    const members = new Set(
+      membersOf(chat, getMyProfile()).map((m) => m.person.id),
+    );
+    render(<ChatInviteScreen />, { wrapper });
+    for (const p of people.filter((x) => members.has(x.id)))
+      expect(screen.queryByLabelText(`Inviter ${p.name}`)).toBeNull();
+    const button = screen.getAllByLabelText(/^Inviter /)[0]!;
+    const name = String(button.props.accessibilityLabel).replace(
+      "Inviter ",
+      "",
+    );
+    fireEvent.press(button);
+    expect(
+      screen.getByLabelText(`Invitert ${name}`).props.accessibilityState,
+    ).toMatchObject({ disabled: true });
+    fireEvent.changeText(screen.getByPlaceholderText("Søk brukere …"), "zzzq");
+    expect(screen.getByText("Ingen treff på «zzzq».")).toBeTruthy();
   });
 });
 

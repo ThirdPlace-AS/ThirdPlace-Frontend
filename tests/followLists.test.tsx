@@ -125,6 +125,21 @@ describe("Følgere / Følger page", () => {
     expect(screen.getByLabelText("Følg Sofie Lind")).toBeTruthy();
   });
 
+  // Controls review 2026-12-24, item 88: «Fjern følger» on the row itself.
+  it("a follower's ••• removes them from Følgere", () => {
+    jest.useFakeTimers();
+    render(<FollowersScreen />, { wrapper });
+    const n = profile.followerIds.length;
+    fireEvent.press(screen.getByLabelText("Flere valg for Maria Movik"));
+    fireEvent.press(screen.getByText("Fjern følger"));
+    act(() => {
+      jest.runAllTimers();
+    });
+    expect(screen.getByText(`Følgere (${n - 1})`)).toBeTruthy();
+    expect(screen.queryByLabelText("Følg tilbake Maria Movik")).toBeNull();
+    jest.useRealTimers();
+  });
+
   it("a row opens the person's page", () => {
     render(<FollowersScreen />, { wrapper });
     fireEvent.press(screen.getByLabelText(/^Jonas Berg,/));

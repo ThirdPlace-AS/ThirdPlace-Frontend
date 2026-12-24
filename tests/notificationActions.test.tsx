@@ -124,6 +124,23 @@ describe("Varsler swipe actions", () => {
     expect(screen.getByLabelText("Tilbake")).toBeTruthy();
   });
 
+  // Controls review 2026-12-24, item 11: the row TalkBack lands on carries
+  // «Flere valg» and «Slett» itself, not a wrapper around it.
+  it("the focusable row carries Flere valg and Slett", () => {
+    render(<NotificationsScreen />, { wrapper });
+    const withActions = screen.UNSAFE_root.findAll(
+      (n) =>
+        typeof n.type === "string" &&
+        Array.isArray(n.props.accessibilityActions),
+    );
+    const row = withActions[0]!;
+    expect(row.props.accessible).toBe(true);
+    const labels = (
+      row.props.accessibilityActions as { name: string; label?: string }[]
+    ).map((a) => a.label);
+    expect(labels).toEqual(expect.arrayContaining(["Flere valg", "Slett"]));
+  });
+
   it("Slett asks first, then removes the notice", () => {
     const reads = renderHook(() => useNotificationReads());
     const before = reads.result.current.items.length;
