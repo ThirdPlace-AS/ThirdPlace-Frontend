@@ -19,6 +19,7 @@ import {
   TextLink,
 } from "@/components/ui";
 import { SocialAuthButtons } from "@/components/auth/SocialAuthButtons";
+import { useKeyboardUp } from "@/hooks/useKeyboardUp";
 import { LogoWordmark } from "@/components/Logo";
 import { setForgotEmail } from "@/features/settings/forgotEmail";
 import { restoreParkedAccount } from "@/lib/newAccount";
@@ -40,6 +41,9 @@ export default function Login() {
   // inn" clears the fold. «Logg inn» sits right under the fields, above
   // Google/Apple, as «Opprett konto» does on Lag kontoen din (0641).
   const short = useWindowDimensions().height < 700;
+  // The foot link gives way while typing, so «Logg inn» shows above the
+  // keyboard (phone walk 2026-12-24: the footer covered it).
+  const keyboardUp = useKeyboardUp();
   // Opened from a guest's sign-in prompt: back returns to that spot (0582);
   // during sign-up, to Lag kontoen din.
   useBackToSignInSpot({ toAccountMidSignup: true });
@@ -153,20 +157,22 @@ export default function Login() {
         </ScrollView>
         {/* The way to the other page sits at the foot, as in most apps'
             sign-in (user 2026-12-24: layout and hierarchy). */}
-        <StickyFooter safeBottom>
-          <View className="flex-row flex-wrap items-center justify-center">
-            <Text variant="label" weight="regular" tone="muted">
-              Har du ikke konto?{" "}
-            </Text>
-            <Link href="/register" replace asChild>
-              <TextLink>
-                <Text variant="label" tone="ember">
-                  Registrer deg
-                </Text>
-              </TextLink>
-            </Link>
-          </View>
-        </StickyFooter>
+        {keyboardUp ? null : (
+          <StickyFooter safeBottom>
+            <View className="flex-row flex-wrap items-center justify-center">
+              <Text variant="label" weight="regular" tone="muted">
+                Har du ikke konto?{" "}
+              </Text>
+              <Link href="/register" replace asChild>
+                <TextLink>
+                  <Text variant="label" tone="ember">
+                    Registrer deg
+                  </Text>
+                </TextLink>
+              </Link>
+            </View>
+          </StickyFooter>
+        )}
       </KeyboardAvoider>
     </Screen>
   );

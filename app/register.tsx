@@ -323,27 +323,29 @@ export default function Register() {
           </Text>
           <Button label="Opprett konto" variant="ember" onPress={create} />
           {/* Pinned under the button, as on Logg inn (layout review
-              2026-12-24). */}
-          <View className="flex-row flex-wrap items-center justify-center">
-            <Text variant="label" weight="regular" tone="muted">
-              Allerede medlem?{" "}
-            </Text>
-            <Link href="/login" replace asChild>
-              <Pressable
-                accessibilityRole="link"
-                hitSlop={LINK_SLOP}
-                // A 44 pt tall target of its own, not only the slop (walk
-                // 2026-12-12 S7). A style, not min-h-target: NativeWind's height
-                // steps use a 14 px rem (38.5 pt), and under Link asChild the
-                // className was dropped (emulator check 0743).
-                style={LINK_TARGET}
-              >
-                <Text variant="label" tone="ember">
-                  Logg inn
-                </Text>
-              </Pressable>
-            </Link>
-          </View>
+              2026-12-24); it gives way while typing, the button stays. */}
+          {kb ? null : (
+            <View className="flex-row flex-wrap items-center justify-center">
+              <Text variant="label" weight="regular" tone="muted">
+                Allerede medlem?{" "}
+              </Text>
+              <Link href="/login" replace asChild>
+                <Pressable
+                  accessibilityRole="link"
+                  hitSlop={LINK_SLOP}
+                  // A 44 pt tall target of its own, not only the slop (walk
+                  // 2026-12-12 S7). A style, not min-h-target: NativeWind's height
+                  // steps use a 14 px rem (38.5 pt), and under Link asChild the
+                  // className was dropped (emulator check 0743).
+                  style={LINK_TARGET}
+                >
+                  <Text variant="label" tone="ember">
+                    Logg inn
+                  </Text>
+                </Pressable>
+              </Link>
+            </View>
+          )}
         </StickyFooter>
       </KeyboardAvoider>
     </Screen>

@@ -147,15 +147,10 @@ export function GroupJoinBar({ id }: { id: string }) {
   const { button, sheets } = useGroupJoin(id);
   if (!group) return null;
   return (
-    <View className="flex-row items-center gap-3">
-      <View className="flex-1">
-        {/* No group name or «Du er medlem» (layout review 2026-12-24: shown
-            once, in the page header and on the button). */}
-        <Text variant="caption" tone="muted" numberOfLines={1}>
-          {membersLabel(group.memberCount)}
-        </Text>
-      </View>
-      <View style={{ minWidth: 150 }}>{button}</View>
+    // The button alone: the name is in the page header and the member count
+    // under the gallery (phone walk 2026-12-24: the count showed twice).
+    <View>
+      {button}
       {sheets}
     </View>
   );

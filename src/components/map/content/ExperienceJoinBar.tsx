@@ -165,8 +165,11 @@ export function ExperienceJoinBar({
                 className="underline"
                 numberOfLines={2}
               >
+                {/* Joined: the date only; «Du er med» above and the
+                    ink «Til samtalen» say you are in, the a11y label
+                    still does (phone walk 2026-12-24: it wrapped). */}
                 {user === "joined"
-                  ? `Du er påmeldt · ${when}`
+                  ? when
                   : user === "waitlisted"
                     ? `Venteliste · ${when}`
                     : when}

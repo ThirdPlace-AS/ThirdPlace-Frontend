@@ -234,9 +234,11 @@ describe("ExperiencePage", () => {
       render(<ExperienceJoinBar id="e1" />, { wrapper });
       fireEvent.press(screen.getByText("Bli med"));
       expect(screen.getByText("Du er med")).toBeTruthy();
-      expect(screen.queryByText(/^Du er påmeldt/)).toBeNull();
+      expect(screen.queryByLabelText(/Du er påmeldt/)).toBeNull();
       act(() => jest.advanceTimersByTime(400));
-      expect(screen.getByText(/^Du er påmeldt/)).toBeTruthy();
+      // The bar shows the date; «Du er påmeldt» is in its label (phone walk
+      // 2026-12-24).
+      expect(screen.getByLabelText(/Du er påmeldt/)).toBeTruthy();
     } finally {
       act(() => resetExperienceJoins());
       jest.useRealTimers();

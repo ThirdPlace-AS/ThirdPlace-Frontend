@@ -4,7 +4,7 @@ import {
   useJoinStates,
   type JoinState,
 } from "@/components/map/hooks/useExperienceJoin";
-import type { MockPlan } from "@/fixtures";
+import { experienceById, sessionsFor, type MockPlan } from "@/fixtures";
 import {
   hostedExperiences,
   isHostedByMe,
@@ -16,7 +16,9 @@ import { useViewer } from "@/lib/newAccount";
 // (J1 + A4, phone review 2026-12-15): the account's own plans (the demo
 // person's fixture list, nothing for a new account), with this session's
 // joins, waitlists and leaves laid over them, and the experiences published
-// in this session first under Kommende. Before this a new account's «Bli med»
+// in this session among them. What is ahead goes soonest first, so Neste plan
+// is the next one and Kommende reads like a calendar (phone walk
+// 2026-12-24: a plan six days out showed above tomorrow's). Before this a new account's «Bli med»
 // and «Publiser» never showed up here. One attendance truth for every screen
 // (spec §11); BLOCKED_CONTRACT_GAP: in memory, nothing is sent.
 
@@ -65,6 +67,32 @@ export function mergePlans(
   return out;
 }
 
+/** The next start of a plan's experience, or undefined when it has none. */
+export function planNextStart(plan: MockPlan, now: Date): Date | undefined {
+  const exp = experienceById(plan.experienceId);
+  if (!exp) return undefined;
+  return sessionsFor(exp, now).find((s) => s.start.getTime() > now.getTime())
+    ?.start;
+}
+
+/** Pure, tested: upcoming and waitlisted plans soonest first (a plan with no
+ *  time after the dated ones); past and cancelled keep their order. */
+export function sortPlansByNextStart(
+  plans: readonly MockPlan[],
+  now: Date,
+): MockPlan[] {
+  const ahead = (p: MockPlan) =>
+    p.state === "upcoming" || p.state === "waitlisted";
+  const key = new Map<MockPlan, number>();
+  for (const p of plans) {
+    if (ahead(p))
+      key.set(p, planNextStart(p, now)?.getTime() ?? Number.POSITIVE_INFINITY);
+  }
+  const sorted = plans.filter(ahead).sort((a, b) => key.get(a)! - key.get(b)!);
+  let i = 0;
+  return plans.map((p) => (ahead(p) ? sorted[i++]! : p));
+}
+
 export function useMyPlans(): MockPlan[] {
   const { plans } = useViewer();
   const joins = useJoinStates();
@@ -74,6 +102,6 @@ export function useMyPlans(): MockPlan[] {
     const hosted = hostedExperiences()
       .filter((e) => isHostedByMe(e.id))
       .map((e) => e.id);
-    return mergePlans(plans, joins, hosted);
+    return sortPlansByNextStart(mergePlans(plans, joins, hosted), new Date());
   }, [plans, joins, version]);
 }
