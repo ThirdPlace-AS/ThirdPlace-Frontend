@@ -153,7 +153,13 @@ export function ListRow({
       }
       delayLongPress={320}
       accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel ?? title}
+      // The label replaces the row's own text for a screen reader, so it
+      // carries the subtitle and value too (TalkBack walk 2026-12-24: the
+      // title alone left «Kontoinformasjon», «Når plass åpner seg» unsaid).
+      accessibilityLabel={
+        accessibilityLabel ??
+        [title, subtitle, value].filter(Boolean).join(", ")
+      }
       accessibilityHint={accessibilityHint}
       accessibilityActions={
         onLongPress ? [{ name: "longpress", label: longPressLabel }] : undefined

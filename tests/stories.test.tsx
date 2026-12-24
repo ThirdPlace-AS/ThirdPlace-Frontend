@@ -281,9 +281,15 @@ describe("story rows", () => {
     render(<ChatStoryRow />, { wrapper });
     // At larger text the name shrinks to fit the circle's width before it
     // is cut (phone walk 2026-12-20: «Din hist…» at 1.3).
-    const mine = screen.getByText("Din historie");
+    const mine = screen.getByText("Din historie", {
+      includeHiddenElements: true,
+    });
     expect(mine.props.adjustsFontSizeToFit).toBe(true);
     expect(mine.props.minimumFontScale).toBe(0.75);
+    // The circle's button says the name; the caption is not a second stop
+    // for a screen reader (TalkBack walk 2026-12-24).
+    expect(screen.queryByText("Din historie")).toBeNull();
+    expect(screen.getByRole("button", { name: "Din historie" })).toBeTruthy();
     fireEvent.press(screen.getByLabelText("Ny historie"));
     expect(mockPush).toHaveBeenCalledWith("/stories/new");
     // The fixture viewer follows Åse, Sofie and Erik, who all have one up.

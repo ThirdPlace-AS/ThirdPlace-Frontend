@@ -90,9 +90,8 @@ import { whenLabel } from "@/lib/whenLabel";
 function VerifiedChip() {
   return (
     <View
-      accessible
-      accessibilityLabel="Verifisert bedrift"
-      // The same small pill as the tags beside it (0614).
+      // The same small pill as the tags beside it (0614). The row reads it
+      // out as «Verifisert bedrift» with the tags.
       className="flex-row items-center gap-1 rounded-sm bg-success/15 px-2 py-1"
     >
       <Icon name="checkmark-circle" size="sm" tone="success" />
@@ -293,8 +292,18 @@ export function PlacePage({
         </Text>
       </UIPressable>
     ) : null;
+  const chips = placeChips(place);
   const chipsRow = (center: boolean) => (
     <View
+      // One stop for the whole row: TalkBack stopped on every tag, six
+      // stops of single words before the address (walk 2026-12-24).
+      accessible
+      accessibilityLabel={[
+        business?.verified ? "Verifisert bedrift" : null,
+        ...chips,
+      ]
+        .filter(Boolean)
+        .join(", ")}
       className={
         center
           ? "mt-1 flex-row flex-wrap justify-center gap-2"
@@ -304,7 +313,7 @@ export function PlacePage({
       {/* The place page is the business's one profile (user 2026-11-10),
           so its verified mark sits here, as PDF p6 draws it. */}
       {business?.verified ? <VerifiedChip /> : null}
-      {placeChips(place).map((c) => (
+      {chips.map((c) => (
         <View key={c} className="rounded-sm bg-surfaceMuted px-2 py-1">
           <Text variant="caption" weight="medium" tone="muted">
             {c}

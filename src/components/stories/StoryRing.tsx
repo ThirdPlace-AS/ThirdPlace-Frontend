@@ -134,6 +134,10 @@ export function StoryCircle({
         adjustsFontSizeToFit
         minimumFontScale={0.75}
         className="text-center"
+        // The circle's button already says the name: TalkBack read the
+        // names a second time as their own stops (walk 2026-12-24).
+        importantForAccessibility="no"
+        accessibilityElementsHidden
       >
         {label}
       </Text>

@@ -56,7 +56,8 @@ export function ChatRow({
   const wrap = useTitleWrap();
   // Opening a chat reads it this session (src/lib/chatReads.ts).
   const count = unreadOf(chat, useChatReads());
-  const unread = count > 0 ? `, ${count} uleste` : "";
+  const unread =
+    count > 0 ? `, ${count} ${count === 1 ? "ulest" : "uleste"}` : "";
   const pin = pinned ? ", festet" : "";
   return (
     <UIPressable

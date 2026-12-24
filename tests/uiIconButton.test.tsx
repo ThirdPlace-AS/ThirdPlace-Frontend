@@ -48,6 +48,15 @@ describe("IconButton", () => {
     expect(screen.getByText("99+")).toBeTruthy();
   });
 
+  it("says one unread in the singular", () => {
+    render(
+      <IconButton icon="notifications-outline" label="Varsler" badge={1} />,
+    );
+    expect(
+      screen.getByRole("button", { name: "Varsler, 1 ulest" }),
+    ).toBeTruthy();
+  });
+
   it("does not fire when disabled and reports the state", () => {
     const onPress = jest.fn();
     render(<IconButton icon="add" label="Ny" disabled onPress={onPress} />);

@@ -97,7 +97,7 @@ describe("place pages by kind", () => {
     // fact on the page; a verified business wears the mark under its name.
     expect(screen.getByText(`Drives av ${biz.name}`)).toBeTruthy();
     expect(screen.getByText(biz.about)).toBeTruthy();
-    expect(screen.queryAllByLabelText("Verifisert bedrift")).toHaveLength(
+    expect(screen.queryAllByLabelText(/^Verifisert bedrift/)).toHaveLength(
       biz.verified ? 1 : 0,
     );
     // The opplevelse is held here.

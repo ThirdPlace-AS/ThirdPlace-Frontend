@@ -255,6 +255,7 @@ export function ExperiencePage({
   // An Arrangement names who puts it on (a club or a business).
   const organizer =
     exp.format === "event" ? placeById(exp.organizerPlaceId) : undefined;
+  const chips = experienceChips(exp);
   // In the preview a row's tap edits its part, and the row says «Endre».
   const edit = (part: ExperiencePart) =>
     preview ? () => preview.onEdit(part) : undefined;
@@ -319,10 +320,16 @@ export function ExperiencePage({
                 </Text>
               </UIPressable>
             ) : null}
-            <View className="mt-1 flex-row flex-wrap justify-center gap-2">
+            <View
+              // One stop for all the tags, as on the place page (TalkBack
+              // walk 2026-12-24).
+              accessible
+              accessibilityLabel={chips.join(", ")}
+              className="mt-1 flex-row flex-wrap justify-center gap-2"
+            >
               {/* Small grey tags, like the Airbnb app's pill under the
                   rating (user 2026-11-29, 0614). */}
-              {experienceChips(exp).map((c) => (
+              {chips.map((c) => (
                 <View key={c} className="rounded-sm bg-surfaceMuted px-2 py-1">
                   <Text variant="caption" weight="medium" tone="muted">
                     {c}

@@ -121,7 +121,11 @@ export function IconButton({
     <Pressable
       testID={testID}
       accessibilityRole="button"
-      accessibilityLabel={count !== null ? `${label}, ${count} uleste` : label}
+      accessibilityLabel={
+        count !== null
+          ? `${label}, ${count} ${count === 1 ? "ulest" : "uleste"}`
+          : label
+      }
       accessibilityState={state}
       onPress={onPress}
       onLongPress={onLongPress}

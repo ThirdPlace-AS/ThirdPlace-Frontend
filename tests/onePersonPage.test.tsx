@@ -103,7 +103,7 @@ describe("your own page as others see it", () => {
     // (user 2026-12-19).
     expect(tab.getByLabelText("Instagram: @ola.nordmann.tp")).toBeTruthy();
     expect(tab.getByText("Høydepunkter")).toBeTruthy();
-    expect(tab.getByText("Fotowalk")).toBeTruthy();
+    expect(tab.getByLabelText(/^Fotowalk/)).toBeTruthy();
     expect(tab.queryByText("Se profilen som andre ser den")).toBeNull();
     // Rediger profil lives in Innstillinger since 0870; Profil's one top
     // button opens it.

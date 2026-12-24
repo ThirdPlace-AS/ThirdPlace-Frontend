@@ -68,7 +68,7 @@ describe("PlaceContent", () => {
       screen.queryByRole("button", { name: new RegExp("^Drives av") }),
     ).toBeNull();
     // Its verified mark sits under the name (PDF p6).
-    expect(screen.getByLabelText("Verifisert bedrift")).toBeTruthy();
+    expect(screen.getByLabelText(/^Verifisert bedrift/)).toBeTruthy();
   });
 
   it("an unverified business has no verified mark", () => {
@@ -78,7 +78,7 @@ describe("PlaceContent", () => {
     });
     expect(place).toBeDefined();
     render(<PlaceContent id={place!.id} />, { wrapper });
-    expect(screen.queryByLabelText("Verifisert bedrift")).toBeNull();
+    expect(screen.queryByLabelText(/^Verifisert bedrift/)).toBeNull();
   });
 
   it("an organisation's details are rows; its contact opens the person", () => {

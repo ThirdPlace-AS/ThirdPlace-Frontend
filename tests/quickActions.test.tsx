@@ -85,6 +85,33 @@ describe("long-press quick actions", () => {
     expect(onLongPress).toHaveBeenCalledTimes(2);
   });
 
+  it("a pressable row reads its subtitle and value to screen readers", () => {
+    render(
+      <>
+        <ListRow
+          title="Ola Nordmann"
+          subtitle="Kontoinformasjon"
+          onPress={() => {}}
+        />
+        <ListRow title="Språk" value="Norsk" onPress={() => {}} />
+        <ListRow
+          title="Varsler"
+          subtitle="Egen etikett"
+          accessibilityLabel="Varsler, 3 uleste"
+          onPress={() => {}}
+        />
+      </>,
+    );
+    expect(
+      screen.getByRole("button", { name: "Ola Nordmann, Kontoinformasjon" }),
+    ).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Språk, Norsk" })).toBeTruthy();
+    // An explicit label still wins.
+    expect(
+      screen.getByRole("button", { name: "Varsler, 3 uleste" }),
+    ).toBeTruthy();
+  });
+
   it("the sheet closes first; actions that open another sheet wait for it", () => {
     jest.useFakeTimers();
     const onClose = jest.fn();
