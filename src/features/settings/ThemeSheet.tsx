@@ -37,7 +37,7 @@ export function ThemeSheet({
   const current = useSchemePreference();
   return (
     <Sheet visible={visible} onClose={onClose} title="Utseende">
-      <View accessibilityRole="radiogroup">
+      <View accessibilityRole="radiogroup" accessibilityLabel="Utseende">
         {SCHEME_PREFERENCES.map((p) => {
           const on = p === current;
           const hint = SCHEME_HINT[p];
@@ -46,6 +46,9 @@ export function ThemeSheet({
               key={p}
               accessibilityRole="radio"
               accessibilityLabel={SCHEME_LABEL[p]}
+              // The label alone hid «Følger telefonen» from the screen
+              // reader (controls review 2026-12-24, item 97).
+              accessibilityHint={hint}
               accessibilityState={{ checked: on }}
               onPress={() => setSchemePreference(p)}
               contentClassName="flex-row items-center justify-between border-b border-line py-4"

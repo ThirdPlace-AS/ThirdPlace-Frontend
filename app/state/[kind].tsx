@@ -1,19 +1,20 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { Linking, ScrollView, View } from "react-native";
 import {
+  BACK_ICON,
   Button,
   Card,
   Icon,
+  IconButton,
   type IconName,
   Screen,
   Text,
 } from "@/components/ui";
 import { SystemState } from "@/components/states/SystemState";
-import { showToast } from "@/components/Toast";
-import { confirmToast } from "@/copy";
 import { experienceById } from "@/fixtures";
+import { useComplaintSent } from "@/features/system/complaint";
 import NotFoundScreen from "@/features/system/NotFoundScreen";
-import { resetTo } from "@/lib/navigation";
+import { goBackOr, resetTo } from "@/lib/navigation";
 import { storeUrl } from "@/lib/storeLink";
 import { signOut } from "@/lib/signOut";
 
@@ -33,6 +34,7 @@ type Kind =
 
 export default function SystemStateRoute() {
   const { kind } = useLocalSearchParams<{ kind: Kind }>();
+  const complaintSent = useComplaintSent();
 
   // Review PR-05: one system page (SystemState). Suspended (copy waiting on
   // the founder, docs/decisions/COPY_DRAFT_SUPPORT_2026-11-23.md) and the
@@ -92,6 +94,17 @@ export default function SystemStateRoute() {
   if (kind === "suspended" || kind === "invite")
     return (
       <Screen>
+        {kind === "invite" ? (
+          // A way back, as on every page (controls review 2026-12-24,
+          // item 110): where the link was opened from, else the map.
+          <View className="flex-row px-2">
+            <IconButton
+              icon={BACK_ICON}
+              label="Tilbake"
+              onPress={() => goBackOr("/map")}
+            />
+          </View>
+        ) : null}
         <ScrollView contentContainerClassName="flex-grow justify-center gap-6 p-gutter">
           {kind === "suspended" ? (
             <State
@@ -105,10 +118,20 @@ export default function SystemStateRoute() {
               <Text variant="title" accessibilityRole="header">
                 Hva kan du gjøre
               </Text>
+              {/* The complaint is written on the support form, which
+                  comes back here; once sent the button is off and says so,
+                  so it cannot be sent twice (controls review 2026-12-24,
+                  item 29). */}
               <Button
-                label="Send klage"
+                label={complaintSent ? "Klage sendt" : "Send klage"}
                 variant="ink"
-                onPress={() => showToast(confirmToast.complaintSent)}
+                disabled={complaintSent}
+                onPress={() =>
+                  router.push({
+                    pathname: "/settings/support",
+                    params: { complaint: "1" },
+                  })
+                }
               />
               {/* A way out (HIG review ACCOUNT-04, 0835): help, and signing
                   out to the welcome screen. */}

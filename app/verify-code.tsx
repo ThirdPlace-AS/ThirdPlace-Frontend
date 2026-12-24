@@ -36,7 +36,9 @@ import {
   requestEmailFocus,
   useSignupProgress,
 } from "@/lib/signupProgress";
+import { useAccountContact } from "@/lib/accountContact";
 import { enableTwoFactor, twoFactorMethodOf } from "@/lib/twoFactor";
+import { maskPhone } from "@/features/settings/maskPhone";
 import { useThemeColors } from "@/theme";
 
 const RESEND_SECONDS = 60;
@@ -77,6 +79,11 @@ function VerifyCode() {
     method?: string;
   }>();
   const identity = mode === "identity";
+  // Totrinnsbekreftelse by app: the code comes from the authenticator, so
+  // nothing is sent and there is nothing to wait for or send again (controls
+  // review 2026-12-24, item 6). By SMS: the code went to the account's number.
+  const byApp = identity && twoFactorMethodOf(method) === "app";
+  const smsTo = maskPhone(useAccountContact().phone);
   const navigation = useNavigation();
   const c = useThemeColors();
   const { onboarded } = useSignupProgress();
@@ -92,10 +99,10 @@ function VerifyCode() {
   const autoSent = useRef(false);
 
   useEffect(() => {
-    if (left <= 0) return;
+    if (byApp || left <= 0) return;
     const t = setTimeout(() => setLeft((s) => s - 1), 1000);
     return () => clearTimeout(t);
-  }, [left]);
+  }, [byApp, left]);
 
   useEffect(() => {
     if (identity) return;
@@ -159,7 +166,10 @@ function VerifyCode() {
     autoSent.current = false;
     setRound((r) => r + 1);
     setLeft(RESEND_SECONDS);
-    showToast({ title: "Ny kode er sendt", icon: "mail-outline" });
+    showToast({
+      title: "Ny kode er sendt",
+      icon: identity ? "chatbubble-outline" : "mail-outline",
+    });
   };
 
   const changeAddress = () => {
@@ -196,9 +206,25 @@ function VerifyCode() {
             <Text variant="display" accessibilityRole="header">
               {identity ? "Bekreft identiteten" : "Sjekk innboksen"}
             </Text>
-            {identity ? (
+            {byApp ? (
               <Text variant="body" tone="muted">
-                Skriv inn 6-sifret kode fra SMS eller appen din.
+                Skriv inn koden fra autentiseringsappen.
+                {/* [F] */}
+              </Text>
+            ) : identity && smsTo ? (
+              <View>
+                <Text variant="body" tone="muted">
+                  Skriv inn den 6-sifrede koden vi sendte på SMS til
+                  {/* [F] */}
+                </Text>
+                <Text variant="body" weight="semibold" numberOfLines={1}>
+                  {smsTo}
+                </Text>
+              </View>
+            ) : identity ? (
+              <Text variant="body" tone="muted">
+                Skriv inn den 6-sifrede koden vi sendte på SMS.
+                {/* [F] */}
               </Text>
             ) : sentTo ? (
               // The address on a line of its own, never broken inside
@@ -284,8 +310,9 @@ function VerifyCode() {
             />
           ) : null}
           {/* One line that switches (walk 2026-12-12 S4): the wait while
-              locked, then the «Send på nytt» link. */}
-          {locked ? (
+              locked, then the «Send på nytt» link. None for an
+              authenticator app's code. */}
+          {byApp ? null : locked ? (
             <View
               className="min-h-target items-center justify-center"
               accessibilityLiveRegion="none"

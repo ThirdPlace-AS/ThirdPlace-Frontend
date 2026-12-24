@@ -1,6 +1,6 @@
 import { GuestPage } from "@/components/GuestPage";
 import { Ionicons } from "@expo/vector-icons";
-import { router } from "expo-router";
+import { router, type Href } from "expo-router";
 import { useState } from "react";
 import { ScrollView, View } from "react-native";
 import {
@@ -18,6 +18,8 @@ import {
 import { RouteHeader } from "@/components/RouteHeader";
 import { showToastAfterSheet } from "@/components/Toast";
 import { confirmToast } from "@/copy/confirm";
+import { maskPhone } from "@/features/settings/maskPhone";
+import { useAccountContact } from "@/lib/accountContact";
 import {
   disableTwoFactor,
   useTwoFactor,
@@ -33,6 +35,8 @@ const METHODS: {
   {
     key: "sms",
     label: "SMS",
+    // Replaced by the masked number, or by «Legg til et telefonnummer
+    // først» when the account has none (controls review 2026-12-24, item 7).
     hint: "Kode sendes til telefonen din",
     icon: "phone-portrait-outline",
   },
@@ -54,7 +58,12 @@ const METHODS: {
 // no code is checked.
 function TwoFactorPage() {
   const active = useTwoFactor();
-  const [method, setMethod] = useState<TwoFactorMethod>("sms");
+  // SMS needs a number on Kontoinformasjon (controls review 2026-12-24, item 7):
+  // without one it cannot be picked, and the app is the method until a
+  // number is added.
+  const phone = maskPhone(useAccountContact().phone);
+  const [picked, setMethod] = useState<TwoFactorMethod>("sms");
+  const method: TwoFactorMethod = picked === "sms" && !phone ? "app" : picked;
   const [askOff, setAskOff] = useState(false);
   const inUse = METHODS.find((m) => m.key === active);
 
@@ -96,32 +105,62 @@ function TwoFactorPage() {
         ) : (
           <>
             <Section title="Metode" className="pt-2">
-              {METHODS.map((m) => {
-                const picked = method === m.key;
-                return (
-                  <UIPressable
-                    key={m.key}
-                    accessibilityRole="radio"
-                    accessibilityState={{ checked: picked }}
-                    onPress={() => setMethod(m.key)}
-                    contentClassName={`flex-row items-center gap-3 rounded-md border bg-surface p-4 ${
-                      picked ? "border-ink" : "border-line"
-                    }`}
-                    press="card"
-                  >
-                    <Icon name={m.icon} size="md" tone="ink" />
-                    <View className="flex-1">
-                      <Text variant="body" weight="semibold">
-                        {m.label}
-                      </Text>
-                      <Text variant="caption" tone="muted">
-                        {m.hint}
-                      </Text>
-                    </View>
-                    <RadioMark checked={picked} />
-                  </UIPressable>
-                );
-              })}
+              {/* One radio group (controls review 2026-12-24, item 124). */}
+              <View
+                accessibilityRole="radiogroup"
+                accessibilityLabel="Metode"
+                className="gap-3"
+              >
+                {METHODS.map((m) => {
+                  const on = method === m.key;
+                  const off = m.key === "sms" && !phone;
+                  const hint =
+                    m.key === "sms"
+                      ? phone
+                        ? `Kode sendes til ${phone}`
+                        : "Legg til et telefonnummer først"
+                      : m.hint;
+                  return (
+                    <UIPressable
+                      key={m.key}
+                      accessibilityRole="radio"
+                      accessibilityState={{ checked: on, disabled: off }}
+                      accessibilityLabel={`${m.label}, ${hint}`}
+                      disabled={off}
+                      onPress={() => setMethod(m.key)}
+                      contentClassName={`flex-row items-center gap-3 rounded-md border bg-surface p-4 ${
+                        on ? "border-ink" : "border-line"
+                      }`}
+                      press="card"
+                    >
+                      <Icon name={m.icon} size="md" tone="ink" />
+                      <View className="flex-1">
+                        <Text variant="body" weight="semibold">
+                          {m.label}
+                        </Text>
+                        <Text variant="caption" tone="muted">
+                          {hint}
+                        </Text>
+                      </View>
+                      <RadioMark checked={on} />
+                    </UIPressable>
+                  );
+                })}
+              </View>
+              {phone ? null : (
+                <UIPressable
+                  accessibilityRole="button"
+                  onPress={() => router.push("/settings/account" as Href)}
+                  contentClassName="flex-row items-center gap-3 rounded-md border border-line bg-surface p-4"
+                  press="card"
+                >
+                  <Icon name="add-circle-outline" size="md" tone="ink" />
+                  <Text variant="label" className="flex-1">
+                    Legg til telefonnummer
+                  </Text>
+                  <Icon name="chevron-forward" size="sm" tone="muted" />
+                </UIPressable>
+              )}
             </Section>
 
             {method === "app" ? (
@@ -140,9 +179,8 @@ function TwoFactorPage() {
               </Section>
             ) : null}
 
-            <Text variant="caption" tone="muted">
-              Backupkoder lagres etter aktivering.
-            </Text>
+            {/* No «Backupkoder lagres etter aktivering»: no step shows
+                backup codes yet (controls review 2026-12-24, item 8). */}
 
             <Button
               label="Slå på totrinnsbekreftelse"

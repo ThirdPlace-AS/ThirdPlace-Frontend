@@ -80,6 +80,7 @@ export type InputProps = {
   keyboardType?: TextInputProps["keyboardType"];
   autoComplete?: TextInputProps["autoComplete"];
   autoCapitalize?: TextInputProps["autoCapitalize"];
+  autoCorrect?: boolean;
   multiline?: boolean;
   maxLength?: number;
   autoFocus?: boolean;
@@ -121,6 +122,7 @@ export function Input({
   keyboardType,
   autoComplete,
   autoCapitalize,
+  autoCorrect,
   multiline = false,
   maxLength,
   autoFocus = false,
@@ -246,7 +248,7 @@ export function Input({
           inputAccessoryViewID={doneBar ? doneBarId : undefined}
           autoComplete={autoComplete ?? typed.autoComplete}
           autoCapitalize={autoCapitalize ?? typed.autoCapitalize}
-          autoCorrect={typed.autoCorrect}
+          autoCorrect={autoCorrect ?? typed.autoCorrect}
           multiline={multiline}
           maxLength={maxLength}
           autoFocus={autoFocus}

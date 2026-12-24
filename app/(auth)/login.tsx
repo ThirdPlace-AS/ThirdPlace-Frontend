@@ -1,4 +1,4 @@
-import { Link } from "expo-router";
+import { Link, router } from "expo-router";
 import { useRef, useState } from "react";
 import {
   ScrollView,
@@ -19,6 +19,7 @@ import {
 } from "@/components/ui";
 import { SocialAuthButtons } from "@/components/auth/SocialAuthButtons";
 import { LogoLockup } from "@/components/Logo";
+import { setForgotEmail } from "@/features/settings/forgotEmail";
 import { ScreenHeader } from "@/components/ScreenHeader";
 import { restoreParkedAccount } from "@/lib/newAccount";
 import { emailError } from "@/lib/emailShape";
@@ -99,6 +100,9 @@ export default function Login() {
               label="E-postadresse"
               placeholder="navn@epost.no"
               type="email"
+              // «username» pairs the address with the password below for
+              // a password manager (controls review 2026-12-24, item 116).
+              autoComplete="username"
               value={email}
               onChangeText={setEmail}
               error={emailErr}
@@ -116,13 +120,19 @@ export default function Login() {
               returnKeyType="go"
               onSubmitEditing={submit}
             />
-            <Link href="/forgot-password" asChild>
-              <TextLink style={END}>
-                <Text variant="label" tone="ember">
-                  Glemt passord?
-                </Text>
-              </TextLink>
-            </Link>
+            {/* The typed address goes along, in memory (controls review
+                2026-12-24, item 99). */}
+            <TextLink
+              style={END}
+              onPress={() => {
+                setForgotEmail(email);
+                router.push("/forgot-password");
+              }}
+            >
+              <Text variant="label" tone="ember">
+                Glemt passord?
+              </Text>
+            </TextLink>
             {/* The brand's main button, as «Opprett konto» on Lag kontoen
                 din (HIG review PHONE-18). */}
             <Button label="Logg inn" variant="ember" onPress={submit} />

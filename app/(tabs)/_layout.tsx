@@ -1,6 +1,6 @@
 import { router, useIsFocused, useSegments } from "expo-router";
 
-import { Tabs } from "expo-router/js-tabs";
+import { Tabs, type BottomTabBarButtonProps } from "expo-router/js-tabs";
 import { useEffect, useRef, useState } from "react";
 import {
   type ColorValue,
@@ -41,6 +41,56 @@ function icon(idle: IconName, active: IconName) {
 }
 
 const TAB_CENTRE = { justifyContent: "center" } as const;
+
+type TabButtonProps = BottomTabBarButtonProps & {
+  /** Out of the screen reader's tree (under the map's page or Søk). */
+  covered: boolean;
+  /** What the tab's long press does, as an accessibility action. */
+  longPressLabel?: string;
+};
+
+// No grey press ripple on the tab icons (user 2026-11-26): the default
+// button draws Android's borderless ripple; a core Pressable without it
+// keeps the press, long press and accessibility props.
+function TabButton({
+  android_ripple: _ripple,
+  pressOpacity: _opacity,
+  hoverEffect: _hover,
+  href: _href,
+  ref: _ref,
+  covered,
+  longPressLabel,
+  ...props
+}: TabButtonProps) {
+  const onLongPress = props.onLongPress;
+  return (
+    <Pressable
+      {...props}
+      // The navigator lays a tab out from its top, room left for the label
+      // under the icon; with the labels gone the icons sat high and uneven
+      // (user 2026-12-19, «The bottom navigation need realigning»). Centred,
+      // every icon shares the bar's middle line.
+      style={[props.style, TAB_CENTRE]}
+      importantForAccessibility={
+        covered ? "no-hide-descendants" : props.importantForAccessibility
+      }
+      accessibilityElementsHidden={covered || props.accessibilityElementsHidden}
+      accessibilityActions={
+        longPressLabel && onLongPress
+          ? [{ name: "longpress", label: longPressLabel }]
+          : props.accessibilityActions
+      }
+      onAccessibilityAction={
+        longPressLabel && onLongPress
+          ? (e) => {
+              if (e.nativeEvent.actionName === "longpress")
+                onLongPress(e as never);
+            }
+          : props.onAccessibilityAction
+      }
+    />
+  );
+}
 
 // The tab bar is always visible. It used to collapse as the map browse sheet
 // reached full extent; that is gone — the sheet tops out within the screen
@@ -139,29 +189,7 @@ export default function TabsLayout() {
         // No grey press ripple on the tab icons (user 2026-11-26): the default
         // button draws Android's borderless ripple; a core Pressable without
         // it keeps the press, long press and accessibility props.
-        tabBarButton: ({
-          android_ripple: _ripple,
-          pressOpacity: _opacity,
-          hoverEffect: _hover,
-          href: _href,
-          ref: _ref,
-          ...props
-        }) => (
-          <Pressable
-            {...props}
-            // The navigator lays a tab out from its top, room left for the
-            // label under the icon; with the labels gone the icons sat high
-            // and uneven (user 2026-12-19, «The bottom navigation need
-            // realigning»). Centred, every icon shares the bar's middle line.
-            style={[props.style, TAB_CENTRE]}
-            importantForAccessibility={
-              covered ? "no-hide-descendants" : props.importantForAccessibility
-            }
-            accessibilityElementsHidden={
-              covered || props.accessibilityElementsHidden
-            }
-          />
-        ),
+        tabBarButton: (props) => <TabButton {...props} covered={covered} />,
         tabBarStyle: {
           backgroundColor: onSwipe ? media.black : colors.surface,
           borderTopColor: onSwipe ? media.black : colors.line,
@@ -248,6 +276,16 @@ export default function TabsLayout() {
         options={{
           title: "Profil",
           tabBarAccessibilityLabel: "Profil",
+          // The long press, named for the screen reader (controls review
+          // 2026-12-24, item 125): TalkBack reads «dobbelttrykk og hold for å
+          // Bytt konto», VoiceOver lists it under Handlinger.
+          tabBarButton: (props) => (
+            <TabButton
+              {...props}
+              covered={covered}
+              longPressLabel="Bytt konto"
+            />
+          ),
           // Your own photo (user 2026-12-18, 0870); a guest's person glyph.
           tabBarIcon: ProfileTabIcon,
         }}

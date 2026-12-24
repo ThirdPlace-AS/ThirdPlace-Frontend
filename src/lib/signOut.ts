@@ -22,6 +22,7 @@ import { cancelReminders } from "@/lib/reminders";
 import { forgetSignInReturn } from "@/lib/signInReturn";
 import { resetSignupProgress } from "@/lib/signupProgress";
 import { resetTwoFactor } from "@/lib/twoFactor";
+import { resetComplaint } from "@/features/system/complaint";
 
 /**
  * Logg ut (and Slett konto, which ends the session the same way): a new
@@ -40,6 +41,7 @@ export function signOut() {
   // (0637), with the demo follows and notices back.
   resetNewAccount();
   resetFollowing();
+  resetComplaint();
   resetNotificationReads();
   resetMyProfile();
   resetActiveAccount();

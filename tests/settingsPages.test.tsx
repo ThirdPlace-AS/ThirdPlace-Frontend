@@ -137,6 +137,7 @@ describe("settings pages", () => {
       "gammelt-1",
     );
     fireEvent.changeText(screen.getByLabelText("Nytt passord"), "kort");
+    // After a press, said at once (controls review 2026-12-24, item 101).
     expect(screen.getByText("Passordet må ha minst 8 tegn.")).toBeTruthy();
     fireEvent.changeText(
       screen.getByLabelText("Nytt passord"),
@@ -158,6 +159,11 @@ describe("settings pages", () => {
     render(<AccountScreen />, { wrapper });
     expect(screen.getByText("Logg ut alle andre enheter")).toBeTruthy();
     fireEvent.press(screen.getByLabelText("Logg ut Chrome · Windows"));
+    // One device asks first too, naming it (controls review 2026-12-24,
+    // item 104).
+    expect(screen.getByText("Logg ut Chrome · Windows?")).toBeTruthy();
+    expect(screen.getByText("Chrome · Windows")).toBeTruthy();
+    fireEvent.press(screen.getAllByRole("button", { name: "Logg ut" }).at(-1)!);
     expect(screen.queryByText("Chrome · Windows")).toBeNull();
     expect(screen.queryByText("Logg ut alle andre enheter")).toBeNull();
     expect(screen.getByText("Denne enheten")).toBeTruthy();

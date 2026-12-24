@@ -8,10 +8,12 @@ import { type Href } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
 
+import { DiscardChangesSheet } from "@/components/DiscardChangesSheet";
 import { showToast } from "@/components/Toast";
 import { ChipGroup, FormPage, Text, Button } from "@/components/ui";
 import { confirmToast } from "@/copy";
 import { goBackOr } from "@/lib/navigation";
+import { useConfirmLeave } from "@/lib/useConfirmLeave";
 import {
   MULTI_SEP,
   PREFERENCE_ROWS,
@@ -25,6 +27,12 @@ export default function PreferencesScreen() {
   const [draft, setDraft] = useState<Record<string, string>>(() => ({
     ...saved,
   }));
+  // Controls review 2026-12-24, item 95: Lagre turns on once a row changed, and
+  // leaving with changes asks first.
+  const dirty = PREFERENCE_ROWS.some(
+    (row) => (draft[row.label] ?? "") !== (saved[row.label] ?? ""),
+  );
+  const leave = useConfirmLeave(dirty);
 
   return (
     <FormPage
@@ -33,7 +41,9 @@ export default function PreferencesScreen() {
         <Button
           label="Lagre"
           variant="ink"
+          disabled={!dirty}
           onPress={() => {
+            leave.allowLeave();
             setPreferences(draft);
             goBackOr("/settings" as Href);
             showToast(confirmToast.preferencesSaved);
@@ -81,6 +91,11 @@ export default function PreferencesScreen() {
           )}
         </View>
       ))}
+      <DiscardChangesSheet
+        visible={leave.asking}
+        onStay={leave.stay}
+        onDiscard={leave.leave}
+      />
     </FormPage>
   );
 }

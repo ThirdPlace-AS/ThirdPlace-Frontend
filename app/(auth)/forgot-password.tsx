@@ -13,6 +13,8 @@ import {
   Pressable,
 } from "@/components/ui";
 import { ScreenHeader } from "@/components/ScreenHeader";
+import { showToast } from "@/components/Toast";
+import { takeForgotEmail } from "@/features/settings/forgotEmail";
 import { emailError } from "@/lib/emailShape";
 import { goBackOr } from "@/lib/navigation";
 import { canOpenMail, openMail } from "@/lib/openMail";
@@ -21,13 +23,31 @@ import { canOpenMail, openMail } from "@/lib/openMail";
 // button sends; the page then says where the link went and offers the mail
 // app, as «Sjekk innboksen» does. The old «Åpne lenken» shortcut to the reset
 // page is gone (whole-app review 2026-12-19 #3): the reset page opens from
-// the link itself. BLOCKED_CONTRACT_GAP: nothing is sent (no auth backend).
+// the link itself. Controls review 2026-12-24: the field starts with the
+// address typed on Logg inn (item 99, handed over in memory), and the sent page
+// has «Send på nytt» after the same wait as «Sjekk innboksen», with «Åpne
+// e-post» gone where no mail app answers (item 105).
+// BLOCKED_CONTRACT_GAP: nothing is sent (no auth backend).
+const RESEND_SECONDS = 60;
+
+const waitLine = (n: number) =>
+  n === 1
+    ? "Du kan sende en ny lenke om 1 sekund." // [F]
+    : `Du kan sende en ny lenke om ${n} sekunder.`; // [F]
+
 export default function ForgotPassword() {
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(takeForgotEmail);
   const [tried, setTried] = useState(false);
   const [sentTo, setSentTo] = useState("");
   const [mail, setMail] = useState(false);
+  const [left, setLeft] = useState(0);
   const error = tried ? emailError(email, true) || undefined : undefined;
+
+  useEffect(() => {
+    if (left <= 0) return;
+    const t = setTimeout(() => setLeft((n) => n - 1), 1000);
+    return () => clearTimeout(t);
+  }, [left]);
 
   useEffect(() => {
     let live = true;
@@ -46,6 +66,7 @@ export default function ForgotPassword() {
     }
     const to = email.trim();
     setSentTo(to);
+    setLeft(RESEND_SECONDS);
     AccessibilityInfo.announceForAccessibility(`Lenken er sendt til ${to}.`); // [F]
   };
 
@@ -89,9 +110,44 @@ export default function ForgotPassword() {
                 <Button
                   label="Åpne e-post"
                   variant="ink"
-                  onPress={() => void openMail()}
+                  onPress={() => {
+                    // Where no mail app answers, the button goes.
+                    void openMail().then((ok) => {
+                      if (!ok) setMail(false);
+                    });
+                  }}
                 />
               ) : null}
+              {/* The wait, then «Send på nytt» (one line that switches). */}
+              {left > 0 ? (
+                <View className="min-h-target items-center justify-center">
+                  <Text variant="caption" tone="muted">
+                    {waitLine(left)}
+                  </Text>
+                </View>
+              ) : (
+                <View className="flex-row flex-wrap items-center justify-center">
+                  <Text variant="caption" tone="muted">
+                    Fikk du ikke lenken?{" "}
+                  </Text>
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => {
+                      setLeft(RESEND_SECONDS);
+                      showToast({
+                        title: "Ny lenke er sendt",
+                        icon: "mail-outline",
+                      });
+                    }}
+                    hitSlop={LINK_SLOP}
+                    className="min-h-target justify-center"
+                  >
+                    <Text variant="caption" weight="semibold" tone="ember">
+                      Send på nytt
+                    </Text>
+                  </Pressable>
+                </View>
+              )}
               <Button
                 label="Bruk en annen e-postadresse"
                 variant="secondary"

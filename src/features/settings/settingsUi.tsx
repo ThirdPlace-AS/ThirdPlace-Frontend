@@ -90,10 +90,16 @@ export function ToggleRow({
   onValueChange: (v: boolean) => void;
 }) {
   return (
-    // The whole row toggles (the switch alone was a 27 dp target); the
-    // Switch stays the one accessible control, so the row is not focusable.
+    // The whole row toggles (the switch alone was a 27 dp target) and is
+    // the one switch the screen reader meets: label, hint and state on one
+    // node, so TalkBack reads the hint with it (controls review 2026-12-24
+    // item 96). The drawn Switch is hidden from it; a double tap presses the
+    // row.
     <UIPressable
-      accessible={false}
+      accessibilityRole="switch"
+      accessibilityLabel={label}
+      accessibilityHint={hint}
+      accessibilityState={{ checked: value }}
       onPress={() => onValueChange(!value)}
       contentClassName="flex-row items-center gap-3 border-b border-line px-gutter py-3"
       press="card"
@@ -107,7 +113,12 @@ export function ToggleRow({
           </Text>
         ) : null}
       </View>
-      <Switch value={value} onValueChange={onValueChange} label={label} />
+      <View
+        importantForAccessibility="no-hide-descendants"
+        accessibilityElementsHidden
+      >
+        <Switch value={value} onValueChange={onValueChange} label={label} />
+      </View>
     </UIPressable>
   );
 }

@@ -66,32 +66,39 @@ export default function AgeVerificationScreen() {
             pick says plainly that the check cannot start yet; no button
             pretends to start it. */}
         <Section title="Verifiseringsmetode">
-          {METHODS.map((m) => {
-            const picked = chosen === m.label;
-            return (
-              <UIPressable
-                key={m.key}
-                accessibilityRole="radio"
-                accessibilityState={{ checked: picked }}
-                onPress={() => setChosen(m.label)}
-                contentClassName={`flex-row items-center gap-3 rounded-md border bg-surface p-4 ${
-                  picked ? "border-ink" : "border-line"
-                }`}
-                press="card"
-              >
-                <Icon name={m.icon} size="md" tone="ink" />
-                <View className="flex-1">
-                  <Text variant="body" weight="semibold">
-                    {m.label}
-                  </Text>
-                  <Text variant="caption" tone="muted">
-                    {m.hint}
-                  </Text>
-                </View>
-                <RadioMark checked={picked} />
-              </UIPressable>
-            );
-          })}
+          {/* One radio group (controls review 2026-12-24, item 124). */}
+          <View
+            accessibilityRole="radiogroup"
+            accessibilityLabel="Verifiseringsmetode"
+            className="gap-3"
+          >
+            {METHODS.map((m) => {
+              const picked = chosen === m.label;
+              return (
+                <UIPressable
+                  key={m.key}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: picked }}
+                  onPress={() => setChosen(m.label)}
+                  contentClassName={`flex-row items-center gap-3 rounded-md border bg-surface p-4 ${
+                    picked ? "border-ink" : "border-line"
+                  }`}
+                  press="card"
+                >
+                  <Icon name={m.icon} size="md" tone="ink" />
+                  <View className="flex-1">
+                    <Text variant="body" weight="semibold">
+                      {m.label}
+                    </Text>
+                    <Text variant="caption" tone="muted">
+                      {m.hint}
+                    </Text>
+                  </View>
+                  <RadioMark checked={picked} />
+                </UIPressable>
+              );
+            })}
+          </View>
           {chosen ? (
             <Text
               variant="caption"
