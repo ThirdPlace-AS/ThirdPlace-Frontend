@@ -478,7 +478,7 @@ export function PlacePage({
               label={place.name}
               onShowOnMap={() =>
                 onNavigate(
-                  `/map?focus=place:${place.id}&at=${Date.now()}` as Href,
+                  `/map?focus=place:${place.id}&peek=1&at=${Date.now()}` as Href,
                 )
               }
             />

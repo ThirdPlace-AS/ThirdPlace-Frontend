@@ -296,6 +296,8 @@ export default function SavedScreen() {
                         pathname: "/map",
                         params: {
                           focus: item.mapKey,
+                          // At the peek, the map in view.
+                          peek: "1",
                           at: String(Date.now()),
                         },
                       }),

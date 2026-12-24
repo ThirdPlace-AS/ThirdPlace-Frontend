@@ -519,7 +519,7 @@ export function ExperiencePage({
               onAskHost={messageHost}
               onShowOnMap={() =>
                 onNavigate(
-                  `/map?focus=experience:${exp.id}&at=${Date.now()}` as Href,
+                  `/map?focus=experience:${exp.id}&peek=1&at=${Date.now()}` as Href,
                 )
               }
             />

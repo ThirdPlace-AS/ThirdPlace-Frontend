@@ -527,6 +527,25 @@ export const MapDetailSheet = memo(
       const t = setTimeout(settleClosed, 0);
       return () => clearTimeout(t);
     }, [focused, open, settleClosed]);
+    // Opened while the map was not in front (a «Vis på kartet» link from a
+    // page): the open above ran with no sheet mounted, and the sheet mounted
+    // at its snap stayed at the closed position on Android for the peek
+    // (walk 2026-12-24). Once it mounts, it is sent to its snap again.
+    const wasFocused = useRef(focused);
+    const snapRef = useRef(openIndex);
+    useEffect(() => {
+      snapRef.current = restore?.index ?? openIndex;
+    }, [restore, openIndex]);
+    useEffect(() => {
+      const back = focused && !wasFocused.current;
+      wasFocused.current = focused;
+      if (!back || !openRef.current) return;
+      const t = setTimeout(
+        () => sheetRef.current?.snapToIndex(snapRef.current, openConfig),
+        0,
+      );
+      return () => clearTimeout(t);
+    }, [focused, openConfig]);
     useEffect(() => {
       if (!open) return;
       const key = rootKey;
