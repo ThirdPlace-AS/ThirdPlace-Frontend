@@ -284,18 +284,11 @@ export default function PersonScreen() {
       />
 
       <Sheet visible={menu} onClose={() => setMenu(false)} title={person.name}>
-        {/* One list with no gap (rows carry their own padding); Rapporter
-            and Blokker red and last, under a line (sheets review 2026-12-24). */}
+        {/* One rule for every ••• menu (design audit 2026-12-25): bare
+            icons; what removes or blocks (Fjern følger, Blokker) is red and
+            last, under a line, as in Følgere and Varsler; Rapporter takes
+            nothing away and stays ink, as on a story or an experience. */}
         <View>
-          {followsYou && !isGuest ? (
-            <ListRow
-              variant="sheet"
-              icon="person-remove-outline"
-              title="Fjern følger"
-              chevron={false}
-              onPress={dropFollower}
-            />
-          ) : null}
           {blocked ? (
             <ListRow
               variant="sheet"
@@ -308,15 +301,24 @@ export default function PersonScreen() {
               }}
             />
           ) : null}
-          {(followsYou && !isGuest) || blocked ? <Divider /> : null}
           <ListRow
             variant="sheet"
             icon="flag-outline"
             title="Rapporter"
-            danger
             chevron={false}
             onPress={() => openSub("report")}
           />
+          {(followsYou && !isGuest) || !blocked ? <Divider /> : null}
+          {followsYou && !isGuest ? (
+            <ListRow
+              variant="sheet"
+              icon="person-remove-outline"
+              title="Fjern følger"
+              danger
+              chevron={false}
+              onPress={dropFollower}
+            />
+          ) : null}
           {blocked ? null : (
             <ListRow
               variant="sheet"

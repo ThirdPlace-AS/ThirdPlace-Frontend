@@ -8,7 +8,6 @@ import {
   Header,
   IconButton,
   Screen,
-  Section,
   Text,
   Button,
   Chip,
@@ -17,6 +16,7 @@ import {
   SheetActions,
 } from "@/components/ui";
 import { foldNb } from "@/lib/foldNb";
+import { InterestPicker } from "@/components/pickers/InterestPicker";
 import { SignInPrompt } from "@/components/SignInPrompt";
 import { useGuestMode } from "@/components/map/hooks/useGuestMode";
 import { people, type MockPerson } from "@/fixtures";
@@ -47,7 +47,6 @@ export default function PeopleScreen() {
   // «oystein» finds «Øystein».
   const [query, setQuery] = useState("");
   const needle = foldNb(query.trim());
-  const allTags = Array.from(new Set(people.flatMap((p) => p.interests)));
   const shared = (p: MockPerson) =>
     p.interests.filter((i) => me.interests.includes(i));
   // Nærheten: people whose area lies near the origin (the map's starting
@@ -81,7 +80,7 @@ export default function PeopleScreen() {
   return (
     <Screen edges={["top"]}>
       <Header title="Oppdag folk" />
-      <View className="px-gutter pb-2">
+      <View className="px-gutter pb-2 pt-3">
         <SearchBar
           value={query}
           onChangeText={setQuery}
@@ -178,39 +177,39 @@ export default function PeopleScreen() {
         visible={filterOpen}
         onClose={() => setFilterOpen(false)}
         title="Filter folk"
+        // A long picker (design audit 2026-12-25: ~80 chips ran off the
+        // sheet): tall, the shared interest picker's search pinned on top,
+        // the interests scrolling, the buttons pinned at the foot, as
+        // Rediger profil's Interesser.
+        fullHeight
       >
-        {/* Heading as a section title; the sheet's gap-4 parts the section
-            from the buttons (sheets review 2026-12-24). */}
-        <Section title="Interesser">
-          <View className="flex-row flex-wrap gap-2">
-            {allTags.map((t) => (
-              <Chip
-                key={t}
-                label={t}
-                selected={filterTags.includes(t)}
-                onPress={() =>
-                  setFilterTags((s) =>
-                    s.includes(t) ? s.filter((x) => x !== t) : [...s, t],
-                  )
-                }
-              />
-            ))}
-          </View>
-        </Section>
-        <SheetActions>
-          <Button
-            label={`Vis ${list.length} personer`}
-            variant="ink"
-            onPress={() => setFilterOpen(false)}
+        <View className="flex-1 gap-3">
+          <InterestPicker
+            fill
+            value={filterTags}
+            onToggle={(t) =>
+              setFilterTags((s) =>
+                s.includes(t) ? s.filter((x) => x !== t) : [...s, t],
+              )
+            }
           />
-          {filterTags.length ? (
-            <Button
-              label="Nullstill"
-              variant="secondary"
-              onPress={() => setFilterTags([])}
-            />
-          ) : null}
-        </SheetActions>
+          <View className="border-t border-line bg-background pt-3">
+            <SheetActions>
+              <Button
+                label={`Vis ${list.length} personer`}
+                variant="ink"
+                onPress={() => setFilterOpen(false)}
+              />
+              {filterTags.length ? (
+                <Button
+                  label="Nullstill"
+                  variant="secondary"
+                  onPress={() => setFilterTags([])}
+                />
+              ) : null}
+            </SheetActions>
+          </View>
+        </View>
       </Sheet>
       <SignInPrompt
         visible={signIn}

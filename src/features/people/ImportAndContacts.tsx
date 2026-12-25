@@ -7,9 +7,10 @@ import {
   Card,
   EmptyState,
   FormPage,
+  Header,
   Icon,
   Input,
-  Page,
+  Screen,
   Text,
 } from "@/components/ui";
 import { INVITE_MESSAGE } from "@/features/people/inviteLink";
@@ -129,14 +130,18 @@ export function ImportContentScreen() {
 // contacts permission is never requested and no contact is read or uploaded.
 export function InviteContactsScreen() {
   return (
-    <Page title="Inviter kontakter">
+    // One title, in the bar; the state fills the rest and sits centred
+    // (design audit 2026-12-25: a second title under the bar title, and
+    // the state stuck to the top of a scroll body).
+    <Screen edges={["top", "bottom"]}>
+      <Header title="Inviter kontakter" />
       <EmptyState
         icon="people-outline"
-        title="Inviter vennene dine hit"
-        message="Send lenken din til kontaktene dine. Du velger selv hvem som får den."
+        title="Send lenken din til kontaktene dine"
+        message="Du velger selv hvem som får den."
         actionLabel="Del invitasjonslenken"
         onAction={() => void Share.share({ message: INVITE_MESSAGE })}
       />
-    </Page>
+    </Screen>
   );
 }

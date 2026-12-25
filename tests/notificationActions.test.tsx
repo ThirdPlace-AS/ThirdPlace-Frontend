@@ -1,7 +1,7 @@
 // Varsler's swipe actions and Filtrer (user 2026-11-27, 0561, Instagram's
 // notifications): a row swipes left to «…» (Ikke interessert, Blokker) and
 // Slett (at once, Angre in the toast: founder 2026-12-25); Filtrer keeps chosen kinds of notice or only people you
-// follow, with Tøm and Bruk. User 2026-11-27: «…» Fjern følger, Filtrer's
+// follow, with Fjern alt and Bruk. User 2026-11-27: «…» Fjern følger, Filtrer's
 // Verifisert, and Merk alle lest inside Filtrer's sheet.
 import { afterEach, describe, expect, it, jest } from "@jest/globals";
 import {
@@ -200,7 +200,7 @@ describe("Varsler swipe actions", () => {
 });
 
 describe("Filtrer", () => {
-  it("Bruk keeps the picked kind, Tøm clears the picks", () => {
+  it("Bruk keeps the picked kind, Fjern alt clears the picks", () => {
     render(<NotificationsScreen />, { wrapper });
     fireEvent.press(screen.getByLabelText("Filtrer"));
     fireEvent.press(screen.getByRole("checkbox", { name: "Følgere" }));
@@ -212,7 +212,7 @@ describe("Filtrer", () => {
       expect(screen.queryByText(n.text, { exact: false })).toBeNull();
     }
     fireEvent.press(screen.getByLabelText("Filtrer, filter på"));
-    fireEvent.press(screen.getByRole("button", { name: "Tøm" }));
+    fireEvent.press(screen.getByRole("button", { name: "Fjern alt" }));
     fireEvent.press(screen.getByRole("button", { name: "Bruk" }));
     expect(screen.getByLabelText("Filtrer")).toBeTruthy();
   });

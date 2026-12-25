@@ -404,6 +404,7 @@ function SwipeRow({
 }) {
   return (
     <SwipeActionsRow
+      bleed
       onOpen={onOpen}
       actions={[
         {

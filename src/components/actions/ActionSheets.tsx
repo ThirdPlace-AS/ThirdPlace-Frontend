@@ -252,8 +252,11 @@ export function ItemActionsSheet({
               {/* The destructive group sits apart from the rest (sheets
                   review 2026-12-24). */}
               {i === firstDanger && i > 0 ? <Divider /> : null}
+              {/* The row's own bare icon, as every ••• menu (design audit
+                  2026-12-25: some menus had discs, some bare icons). */}
               <ListRow
                 variant="sheet"
+                icon={a.icon}
                 title={a.label}
                 danger={a.destructive}
                 chevron={false}
@@ -263,15 +266,6 @@ export function ItemActionsSheet({
                     setTimeout(a.onPress, presentation.afterExit);
                   else a.onPress();
                 }}
-                leading={
-                  <IconDisc>
-                    <Icon
-                      name={a.icon}
-                      size="md"
-                      tone={a.destructive ? "danger" : "ink"}
-                    />
-                  </IconDisc>
-                }
               />
             </View>
           ))}
@@ -401,7 +395,7 @@ export function BlockSheet({
 // Forlate opplevelsen (p23). Also confirms leaving a waiting list, with its
 // own words on the button.
 export function LeaveSheet({
-  title = "Forlate opplevelsen?",
+  title = "Vil du forlate opplevelsen?",
   confirmLabel = "Forlat",
   onClose,
   onConfirm,

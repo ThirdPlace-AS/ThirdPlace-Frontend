@@ -10,14 +10,14 @@
 // organization and community's should also have their profiles»): the
 // logo with its story ring, name, «Enterprise · N steder», about.
 import { router, useLocalSearchParams, type Href } from "expo-router";
-import { Fragment } from "react";
 import { View } from "react-native";
 
+import { InfoRow } from "@/components/experience/ExperiencePage";
 import { Gallery } from "@/components/map/Gallery";
 import { AccountHeader } from "@/components/profile/AccountHeader";
 import { ShareButton } from "@/features/entity/ShareButton";
 import { MomentsRow } from "@/components/stories/StoryRows";
-import { Card, Divider, ListRow, LoadingImage, Section } from "@/components/ui";
+import { LoadingImage, Section } from "@/components/ui";
 import {
   PLACE_KIND_LABEL,
   areaLabel,
@@ -93,29 +93,29 @@ export default function EnterpriseScreen() {
 
             {places.length > 0 ? (
               <Section size="large" title="Steder">
-                {/* One grouped list, each place with its photo (B-45). */}
-                <Card padding="none" className="overflow-hidden">
-                  {places.map((p: MockPlace, i) => (
-                    <Fragment key={p.id}>
-                      {i > 0 ? <Divider inset={16} /> : null}
-                      <ListRow
-                        leading={
-                          <View className="h-12 w-12 overflow-hidden rounded-sm bg-surfaceMuted">
-                            <LoadingImage
-                              source={libThumb(coverForPlace(p))}
-                              contentFit="cover"
-                              accessible={false}
-                              style={THUMB}
-                            />
-                          </View>
-                        }
-                        title={p.name}
-                        subtitle={`${PLACE_KIND_LABEL[p.kind]} · ${areaLabel(p.coord)}`}
-                        onPress={() => router.push(`/place/${p.id}` as Href)}
-                      />
-                    </Fragment>
+                {/* Each place with its photo (B-45), in plain rows as the
+                    place page's lists (design audit 2026-12-25: not a
+                    bordered card). */}
+                <View className="gap-1">
+                  {places.map((p: MockPlace) => (
+                    <InfoRow
+                      key={p.id}
+                      leading={
+                        <View className="h-12 w-12 overflow-hidden rounded-sm bg-surfaceMuted">
+                          <LoadingImage
+                            source={libThumb(coverForPlace(p))}
+                            contentFit="cover"
+                            accessible={false}
+                            style={THUMB}
+                          />
+                        </View>
+                      }
+                      title={p.name}
+                      subtitle={`${PLACE_KIND_LABEL[p.kind]} · ${areaLabel(p.coord)}`}
+                      onPress={() => router.push(`/place/${p.id}` as Href)}
+                    />
                   ))}
-                </Card>
+                </View>
               </Section>
             ) : null}
           </View>

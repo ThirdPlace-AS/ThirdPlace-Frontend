@@ -281,26 +281,22 @@ export default function EditProfileScreen() {
         onPress={() => setNatOpen(true)}
       />
 
-      {/* Usernames on other networks (0870): a text field per network with
-          its logo, typed as a username (no capitals or autocorrect); a
-          pasted profile link is cut to the username when saved. */}
+      {/* Usernames on other networks (0870): a text field per network,
+          typed as a username (no capitals or autocorrect); a pasted profile
+          link is cut to the username when saved. The label names the
+          network; no logo column, so the fields keep the page's left edge
+          (design audit 2026-12-25). */}
       <Section title="Sosiale medier">
         {SOCIAL_NETWORKS.map((n) => (
-          <View key={n.key} className="flex-row items-end gap-3">
-            <View className="h-14 w-11 items-center justify-center">
-              <Icon name={n.icon} size="md" tone="muted" />
-            </View>
-            <View className="flex-1">
-              <Input
-                label={n.label}
-                type="handle"
-                placeholder="brukernavn"
-                value={socials[n.key] ?? ""}
-                onChangeText={(t) => setSocials((s) => ({ ...s, [n.key]: t }))}
-                maxLength={100}
-              />
-            </View>
-          </View>
+          <Input
+            key={n.key}
+            label={n.label}
+            type="handle"
+            placeholder="brukernavn"
+            value={socials[n.key] ?? ""}
+            onChangeText={(t) => setSocials((s) => ({ ...s, [n.key]: t }))}
+            maxLength={100}
+          />
         ))}
       </Section>
 

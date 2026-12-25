@@ -8,14 +8,14 @@
 // (`communities` in src/fixtures); nothing here claims a rule about what a
 // community is or may do, and there is no join: no membership contract.
 import { router, useLocalSearchParams, type Href } from "expo-router";
-import { Fragment } from "react";
 import { View } from "react-native";
 
+import { InfoRow } from "@/components/experience/ExperiencePage";
 import { Gallery } from "@/components/map/Gallery";
 import { AccountHeader } from "@/components/profile/AccountHeader";
 import { ShareButton } from "@/features/entity/ShareButton";
 import { MomentsRow } from "@/components/stories/StoryRows";
-import { Card, Divider, ListRow, LoadingImage, Section } from "@/components/ui";
+import { LoadingImage, Section } from "@/components/ui";
 import {
   PLACE_KIND_LABEL,
   areaLabel,
@@ -107,50 +107,45 @@ export default function CommunityScreen() {
 
             {groupsOf.length > 0 ? (
               <Section size="large" title="Grupper">
-                {/* One grouped list, each group with its photo, as the
-                    Enterprise page's places (fix-all 2026-12-25). */}
-                <Card padding="none" className="overflow-hidden">
-                  {groupsOf.map((g: MockGroup, i) => {
+                {/* Plain rows with each group's photo, as the place page's
+                    «Grupper som møtes her» (design audit 2026-12-25: the
+                    bordered card was a second look for the same list). */}
+                <View className="gap-1">
+                  {groupsOf.map((g: MockGroup) => {
                     const home = g.homePlaceId
                       ? placeById(g.homePlaceId)
                       : undefined;
                     return (
-                      <Fragment key={g.id}>
-                        {i > 0 ? <Divider inset={16} /> : null}
-                        <ListRow
-                          leading={<RowThumb source={libThumb(g.cover)} />}
-                          title={g.name}
-                          subtitle={
-                            home
-                              ? `${membersLabel(g.memberCount)} · ${home.name}`
-                              : membersLabel(g.memberCount)
-                          }
-                          onPress={() => router.push(`/group/${g.id}` as Href)}
-                        />
-                      </Fragment>
+                      <InfoRow
+                        key={g.id}
+                        leading={<RowThumb source={libThumb(g.cover)} />}
+                        title={g.name}
+                        subtitle={
+                          home
+                            ? `${membersLabel(g.memberCount)} · ${home.name}`
+                            : membersLabel(g.memberCount)
+                        }
+                        onPress={() => router.push(`/group/${g.id}` as Href)}
+                      />
                     );
                   })}
-                </Card>
+                </View>
               </Section>
             ) : null}
 
             {places.length > 0 ? (
               <Section size="large" title="Møtes på">
-                <Card padding="none" className="overflow-hidden">
-                  {places.map((p: MockPlace, i) => (
-                    <Fragment key={p.id}>
-                      {i > 0 ? <Divider inset={16} /> : null}
-                      <ListRow
-                        leading={
-                          <RowThumb source={libThumb(coverForPlace(p))} />
-                        }
-                        title={p.name}
-                        subtitle={`${PLACE_KIND_LABEL[p.kind]} · ${areaLabel(p.coord)}`}
-                        onPress={() => router.push(`/place/${p.id}` as Href)}
-                      />
-                    </Fragment>
+                <View className="gap-1">
+                  {places.map((p: MockPlace) => (
+                    <InfoRow
+                      key={p.id}
+                      leading={<RowThumb source={libThumb(coverForPlace(p))} />}
+                      title={p.name}
+                      subtitle={`${PLACE_KIND_LABEL[p.kind]} · ${areaLabel(p.coord)}`}
+                      onPress={() => router.push(`/place/${p.id}` as Href)}
+                    />
                   ))}
-                </Card>
+                </View>
               </Section>
             ) : null}
           </View>

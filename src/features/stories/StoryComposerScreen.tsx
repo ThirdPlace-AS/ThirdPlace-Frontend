@@ -40,6 +40,8 @@ import { StoryTagPicker } from "./StoryTagPicker";
 
 /** The preview's shape: a phone screen, 9 : 16. */
 const PREVIEW = { aspectRatio: 9 / 16 } as const;
+/** The empty picker across the page's width. */
+const EMPTY_FRAME = { aspectRatio: 3 / 2 } as const;
 const TEXT_MAX = 80;
 
 // Ny historie (user 2026-12-18: «Photo or video + text + tag»): a photo or
@@ -203,9 +205,11 @@ export default function StoryComposerScreen() {
           }
           onPress={choose}
           press="card"
-          className="w-2/3 self-center"
+          // The page's full width, as «Del som» and the fields (design audit
+          // 2026-12-25: a 2/3 tile sat narrower than the list above it); the
+          // picked photo keeps its phone-shaped preview.
           contentClassName="items-center justify-center gap-3 rounded-md border-2 border-dashed border-line bg-surfaceMuted p-6"
-          contentStyle={PREVIEW}
+          contentStyle={EMPTY_FRAME}
         >
           {/* The empty frame's one mark, at a size that reads across a
               phone-shaped tile (it was the 20 px of a row icon). */}

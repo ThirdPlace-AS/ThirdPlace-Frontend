@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   Button,
   Card,
+  Header,
   Icon,
   IconButton,
   Pressable as UIPressable,
@@ -192,9 +193,9 @@ export function KindMenu({
     // half the screen empty above it).
     <View className="flex-1 bg-background" style={{ paddingTop: insets.top }}>
       <KindMenuBody scroll={large}>
-        <Text variant="h1" className="pb-1">
-          Hva vil du legge til?
-        </Text>
+        {/* A tab root's large title, as Chat and Profil (design audit
+            2026-12-25); the cards' names sit one step below it (`title`). */}
+        <Header title="Hva vil du legge til?" size="large" inset={false} />
         {saved ? <DraftCard draft={saved} onResume={onResume} /> : null}
         {rows.map((r) => (
           <UIPressable
@@ -219,7 +220,7 @@ export function KindMenu({
               {/* No arrow disc (design audit 2026-12-25): rulebook §1, no
                   arrows on buttons; the whole card is the press. */}
               <View className="gap-1">
-                <Text variant="h2">{r.label}</Text>
+                <Text variant="title">{r.label}</Text>
                 <Text variant="caption" tone="muted">
                   {r.hint}
                 </Text>

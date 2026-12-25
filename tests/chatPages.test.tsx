@@ -78,7 +78,9 @@ describe("chat pages", () => {
     fireEvent.press(screen.getByRole("button", { name: "Forlat" }));
     expect(mockNavigate).not.toHaveBeenCalled();
     // The confirm names the chat (review 2026-11-18 CMP-09).
-    expect(screen.getByText(`Forlate ${chatById("c1")!.name}?`)).toBeTruthy();
+    expect(
+      screen.getByText(`Vil du forlate «${chatById("c1")!.name}»?`),
+    ).toBeTruthy();
     const buttons = screen.getAllByRole("button", { name: "Forlat" });
     fireEvent.press(buttons[buttons.length - 1]!);
     expect(mockNavigate).toHaveBeenCalledWith("/chat");

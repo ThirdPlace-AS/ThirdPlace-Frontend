@@ -15,7 +15,7 @@ import {
 } from "@/components/map/content/GroupContent";
 import { useGuestMode } from "@/components/map/hooks/useGuestMode";
 import { SignInPrompt } from "@/components/SignInPrompt";
-import { Divider, IconButton, ListRow, Sheet } from "@/components/ui";
+import { IconButton, ListRow, Sheet } from "@/components/ui";
 import { groupById } from "@/fixtures";
 import { EntityPage } from "@/features/entity/EntityPage";
 import { presentation } from "@/theme";
@@ -60,8 +60,10 @@ export default function GroupScreen() {
               onClose={() => setMenu(false)}
               title={group.name}
             >
-              {/* Rows with no gap; Rapporter red and last, under a line
-                  (sheets review 2026-12-24). */}
+              {/* Rows with no gap, bare icons; Rapporter takes nothing away,
+                  so it is ink as in every ••• menu (design audit
+                  2026-12-25: only Fjern følger, Blokker and the like are
+                  red). */}
               <View>
                 <ListRow
                   variant="sheet"
@@ -76,12 +78,10 @@ export default function GroupScreen() {
                     })
                   }
                 />
-                <Divider />
                 <ListRow
                   variant="sheet"
                   icon="flag-outline"
                   title="Rapporter gruppen"
-                  danger
                   chevron={false}
                   onPress={() =>
                     afterMenu(() =>
@@ -92,7 +92,10 @@ export default function GroupScreen() {
               </View>
             </Sheet>
           ) : null}
-          {report ? <ReportSheet onClose={() => setReport(false)} /> : null}
+          {report && group ? (
+            // Names what is reported, as in a chat or on a person.
+            <ReportSheet target={group.name} onClose={() => setReport(false)} />
+          ) : null}
           <SignInPrompt
             visible={signIn}
             onClose={() => setSignIn(false)}

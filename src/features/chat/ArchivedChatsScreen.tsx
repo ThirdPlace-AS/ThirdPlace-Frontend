@@ -9,6 +9,8 @@ import { isMember, useJoinedChats } from "@/lib/joinedChats";
 
 import { ChatRow } from "./ChatRow";
 
+const capitalise = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
 export default function ArchivedChatsScreen() {
   const joined = useJoinedChats();
   // Only chats you were in: a new account has none of the demo's (0643).
@@ -33,8 +35,10 @@ export default function ArchivedChatsScreen() {
                   ...c,
                   // When it ended, where known; «Arkivert» on every row of
                   // the archive repeated the page's title.
+                  // The note starts lower-case in the fixtures («avsluttet
+                  // 12. juli»); a preview line starts with a capital.
                   last: c.archivedNote
-                    ? `${c.archivedNote} · ${c.last}`
+                    ? `${capitalise(c.archivedNote)} · ${c.last}`
                     : c.last,
                 }}
                 onPress={() =>

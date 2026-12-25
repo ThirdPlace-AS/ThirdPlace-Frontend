@@ -1,12 +1,14 @@
 import { View } from "react-native";
 
-import { Avatar, Text } from "@/components/ui";
+import { Avatar, initialsOf, Text, TextScaleCap } from "@/components/ui";
 import { photoSource } from "@/lib/myProfile";
 import { MAX_FACES, type GoingFace } from "@/lib/going";
 
 // The count circle, the size of an xs avatar (24 px); a pill when the number
 // is wider.
 const MORE = { minWidth: 24, height: 24, paddingHorizontal: 4 };
+/** A face with no photo: the xs avatar's 24 px circle. */
+const FACE = { width: 24, height: 24 };
 
 /** Overlapping faces of people going who chose to be shown (Phase 16). A
  *  ring in the surface colour (white over photos) keeps them apart. With a
@@ -42,13 +44,30 @@ export function FaceStack({
           className={ring}
           style={{ marginLeft: i === 0 ? 0 : -8, zIndex: i }}
         >
-          <Avatar
-            name={f.name}
-            initials={f.initials}
-            source={photoSource(f.avatar)}
-            size="xs"
-            decorative
-          />
+          {photoSource(f.avatar) ? (
+            <Avatar
+              name={f.name}
+              source={photoSource(f.avatar)}
+              size="xs"
+              decorative
+            />
+          ) : (
+            // A face with no photo (a group's own members are initials
+            // only) gets the count circle's grey: on the avatar's
+            // surfaceMuted the overlapping discs vanished on a white card
+            // and their initials ran together («MMTTÅK», design audit
+            // 2026-12-25).
+            <View
+              className="items-center justify-center rounded-full bg-line"
+              style={FACE}
+            >
+              <TextScaleCap.Provider value={1}>
+                <Text variant="micro" numberOfLines={1}>
+                  {f.initials ?? initialsOf(f.name ?? "")}
+                </Text>
+              </TextScaleCap.Provider>
+            </View>
+          )}
         </View>
       ))}
       {more > 0 ? (

@@ -11,8 +11,12 @@ import ReanimatedSwipeable, {
 } from "react-native-gesture-handler/ReanimatedSwipeable";
 
 import { Icon, Text, type IconName } from "@/components/ui";
+import { gutterPx } from "@/theme";
 
 const ACTION_W = 72;
+// Plain styles: NativeWind drops a negative gutter margin (-mx-gutter).
+const BLEED = { marginHorizontal: -gutterPx };
+const INSET = { paddingHorizontal: gutterPx };
 
 export type SwipeAction = {
   /** What a screen reader says ("Fest øverst"). */
@@ -30,16 +34,23 @@ export type SwipeAction = {
 export function SwipeActionsRow({
   actions,
   onOpen,
+  bleed = false,
   children,
 }: {
   actions: readonly SwipeAction[];
   onOpen: (row: SwipeableMethods) => void;
+  /** Inside a gutter-padded list: the swipe area runs to the screen edges
+   *  and the row keeps the gutter inside it, so the row slides out past the
+   *  left edge and the tiles end at the right one, not clipped at the
+   *  gutter (design audit 2026-12-25, Varsler). */
+  bleed?: boolean;
   children: ReactNode;
 }) {
   const ref = useRef<SwipeableMethods>(null);
   return (
     <ReanimatedSwipeable
       ref={ref}
+      containerStyle={bleed ? BLEED : undefined}
       friction={1.5}
       rightThreshold={ACTION_W / 2}
       overshootRight={false}
@@ -48,7 +59,7 @@ export function SwipeActionsRow({
       }}
       renderRightActions={() => (
         <View
-          className="flex-row gap-2 pl-2"
+          className={bleed ? "flex-row gap-2 px-2" : "flex-row gap-2 pl-2"}
           accessibilityElementsHidden
           importantForAccessibility="no-hide-descendants"
         >
@@ -84,7 +95,9 @@ export function SwipeActionsRow({
         </View>
       )}
     >
-      <View className="bg-background">{children}</View>
+      <View className="bg-background" style={bleed ? INSET : undefined}>
+        {children}
+      </View>
     </ReanimatedSwipeable>
   );
 }

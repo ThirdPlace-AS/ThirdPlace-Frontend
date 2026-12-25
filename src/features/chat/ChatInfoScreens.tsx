@@ -275,8 +275,10 @@ export function ChatInfoScreen() {
           ...(chat.type === "dm"
             ? []
             : [{ icon: "person-add-outline" as const, label: "Inviter" }]),
-          { icon: "exit-outline" as const, label: "Forlat" },
+          // What takes something away comes last (design audit
+          // 2026-12-25), as in every menu.
           { icon: "flag-outline" as const, label: "Rapporter" },
+          { icon: "exit-outline" as const, label: "Forlat" },
           ...(partner
             ? [{ icon: "ban-outline" as const, label: "Blokker" }]
             : []),
@@ -287,8 +289,10 @@ export function ChatInfoScreen() {
             onPress={gate(GUEST_ACTION[a.label] ?? "fortsette", () =>
               act(a.label),
             )}
-            className="flex-1"
-            contentClassName={`${cardClass} items-center gap-1 py-3`}
+            // Each tile as wide as its word, the rest shared out, so
+            // «Opphev demping» stays on one line (design audit 2026-12-25).
+            className="shrink grow"
+            contentClassName={`${cardClass} items-center gap-1 px-2 py-3`}
             press="card"
           >
             {/* Forlat and Blokker take something away: red (HIG review
@@ -302,6 +306,7 @@ export function ChatInfoScreen() {
               variant="caption"
               weight="medium"
               tone={DANGER.has(a.label) ? "danger" : undefined}
+              numberOfLines={2}
               className="text-center"
             >
               {a.label}
@@ -326,7 +331,7 @@ export function ChatInfoScreen() {
       ) : null}
       {leave ? (
         <LeaveSheet
-          title={`Forlate ${chat.name}?`}
+          title={`Vil du forlate «${chat.name}»?`}
           onClose={() => setLeave(false)}
           onConfirm={() => {
             leaveChat(chat.id);
