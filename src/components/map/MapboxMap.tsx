@@ -345,7 +345,6 @@ export const MapboxMap = memo(function MapboxMap({
   frameRequest = 0,
   frameGoal = "few",
   onCameraIdle,
-  compassTop,
 }: {
   markers: DiscoveryItem[];
   selectedMarkerId?: string | null;
@@ -390,9 +389,6 @@ export const MapboxMap = memo(function MapboxMap({
   /** The camera's centre each time it comes to rest: Posisjon is filled
    *  only while that is the person (controls review 2026-12-24, item 35). */
   onCameraIdle?: (center: [number, number]) => void;
-  /** Where the compass sits from the map's top edge: below the search bar
-   *  and mode chips (item 31). */
-  compassTop?: number;
 }) {
   const paint = useMemo(() => pinPaint(pin, darkBasemap), [darkBasemap]);
   const relief = useMemo(() => terrainPaint(darkBasemap), [darkBasemap]);
@@ -802,14 +798,6 @@ export const MapboxMap = memo(function MapboxMap({
     () => ({ bottom: ornamentBottom, left: 92 }),
     [ornamentBottom],
   );
-  // Rotate and tilt stay on, so a turned map shows Mapbox's compass (it
-  // fades out pointing north; a tap turns the map north again), top right
-  // under the search bar and mode chips, clear of Kartlag and Posisjon at
-  // the bottom (controls review 2026-12-24, item 31).
-  const compassPosition = useMemo(
-    () => ({ top: compassTop ?? 120, right: 16 }),
-    [compassTop],
-  );
   const basemapConfig = useMemo(
     () => ({ showPointOfInterestLabels: false, lightPreset }),
     [lightPreset],
@@ -828,9 +816,9 @@ export const MapboxMap = memo(function MapboxMap({
         accessibilityHint="Stedene på kartet står også i listen under."
         styleURL={currentStyle}
         scaleBarEnabled={false}
-        compassEnabled
-        compassFadeWhenNorth
-        compassPosition={compassPosition}
+        // No compass on the map (user 2026-12-26: «Remove the kompass»);
+        // rotate and tilt stay on, Posisjon still finds you.
+        compassEnabled={false}
         // Android: a TextureView, drawn with the other views (user
         // 2026-11-29, 0607: Varsler "should slide in from the right"). The
         // GLSurfaceView drew on its own layer, so a page pushed from the map
@@ -1694,13 +1682,13 @@ const CARD_RING_STYLE: SymbolStyle = {
   iconEmissiveStrength: 1,
 };
 
-// A soft dark edge just outside the white ring (no halo), so the ring reads
-// on a light basemap as well as a dark one.
+// A faint dark hairline hugging the white ring (no halo, as in the user's
+// reference), so the ring reads on a light basemap as well as a dark one.
 const PUCK_EDGE: CircleStyle = {
   circleColor: USER_PUCK.edge,
   circleOpacity: USER_PUCK.edgeOpacity,
-  circleRadius: PUCK_OUTER + 2,
-  circleBlur: 0.5,
+  circleRadius: PUCK_OUTER + 1,
+  circleBlur: 0.25,
   circlePitchAlignment: "map",
   circleEmissiveStrength: 1,
 };

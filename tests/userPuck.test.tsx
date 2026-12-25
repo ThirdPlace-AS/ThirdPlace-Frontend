@@ -9,10 +9,14 @@ import { USER_PUCK } from "@/components/map/userPuck";
 import { palette } from "@/theme";
 
 describe("USER_PUCK", () => {
-  it("uses fixed colours, not the theme: a blue dot in a white ring", () => {
+  // User 2026-12-26: the reference marker «in our color».
+  it("uses fixed colours, not the theme: an ember dot in a white ring", () => {
     const light = palette.light as unknown as Record<string, string>;
-    expect(USER_PUCK.dot).toBe("#1A5CFF");
-    expect(USER_PUCK.dot).not.toBe(light.ember);
+    expect(USER_PUCK.dot).toBe(light.ember);
+    // The ring is about a quarter of the marker's radius, as in the reference.
+    const outer = USER_PUCK.dotRadius + USER_PUCK.ringWidth;
+    expect(USER_PUCK.ringWidth / outer).toBeGreaterThan(0.22);
+    expect(USER_PUCK.ringWidth / outer).toBeLessThan(0.3);
     expect(USER_PUCK.ring).toBe(light.surface);
     expect(USER_PUCK.locateZoom).toBeGreaterThanOrEqual(15);
   });

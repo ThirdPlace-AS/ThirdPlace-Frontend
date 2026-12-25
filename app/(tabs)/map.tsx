@@ -468,8 +468,6 @@ export default function MapScreen() {
   // the search bar and mode chips, both measured once.
   const [screenH, setScreenH] = useState<number | null>(null);
   const [topH, setTopH] = useState<number | null>(null);
-  // The compass sits under the top controls (item 31).
-  const compassTop = topH != null ? topH + 8 : undefined;
   const handleScreenLayout = useCallback((e: LayoutChangeEvent) => {
     const h = Math.round(e.nativeEvent.layout.height);
     setScreenH((prev) => (prev === h ? prev : h));
@@ -731,7 +729,6 @@ export default function MapScreen() {
         frameRequest={frame.n}
         frameGoal={frame.goal}
         onCameraIdle={handleCameraIdle}
-        compassTop={compassTop}
       />
       {/* A soft fade behind the status bar, as Google Maps has, so the clock
           and icons read over streets, labels and pins (0598). */}

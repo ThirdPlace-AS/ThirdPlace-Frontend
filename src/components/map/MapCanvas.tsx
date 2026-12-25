@@ -92,8 +92,6 @@ type MapProps = {
   // The camera's centre at rest (Posisjon's filled state). SoftMap never
   // reports one.
   onCameraIdle?: (center: [number, number]) => void;
-  // The native compass's distance from the top (below the top controls).
-  compassTop?: number;
 };
 
 // User-location puck for the SoftMap fallback: an ember dot with a white ring
@@ -400,7 +398,6 @@ export const MapCanvas = memo(function MapCanvas({
   frameRequest,
   frameGoal,
   onCameraIdle,
-  compassTop,
   height = 160,
   fill = false,
 }: MapProps & { height?: number; fill?: boolean }) {
@@ -444,7 +441,6 @@ export const MapCanvas = memo(function MapCanvas({
           frameRequest={frameRequest}
           frameGoal={frameGoal}
           onCameraIdle={onCameraIdle}
-          compassTop={compassTop}
         />
       ) : (
         <SoftMap
