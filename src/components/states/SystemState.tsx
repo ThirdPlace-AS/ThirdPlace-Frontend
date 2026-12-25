@@ -16,6 +16,7 @@ import {
   Button,
   Icon,
   IconButton,
+  IconDisc,
   Screen,
   Text,
   type IconName,
@@ -68,9 +69,9 @@ export function SystemState({
         {art ? (
           <Illustration name={art} width={240} />
         ) : (
-          <View className="h-20 w-20 items-center justify-center rounded-full bg-surfaceMuted">
+          <IconDisc size="xl">
             <Icon name={icon} size="2xl" tone="ink" />
-          </View>
+          </IconDisc>
         )}
         <View className="max-w-sm items-center gap-2">
           <Text variant="h1" className="text-center" accessibilityRole="header">
@@ -81,7 +82,10 @@ export function SystemState({
           </Text>
         </View>
         {action || secondary ? (
-          <View className="w-full max-w-sm gap-2">
+          // Full width inside the gutter, as the suspended page and the
+          // crash screen (design audit 2026-12-25: max-w-sm left ~37 px
+          // sides here, 16 there).
+          <View className="w-full gap-2">
             {action ? (
               <Button
                 label={action.label}

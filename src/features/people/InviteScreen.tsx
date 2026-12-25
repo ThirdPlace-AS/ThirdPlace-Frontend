@@ -17,7 +17,7 @@ import {
 export default function InviteScreen() {
   return (
     <Page title="Inviter venner" density="sections">
-      <Text variant="caption" tone="muted">
+      <Text variant="body" tone="muted">
         Del ThirdPlace med vennene dine.
       </Text>
       <Section title="Din kode">

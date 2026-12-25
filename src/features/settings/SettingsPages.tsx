@@ -16,26 +16,26 @@ import {
 
 import { DiscardChangesSheet } from "@/components/DiscardChangesSheet";
 import { showToast, showToastAfterSheet } from "@/components/Toast";
+import { businessAvatar } from "@/components/AccountSwitcher";
 import {
-  cardClass,
+  Avatar,
   Button,
   Card,
   Chip,
   EmptyState,
   Field,
   FormPage,
-  Icon,
   type IconName,
   Input,
   LINK_SLOP,
   LINK_TARGET,
+  ListRow,
   Page,
   Pressable as UIPressable,
   Section,
   Sheet,
   SheetActions,
   Text,
-  TextLink,
 } from "@/components/ui";
 import { confirmToast } from "@/copy";
 import { useBusinessAccount } from "@/lib/ownedBusinesses";
@@ -51,7 +51,7 @@ import {
   useAccountContact,
 } from "@/lib/accountContact";
 import { emailError } from "@/lib/emailShape";
-import { useMyProfile } from "@/lib/myProfile";
+import { photoSource, useMyProfile } from "@/lib/myProfile";
 import { useConfirmLeave } from "@/lib/useConfirmLeave";
 import { setA11yPrefs, useA11yPrefs } from "@/lib/a11yPrefs";
 import { setBlocked, useBlocked } from "@/lib/blocked";
@@ -86,27 +86,29 @@ function Session({
   /** Other devices (PDF p19): "Logg ut". This device has none. */
   onSignOut?: () => void;
 }) {
+  // A row of the sessions' one grouped card (design audit 2026-12-25: a
+  // card per device, where the other settings lists are one card); the
+  // device's action is a small button at its end, not a text link.
   return (
-    <Card className="flex-row items-center gap-3" padding="compact">
-      <Icon name={icon} size="md" tone="ink" />
-      <View className="flex-1 gap-1">
-        <Text variant="body" weight="semibold">
-          {name}
-        </Text>
-        <Text variant="caption" tone="muted">
-          {meta}
-        </Text>
-      </View>
-      {onSignOut ? (
-        <TextLink
-          accessibilityRole="button"
-          accessibilityLabel={`Logg ut ${name}`}
-          onPress={onSignOut}
-        >
-          <Text variant="label">Logg ut</Text>
-        </TextLink>
-      ) : null}
-    </Card>
+    <View className="border-b border-line">
+      <ListRow
+        icon={icon}
+        title={name}
+        subtitle={meta}
+        trailing={
+          onSignOut ? (
+            <Button
+              label="Logg ut"
+              size="sm"
+              variant="secondary"
+              fullWidth={false}
+              accessibilityLabel={`Logg ut ${name}`}
+              onPress={onSignOut}
+            />
+          ) : undefined
+        }
+      />
+    </View>
   );
 }
 
@@ -138,7 +140,7 @@ const SESSIONS: DeviceSession[] = [
 
 // Kontoinformasjon (PDF p19): E-post, Telefon, Passord, Aktive økter.
 // HIG review Low (0856): «Lagre endringer» turns on once E-post or Telefon
-// has changed (ACCOUNT-03), and Slett konto has a link at the foot of the
+// has changed (ACCOUNT-03), and Slett konto has a row at the foot of the
 // page, where account actions are looked for (ACCOUNT-02; Personvern keeps
 // its row too). Whole-app review 2026-12-19 (Profil #7): the two fields are
 // a draft over src/lib/accountContact.ts, which Lagre writes; the address
@@ -220,25 +222,29 @@ export function AccountScreen() {
         />
       </SettingsCard>
       <Section title="Aktive økter" className="pt-2">
-        {sessions.map((s) => (
-          <Session
-            key={s.id}
-            icon={s.icon}
-            name={s.name}
-            meta={s.meta}
-            onSignOut={
-              s.current
-                ? undefined
-                : () => {
-                    setOneDevice(s);
-                    setAskOne(true);
-                  }
-            }
-          />
-        ))}
+        <SettingsCard>
+          {sessions.map((s) => (
+            <Session
+              key={s.id}
+              icon={s.icon}
+              name={s.name}
+              meta={s.meta}
+              onSignOut={
+                s.current
+                  ? undefined
+                  : () => {
+                      setOneDevice(s);
+                      setAskOne(true);
+                    }
+              }
+            />
+          ))}
+        </SettingsCard>
         {others.length > 0 ? (
           // Asks first (whole-app review 2026-12-19, Profil #21); a 44 pt
-          // target like every text link (item 22).
+          // target like every text link (item 22). Ink, as signing out is
+          // everywhere (design audit 2026-12-25): nothing is lost, the
+          // device can sign in again; danger is for what cannot come back.
           <UIPressable
             accessibilityRole="button"
             onPress={() => setSignOutOthers(true)}
@@ -247,24 +253,20 @@ export function AccountScreen() {
             feedback="dim"
             className="self-start"
           >
-            <Text variant="label" tone="danger">
-              Logg ut alle andre enheter
-            </Text>
+            <Text variant="label">Logg ut alle andre enheter</Text>
           </UIPressable>
         ) : null}
       </Section>
-      <UIPressable
-        accessibilityRole="button"
-        onPress={() => router.push("/settings/delete" as Href)}
-        hitSlop={LINK_SLOP}
-        style={LINK_TARGET}
-        feedback="dim"
-        className="self-start pt-2"
-      >
-        <Text variant="label" tone="danger">
-          Slett konto
-        </Text>
-      </UIPressable>
+      {/* Personvern's danger row (design audit 2026-12-25: a bare red link
+          here, a row with its icon there). */}
+      <SettingsCard>
+        <NavRow
+          icon="trash-outline"
+          label="Slett konto"
+          danger
+          onPress={() => router.push("/settings/delete" as Href)}
+        />
+      </SettingsCard>
       <Sheet
         visible={signOutOthers}
         onClose={() => setSignOutOthers(false)}
@@ -272,9 +274,12 @@ export function AccountScreen() {
         description={`${others.map((s) => s.name).join(", ")} blir logget ut. Denne enheten er fortsatt logget inn.`}
       >
         <SheetActions>
+          {/* Ink like Innstillinger's «Logg ut» (design audit 2026-12-25):
+              signing out loses nothing; danger is for what cannot come
+              back (Slett konto, Forkast). */}
           <Button
             label="Logg ut andre enheter"
-            variant="danger"
+            variant="ink"
             onPress={() => {
               setSignOutOthers(false);
               setSessions((list) => list.filter((x) => x.current));
@@ -297,7 +302,7 @@ export function AccountScreen() {
         <SheetActions>
           <Button
             label="Logg ut"
-            variant="danger"
+            variant="ink"
             onPress={() => {
               const id = oneDevice?.id;
               setAskOne(false);
@@ -446,75 +451,60 @@ export function LinkedAccountsScreen() {
   const acct = useBusinessAccount();
   const biz = acct?.business;
   const bizActive = !!biz && activeBiz === biz.id;
-  // The active account is selected with a ✓, as in Bytt konto, not a
-  // disabled row (controls review 2026-12-24, item 102); no «aktiv nå»
-  // beside it, the ✓ says it (layout review 2026-12-24).
-  // «Bytt til» is named only when there is a row that shows it.
+  // The accounts are the Bytt konto sheet's radio picks (design audit
+  // 2026-12-25: a ✓ and «Bytt til» here, radios there), each with its
+  // picture, in one grouped card as the other settings lists. Picking an
+  // account switches to it (controls review 2026-12-24, item 102: the
+  // active one is selected, not a disabled row).
   const how = `Har du en bedrift eller er Skaper, kan du koble kontoene her.${
     acct && biz
-      ? " Du bytter med «Bytt til», eller ved å holde inne Profil-fanen."
+      ? " Trykk på en konto for å bytte, eller hold inne Profil-fanen."
       : ""
   }`;
   return (
     <Page title="Koblede kontoer">
-      <UIPressable
-        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-        accessibilityRole="button"
-        accessibilityLabel={`${me.name}, Utforsker`}
-        accessibilityState={{ selected: !bizActive }}
-        onPress={switchToPersonal}
-        contentClassName={`${cardClass} flex-row items-center gap-3 p-3`}
-        press="card"
-      >
-        <Icon name="person-circle-outline" size="md" tone="ink" />
-        <View className="flex-1 gap-1">
-          <Text variant="body" weight="semibold">
-            {me.name}
-          </Text>
-          <Text variant="caption" tone="muted">
-            Utforsker
-          </Text>
-        </View>
-        {bizActive ? (
-          <Text variant="caption" weight="semibold">
-            Bytt til
-          </Text>
-        ) : (
-          <Icon name="checkmark" size="md" tone="ink" />
-        )}
-      </UIPressable>
-      {acct && biz ? (
-        <UIPressable
-          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-          accessibilityRole="button"
-          accessibilityLabel={`${acct.title}, ${acct.kind}`}
-          accessibilityHint={bizActive ? "Åpner Arbeidsflate" : undefined}
-          accessibilityState={{ selected: bizActive }}
-          onPress={() => {
-            switchToBusiness(biz.id);
-            router.push("/workspace" as Href);
-          }}
-          contentClassName={`${cardClass} flex-row items-center gap-3 p-3`}
-          press="card"
-        >
-          <Icon name="tp-business" size="md" tone="ink" />
-          <View className="flex-1 gap-1">
-            <Text variant="body" weight="semibold">
-              {acct.title}
-            </Text>
-            <Text variant="caption" tone="muted">
-              {acct.kind}
-            </Text>
+      <View accessibilityRole="radiogroup" accessibilityLabel="Kontoer">
+        <SettingsCard>
+          <View className="border-b border-line">
+            <ListRow
+              leading={
+                <Avatar
+                  name={me.name}
+                  source={photoSource(me.avatar)}
+                  size="md"
+                  decorative
+                />
+              }
+              title={me.name}
+              subtitle="Utforsker"
+              selected={!bizActive}
+              onPress={switchToPersonal}
+            />
           </View>
-          {bizActive ? (
-            <Icon name="checkmark" size="md" tone="ink" />
-          ) : (
-            <Text variant="caption" weight="semibold">
-              Bytt til
-            </Text>
-          )}
-        </UIPressable>
-      ) : null}
+          {acct && biz ? (
+            <View className="border-b border-line">
+              <ListRow
+                leading={
+                  <Avatar
+                    name={acct.title}
+                    {...businessAvatar(biz)}
+                    size="md"
+                    decorative
+                  />
+                }
+                title={acct.title}
+                subtitle={acct.kind}
+                selected={bizActive}
+                accessibilityHint="Åpner Arbeidsflate"
+                onPress={() => {
+                  switchToBusiness(biz.id);
+                  router.push("/workspace" as Href);
+                }}
+              />
+            </View>
+          ) : null}
+        </SettingsCard>
+      </View>
       {/* The on-screen way to switch (HIG review NAV-08, 0849): the rows
           above. Profil keeps its long hold as the quick way (user
           2026-11-26, 0537: no chip on Profil). */}

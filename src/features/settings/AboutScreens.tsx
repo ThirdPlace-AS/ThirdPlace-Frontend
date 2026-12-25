@@ -5,7 +5,16 @@ import { FlatList, View } from "react-native";
 
 import { SearchField } from "@/components/pickers/Pickers";
 import { EmptyState } from "@/components/states/StateView";
-import { Card, ListRow, Page, pageBody, Screen, Text } from "@/components/ui";
+import {
+  Card,
+  Divider,
+  ListRow,
+  Page,
+  pageBody,
+  Screen,
+  Text,
+} from "@/components/ui";
+import { cn } from "@/lib/utils";
 import { Header } from "@/components/ui/Header";
 import { MAP_PREVIEW_CREDIT } from "@/components/map/MapLayerSheet";
 import { LogoMark } from "@/components/Logo";
@@ -84,21 +93,29 @@ export function LicensesScreen() {
         data={list}
         keyExtractor={(p) => `${p.name}@${p.version}`}
         keyboardShouldPersistTaps="handled"
-        contentContainerClassName={pageBody.items}
+        // No gap between cells: the rows join into one card.
+        contentContainerClassName={cn(pageBody.items, "gap-0")}
         ListHeaderComponent={
-          <View className="gap-3 pb-2">
+          <View className="gap-3 pb-4">
             <Text variant="caption" tone="muted">
               {/* The rows' chevrons say they open; no «Trykk på …» line. */}
               ThirdPlace bygger på programvare med åpen kildekode.
             </Text>
-            {CREDITS.map((c) => (
-              <Card key={c.title} padding="compact" className="gap-1">
-                <Text variant="label">{c.title}</Text>
-                <Text variant="caption" tone="muted">
-                  {c.detail}
-                </Text>
-              </Card>
-            ))}
+            {/* One grouped card, a hairline between entries, as the
+                settings lists (design audit 2026-12-25: a card each). */}
+            <Card padding="none" className="overflow-hidden">
+              {CREDITS.map((c, i) => (
+                <View key={c.title}>
+                  {i > 0 ? <Divider /> : null}
+                  <View className="gap-1 px-gutter py-3">
+                    <Text variant="label">{c.title}</Text>
+                    <Text variant="caption" tone="muted">
+                      {c.detail}
+                    </Text>
+                  </View>
+                </View>
+              ))}
+            </Card>
             <SearchField
               autoFocus={false}
               value={q}
@@ -115,18 +132,28 @@ export function LicensesScreen() {
             message={`Ingen pakker matcher «${q.trim()}».`}
           />
         }
-        renderItem={({ item }) => (
-          <ListRow
-            variant="card"
-            title={item.name}
-            subtitle={`${item.version} · ${item.license}`}
-            onPress={() =>
-              router.push({
-                pathname: "/settings/license",
-                params: { name: item.name, version: item.version },
-              } as Href)
-            }
-          />
+        // The packages read as one grouped card (design audit 2026-12-25:
+        // a card per row): each row draws its part of the shell, so the
+        // list stays virtualised.
+        renderItem={({ item, index }) => (
+          <View
+            className={cn(
+              "overflow-hidden border-x border-line bg-surface",
+              index === 0 && "rounded-t-md border-t",
+              index < list.length - 1 ? "border-b" : "rounded-b-md border-b",
+            )}
+          >
+            <ListRow
+              title={item.name}
+              subtitle={`${item.version} · ${item.license}`}
+              onPress={() =>
+                router.push({
+                  pathname: "/settings/license",
+                  params: { name: item.name, version: item.version },
+                } as Href)
+              }
+            />
+          </View>
         )}
       />
     </Screen>

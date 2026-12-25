@@ -135,8 +135,10 @@ export function ToggleRow({
   );
 }
 
-/** A card of toggle rows: local state (export sheet), or a store's values
- *  through `values` + `onChange` (Varsler, review 2026-11-18 IJ4). */
+/** Toggle rows: local state, or a store's values through `values` +
+ *  `onChange` (Varsler, review 2026-11-18 IJ4). The rows only: put them in a
+ *  SettingsSection or SettingsCard (design audit 2026-12-25: a card of its
+ *  own inside SettingsSection's card drew a doubled border on Varsler). */
 export function ToggleList({
   items,
   initial = {},
@@ -151,7 +153,7 @@ export function ToggleList({
   const [local, setLocal] = useState(initial);
   const state = values ?? local;
   return (
-    <SettingsCard>
+    <>
       {items.map((i) => (
         <ToggleRow
           key={i.label}
@@ -166,6 +168,6 @@ export function ToggleList({
           }
         />
       ))}
-    </SettingsCard>
+    </>
   );
 }

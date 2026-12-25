@@ -110,7 +110,7 @@ describe("Koblede kontoer (NAV-08)", () => {
     wrap(<LinkedAccountsScreen />);
     expect(
       screen.getByText(
-        "Har du en bedrift eller er Skaper, kan du koble kontoene her. Du bytter med «Bytt til», eller ved å holde inne Profil-fanen.",
+        "Har du en bedrift eller er Skaper, kan du koble kontoene her. Trykk på en konto for å bytte, eller hold inne Profil-fanen.",
       ),
     ).toBeTruthy();
   });

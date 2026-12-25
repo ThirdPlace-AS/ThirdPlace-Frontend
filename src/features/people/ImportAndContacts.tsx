@@ -139,8 +139,19 @@ export function InviteContactsScreen() {
         icon="people-outline"
         title="Send lenken din til kontaktene dine"
         message="Du velger selv hvem som får den."
-        actionLabel="Del invitasjonslenken"
-        onAction={() => void Share.share({ message: INVITE_MESSAGE })}
+        // The page's own action, an 8 px button like every other (design
+        // audit 2026-12-25): the state's single-action slot draws the
+        // PDF p26 empty-state pill, which is for a way out of an empty
+        // list, not a page's purpose.
+        footer={
+          <View className="w-full max-w-xs">
+            <Button
+              label="Del invitasjonslenken"
+              variant="ink"
+              onPress={() => void Share.share({ message: INVITE_MESSAGE })}
+            />
+          </View>
+        }
       />
     </Screen>
   );

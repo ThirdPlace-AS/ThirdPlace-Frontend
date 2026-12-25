@@ -40,8 +40,11 @@ export function ExportSheet({
     <Sheet visible={visible} onClose={onClose} title="Last ned dataene dine">
       {(close) => (
         <>
+          {/* The sheet's pick rows, no hairline between them, as Utseende
+              (design audit 2026-12-25; DESIGN_SYSTEM.md "Sheets": a Divider
+              only before a row set apart, such as a destructive one). */}
           <View>
-            {ITEMS.map((i, n) => (
+            {ITEMS.map((i) => (
               <CheckboxRow
                 key={i.label}
                 label={i.label}
@@ -50,7 +53,6 @@ export function ExportSheet({
                 onToggle={() =>
                   setPicked((p) => ({ ...p, [i.label]: !p[i.label] }))
                 }
-                divider={n < ITEMS.length - 1}
               />
             ))}
           </View>

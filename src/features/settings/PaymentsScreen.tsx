@@ -1,7 +1,5 @@
-import { EmptyState, Page } from "@/components/ui";
-
-import { SettingsSection } from "./settingsUi";
 import { GuestPage } from "@/components/GuestPage";
+import { EmptyState, Page, Section } from "@/components/ui";
 
 // Payments (STRUCTURE ONLY). Reached from Settings → Betaling. This renders the
 // layout of a payment-methods / history screen and NOTHING more. It never
@@ -12,22 +10,24 @@ import { GuestPage } from "@/components/GuestPage";
 function PaymentsScreenContent() {
   return (
     // The title in the bar, as the other pages under Innstillinger (P8).
+    // Each empty state sits uncarded under a Section title, as on
+    // Utbetalinger (design audit 2026-12-25: no card around a state).
     <Page title="Betaling" density="sections">
-      <SettingsSection title="Betalingsmetoder">
+      <Section title="Betalingsmetoder">
         <EmptyState
           fill={false}
           icon="card-outline"
           title="Ingen betalingsmetoder"
         />
-      </SettingsSection>
+      </Section>
 
-      <SettingsSection title="Historikk">
+      <Section title="Historikk">
         <EmptyState
           fill={false}
           icon="receipt-outline"
           title="Ingen transaksjoner"
         />
-      </SettingsSection>
+      </Section>
 
       {/* BLOCKED_CONTRACT_GAP: no payment/billing contract. Structure only:
             no card or bank inputs, nothing is charged. */}

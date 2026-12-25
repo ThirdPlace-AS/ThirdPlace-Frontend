@@ -275,12 +275,15 @@ describe("«Logg ut alle andre enheter» asks first (#21)", () => {
 describe("danger links are 48 dp tall (#22; 48 since the audit of 2026-12-24)", () => {
   it("Slett konto and Logg ut alle andre enheter", () => {
     render(<AccountScreen />, { wrapper });
-    for (const name of ["Slett konto", "Logg ut alle andre enheter"]) {
-      const style = StyleSheet.flatten(
-        screen.getByRole("button", { name }).props.style,
-      );
-      expect(style?.minHeight).toBe(48);
-    }
+    // Logg ut alle andre enheter stays a text link with the 48 dp target;
+    // Slett konto is a full-width danger row since the design audit of
+    // 2026-12-25 (Personvern's look), so the whole row takes the tap.
+    const style = StyleSheet.flatten(
+      screen.getByRole("button", { name: "Logg ut alle andre enheter" }).props
+        .style,
+    );
+    expect(style?.minHeight).toBe(48);
+    expect(screen.getByRole("button", { name: "Slett konto" })).toBeTruthy();
   });
 });
 

@@ -154,12 +154,12 @@ export function AccountSheet() {
   return (
     <Sheet visible={open} onClose={closeAccountSheet} title="Bytt konto">
       {/* The sheet's rows (design audit 2026-12-25): the accounts as radio
-          picks, then «Administrer kontoer», between hairlines. */}
+          picks with no hairline between them, then a Divider before
+          «Administrer kontoer», the row set apart (sheet-row rule). */}
       <View>
         <View accessibilityRole="radiogroup" accessibilityLabel="Bytt konto">
-          {rows.map((r, i) => (
+          {rows.map((r) => (
             <Fragment key={r.key}>
-              {i > 0 ? <Divider /> : null}
               <ListRow
                 variant="sheet"
                 leading={r.avatar}

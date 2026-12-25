@@ -192,7 +192,8 @@ function Invite() {
       <Text variant="h1" className="text-center" accessibilityRole="header">
         {exp?.title ?? "Opplevelse"}
       </Text>
-      <Text variant="caption" tone="muted" className="text-center">
+      {/* Body, the page's running text (design audit 2026-12-25). */}
+      <Text variant="body" tone="muted" className="text-center">
         {exp?.when}
       </Text>
       <Card className="gap-1">
