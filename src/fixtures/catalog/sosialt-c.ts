@@ -163,7 +163,7 @@ export const SOSIALT_C: InterestSeed[] = [
     opplevelse: {
       title: "Første rollespill",
       hostId: "u21",
-      when: "Tir 18:00",
+      when: "Tir 18.00",
       repeat: "Ukentlig",
       venue: "bedrift",
       capacity: 5,
@@ -241,7 +241,7 @@ export const SOSIALT_C: InterestSeed[] = [
     arrangement: {
       title: "Rollespillhelgen i Enebakk",
       hostId: "u21",
-      when: "Lør 10:00",
+      when: "Lør 10.00",
       days: 2,
       venue: "organisasjon",
       organizer: "organisasjon",
@@ -261,22 +261,22 @@ export const SOSIALT_C: InterestSeed[] = [
       photos: ["rollespill-4", "rollespill-5"],
       steps: [
         [
-          "Lør 10:00 · Velkommen",
+          "Lør 10.00 · Velkommen",
           "Vi deler inn i bord etter hva dere har lyst til å spille.",
           "rollespill-1",
         ],
         [
-          "Lør 12:00 · Bordrollespill",
+          "Lør 12.00 · Bordrollespill",
           "Eventyr rundt bordene hele dagen, med pause for lunsj.",
           "rollespill-4",
         ],
         [
-          "Søn 11:00 · Kostymer og roller",
+          "Søn 11.00 · Kostymer og roller",
           "Alle får en rolle og et kostyme fra kassen.",
           "rollespill-5",
         ],
         [
-          "Søn 13:00 · Levende rollespill",
+          "Søn 13.00 · Levende rollespill",
           "Et kort spill i skogen bak lokalet, og bål og prat til slutt.",
           "rollespill-6",
         ],
@@ -488,7 +488,7 @@ export const SOSIALT_C: InterestSeed[] = [
     opplevelse: {
       title: "Språkkafé på Strømmen",
       hostId: "u22",
-      when: "Ons 18:00",
+      when: "Ons 18.00",
       repeat: "Ukentlig",
       venue: "bedrift",
       capacity: 30,
@@ -563,7 +563,7 @@ export const SOSIALT_C: InterestSeed[] = [
     arrangement: {
       title: "Språkdagen i Fetsund",
       hostId: "u22",
-      when: "Lør 12:00",
+      when: "Lør 12.00",
       days: 1,
       venue: "organisasjon",
       organizer: "organisasjon",
@@ -583,22 +583,22 @@ export const SOSIALT_C: InterestSeed[] = [
       photos: ["sprakkafe-1", "sprakkafe-2"],
       steps: [
         [
-          "12:00 · Velkommen",
+          "12.00 · Velkommen",
           "Kaffe, navnelapper og grupper etter hvor mye norsk du kan.",
           "sprakkafe-1",
         ],
         [
-          "12:30 · Samtalegrupper",
+          "12.30 · Samtalegrupper",
           "Små grupper med en frivillig ved hvert bord.",
           "sprakkafe-3",
         ],
         [
-          "13:30 · Felles lunsj",
+          "13.30 · Felles lunsj",
           "Mat fra hele verden, laget av deltakerne selv.",
           "sprakkafe-5",
         ],
         [
-          "14:30 · Bli språkvenn",
+          "14.30 · Bli språkvenn",
           "En kort prat om hvordan du kan bli frivillig i gruppa.",
           "sprakkafe-2",
         ],
@@ -807,7 +807,7 @@ export const SOSIALT_C: InterestSeed[] = [
     opplevelse: {
       title: "Kjøkkenvakt på Kafé Hjertelig",
       hostId: "u23",
-      when: "Tor 16:00",
+      when: "Tor 16.00",
       repeat: "Ukentlig",
       venue: "bedrift",
       capacity: 6,
@@ -882,7 +882,7 @@ export const SOSIALT_C: InterestSeed[] = [
     arrangement: {
       title: "Ryddedagen i Paradisbukta",
       hostId: "u23",
-      when: "Lør 11:00",
+      when: "Lør 11.00",
       days: 1,
       venue: "byrom",
       organizer: "organisasjon",
@@ -902,22 +902,22 @@ export const SOSIALT_C: InterestSeed[] = [
       photos: ["frivillighet-1", "frivillighet-2"],
       steps: [
         [
-          "11:00 · Oppmøte",
+          "11.00 · Oppmøte",
           "Vi møtes ved stien ned til bukta og deler ut hansker og sekker.",
           "frivillighet-1",
         ],
         [
-          "11:30 · Rydding i lag",
+          "11.30 · Rydding i lag",
           "Lagene tar hver sin del av stranden og stiene rundt.",
           "frivillighet-4",
         ],
         [
-          "13:30 · Sortering",
+          "13.30 · Sortering",
           "Vi sorterer plast, glass og annet, så det kan leveres riktig.",
           "frivillighet-2",
         ],
         [
-          "14:30 · Suppe i fjæra",
+          "14.30 · Suppe i fjæra",
           "Varm suppe og en prat om hva vi fant.",
           "frivillighet-5",
         ],
@@ -1128,7 +1128,7 @@ export const SOSIALT_C: InterestSeed[] = [
     opplevelse: {
       title: "Biljard for nybegynnere",
       hostId: "u24",
-      when: "Tor 18:00",
+      when: "Tor 18.00",
       repeat: "Ukentlig",
       venue: "organisasjon",
       capacity: 8,
@@ -1203,7 +1203,7 @@ export const SOSIALT_C: InterestSeed[] = [
     arrangement: {
       title: "Biljardturneringen på Jessheim",
       hostId: "u24",
-      when: "Lør 12:00",
+      when: "Lør 12.00",
       days: 1,
       venue: "bedrift",
       organizer: "organisasjon",
@@ -1223,22 +1223,22 @@ export const SOSIALT_C: InterestSeed[] = [
       photos: ["biljard-1", "biljard-3"],
       steps: [
         [
-          "12:00 · Innsjekk",
+          "12.00 · Innsjekk",
           "Vi trekker grupper og deler ut bord.",
           "biljard-3",
         ],
         [
-          "12:30 · Gruppespill",
+          "12.30 · Gruppespill",
           "Alle spiller minst tre kamper i sin gruppe.",
           "biljard-1",
         ],
         [
-          "15:00 · Sluttspill",
+          "15.00 · Sluttspill",
           "De beste i hver gruppe går videre.",
           "biljard-2",
         ],
         [
-          "17:30 · Finaler",
+          "17.30 · Finaler",
           "Finaler i begge klasser, med alle rundt bordet.",
           "biljard-5",
         ],
@@ -1442,7 +1442,7 @@ export const SOSIALT_C: InterestSeed[] = [
     opplevelse: {
       title: "Bowling for nye",
       hostId: "u24",
-      when: "Søn 14:00",
+      when: "Søn 14.00",
       repeat: "Ukentlig",
       venue: "bedrift",
       capacity: 10,
@@ -1517,7 +1517,7 @@ export const SOSIALT_C: InterestSeed[] = [
     arrangement: {
       title: "Kjeglecupen i Nannestad",
       hostId: "u24",
-      when: "Fre 18:00",
+      when: "Fre 18.00",
       days: 1,
       venue: "bedrift",
       organizer: "organisasjon",
@@ -1537,22 +1537,22 @@ export const SOSIALT_C: InterestSeed[] = [
       photos: ["bowling-5", "bowling-1"],
       steps: [
         [
-          "18:00 · Lagene settes",
+          "18.00 · Lagene settes",
           "Vi trekker lag på fire, med både erfarne og nye på hvert lag.",
           "bowling-3",
         ],
         [
-          "18:15 · To serier",
+          "18.15 · To serier",
           "Alle lag spiller to serier på hver sin bane.",
           "bowling-4",
         ],
         [
-          "19:45 · Finale",
+          "19.45 · Finale",
           "De fire beste lagene møtes i en siste serie.",
           "bowling-5",
         ],
         [
-          "20:30 · Premiering og pizza",
+          "20.30 · Premiering og pizza",
           "Pokal til vinnerne og pizza til alle.",
           "bowling-1",
         ],

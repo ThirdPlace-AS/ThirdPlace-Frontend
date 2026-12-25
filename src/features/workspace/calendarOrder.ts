@@ -6,7 +6,7 @@ const WEEKDAYS = ["søn", "man", "tir", "ons", "tor", "fre", "lør"];
 
 /** Minutes from the start of `today` until the labelled start; Infinity if unknown. */
 export function minutesAhead(when: string, today: Date): number {
-  const m = /^(.*?)\s*(\d{1,2}):(\d{2})$/.exec(when.trim());
+  const m = /^(.*?)\s*(\d{1,2})[:.](\d{2})$/.exec(when.trim());
   if (!m) return Infinity;
   const day = (m[1] ?? "").toLowerCase();
   const minutes = Number(m[2]) * 60 + Number(m[3]);

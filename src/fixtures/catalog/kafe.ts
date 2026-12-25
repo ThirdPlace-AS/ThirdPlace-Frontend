@@ -110,7 +110,7 @@ export const KAFE: InterestSeed[] = [
     arrangement: {
       title: "Filterdagene",
       hostId: "u2",
-      when: "Lør 11:00",
+      when: "Lør 11.00",
       days: 2,
       venue: "organisasjon",
       organizer: "organisasjon",
@@ -131,22 +131,22 @@ export const KAFE: InterestSeed[] = [
       photos: ["kaffe-5", "kaffe-6"],
       steps: [
         [
-          "Lør 11:00 · Dørene åpner",
+          "Lør 11.00 · Dørene åpner",
           "Brennerier med hvert sitt bord og noen kanner klare til smaking.",
           "kaffe-5",
         ],
         [
-          "Lør 13:00 · Brygging for nye",
+          "Lør 13.00 · Brygging for nye",
           "Klubben går gjennom kvern, vekt og vann, og du får prøve selv.",
           "kaffe-2",
         ],
         [
-          "Søn 11:00 · Smak i blinde",
+          "Søn 11.00 · Smak i blinde",
           "Tre kaffer uten navn. Gjett hvor de kommer fra.",
           "kaffe-1",
         ],
         [
-          "Søn 14:00 · Brenning",
+          "Søn 14.00 · Brenning",
           "Et lite brenneri viser hvordan rå bønner blir til kaffe.",
           "kaffe-6",
         ],
@@ -333,7 +333,7 @@ export const KAFE: InterestSeed[] = [
     opplevelse: {
       title: "Surdeig fra bunnen",
       hostId: "u12",
-      when: "Ons 18:00",
+      when: "Ons 18.00",
       repeat: "Ukentlig",
       venue: "organisasjon",
       capacity: 10,
@@ -411,7 +411,7 @@ export const KAFE: InterestSeed[] = [
     arrangement: {
       title: "Brøddagen på Lillestrøm",
       hostId: "u12",
-      when: "Lør 09:00",
+      when: "Lør 09.00",
       days: 1,
       venue: "bedrift",
       organizer: "bedrift",
@@ -430,22 +430,22 @@ export const KAFE: InterestSeed[] = [
       photos: ["bakst-5", "bakst-2"],
       steps: [
         [
-          "09:00 · Første brett",
+          "09.00 · Første brett",
           "Ovnene åpner, og de første bollene kommer ut.",
           "bakst-2",
         ],
         [
-          "11:00 · Se bakerne jobbe",
+          "11.00 · Se bakerne jobbe",
           "Bakerne viser hvordan et surdeigsbrød blir til.",
           "bakst-1",
         ],
         [
-          "13:00 · Surdeigsbytte",
+          "13.00 · Surdeigsbytte",
           "Hjemmebakerlaget deler ut surdeig og oppskrifter.",
           "bakst-3",
         ],
         [
-          "14:30 · Siste brød",
+          "14.30 · Siste brød",
           "Det som er igjen, selges billig før vi stenger.",
           "bakst-5",
         ],
@@ -653,7 +653,7 @@ export const KAFE: InterestSeed[] = [
     opplevelse: {
       title: "Te for nysgjerrige",
       hostId: "u11",
-      when: "Tor 18:00",
+      when: "Tor 18.00",
       repeat: "Ukentlig",
       venue: "bedrift",
       capacity: 8,
@@ -724,7 +724,7 @@ export const KAFE: InterestSeed[] = [
     arrangement: {
       title: "Tedagen på Ås",
       hostId: "u11",
-      when: "Søn 12:00",
+      when: "Søn 12.00",
       days: 1,
       venue: "organisasjon",
       organizer: "organisasjon",
@@ -743,15 +743,15 @@ export const KAFE: InterestSeed[] = [
       tags: ["Te", "Smaking"],
       photos: ["te-7", "te-3"],
       steps: [
-        ["12:00 · Velkommen", "Kannene står klare på langbordet.", "te-7"],
+        ["12.00 · Velkommen", "Kannene står klare på langbordet.", "te-7"],
         [
-          "12:30 · Te fra mange land",
+          "12.30 · Te fra mange land",
           "Medlemmene brygger og forteller om teen de har med.",
           "te-3",
         ],
-        ["14:00 · Spør Kari", "Kari svarer på det du lurer på om te.", "te-4"],
+        ["14.00 · Spør Kari", "Kari svarer på det du lurer på om te.", "te-4"],
         [
-          "14:45 · Avslutning",
+          "14.45 · Avslutning",
           "Vi rydder sammen, og det som er igjen, deles ut.",
           "te-2",
         ],

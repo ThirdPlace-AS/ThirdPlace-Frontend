@@ -95,7 +95,7 @@ afterEach(() => {
 
 describe("a message you send (Chat #14)", () => {
   it("carries your first name and the time it was sent", () => {
-    expect(clockLabel(new Date(2026, 11, 20, 9, 5))).toBe("09:05");
+    expect(clockLabel(new Date(2026, 11, 20, 9, 5))).toBe("09.05");
     let sent: ReturnType<typeof useThread>["sent"] = [];
     function Probe() {
       sent = useThread("c1").sent;
@@ -105,7 +105,7 @@ describe("a message you send (Chat #14)", () => {
     act(() => sendMessage("c1", "Hei"));
     const m = sent[0]!;
     expect(m.author).toBe(getMyProfile().name.split(" ")[0]);
-    expect(m.time).toMatch(/^\d{2}:\d{2}$/);
+    expect(m.time).toMatch(/^\d{2}\.\d{2}$/);
     expect(m.time).not.toBe("Nå");
   });
 });

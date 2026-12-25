@@ -62,7 +62,7 @@ describe("chat list after a send", () => {
       screen
         .getAllByRole("button")
         .some((b) =>
-          new RegExp(`^${c1.name}, Du: Hei alle, \\d{2}:\\d{2}`).test(
+          new RegExp(`^${c1.name}, Du: Hei alle, \\d{2}\\.\\d{2}`).test(
             String(b.props.accessibilityLabel ?? ""),
           ),
         ),

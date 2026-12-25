@@ -53,7 +53,7 @@ export function verificationSteps(
       { label: "Godkjent", state: "todo" },
     ];
   return [
-    { label: "Innsendt", meta: "12. juli 14:32", state: "done" },
+    { label: "Innsendt", meta: "12. juli 14.32", state: "done" },
     { label: "Under vurdering", state: verified ? "done" : "current" },
     { label: "Godkjent", state: verified ? "done" : "todo" },
   ];

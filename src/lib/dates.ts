@@ -56,9 +56,20 @@ export function addDays(d: Date, n: number): Date {
   return x;
 }
 
-/** "09:00" */
+/** "09.00": a time on screen keeps the full stop (DESIGN_SYSTEM.md
+ *  Numbers, «kl. 12.00»). */
 export function clock(d: Date): string {
+  return `${two(d.getHours())}.${two(d.getMinutes())}`;
+}
+
+/** "09:00": a stored time value (the Add wizard's startTime). */
+export function clockValue(d: Date): string {
   return `${two(d.getHours())}:${two(d.getMinutes())}`;
+}
+
+/** "18:15" or "18.15" → "18.15", for showing a stored value. */
+export function showClock(value: string): string {
+  return value.replace(/\b(\d{1,2}):(\d{2})\b/g, "$1.$2");
 }
 
 /** "ons." — the weekday's first three letters, as on a ticket's stub. */
@@ -71,7 +82,7 @@ export function monthShort(d: Date): string {
   return MONTHS_SHORT[d.getMonth()] ?? "";
 }
 
-/** "09:00–10:00" */
+/** "09.00–10.00" */
 export function timeRange(start: Date, end: Date): string {
   return `${clock(start)}–${clock(end)}`;
 }
@@ -84,7 +95,7 @@ export function dayLabel(d: Date, now: Date): string {
   return `${cap(DAYS[d.getDay()] ?? "")} ${date}`;
 }
 
-/** Compact, for the join card: "I dag 11:00" / "I morgen 19:00" / "ons. 11. nov. 09:00". */
+/** Compact, for the join card: "I dag 11.00" / "I morgen 19.00" / "ons. 11. nov. 09.00". */
 export function shortSessionLabel(d: Date, now: Date): string {
   if (sameDay(d, now)) return `I dag ${clock(d)}`;
   if (sameDay(d, addDays(now, 1))) return `I morgen ${clock(d)}`;

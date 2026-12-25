@@ -164,7 +164,7 @@ export const SOSIALT_A: InterestSeed[] = [
     arrangement: {
       title: "Spilldagene på Kolbotn",
       hostId: "u17",
-      when: "Lør 11:00",
+      when: "Lør 11.00",
       days: 2,
       venue: "organisasjon",
       organizer: "organisasjon",
@@ -184,22 +184,22 @@ export const SOSIALT_A: InterestSeed[] = [
       photos: ["brettspill-2", "brettspill-1"],
       steps: [
         [
-          "Lør 11:00 · Dørene åpner",
+          "Lør 11.00 · Dørene åpner",
           "Spillsamlingen står framme, og det er egne bord for dem som vil lære noe nytt.",
           "brettspill-3",
         ],
         [
-          "Lør 15:00 · Spill med en forklarer",
+          "Lør 15.00 · Spill med en forklarer",
           "Folk fra foreningen setter seg ned og lærer bort et spill fra start til slutt.",
           "brettspill-1",
         ],
         [
-          "Søn 12:00 · Turnering i et lett spill",
+          "Søn 12.00 · Turnering i et lett spill",
           "En kort turnering der alle kan melde seg på, også de som aldri har spilt før.",
           "brettspill-5",
         ],
         [
-          "Søn 17:00 · Avslutning",
+          "Søn 17.00 · Avslutning",
           "Vi rydder sammen og stemmer over helgens favorittspill.",
           "brettspill-4",
         ],
@@ -410,7 +410,7 @@ export const SOSIALT_A: InterestSeed[] = [
     opplevelse: {
       title: "Sjakk for nye",
       hostId: "u20",
-      when: "Tor 18:00",
+      when: "Tor 18.00",
       repeat: "Ukentlig",
       venue: "organisasjon",
       capacity: 12,
@@ -488,7 +488,7 @@ export const SOSIALT_A: InterestSeed[] = [
     arrangement: {
       title: "Sjakkhelgen i Slemmestad",
       hostId: "u20",
-      when: "Lør 10:00",
+      when: "Lør 10.00",
       days: 2,
       venue: "organisasjon",
       organizer: "organisasjon",
@@ -508,22 +508,22 @@ export const SOSIALT_A: InterestSeed[] = [
       photos: ["sjakk-4", "sjakk-2"],
       steps: [
         [
-          "Lør 10:00 · Innsjekk",
+          "Lør 10.00 · Innsjekk",
           "Vi deler inn i grupper etter erfaring, så ingen møter en mester i første runde.",
           "sjakk-4",
         ],
         [
-          "Lør 12:00 · Hurtigsjakk",
+          "Lør 12.00 · Hurtigsjakk",
           "Fem runder med partier på femten minutter.",
           "sjakk-1",
         ],
         [
-          "Søn 11:00 · Lynsjakk",
+          "Søn 11.00 · Lynsjakk",
           "Raske partier hele formiddagen, for dem som vil.",
           "sjakk-5",
         ],
         [
-          "Søn 15:00 · Gjennomgang",
+          "Søn 15.00 · Gjennomgang",
           "Vi ser på de beste partiene på storskjerm og avslutter med kaffe.",
           "sjakk-3",
         ],
@@ -743,7 +743,7 @@ export const SOSIALT_A: InterestSeed[] = [
     opplevelse: {
       title: "Debattkveld på Ordskiftet",
       hostId: "u3",
-      when: "Tir 19:30",
+      when: "Tir 19.30",
       repeat: "Ukentlig",
       venue: "bedrift",
       capacity: 30,
@@ -818,7 +818,7 @@ export const SOSIALT_A: InterestSeed[] = [
     arrangement: {
       title: "Samtaledagen på Grønland",
       hostId: "u3",
-      when: "Lør 12:00",
+      when: "Lør 12.00",
       days: 1,
       venue: "organisasjon",
       organizer: "organisasjon",
@@ -838,18 +838,18 @@ export const SOSIALT_A: InterestSeed[] = [
       photos: ["diskusjon-1", "diskusjon-5"],
       steps: [
         [
-          "12:00 · Velkommen",
+          "12.00 · Velkommen",
           "Kaffe, navnelapper og en kort innledning om dagens spørsmål.",
           "diskusjon-5",
         ],
         [
-          "12:30 · Samtalegrupper",
+          "12.30 · Samtalegrupper",
           "Vi deler oss i grupper på seks, hver med en samtaleleder.",
           "diskusjon-4",
         ],
-        ["14:00 · Lunsj", "Felles lunsj der gruppene blandes.", "diskusjon-2"],
+        ["14.00 · Lunsj", "Felles lunsj der gruppene blandes.", "diskusjon-2"],
         [
-          "15:00 · Panelsamtale",
+          "15.00 · Panelsamtale",
           "Tre naboer med ulik bakgrunn snakker om det gruppene har kommet fram til.",
           "diskusjon-1",
         ],

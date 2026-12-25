@@ -162,7 +162,7 @@ export const TRENING_C: InterestSeed[] = [
     opplevelse: {
       title: "Swing for nybegynnere",
       hostId: "u33",
-      when: "Ons 19:00",
+      when: "Ons 19.00",
       repeat: "Ukentlig",
       venue: "organisasjon",
       capacity: 20,
@@ -236,7 +236,7 @@ export const TRENING_C: InterestSeed[] = [
     arrangement: {
       title: "Swingfest i Byparken",
       hostId: "u33",
-      when: "Lør 13:00",
+      when: "Lør 13.00",
       days: 1,
       venue: "byrom",
       organizer: "organisasjon",
@@ -255,22 +255,22 @@ export const TRENING_C: InterestSeed[] = [
       photos: ["dans-3", "dans-4"],
       steps: [
         [
-          "Lør 13:00 · Danseskole",
+          "Lør 13.00 · Danseskole",
           "En halvtime med grunntrinnet for alle som vil prøve.",
           "dans-3",
         ],
         [
-          "Lør 13:30 · Fri dans",
+          "Lør 13.30 · Fri dans",
           "DJ-en spiller swing og jazz, og folk fra klubben byr opp de nye.",
           "dans-4",
         ],
         [
-          "Lør 16:00 · Band på scenen",
+          "Lør 16.00 · Band på scenen",
           "Et lite band spiller resten av ettermiddagen.",
           "dans-6",
         ],
         [
-          "Lør 17:30 · Siste dans",
+          "Lør 17.30 · Siste dans",
           "Vi avslutter med en felles linjedans før vi rydder.",
           "dans-1",
         ],
@@ -491,7 +491,7 @@ export const TRENING_C: InterestSeed[] = [
     opplevelse: {
       title: "Judo for voksne nybegynnere",
       hostId: "u34",
-      when: "Ons 18:00",
+      when: "Ons 18.00",
       repeat: "Ukentlig",
       venue: "bedrift",
       capacity: 14,
@@ -566,7 +566,7 @@ export const TRENING_C: InterestSeed[] = [
     arrangement: {
       title: "Taijidagen på Årnes",
       hostId: "u34",
-      when: "Lør 11:00",
+      when: "Lør 11.00",
       days: 1,
       venue: "organisasjon",
       organizer: "organisasjon",
@@ -587,22 +587,22 @@ export const TRENING_C: InterestSeed[] = [
       photos: ["kampsport-5", "kampsport-4"],
       steps: [
         [
-          "Lør 11:00 · Velkommen",
+          "Lør 11.00 · Velkommen",
           "Te i salen og en kort runde om hva taiji er.",
           "kampsport-4",
         ],
         [
-          "Lør 11:30 · Første bevegelser",
+          "Lør 11.30 · Første bevegelser",
           "Små grupper med en instruktør hver, i det tempoet gruppa trenger.",
           "kampsport-5",
         ],
         [
-          "Lør 13:00 · Lunsj",
+          "Lør 13.00 · Lunsj",
           "Vi spiser sammen og prater om hvordan det kjennes.",
           "kampsport-3",
         ],
         [
-          "Lør 14:00 · En hel form",
+          "Lør 14.00 · En hel form",
           "De mer erfarne viser en hel form, og alle som vil følger etter.",
           "kampsport-5",
         ],
@@ -815,7 +815,7 @@ export const TRENING_C: InterestSeed[] = [
     opplevelse: {
       title: "Tennis for voksne nybegynnere",
       hostId: "u31",
-      when: "Man 18:00",
+      when: "Man 18.00",
       repeat: "Ukentlig",
       venue: "bedrift",
       capacity: 8,
@@ -890,7 +890,7 @@ export const TRENING_C: InterestSeed[] = [
     arrangement: {
       title: "Dobbeldagen i Fetsund",
       hostId: "u35",
-      when: "Søn 10:00",
+      when: "Søn 10.00",
       days: 1,
       venue: "bedrift",
       organizer: "organisasjon",
@@ -911,22 +911,22 @@ export const TRENING_C: InterestSeed[] = [
       photos: ["tennis-3", "tennis-1"],
       steps: [
         [
-          "Søn 10:00 · Oppmøte i kafeen",
+          "Søn 10.00 · Oppmøte i kafeen",
           "Steinar deler ut kampoppsettet og en makker til første runde.",
           "tennis-3",
         ],
         [
-          "Søn 10:30 · Morgenrundene",
+          "Søn 10.30 · Morgenrundene",
           "Korte kamper på alle tre banene.",
           "tennis-1",
         ],
         [
-          "Søn 13:00 · Pause",
+          "Søn 13.00 · Pause",
           "Kaffe og boller, og nye makkere for ettermiddagen.",
           "tennis-2",
         ],
         [
-          "Søn 14:00 · Ettermiddagsrundene",
+          "Søn 14.00 · Ettermiddagsrundene",
           "Flere kamper til alle har spilt med alle.",
           "tennis-3",
         ],

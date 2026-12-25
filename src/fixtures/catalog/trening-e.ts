@@ -167,7 +167,7 @@ export const TRENING_E: InterestSeed[] = [
     opplevelse: {
       title: "Crawl for voksne",
       hostId: "u39",
-      when: "Man 19:00",
+      when: "Man 19.00",
       repeat: "Ukentlig",
       venue: "bedrift",
       capacity: 6,
@@ -242,7 +242,7 @@ export const TRENING_E: InterestSeed[] = [
     arrangement: {
       title: "Svømmedagen på Lysaker",
       hostId: "u39",
-      when: "Søn 10:00",
+      when: "Søn 10.00",
       days: 1,
       venue: "bedrift",
       organizer: "organisasjon",
@@ -262,22 +262,22 @@ export const TRENING_E: InterestSeed[] = [
       photos: ["svomming-2", "svomming-1"],
       steps: [
         [
-          "Søn 10:00 · Velkommen",
+          "Søn 10.00 · Velkommen",
           "Kaffe i resepsjonen og inndeling i grupper etter hvor du er.",
           "svomming-1",
         ],
         [
-          "Søn 10:30 · Teknikkøkt",
+          "Søn 10.30 · Teknikkøkt",
           "Små grupper med en instruktør hver.",
           "svomming-5",
         ],
         [
-          "Søn 12:30 · Lunsj",
+          "Søn 12.30 · Lunsj",
           "Vi spiser sammen og snakker om det vi lærte.",
           "svomming-2",
         ],
         [
-          "Søn 13:30 · Fellessvømming",
+          "Søn 13.30 · Fellessvømming",
           "En rolig økt der alle svømmer i sitt eget tempo.",
           "svomming-2",
         ],
@@ -484,7 +484,7 @@ export const TRENING_E: InterestSeed[] = [
     opplevelse: {
       title: "Styrketrening for nybegynnere",
       hostId: "u40",
-      when: "Tir 18:00",
+      when: "Tir 18.00",
       repeat: "Ukentlig",
       venue: "bedrift",
       capacity: 8,
@@ -562,7 +562,7 @@ export const TRENING_E: InterestSeed[] = [
     arrangement: {
       title: "Styrkedagen i Ski",
       hostId: "u40",
-      when: "Lør 10:00",
+      when: "Lør 10.00",
       days: 1,
       venue: "bedrift",
       organizer: "organisasjon",
@@ -583,22 +583,22 @@ export const TRENING_E: InterestSeed[] = [
       photos: ["styrketrening-3", "styrketrening-1"],
       steps: [
         [
-          "Lør 10:00 · Velkommen",
+          "Lør 10.00 · Velkommen",
           "Kaffe og en kort prat om hva dagen skal handle om.",
           "styrketrening-1",
         ],
         [
-          "Lør 10:30 · Grupper på gulvet",
+          "Lør 10.30 · Grupper på gulvet",
           "Små grupper prøver knebøy, markløft og kettlebells.",
           "styrketrening-3",
         ],
         [
-          "Lør 12:30 · Lunsj",
+          "Lør 12.30 · Lunsj",
           "Vi spiser sammen og bytter erfaringer.",
           "styrketrening-5",
         ],
         [
-          "Lør 13:30 · Løft med heiagjeng",
+          "Lør 13.30 · Løft med heiagjeng",
           "Den som vil, tester et løft mens resten heier.",
           "styrketrening-2",
         ],

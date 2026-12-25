@@ -80,7 +80,7 @@ type ExperienceSeedBase = {
   title: string;
   /** Person id in `people`. */
   hostId: string;
-  /** "Tir 18:00" · "I dag 11:00" (see sessionsFor). */
+  /** "Tir 18.00" · "I dag 11.00" (see sessionsFor). */
   when: string;
   venue: VenueRef;
   capacity: number;

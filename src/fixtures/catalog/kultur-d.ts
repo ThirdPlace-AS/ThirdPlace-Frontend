@@ -163,7 +163,7 @@ export const KULTUR_D: InterestSeed[] = [
     opplevelse: {
       title: "Slektsgransking for nybegynnere",
       hostId: "u56",
-      when: "Tor 18:00",
+      when: "Tor 18.00",
       repeat: "Ukentlig",
       venue: "bedrift",
       capacity: 10,
@@ -238,7 +238,7 @@ export const KULTUR_D: InterestSeed[] = [
     arrangement: {
       title: "Historiedagen ved Raknehaugen",
       hostId: "u56",
-      when: "Lør 11:00",
+      when: "Lør 11.00",
       days: 1,
       venue: "byrom",
       organizer: "organisasjon",
@@ -259,22 +259,22 @@ export const KULTUR_D: InterestSeed[] = [
       photos: ["historie-1", "historie-4"],
       steps: [
         [
-          "11:00 · Velkommen",
+          "11.00 · Velkommen",
           "Kort om haugen og hva vi vet om den.",
           "historie-1",
         ],
         [
-          "11:30 · Tur rundt haugen",
+          "11.30 · Tur rundt haugen",
           "En guidet tur rundt haugen og ut i terrenget.",
           "historie-4",
         ],
         [
-          "12:30 · Bildeteltet",
+          "12.30 · Bildeteltet",
           "Vis fram gamle bilder og gjenstander, og hør historiene til andre.",
           "historie-5",
         ],
         [
-          "13:30 · Spørsmål",
+          "13.30 · Spørsmål",
           "Still spørsmål til folkene i Historiesirkelen.",
           "historie-3",
         ],
@@ -433,7 +433,7 @@ export const KULTUR_D: InterestSeed[] = [
     opplevelse: {
       title: "Skissekurs: tegn huset du bor i",
       hostId: "u57",
-      when: "Ons 18:00",
+      when: "Ons 18.00",
       repeat: "Ukentlig",
       venue: "organisasjon",
       capacity: 14,
@@ -508,7 +508,7 @@ export const KULTUR_D: InterestSeed[] = [
     arrangement: {
       title: "Husvandring i Asker",
       hostId: "u57",
-      when: "Lør 11:00",
+      when: "Lør 11.00",
       days: 1,
       venue: "organisasjon",
       organizer: "organisasjon",
@@ -529,22 +529,22 @@ export const KULTUR_D: InterestSeed[] = [
       photos: ["arkitektur-3", "arkitektur-5"],
       steps: [
         [
-          "11:00 · Oppmøte",
+          "11.00 · Oppmøte",
           "Vi møtes i lokalet til Arkitekturvennene og går sammen.",
           "arkitektur-4",
         ],
         [
-          "11:30 · Hus fra mange tiår",
+          "11.30 · Hus fra mange tiår",
           "Medlemmene forteller om husene vi går forbi.",
           "arkitektur-3",
         ],
         [
-          "12:30 · Tegnestopp",
+          "12.30 · Tegnestopp",
           "Vi stopper ved et hus og tegner det sammen.",
           "arkitektur-1",
         ],
         [
-          "13:30 · Kaffe og skisser",
+          "13.30 · Kaffe og skisser",
           "Vi henger opp dagens tegninger og ser på dem sammen.",
           "arkitektur-5",
         ],
@@ -758,7 +758,7 @@ export const KULTUR_D: InterestSeed[] = [
     opplevelse: {
       title: "Byvandring i gamle Lillestrøm",
       hostId: "u58",
-      when: "Tor 18:00",
+      when: "Tor 18.00",
       repeat: "Ukentlig",
       venue: "organisasjon",
       capacity: 20,
@@ -834,7 +834,7 @@ export const KULTUR_D: InterestSeed[] = [
     arrangement: {
       title: "Vandringshelgen i Lillestrøm",
       hostId: "u58",
-      when: "Lør 11:00",
+      when: "Lør 11.00",
       days: 2,
       venue: "organisasjon",
       organizer: "organisasjon",
@@ -855,22 +855,22 @@ export const KULTUR_D: InterestSeed[] = [
       photos: ["byvandring-2", "byvandring-1"],
       steps: [
         [
-          "Lør 11:00 · Jernbanebyen",
+          "Lør 11.00 · Jernbanebyen",
           "Vandring fra stasjonen gjennom sentrum.",
           "byvandring-4",
         ],
         [
-          "Lør 13:00 · Gamle bilder",
+          "Lør 13.00 · Gamle bilder",
           "Se bildene vi har samlet inn, i lokalet vårt.",
           "byvandring-5",
         ],
         [
-          "Søn 11:00 · Langs elva",
+          "Søn 11.00 · Langs elva",
           "Vandring ned mot elva og tømmeret.",
           "byvandring-2",
         ],
         [
-          "Søn 12:30 · Husene",
+          "Søn 12.30 · Husene",
           "Vi avslutter blant de eldste husene i byen.",
           "byvandring-1",
         ],

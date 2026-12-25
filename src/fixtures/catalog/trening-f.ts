@@ -159,7 +159,7 @@ export const TRENING_F: InterestSeed[] = [
     opplevelse: {
       title: "Smørekurs for alpinski",
       hostId: "u41",
-      when: "Ons 19:00",
+      when: "Ons 19.00",
       repeat: "Ukentlig",
       venue: "organisasjon",
       capacity: 8,
@@ -237,7 +237,7 @@ export const TRENING_F: InterestSeed[] = [
     arrangement: {
       title: "Toppturkvelden på Harestua",
       hostId: "u41",
-      when: "Fre 19:00",
+      when: "Fre 19.00",
       days: 1,
       venue: "organisasjon",
       organizer: "organisasjon",
@@ -257,22 +257,22 @@ export const TRENING_F: InterestSeed[] = [
       photos: ["ski-2", "ski-4"],
       steps: [
         [
-          "Fre 19:00 · Velkommen",
+          "Fre 19.00 · Velkommen",
           "Kaffe, kake og en runde rundt bordet.",
           "ski-1",
         ],
         [
-          "Fre 19:30 · Bilder fra turene",
+          "Fre 19.30 · Bilder fra turene",
           "Tre medlemmer forteller om en tur de husker godt.",
           "ski-2",
         ],
         [
-          "Fre 20:15 · Hva ligger i sekken",
+          "Fre 20.15 · Hva ligger i sekken",
           "Vi pakker ut en toppturssekk og ser på hva som er med.",
           "ski-3",
         ],
         [
-          "Fre 21:00 · Bruktbordet",
+          "Fre 21.00 · Bruktbordet",
           "Kjøp, selg eller bytt utstyr med de andre.",
           "ski-5",
         ],
@@ -483,7 +483,7 @@ export const TRENING_F: InterestSeed[] = [
     opplevelse: {
       title: "Langrennsteknikk for voksne",
       hostId: "u42",
-      when: "Tir 18:00",
+      when: "Tir 18.00",
       repeat: "Ukentlig",
       venue: "byrom",
       capacity: 10,
@@ -558,7 +558,7 @@ export const TRENING_F: InterestSeed[] = [
     arrangement: {
       title: "Rulleskidagen på Sørli",
       hostId: "u42",
-      when: "Lør 10:00",
+      when: "Lør 10.00",
       days: 1,
       venue: "byrom",
       organizer: "organisasjon",
@@ -579,18 +579,18 @@ export const TRENING_F: InterestSeed[] = [
       photos: ["langrenn-1", "langrenn-2"],
       steps: [
         [
-          "Lør 10:00 · Utlån og oppmøte",
+          "Lør 10.00 · Utlån og oppmøte",
           "Vi finner rulleski og staver som passer deg.",
           "langrenn-4",
         ],
         [
-          "Lør 10:30 · Teknikk i grupper",
+          "Lør 10.30 · Teknikk i grupper",
           "Korte økter med en trener i hver gruppe.",
           "langrenn-2",
         ],
-        ["Lør 12:30 · Suppe", "Vi spiser sammen ved løypa.", "langrenn-1"],
+        ["Lør 12.30 · Suppe", "Vi spiser sammen ved løypa.", "langrenn-1"],
         [
-          "Lør 13:30 · Fellesrunde",
+          "Lør 13.30 · Fellesrunde",
           "En rolig runde i den store sløyfa for alle som vil.",
           "langrenn-5",
         ],
@@ -804,7 +804,7 @@ export const TRENING_F: InterestSeed[] = [
     opplevelse: {
       title: "Skøyteskole for voksne",
       hostId: "u43",
-      when: "Man 19:00",
+      when: "Man 19.00",
       repeat: "Ukentlig",
       venue: "bedrift",
       capacity: 10,
@@ -874,7 +874,7 @@ export const TRENING_F: InterestSeed[] = [
     arrangement: {
       title: "Skøytekvelden på Jessheim",
       hostId: "u43",
-      when: "Fre 19:00",
+      when: "Fre 19.00",
       days: 1,
       venue: "bedrift",
       organizer: "organisasjon",
@@ -894,18 +894,18 @@ export const TRENING_F: InterestSeed[] = [
       photos: ["skoyter-2", "skoyter-4"],
       steps: [
         [
-          "Fre 19:00 · Skøytene på",
+          "Fre 19.00 · Skøytene på",
           "Vi finner skøyter som passer og tar de første rundene.",
           "skoyter-3",
         ],
         [
-          "Fre 19:30 · Kurs langs vantet",
+          "Fre 19.30 · Kurs langs vantet",
           "Korte kurs for dem som vil lære de første stegene.",
           "skoyter-5",
         ],
-        ["Fre 20:15 · Musikk på isen", "Fri gåing med musikk.", "skoyter-2"],
+        ["Fre 20.15 · Musikk på isen", "Fri gåing med musikk.", "skoyter-2"],
         [
-          "Fre 21:30 · Kakao",
+          "Fre 21.30 · Kakao",
           "Vi avslutter med kakao ved vantet.",
           "skoyter-4",
         ],

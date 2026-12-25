@@ -40,6 +40,7 @@ import {
 } from "./index";
 import { getMyProfile } from "@/lib/myProfile";
 import { clockLabel } from "@/lib/format";
+import { showClock } from "@/lib/dates";
 import { isNewAccount, keepWithAccount, viewer } from "@/lib/newAccount";
 
 import type { PhotoSource } from "@/fixtures/photoSource";
@@ -671,7 +672,7 @@ export function buildExperience(
     id,
     title: input.title.trim(),
     host: hostLabel(input.hostName ?? getMyProfile().name),
-    when: `${WEEKDAY_SHORT[date.getDay()]} ${input.startTime}`,
+    when: `${WEEKDAY_SHORT[date.getDay()]} ${showClock(input.startTime)}`,
     firstDate: input.date,
     placeId: place?.id,
     groupId: input.groupId ?? "",

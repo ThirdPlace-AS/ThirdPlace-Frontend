@@ -83,7 +83,7 @@ describe("item types", () => {
   });
 
   it("label every map item with its kind and area", () => {
-    // "Lør 10:00" is a weekday label only from Sunday to Thursday (0559).
+    // "Lør 10.00" is a weekday label only from Sunday to Thursday (0559).
     jest.useFakeTimers({ now: comingWednesdayNoon() });
     const r = resultForMode({
       mode: "explore",
@@ -96,7 +96,7 @@ describe("item types", () => {
       expect(i.subtitle.startsWith(`${i.typeLabel} · ${i.area} · `)).toBe(true);
     }
     const fest = r.items.find((i) => i.id === "e-klatring-arr")!;
-    expect(fest.subtitle).toBe("Klatring · Festival · Kolsås · Lør 10:00");
+    expect(fest.subtitle).toBe("Klatring · Festival · Kolsås · Lør 10.00");
   });
 
   it("names an experience by its activity (2026-11-09)", () => {

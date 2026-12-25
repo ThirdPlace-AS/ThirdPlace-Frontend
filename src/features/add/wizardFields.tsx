@@ -27,6 +27,7 @@ import { durationMinutes } from "@/fixtures/created";
 
 import { MoreOptions, PickedFrame } from "./controls";
 import { formatDate, MONTHS, WEEKDAYS } from "./wizardData";
+import { showClock } from "@/lib/dates";
 
 import type { PhotoSource } from "@/fixtures/photoSource";
 // The picked spot as a pin on a drawn map tile, with its address or area.
@@ -448,10 +449,10 @@ export function whenSummary(date: string, start: string, duration: string) {
   const [h, m] = start.split(":").map(Number);
   const mins = durationMinutes(duration);
   if (duration === "Hele dagen" || h === undefined || m === undefined)
-    return `${formatDate(date)} · ${start}`;
+    return `${formatDate(date)} · ${showClock(start)}`;
   const end = (((h * 60 + m + mins) % 1440) + 1440) % 1440;
   const pad = (n: number) => String(n).padStart(2, "0");
-  return `${formatDate(date)} · ${start}–${pad(Math.floor(end / 60))}:${pad(end % 60)}`;
+  return `${formatDate(date)} · ${showClock(start)}–${pad(Math.floor(end / 60))}.${pad(end % 60)}`;
 }
 
 // Single-month date picker (PDF p11: "‹ Juli 2026 ›" grid, selected day = ink

@@ -143,7 +143,7 @@ export function labelDaysAgo(
 ): number | null {
   if (!label) return null;
   // Today: a later time is fewer days back (still under one).
-  const hm = /^(\d{1,2}):(\d{2})$/.exec(label);
+  const hm = /^(\d{1,2})[:.](\d{2})$/.exec(label);
   if (hm) return (1440 - Number(hm[1]) * 60 - Number(hm[2])) / 1441;
   if (label === "I går") return 1;
   const day = WEEKDAYS.indexOf(label);

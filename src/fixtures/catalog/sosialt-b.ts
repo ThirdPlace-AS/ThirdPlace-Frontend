@@ -163,7 +163,7 @@ export const SOSIALT_B: InterestSeed[] = [
     opplevelse: {
       title: "Bruktrunde på Jessheim",
       hostId: "u19",
-      when: "Lør 11:00",
+      when: "Lør 11.00",
       repeat: "Ukentlig",
       venue: "bedrift",
       capacity: 10,
@@ -238,7 +238,7 @@ export const SOSIALT_B: InterestSeed[] = [
     arrangement: {
       title: "Byttedagen i Nannestad",
       hostId: "u19",
-      when: "Søn 12:00",
+      when: "Søn 12.00",
       days: 1,
       venue: "organisasjon",
       organizer: "organisasjon",
@@ -258,22 +258,22 @@ export const SOSIALT_B: InterestSeed[] = [
       photos: ["shopping-4", "shopping-5"],
       steps: [
         [
-          "12:00 · Innlevering",
+          "12.00 · Innlevering",
           "Lever klærne dine ved døra, så henger de frivillige dem opp på stativene.",
           "shopping-5",
         ],
         [
-          "12:30 · Byttet åpner",
+          "12.30 · Byttet åpner",
           "Du tar med deg det du vil ha, uansett hvor mye du leverte.",
           "shopping-3",
         ],
         [
-          "13:30 · Reparasjonshjørnet",
+          "13.30 · Reparasjonshjørnet",
           "Frivillige hjelper deg å sy i knapper og lappe små hull.",
           "shopping-6",
         ],
         [
-          "15:00 · Bruktmarkedet",
+          "15.00 · Bruktmarkedet",
           "Det som er igjen, selges for en tier stykket.",
           "shopping-4",
         ],
@@ -491,7 +491,7 @@ export const SOSIALT_B: InterestSeed[] = [
     opplevelse: {
       title: "Pubquiz for nye lag",
       hostId: "u17",
-      when: "Ons 19:30",
+      when: "Ons 19.30",
       repeat: "Ukentlig",
       venue: "bedrift",
       capacity: 36,
@@ -569,7 +569,7 @@ export const SOSIALT_B: InterestSeed[] = [
     arrangement: {
       title: "Quizkvelden i Ski",
       hostId: "u17",
-      when: "Fre 19:00",
+      when: "Fre 19.00",
       days: 1,
       venue: "organisasjon",
       organizer: "organisasjon",
@@ -589,18 +589,18 @@ export const SOSIALT_B: InterestSeed[] = [
       photos: ["quiz-2", "quiz-4"],
       steps: [
         [
-          "19:00 · Lagene møtes",
+          "19.00 · Lagene møtes",
           "Registrering og kaffe. Kommer du alene, finner vi et lag til deg.",
           "quiz-1",
         ],
         [
-          "19:30 · Tre runder",
+          "19.30 · Tre runder",
           "Allmennkunnskap, bilder og en runde bare om Follo.",
           "quiz-2",
         ],
-        ["20:45 · Pause", "Kake, kaffe og retting av svararkene.", "quiz-4"],
+        ["20.45 · Pause", "Kake, kaffe og retting av svararkene.", "quiz-4"],
         [
-          "21:15 · Finale",
+          "21.15 · Finale",
           "De tre beste lagene møtes i en finale med raske spørsmål.",
           "quiz-3",
         ],
@@ -817,7 +817,7 @@ export const SOSIALT_B: InterestSeed[] = [
     opplevelse: {
       title: "Første LAN",
       hostId: "u18",
-      when: "Fre 18:00",
+      when: "Fre 18.00",
       repeat: "Ukentlig",
       venue: "organisasjon",
       capacity: 16,
@@ -895,7 +895,7 @@ export const SOSIALT_B: InterestSeed[] = [
     arrangement: {
       title: "LAN-helgen i Rælingen",
       hostId: "u18",
-      when: "Lør 12:00",
+      when: "Lør 12.00",
       days: 2,
       venue: "organisasjon",
       organizer: "organisasjon",
@@ -915,18 +915,18 @@ export const SOSIALT_B: InterestSeed[] = [
       photos: ["gaming-2", "gaming-5"],
       steps: [
         [
-          "Lør 12:00 · Dørene åpner",
+          "Lør 12.00 · Dørene åpner",
           "Rigg opp plassen din. Vi hjelper til med nettverket.",
           "gaming-5",
         ],
         [
-          "Lør 16:00 · Lagturnering",
+          "Lør 16.00 · Lagturnering",
           "Turnering for lag på fire, satt sammen på stedet.",
           "gaming-2",
         ],
-        ["Lør 19:00 · Middag", "Felles middag ved langbordet.", "gaming-4"],
+        ["Lør 19.00 · Middag", "Felles middag ved langbordet.", "gaming-4"],
         [
-          "Søn 12:00 · Spill i fred",
+          "Søn 12.00 · Spill i fred",
           "Ingen turneringer, bare spill med dem du har blitt kjent med.",
           "gaming-3",
         ],

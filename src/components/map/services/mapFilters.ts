@@ -293,7 +293,7 @@ export function activeExtraFilterCount(f: MapFilters): number {
 // is opening hours, a place concept: experiences pass it.
 
 const startHour = (when: string): number | null => {
-  const m = /(\d{1,2}):\d{2}$/.exec(when);
+  const m = /(\d{1,2})[:.]\d{2}$/.exec(when);
   return m ? Number(m[1]) : null;
 };
 

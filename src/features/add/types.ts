@@ -5,7 +5,7 @@
 
 import type { MockChatAccess, MockExperience } from "@/fixtures";
 import { interestById, interestForLabel } from "@/fixtures/catalog/interests";
-import { clock, isoDay } from "@/lib/dates";
+import { clockValue, isoDay } from "@/lib/dates";
 
 // The Add menu (PDF p10 "Hva vil du legge til?") offers Sted and Opplevelse;
 // Gruppe was added by the founder (2026-11-06).
@@ -171,7 +171,7 @@ export function draftFromExperience(
   return {
     ...draftCopyOf(e, extra),
     date: extra.next ? isoDay(extra.next) : null,
-    startTime: extra.next ? clock(extra.next) : null,
+    startTime: extra.next ? clockValue(extra.next) : null,
   };
 }
 

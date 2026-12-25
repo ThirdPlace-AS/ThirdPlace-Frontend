@@ -136,7 +136,7 @@ describe("resultForMode", () => {
     const r = resultForMode({ ...base, mode: "live", now });
     const e1Item = r.items.find((i) => i.id === "e1");
     // Running: the card and its label say the same thing.
-    expect(e1Item?.when).toMatch(/^Pågår til \d\d:\d\d$/);
+    expect(e1Item?.when).toMatch(/^Pågår til \d\d\.\d\d$/);
     expect(e1Item?.subtitle.endsWith(e1Item.when!)).toBe(true);
     for (const i of r.items) {
       const e = experienceById(i.id)!;

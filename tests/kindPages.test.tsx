@@ -117,7 +117,7 @@ describe("place pages by kind", () => {
     const org = organizationForPlace(club.id)!;
     const contact = personById(org.contactPersonId)!;
     const nav = jest.fn();
-    // "Lør 10:00" is a weekday label only from Sunday to Thursday (0559).
+    // "Lør 10.00" is a weekday label only from Sunday to Thursday (0559).
     jest.useFakeTimers({ now: comingWednesdayNoon() });
     render(<PlacePage place={club} onNavigate={nav} />, { wrapper });
     // The club shares its place's name: its row says what it is, with the
@@ -131,7 +131,7 @@ describe("place pages by kind", () => {
     );
     expect(nav).toHaveBeenCalledWith(`/people/${contact.id}`);
     // Hengetak-dagene: organised by the club, two days.
-    expect(screen.getByText("Festival · Lør 10:00")).toBeTruthy();
+    expect(screen.getByText("Festival · Lør 10.00")).toBeTruthy();
     expect(screen.queryByText(/^Drives av /)).toBeNull();
   });
 

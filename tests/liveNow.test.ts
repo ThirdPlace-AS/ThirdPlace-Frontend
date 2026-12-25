@@ -43,8 +43,8 @@ describe("liveMoment", () => {
 describe("liveLabel", () => {
   it("says running, minutes, or the day word", () => {
     const m = liveMoment(e1, at(10))!;
-    expect(liveLabel(m, at(10))).toMatch(/^Pågår til \d\d:\d\d$/);
+    expect(liveLabel(m, at(10))).toMatch(/^Pågår til \d\d\.\d\d$/);
     expect(liveLabel(m, at(-40))).toBe("Om 40 min");
-    expect(liveLabel(m, at(-120))).toMatch(/^(I dag|I morgen) \d\d:\d\d$/);
+    expect(liveLabel(m, at(-120))).toMatch(/^(I dag|I morgen) \d\d\.\d\d$/);
   });
 });

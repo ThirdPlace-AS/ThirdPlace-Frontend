@@ -51,7 +51,7 @@ describe("updateExperience", () => {
     const after = experienceById(id)!;
     expect(after).toBe(before);
     expect(after.title).toBe("Brettspill og te");
-    expect(after.when).toMatch(/19:15$/);
+    expect(after.when).toMatch(/19\.15$/);
     expect(after.capacity).toBe(12);
     expect(after.priceNok).toBe(50);
     expect(after.going).toBe(3);
