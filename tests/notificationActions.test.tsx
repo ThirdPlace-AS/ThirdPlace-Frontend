@@ -1,6 +1,6 @@
 // Varsler's swipe actions and Filtrer (user 2026-11-27, 0561, Instagram's
 // notifications): a row swipes left to «…» (Ikke interessert, Blokker) and
-// Slett (asks first); Filtrer keeps chosen kinds of notice or only people you
+// Slett (at once, Angre in the toast: founder 2026-12-25); Filtrer keeps chosen kinds of notice or only people you
 // follow, with Tøm and Bruk. User 2026-11-27: «…» Fjern følger, Filtrer's
 // Verifisert, and Merk alle lest inside Filtrer's sheet.
 import { afterEach, describe, expect, it, jest } from "@jest/globals";
@@ -38,6 +38,23 @@ function rowAction(actionName: "more" | "delete") {
   )[0]!;
   fireEvent(row, "accessibilityAction", { nativeEvent: { actionName } });
 }
+
+// The toast's Angre, read from the call (the toast host is not mounted here).
+type ToastArg = {
+  title: string;
+  action?: { label: string; onPress: () => void };
+};
+const mockToasts: ToastArg[] = [];
+jest.mock("@/components/Toast", () => {
+  const actual =
+    jest.requireActual<typeof import("@/components/Toast")>(
+      "@/components/Toast",
+    );
+  return {
+    ...actual,
+    showToast: (t: ToastArg) => mockToasts.push(t),
+  };
+});
 
 jest.mock("expo-router", () => ({
   router: {
@@ -141,20 +158,21 @@ describe("Varsler swipe actions", () => {
     expect(labels).toEqual(expect.arrayContaining(["Flere valg", "Slett"]));
   });
 
-  it("Slett asks first, then removes the notice", () => {
+  // Founder 2026-12-25 (controls review #126): no question first.
+  it("Slett removes the notice at once and Angre brings it back", () => {
+    mockToasts.length = 0;
     const reads = renderHook(() => useNotificationReads());
     const before = reads.result.current.items.length;
     render(<NotificationsScreen />, { wrapper });
     rowAction("delete");
-    expect(screen.getByText("Vil du slette dette varselet?")).toBeTruthy();
-    fireEvent.press(screen.getByRole("button", { name: "Avbryt" }));
-    reads.rerender({});
-    expect(reads.result.current.items.length).toBe(before);
-    rowAction("delete");
-    // The sheet's confirm, after every row's swipe action.
-    fireEvent.press(screen.getAllByRole("button", { name: "Slett" }).at(-1)!);
+    expect(screen.queryByText("Vil du slette dette varselet?")).toBeNull();
     reads.rerender({});
     expect(reads.result.current.items.length).toBeLessThan(before);
+    const angre = mockToasts.at(-1)?.action;
+    expect(angre?.label).toBe("Angre");
+    act(() => angre!.onPress());
+    reads.rerender({});
+    expect(reads.result.current.items.length).toBe(before);
   });
 
   it("«…» hides a notice with Ikke interessert", () => {

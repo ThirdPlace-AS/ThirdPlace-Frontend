@@ -15,10 +15,12 @@
 // and "Du er helt oppdatert" at the top once nothing is unread. The type pills
 // are gone (user 2026-11-26).
 // 0561 (user 2026-11-27, Instagram's Varsler): swipe a row left for «…»
-// (Ikke interessert, Blokker) and Slett (asks first); Filtrer in the header
+// (Ikke interessert, Blokker) and Slett; Filtrer in the header
 // keeps chosen kinds of notice or only people you follow.
 // User 2026-11-27: «…» also offers Fjern følger for a follower, Filtrer adds
 // Verifisert, and "Merk alle lest" moved from the header into Filtrer's sheet.
+// Founder 2026-12-25 (controls review #126): Slett deletes at once and the
+// toast's Angre takes it back; no question first, like Instagram and Mail.
 // 0872 (user 2026-12-18, «the notification page need an update like the
 // others»): laid out as Innstillinger since 0865, each time group under a
 // small muted heading with its rows in one rounded card, hairlines between.
@@ -45,7 +47,7 @@ import {
   ItemActionsSheet,
   type ItemAction,
 } from "@/components/actions/ActionSheets";
-import { showToastAfterSheet } from "@/components/Toast";
+import { showToast, showToastAfterSheet } from "@/components/Toast";
 import { confirmToast, followerRemovedToast } from "@/copy";
 
 import { useGuestMode } from "@/components/map/hooks/useGuestMode";
@@ -53,14 +55,11 @@ import { SignInPrompt } from "@/components/SignInPrompt";
 import { EmptyState } from "@/components/states/StateView";
 import {
   Avatar,
-  Button,
   FollowButton,
   Icon,
   IconButton,
   LoadingImage,
   Page,
-  Sheet,
-  SheetActions,
   Text,
   Pressable as UIPressable,
 } from "@/components/ui";
@@ -131,9 +130,8 @@ function NotificationsContent() {
     NO_NOTIFICATION_FILTER,
   );
   const [filterOpen, setFilterOpen] = useState(false);
-  // The row whose «…» sheet or Slett question is open, and who to block.
+  // The row whose «…» sheet is open, and who to block.
   const [menuFor, setMenuFor] = useState<NotificationEntry | null>(null);
-  const [deleteFor, setDeleteFor] = useState<NotificationEntry | null>(null);
   const [blockFor, setBlockFor] = useState<{ id: string; name: string } | null>(
     null,
   );
@@ -172,6 +170,12 @@ function NotificationsContent() {
     label: "Angre",
     onPress: () => restore(ids),
   });
+  const remove = (entry: NotificationEntry) => {
+    const ids = idsOf(entry);
+    dismiss(ids);
+    openRow.current = null;
+    showToast({ ...confirmToast.notificationDeleted, action: undo(ids) });
+  };
   const menuActions = (entry: NotificationEntry): ItemAction[] => {
     const first = entry.items[0];
     const person =
@@ -314,7 +318,7 @@ function NotificationsContent() {
                   key={entry.key}
                   onOpen={onRowOpen}
                   onMore={() => setMenuFor(entry)}
-                  onDelete={() => setDeleteFor(entry)}
+                  onDelete={() => remove(entry)}
                 >
                   <NotificationRow
                     n={n}
@@ -323,7 +327,7 @@ function NotificationsContent() {
                     isRead={entry.items.every((x) => readIds.has(x.id))}
                     onOpen={() => open(entry)}
                     onMore={() => setMenuFor(entry)}
-                    onDelete={() => setDeleteFor(entry)}
+                    onDelete={() => remove(entry)}
                     follow={
                       person
                         ? {
@@ -363,40 +367,6 @@ function NotificationsContent() {
             openRow.current?.close();
           }}
         />
-      ) : null}
-      {deleteFor ? (
-        <Sheet
-          visible
-          onClose={() => setDeleteFor(null)}
-          title="Vil du slette dette varselet?"
-        >
-          {(close) => (
-            <SheetActions>
-              <Button
-                label="Slett"
-                variant="danger"
-                onPress={() => {
-                  const ids = idsOf(deleteFor);
-                  dismiss(ids);
-                  close();
-                  openRow.current = null;
-                  showToastAfterSheet({
-                    ...confirmToast.notificationDeleted,
-                    action: undo(ids),
-                  });
-                }}
-              />
-              <Button
-                label="Avbryt"
-                variant="secondary"
-                onPress={() => {
-                  close();
-                  openRow.current?.close();
-                }}
-              />
-            </SheetActions>
-          )}
-        </Sheet>
       ) : null}
       {blockFor ? (
         <BlockSheet

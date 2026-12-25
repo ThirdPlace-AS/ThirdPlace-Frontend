@@ -1,7 +1,7 @@
 // All reviews of an experience or a place (Phase 12 H4a), a page as in the
 // founder's reference video: back + search in the header, the big "★ 4,7",
-// the count with a sort pill ("Nyeste ▾" → sort sheet with radios and
-// "Lagre"), an optional search field and every review in full. Count and
+// the count with a sort pill ("Nyeste ▾" → sort sheet; a pick applies and
+// closes it, founder 2026-12-25, controls review #118), an optional search field and every review in full. Count and
 // score come from the list (founder decision 2026-11-06: MOCK reviews).
 import { router, useLocalSearchParams, type Href } from "expo-router";
 import { useMemo, useState } from "react";
@@ -183,7 +183,7 @@ export function AllReviewsScreen({ kind }: { kind: "experience" | "place" }) {
         visible={sortOpen}
         value={sort}
         onClose={() => setSortOpen(false)}
-        onSave={(next) => {
+        onPick={(next) => {
           setSort(next);
           setSortOpen(false);
         }}
@@ -196,36 +196,27 @@ function SortSheet({
   visible,
   value,
   onClose,
-  onSave,
+  onPick,
 }: {
   visible: boolean;
   value: ReviewSort;
   onClose: () => void;
-  onSave: (s: ReviewSort) => void;
+  onPick: (s: ReviewSort) => void;
 }) {
-  const [draft, setDraft] = useState(value);
-  const [shown, setShown] = useState(visible);
-  // A fresh draft each time the sheet opens.
-  if (visible !== shown) {
-    setShown(visible);
-    if (visible) setDraft(value);
-  }
+  // A pick applies at once and closes the sheet (no Lagre step).
   return (
     <Sheet visible={visible} onClose={onClose} title="Sorter etter">
-      {/* The shared sheet rows; the body’s gap alone sits above Lagre
-          (sheets review 2026-12-24: 32 px). */}
       <View accessibilityRole="radiogroup">
         {(Object.keys(REVIEW_SORT_LABEL) as ReviewSort[]).map((s) => (
           <ListRow
             key={s}
             variant="sheet"
             title={REVIEW_SORT_LABEL[s]}
-            selected={s === draft}
-            onPress={() => setDraft(s)}
+            selected={s === value}
+            onPress={() => onPick(s)}
           />
         ))}
       </View>
-      <Button label="Lagre" variant="ink" onPress={() => onSave(draft)} />
     </Sheet>
   );
 }
