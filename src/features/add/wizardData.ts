@@ -141,11 +141,28 @@ export const START_TIMES = ["10:00", "14:00", "18:00", "20:00"];
 
 // Each question's own control (user 2026-12-16): the choices with the icon
 // and line their card or tile shows.
+// Shown with the full stop, as the steppers below show a time (DESIGN_SYSTEM
+// Numbers: «kl. 12.00»); the stored value stays HH:MM.
 export const START_CHOICES: Choice[] = [
-  { value: "10:00", hint: "Formiddag", icon: "partly-sunny-outline" },
-  { value: "14:00", hint: "Ettermiddag", icon: "sunny-outline" },
-  { value: "18:00", hint: "Tidlig kveld", icon: "cloudy-night-outline" },
-  { value: "20:00", hint: "Kveld", icon: "moon-outline" },
+  {
+    value: "10:00",
+    title: "10.00",
+    hint: "Formiddag",
+    icon: "partly-sunny-outline",
+  },
+  {
+    value: "14:00",
+    title: "14.00",
+    hint: "Ettermiddag",
+    icon: "sunny-outline",
+  },
+  {
+    value: "18:00",
+    title: "18.00",
+    hint: "Tidlig kveld",
+    icon: "cloudy-night-outline",
+  },
+  { value: "20:00", title: "20.00", hint: "Kveld", icon: "moon-outline" },
 ];
 
 export const ACCESS_CHOICES: Choice[] = [

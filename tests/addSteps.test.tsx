@@ -157,7 +157,7 @@ describe("Legg til, an experience's choices (0791)", () => {
     // Når: Starter picks one time of day (or Annet tidspunkt), Varighet is
     // a slider, Gjentas one segment; nothing reads as a checkbox.
     expect(screen.getByText("Når skjer det?")).toBeTruthy();
-    expect(screen.getByRole("radio", { name: /^18:00/ })).toBeTruthy();
+    expect(screen.getByRole("radio", { name: /^18\.00/ })).toBeTruthy();
     expect(screen.getByRole("radio", { name: "Annet tidspunkt" })).toBeTruthy();
     // Varighet is a slider (its stops wait for a layout jest never runs).
     expect(screen.getByText("Varighet")).toBeTruthy();
