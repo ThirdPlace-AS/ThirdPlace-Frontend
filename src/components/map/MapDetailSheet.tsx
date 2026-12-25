@@ -505,10 +505,20 @@ export const MapDetailSheet = memo(
     // sheet has stopped, never mid-drag.
     const [backdropTouchable, setBackdropTouchable] = useState(false);
     const lastSnap = useRef(-1);
+    // A place's action row is in the header only at the peek (walk 4): it
+    // goes when the sheet sets off for the middle or the top and comes back
+    // when it sets off for the peek, one relayout per snap (never per frame,
+    // 0572). Faded out but kept, it left a ~40 dp empty band under the kind
+    // label at the middle snap (emulator check 2026-12-25).
+    const [peekRow, setPeekRow] = useState(true);
+    const handleAnimate = useCallback((_from: number, to: number) => {
+      if (to >= 0) setPeekRow(to === 0);
+    }, []);
     const handleSnap = useCallback(
       (i: number) => {
         if (pageCapable && lastSnap.current === 2 && i === 1) onCollapse?.();
         lastSnap.current = i;
+        if (i >= 0) setPeekRow(i === 0);
         setBackdropTouchable(i >= 2);
         if (i >= 0) {
           setSettledKey(rootKeyRef.current);
@@ -723,6 +733,7 @@ export const MapDetailSheet = memo(
             enableDynamicSizing={false}
             enablePanDownToClose
             onChange={handleSnap}
+            onAnimate={handleAnimate}
             backdropComponent={renderBackdrop}
             // The floating card shows on the full-screen page only: it mounts
             // once the sheet has come to rest, not in the open (0381).
@@ -783,7 +794,7 @@ export const MapDetailSheet = memo(
                         ) : null
                       }
                     />
-                    {top.kind === "place" && pageInfo ? (
+                    {top.kind === "place" && pageInfo && peekRow ? (
                       <PeekPlaceActions id={top.id} position={animatedIndex} />
                     ) : null}
                   </View>
@@ -979,8 +990,9 @@ const PeekTitle = memo(function PeekTitle({
 // hands off with the name (PEEK_HANDOFF): from the middle snap up the page's
 // own row under its name takes over, so one row shows at each snap (emulator
 // check 2026-12-25: at the middle it sat above the photo, a second row under
-// the name). Opacity only: the header keeps one height (0572); faded out it
-// takes no taps and is out of the screen reader's way.
+// the name). During a drag it only fades (the header keeps one height,
+// 0572); the sheet takes it out once it sets off for a higher snap
+// (peekRow). Faded out it takes no taps and is out of the screen reader's way.
 const PeekPlaceActions = memo(function PeekPlaceActions({
   id,
   position,
