@@ -125,7 +125,7 @@ function useGroupJoin(id: string) {
       />
       {leaveOpen && group ? (
         <LeaveSheet
-          title={`Forlate ${group.name}?`}
+          title={`Vil du forlate «${group.name}»?`}
           onClose={() => setLeaveOpen(false)}
           onConfirm={() => {
             leaveGroup(id);

@@ -206,7 +206,7 @@ export function ExperienceJoinBar({
 
         {confirm === "leave" ? (
           <LeaveSheet
-            title={`Forlate ${experience.title}?`}
+            title={`Vil du forlate «${experience.title}»?`}
             onClose={() => setConfirm(null)}
             onConfirm={() => setUser("none")}
           />

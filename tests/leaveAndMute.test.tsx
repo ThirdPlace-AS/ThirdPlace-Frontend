@@ -56,7 +56,9 @@ describe("Forlat gruppen", () => {
     );
     fireEvent.press(joined);
     // The confirm names the group (review 2026-11-18 CMP-09).
-    expect(screen.getByText(`Forlate ${groupById("g1")!.name}?`)).toBeTruthy();
+    expect(
+      screen.getByText(`Vil du forlate «${groupById("g1")!.name}»?`),
+    ).toBeTruthy();
     fireEvent.press(screen.getByText("Bli værende"));
     expect(screen.getByRole("button", { name: "Medlem" })).toBeTruthy();
 

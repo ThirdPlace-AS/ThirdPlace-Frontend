@@ -80,7 +80,7 @@ describe("the group page's top", () => {
     expect(screen.queryByRole("button", { name: "Bli medlem" })).toBeNull();
     expect(screen.queryByText("Forlat gruppen")).toBeNull();
     fireEvent.press(screen.getByRole("button", { name: "Medlem" }));
-    expect(screen.getByText(`Forlate ${g1.name}?`)).toBeTruthy();
+    expect(screen.getByText(`Vil du forlate «${g1.name}»?`)).toBeTruthy();
   });
 });
 
