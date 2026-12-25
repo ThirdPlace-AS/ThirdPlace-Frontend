@@ -117,9 +117,10 @@ const toggle = (l: string[], v: string) =>
 const fold = (s: string) => foldNb(s.trim());
 
 /** The picker's category for a place's own one: the same word, or the
- *  last part of a compound («Vinbar» → Bar). */
+ *  last part of a compound («Vinbar» → Bar, «Bokcafé» → Kafé: café is
+ *  spelt both ways in Norwegian, so «cafe» counts as «kafe»). */
 function categoryFor(placeCategory: string): string | undefined {
-  const own = fold(placeCategory);
+  const own = fold(placeCategory).replace(/cafe$/, "kafe");
   return (
     CATEGORIES.find((c) => fold(c) === own) ??
     CATEGORIES.find((c) => own.endsWith(fold(c)))

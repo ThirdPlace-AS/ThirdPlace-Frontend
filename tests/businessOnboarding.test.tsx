@@ -240,6 +240,17 @@ describe("business onboarding (0638)", () => {
     expect(screen.queryByText("Om stedet")).toBeNull();
   });
 
+  it("a bokcafé picks Kafé", () => {
+    mockParams = { add: "1" };
+    render(<BusinessOnboarding />, { wrapper });
+    type("Søk etter navnet", "Bokcafé");
+    fireEvent.press(screen.getByLabelText("Fyll inn fra Grünerløkka Bokcafé"));
+    expect(screen.getByText("Om stedet")).toBeTruthy();
+    next();
+    expect(screen.queryByText("Velg en kategori.")).toBeNull();
+    expect(screen.queryByText("Om stedet")).toBeNull();
+  });
+
   it("the area list narrows to the search", () => {
     mockParams = { add: "1" };
     render(<BusinessOnboarding />, { wrapper });
