@@ -169,20 +169,16 @@ describe("design review fixes (0885)", () => {
     expect(cover.props.style.height).toBe(ownHeight);
   });
 
-  it("names an interest pin for a moment when it is tapped", () => {
-    jest.useFakeTimers();
+  // Named chips (user 2026-12-25, walk 4 item 26): the name is always
+  // there, no tap needed.
+  it("names each interest in its chip", () => {
     const label = getMyProfile().interests[0];
     if (!label) throw new Error("the fixture account has no interests");
     render(<ProfileScreen />, { wrapper });
-    expect(screen.queryByTestId("profile-interest-name", HIDDEN)).toBeNull();
     // Høydepunkter can share a name with an interest: look in the row.
     const row = screen.getByTestId("profile-interests");
-    fireEvent.press(within(row).getByRole("button", { name: label }));
-    expect(
-      screen.getByTestId("profile-interest-name", HIDDEN),
-    ).toHaveTextContent(label);
-    act(() => jest.advanceTimersByTime(3000));
-    expect(screen.queryByTestId("profile-interest-name", HIDDEN)).toBeNull();
+    expect(within(row).getByLabelText(label)).toBeTruthy();
+    expect(within(row).getByText(label, HIDDEN)).toBeTruthy();
   });
 
   it("tops the 40 pt Følg up to a 48 dp target", () => {
@@ -204,14 +200,15 @@ describe("smaller socials and interests (0887)", () => {
     for (const b of logos) expect(b.props.hitSlop).toBe(10);
   });
 
-  it("draws an interest pin smaller, with its tap margin up to 44 px", () => {
+  // Since 2026-12-25 (walk 4 item 26) an interest is a read-only named
+  // chip, not a button.
+  it("draws an interest as a read-only chip", () => {
     const label = getMyProfile().interests[0];
     if (!label) throw new Error("the fixture account has no interests");
     render(<ProfileScreen />, { wrapper });
     const row = screen.getByTestId("profile-interests");
-    expect(within(row).getByRole("button", { name: label }).props.hitSlop).toBe(
-      7,
-    );
+    expect(within(row).queryByRole("button", { name: label })).toBeNull();
+    expect(within(row).getByLabelText(label)).toBeTruthy();
   });
 });
 

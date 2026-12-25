@@ -145,6 +145,39 @@ describe("Følgere / Følger page", () => {
     fireEvent.press(screen.getByLabelText(/^Jonas Berg,/));
     expect(mockPush).toHaveBeenLastCalledWith("/people/u2");
   });
+
+  // Walk 4 (user 2026-12-25): Venner next to Følgere / Følger, and search.
+  it("Venner lists mutual follows with their count", () => {
+    render(<FollowersScreen />, { wrapper });
+    const friends = friendPeople(new Set(profile.followingIds));
+    fireEvent.press(
+      screen.getByRole("tab", { name: `Venner (${friends.length})` }),
+    );
+    for (const p of friends) {
+      expect(screen.getByLabelText(new RegExp(`^${p.name},`))).toBeTruthy();
+    }
+    // Maria Movik follows you but you do not follow her: not a friend.
+    expect(screen.queryByLabelText(/^Maria Movik,/)).toBeNull();
+  });
+
+  it("opens on Venner with ?tab=friends", () => {
+    mockParams = { tab: "friends" };
+    render(<FollowersScreen />, { wrapper });
+    const n = friendPeople(new Set(profile.followingIds)).length;
+    expect(
+      screen.getByRole("tab", { name: `Venner (${n})` }).props
+        .accessibilityState,
+    ).toEqual(expect.objectContaining({ selected: true }));
+  });
+
+  it("search narrows the open tab by name", () => {
+    render(<FollowersScreen />, { wrapper });
+    fireEvent.changeText(screen.getByLabelText("Søk etter navn"), "jonas");
+    expect(screen.getByLabelText(/^Jonas Berg,/)).toBeTruthy();
+    expect(screen.queryByLabelText(/^Maria Movik,/)).toBeNull();
+    fireEvent.changeText(screen.getByLabelText("Søk etter navn"), "zzz");
+    expect(screen.getByText("Ingen treff")).toBeTruthy();
+  });
 });
 
 describe("Venner page", () => {

@@ -76,7 +76,8 @@ describe("person page (PDF p13)", () => {
     const chat = chatById(id);
     expect(chat?.type).toBe("dm");
     expect(chat?.personId).toBe("u2");
-    expect(chat?.name).toBe("Jonas B.");
+    // A direct message carries the person's full name (walk 4, 2026-12-25).
+    expect(chat?.name).toBe("Jonas Berg");
     fireEvent.press(screen.getByText("Melding"));
     expect(mockPush).toHaveBeenLastCalledWith(href);
   });
@@ -95,8 +96,9 @@ describe("person page (PDF p13)", () => {
   it("marks shared interests", () => {
     render(<PersonScreen />, { wrapper });
     // Maria shares Kaffe and Fotografi with the profile.
-    expect(screen.getByText("Felles interesser")).toBeTruthy();
-    expect(screen.getByLabelText("Kaffe")).toBeTruthy();
+    // Named chips since 2026-12-25 (walk 4 item 26): shared ones say so.
+    expect(screen.getByText("2 felles interesser")).toBeTruthy();
+    expect(screen.getByLabelText("Kaffe, felles")).toBeTruthy();
   });
 
   it("Følg uses the shared following store", () => {

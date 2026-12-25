@@ -136,25 +136,17 @@ describe("Profil's pager", () => {
   });
 });
 
-describe("interest pins past the line (#5)", () => {
-  it("take no taps while hidden", () => {
+describe("interests past the shown ones (#5)", () => {
+  // Since 2026-12-25 (walk 4 item 26) the chips wrap and the ones past
+  // MAX_SHOWN are not mounted until «+N» shows them, so none can take a tap.
+  it("all show when there are few, with no «+N»", () => {
     mockParams = { id: "u1" };
     render(<PersonScreen />, { wrapper });
     const list = people.find((p) => p.id === "u1")?.interests ?? [];
-    const any = { includeHiddenElements: true };
-    const layout = (id: string, width: number) =>
-      fireEvent(screen.getByTestId(id, any), "layout", {
-        nativeEvent: { layout: { width, height: 36 } },
-      });
-    list.forEach((_, k) => layout(`profile-interest-${k}`, 36));
-    layout("profile-interests", 100);
-    const pin = (k: number) => screen.getByTestId(`profile-interest-${k}`, any);
-    expect(pin(0).props.pointerEvents).toBe("auto");
-    expect(pin(1).props.pointerEvents).toBe("none");
-    fireEvent.press(screen.getByTestId("profile-interest-more"));
-    expect(pin(1).props.pointerEvents).toBe("auto");
     const row = screen.getByTestId("profile-interests");
-    expect(within(row).getByLabelText(list[1]!)).toBeTruthy();
+    for (const i of list)
+      expect(within(row).getByLabelText(new RegExp(`^${i}`))).toBeTruthy();
+    expect(screen.queryByTestId("profile-interest-more")).toBeNull();
   });
 });
 

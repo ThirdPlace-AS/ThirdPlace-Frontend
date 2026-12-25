@@ -17,7 +17,10 @@ import ProfileScreen from "@/features/profile/ProfileScreen";
 import { experiencesHostedBy, people } from "@/fixtures";
 import { interestForLabel } from "@/fixtures/catalog/interests";
 import PersonFollowsScreen from "@/features/people/PersonFollowsScreen";
-import { fitCount } from "@/features/people/PersonProfileBody";
+import {
+  MAX_SHOWN,
+  PersonProfileBody,
+} from "@/features/people/PersonProfileBody";
 import PersonScreen from "@/features/people/PersonScreen";
 import SettingsScreen from "@/features/settings/SettingsScreen";
 import { cleanHandle, socialEntries } from "@/lib/socialLinks";
@@ -188,46 +191,48 @@ describe("other profiles' links", () => {
   });
 });
 
+// Named chips (user 2026-12-25, walk 4 item 26), over the pins-only row.
 describe("interests on a profile", () => {
-  it("show only their pins, on one line, with «+N» for the ones past it", () => {
+  it("show as named chips, the shared ones first and read as «felles»", () => {
     mockParams = { id: "u1" };
     render(<PersonScreen />, { wrapper });
     const list = people.find((p) => p.id === "u1")?.interests ?? [];
     expect(list.length).toBe(3);
     const row = screen.getByTestId("profile-interests");
-    // Each interest is a pin named for screen readers, with no visible name.
     for (const i of list) {
-      expect(within(row).getByLabelText(i)).toBeTruthy();
-      expect(within(row).queryByText(i)).toBeNull();
+      expect(
+        within(row).getByText(i, { includeHiddenElements: true }),
+      ).toBeTruthy();
     }
-    // All fit: no «+N».
-    const layout = (id: string, width: number) =>
-      fireEvent(screen.getByTestId(id), "layout", {
-        nativeEvent: { layout: { width, height: 36 } },
-      });
-    list.forEach((_, k) => layout(`profile-interest-${k}`, 36));
-    layout("profile-interests", 300);
+    // A few interests: all show, no «+N».
     expect(screen.queryByTestId("profile-interest-more")).toBeNull();
-    // A line room for 36 + 8 + 36 only: one pin, then «+2».
-    layout("profile-interests", 100);
+    const first = screen.getByTestId("profile-interest-0");
+    const labels = list.map((_, k) =>
+      String(
+        screen.getByTestId(`profile-interest-${k}`).props.accessibilityLabel,
+      ),
+    );
+    // Shared ones lead.
+    const sharedAt = labels.map((l) => l.endsWith(", felles"));
+    expect(sharedAt).toEqual(
+      [...sharedAt].sort((a, b) => Number(b) - Number(a)),
+    );
+    expect(first.props.accessible).toBe(true);
+  });
+
+  it(`show ${MAX_SHOWN}, then «+N» for the rest, which shows them all`, () => {
+    const many = Array.from({ length: MAX_SHOWN + 3 }, (_, k) => `Ting ${k}`);
+    render(
+      <PersonProfileBody name="Test" bio="" interests={many} hosted={[]} />,
+      { wrapper },
+    );
+    const row = screen.getByTestId("profile-interests");
+    expect(within(row).queryByLabelText(`Ting ${MAX_SHOWN}`)).toBeNull();
     const more = screen.getByTestId("profile-interest-more");
-    expect(within(more).getByText("+2")).toBeTruthy();
-    expect(more.props.accessibilityLabel).toBe("2 interesser til");
-    expect(within(row).getByLabelText(list[0]!)).toBeTruthy();
-    expect(within(row).queryByLabelText(list[1]!)).toBeNull();
-    // Tapping it shows them all.
+    expect(more.props.accessibilityLabel).toBe("3 interesser til");
     fireEvent.press(more);
     expect(screen.queryByTestId("profile-interest-more")).toBeNull();
-    expect(within(row).getByLabelText(list[2]!)).toBeTruthy();
-  });
-});
-
-describe("fitCount", () => {
-  it("keeps room for «+N» only when the pins overflow", () => {
-    expect(fitCount(3, [36, 36, 36], 124)).toBe(3);
-    expect(fitCount(4, [36, 36, 36, 36], 124)).toBe(1);
-    expect(fitCount(4, [36, 36, 36, 36], 0)).toBe(4);
-    expect(fitCount(2, [36], 50)).toBe(2);
+    expect(within(row).getByLabelText(`Ting ${MAX_SHOWN + 2}`)).toBeTruthy();
   });
 });
 

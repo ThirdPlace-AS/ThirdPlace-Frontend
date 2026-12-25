@@ -95,14 +95,15 @@ describe("Switch", () => {
     }
   });
 
-  // HIG review DS-02 (0839): the edge grey track with a white thumb off, the
-  // ink track with a white thumb on.
-  it("light mode: edge track off, ink track on, white thumb", () => {
+  // HIG review DS-02 (0839): the edge grey track off, the ink track with a
+  // white thumb on. Design audit 2026-12-25 (walk 4 item 34): the off thumb
+  // is the muted grey, so off has an edge on a white card.
+  it("light mode: edge track and grey thumb off, ink track and white thumb on", () => {
     act(() => setSchemePreference("light"));
     try {
       expect(colours(false)).toEqual({
         track: palette.light.edge,
-        thumb: palette.light.surface,
+        thumb: palette.light.muted,
       });
       screen.unmount();
       expect(colours(true)).toEqual({

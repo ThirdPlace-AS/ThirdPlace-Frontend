@@ -37,6 +37,7 @@ import { ErrorLine } from "@/components/auth/ErrorLine";
 import { AreaChips } from "@/components/pickers/AreaChips";
 import {
   Button,
+  Chip,
   ICON_SLOP,
   Icon,
   type IconName,
@@ -65,7 +66,7 @@ import { draftOf, dropDraft, useOnbDraft, type OnbDraft } from "../draft";
 import { AGE, AREA, INTRO, PB } from "../flow";
 import { OnbStage } from "../motion/stage";
 import { rectOf } from "../motion/TokenFlight";
-import { areaBySlug, areaSlug } from "./area";
+import { areaBySlug, areaSlug, nearestAreaToPhone, type NearMe } from "./area";
 import { ONB_BODY, OnbPage, OnbTitle, useScrollToWhileTyping } from "./OnbPage";
 import { PauseSentence, type Bit } from "./PauseSentence";
 import type { StepDefs, StepPageProps } from "./types";
@@ -969,6 +970,14 @@ function UnderPage() {
 /** The sign's board, in % of the drawing (the prototype's .sgnm). */
 const SIGN_BOX = [34, 33, 46, 22] as const;
 
+/** Why «Nær meg» chose nothing, in the step's error line. */
+const NEAR_ME_MSG: Record<Extract<NearMe, { none: string }>["none"], string> = {
+  denied: "Fikk ikke tilgang til posisjonen. Velg et område under.", // [F]
+  unavailable: "Fant ikke posisjonen din. Velg et område under.", // [F]
+  "no-fix": "Fant ikke posisjonen din. Velg et område under.", // [F]
+  outside: "Fant ingen områder i nærheten. Velg et område under.", // [F]
+};
+
 function AreaPage(_: StepPageProps) {
   const slug = useOnbDraft((s) => s.area);
   const patch = useOnbDraft((s) => s.patch);
@@ -983,9 +992,15 @@ function AreaPage(_: StepPageProps) {
   const nl = Math.max(7, a ? [...a.name].length : 7);
   const fs = Math.max(6.5, Math.min(w * 0.066, (w * 0.68) / nl));
 
+  // «Nær meg»'s state (below): looking, why it found nothing, what it chose.
+  const [locating, setLocating] = useState(false);
+  const [nearMsg, setNearMsg] = useState<string | null>(null);
+  const [nearSlug, setNearSlug] = useState<string | null>(null);
+
   // One choice; a tap on the picked area takes it off again.
   const pick = useCallback(
     (area: { name: string; coord: [number, number] }) => {
+      setNearMsg(null);
       const s = areaSlug(area);
       if (s === useOnbDraft.getState().area) {
         patch({ area: null });
@@ -999,6 +1014,43 @@ function AreaPage(_: StepPageProps) {
     },
     [patch],
   );
+
+  // «Nær meg» (walk 4, user 2026-12-25): the area nearest the phone, asked
+  // for once on a tap. No answer leaves the choice as it was and says why
+  // in the step's error line; nothing but the chosen area is kept.
+  const alive = useRef(true);
+  useEffect(
+    () => () => {
+      alive.current = false;
+    },
+    [],
+  );
+  const nearMe = useCallback(async () => {
+    if (locating) return;
+    // As an area chip: a tap on the picked one takes it off again.
+    if (slug && slug === nearSlug) {
+      patch({ area: null });
+      resetOrigin();
+      setNearSlug(null);
+      AccessibilityInfo.announceForAccessibility("Ingen område er valgt."); // [F]
+      return;
+    }
+    setLocating(true);
+    setNearMsg(null);
+    AccessibilityInfo.announceForAccessibility("Finner posisjonen din."); // [F]
+    const r = await nearestAreaToPhone();
+    if (!alive.current) return;
+    setLocating(false);
+    if ("area" in r) {
+      const s = areaSlug(r.area);
+      patch({ area: s });
+      setOriginArea(r.area.coord);
+      setNearSlug(s);
+      AccessibilityInfo.announceForAccessibility(`${r.area.name} er valgt.`); // [F]
+    } else {
+      setNearMsg(NEAR_ME_MSG[r.none]);
+    }
+  }, [locating, patch, slug, nearSlug]);
 
   // The search keeps the drawing (round 32: a search field is the exception).
   const art = (
@@ -1043,6 +1095,20 @@ function AreaPage(_: StepPageProps) {
           maxLength={SEARCH_MAX}
           accessibilityLabel="Søk etter område"
         />
+      </View>
+      <View className="gap-2">
+        <View className="flex-row">
+          <Chip
+            label="Nær meg" // [F]
+            icon="location-outline"
+            selected={!!slug && slug === nearSlug}
+            disabled={locating}
+            onPress={() => void nearMe()}
+            accessibilityHint="Velger området nærmest deg" // [F]
+            testID="area-near-me"
+          />
+        </View>
+        {nearMsg ? <ErrorLine>{nearMsg}</ErrorLine> : null}
       </View>
       <AreaChips
         value={a?.name ?? null}
