@@ -82,6 +82,11 @@ const HIDE_EASE = Easing.bezier(...easing.exit);
 
 // Memoised (speed pass 0345): the map screen passes stable props, so this
 // sheet renders only when its list, selection or state really change.
+// The area line and «N treff» stack with no gap: each keeps the slop away
+// from the other, so a tap on either line reaches its own action.
+const AREA_SLOP = { ...LINK_SLOP, bottom: 0 } as const;
+const COUNT_SLOP = { ...LINK_SLOP, top: 0 } as const;
+
 export const MapBrowseSheet = memo(function MapBrowseSheet({
   items,
   selectedMarkerId,
@@ -350,7 +355,10 @@ export const MapBrowseSheet = memo(function MapBrowseSheet({
                   accessibilityHint="Velg posisjon"
                   onPress={onAreaPress}
                   disabled={!onAreaPress}
-                  hitSlop={LINK_SLOP}
+                  // No slop below: «N treff» sits right under it, and its
+                  // slop above won the taps on most of this line (map check
+                  // 2026-12-25: «Oslo» pulled the list up instead).
+                  hitSlop={AREA_SLOP}
                   feedback="dim"
                   className="max-w-full"
                   contentClassName="flex-row items-center gap-1"
@@ -375,7 +383,7 @@ export const MapBrowseSheet = memo(function MapBrowseSheet({
                     accessibilityLabel={`${items.length} treff`}
                     accessibilityHint="Viser listen"
                     onPress={showList}
-                    hitSlop={LINK_SLOP}
+                    hitSlop={COUNT_SLOP}
                     feedback="dim"
                   >
                     <Text variant="caption" weight="semibold" tone="muted">
@@ -386,12 +394,14 @@ export const MapBrowseSheet = memo(function MapBrowseSheet({
               </View>
             </View>
             <View className="flex-row items-center gap-2">
-              {/* Fixture weather (MockWeather), not a live reading. */}
-
+              {/* Fixture weather (MockWeather), not a live reading. Plain
+                  icon and number, as Apple Maps and Google Maps show it: it
+                  has no action, and the bordered pill it was read as a chip
+                  to tap (map check 2026-12-25). */}
               <View
                 accessible
                 accessibilityLabel={`Vær: ${weather.label}, ${weather.tempC} grader`}
-                className="flex-row items-center gap-2 rounded-full border border-line bg-surface px-3 py-1"
+                className="flex-row items-center gap-1"
               >
                 <Icon
                   name={weather.icon as keyof typeof Ionicons.glyphMap}
