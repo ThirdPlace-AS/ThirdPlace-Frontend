@@ -19,6 +19,8 @@ import { getActiveBusinessId, resetActiveAccount } from "@/lib/activeAccount";
 import { getMyProfile } from "@/lib/myProfile";
 
 const mockPush = jest.fn();
+const mockDismissTo = jest.fn();
+const mockCanDismiss = jest.fn(() => false);
 jest.mock("expo-router", () => ({
   router: {
     push: (h: unknown) => mockPush(h),
@@ -26,6 +28,8 @@ jest.mock("expo-router", () => ({
     replace: jest.fn(),
     navigate: jest.fn(),
     canGoBack: () => true,
+    canDismiss: () => mockCanDismiss(),
+    dismissTo: (h: unknown) => mockDismissTo(h),
   },
   // Profil's status bar style follows focus (0873).
   useFocusEffect: () => {},
@@ -47,6 +51,8 @@ afterEach(() => {
     resetActiveAccount();
   });
   mockPush.mockClear();
+  mockDismissTo.mockClear();
+  mockCanDismiss.mockReturnValue(false);
   jest.useRealTimers();
 });
 
@@ -86,27 +92,45 @@ describe("Bytt konto", () => {
     ).toBeGreaterThan(0);
   });
 
-  it("picking the business switches and opens Arbeidsflate", () => {
+  // Business review 2026-12-25 (B-08): the Profil tab itself turns into the
+  // business's Arbeidsflate, so the pick no longer pushes /workspace; the
+  // switch waits for the sheet to leave (tests/activeAccountTab.test.tsx
+  // covers the tab).
+  it("picking the business switches once the sheet has left, no page pushed", () => {
     jest.useFakeTimers();
     render(<ProfileScreen />, { wrapper });
     act(() => openAccountSheet());
     fireEvent.press(
       screen.getByRole("button", { name: `${biz.name}, Bedrift` }),
     );
-    expect(getActiveBusinessId()).toBe(biz.id);
     act(() => jest.advanceTimersByTime(300));
-    expect(mockPush).toHaveBeenLastCalledWith("/workspace");
+    expect(getActiveBusinessId()).toBe(biz.id);
+    expect(mockPush).not.toHaveBeenCalled();
   });
 
   it("picking personal switches back and stays", () => {
+    jest.useFakeTimers();
     render(<ProfileScreen />, { wrapper });
     act(() => openAccountSheet());
     fireEvent.press(
       screen.getByRole("button", { name: `${biz.name}, Bedrift` }),
     );
+    act(() => jest.advanceTimersByTime(300));
     act(() => openAccountSheet());
     fireEvent.press(screen.getByRole("button", { name: `${me()}, Utforsker` }));
+    act(() => jest.advanceTimersByTime(300));
     expect(getActiveBusinessId()).toBeNull();
+    expect(mockDismissTo).not.toHaveBeenCalled();
+  });
+
+  it("picking personal from a pushed Arbeidsflate goes back to the Profil tab", () => {
+    jest.useFakeTimers();
+    mockCanDismiss.mockReturnValue(true);
+    render(<ProfileScreen />, { wrapper });
+    act(() => openAccountSheet());
+    fireEvent.press(screen.getByRole("button", { name: `${me()}, Utforsker` }));
+    act(() => jest.advanceTimersByTime(300));
+    expect(mockDismissTo).toHaveBeenLastCalledWith("/profile");
   });
 
   it("manages accounts", () => {

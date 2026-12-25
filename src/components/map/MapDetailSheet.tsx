@@ -56,6 +56,7 @@ import {
   useSheetChrome,
 } from "@/components/ui";
 import { SignInPrompt } from "@/components/SignInPrompt";
+import { placeIdOfKey, useOwnBusiness } from "@/components/place/PlacePage";
 import { PageScrollContext, scrollAnchorIn } from "@/components/pageScroll";
 import { PAGE_BAR_ROW } from "@/components/experience/ExperiencePage";
 import { chatForPlace, experienceById, placeById } from "@/fixtures";
@@ -991,6 +992,8 @@ function ShareSave({
   const { isSaved, toggle } = useMapSaved();
   const [promptOpen, setPromptOpen] = useState(false);
   const saved = isSaved(info.savedKey);
+  // No bookmark of your own place (business review 2026-12-25, B-46).
+  const own = useOwnBusiness(placeIdOfKey(info.savedKey)) != null;
   return (
     <>
       <IconButton
@@ -1003,13 +1006,17 @@ function ShareSave({
       />
       {/* Lagre is a bookmark, as on the cards; a heart means a like
           (controls review 2026-12-24 item 43). */}
-      <HeartToggle
-        kind="bookmark"
-        selected={saved}
-        size={size}
-        variant="ghost"
-        onToggle={() => (isGuest ? setPromptOpen(true) : toggle(info.savedKey))}
-      />
+      {own ? null : (
+        <HeartToggle
+          kind="bookmark"
+          selected={saved}
+          size={size}
+          variant="ghost"
+          onToggle={() =>
+            isGuest ? setPromptOpen(true) : toggle(info.savedKey)
+          }
+        />
+      )}
       <SignInPrompt
         visible={promptOpen}
         onClose={() => setPromptOpen(false)}

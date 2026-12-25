@@ -64,14 +64,17 @@ describe("PlacePage", () => {
     expect(screen.getByText(distanceLabelFor(p1.coord))).toBeTruthy();
   });
 
+  // p1 is the demo person's own café (b1), so a visitor's page is p6's
+  // (business review 2026-12-25, B-46: no review of your own place).
   it("links to all reviews, writing a review and nearby places", () => {
     const onNavigate = jest.fn();
-    render(<PlacePage place={p1} onNavigate={onNavigate} />, { wrapper });
+    const p6 = placeById("p6")!;
+    render(<PlacePage place={p6} onNavigate={onNavigate} />, { wrapper });
     fireEvent.press(screen.getByText("Vis alle vurderinger"));
-    expect(onNavigate).toHaveBeenCalledWith("/place/p1/reviews");
+    expect(onNavigate).toHaveBeenCalledWith("/place/p6/reviews");
     fireEvent.press(screen.getByText("Skriv en anmeldelse"));
-    expect(onNavigate).toHaveBeenCalledWith("/review/place/p1");
-    const near = nearbyPlaces(p1)[0]!;
+    expect(onNavigate).toHaveBeenCalledWith("/review/place/p6");
+    const near = nearbyPlaces(p6)[0]!;
     fireEvent.press(
       screen.getByRole("button", { name: `${near.name}, ${near.category}` }),
     );

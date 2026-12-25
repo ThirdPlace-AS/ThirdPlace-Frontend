@@ -1,11 +1,13 @@
-import { router, type Href } from "expo-router";
+import { router } from "expo-router";
 import { View } from "react-native";
 import { createStore, useStore } from "zustand";
 
+import { useGuestMode } from "@/components/map/hooks/useGuestMode";
 import {
   Avatar,
   Icon,
   IconDisc,
+  type IconName,
   Pressable as UIPressable,
   Sheet,
   Text,
@@ -15,10 +17,13 @@ import {
   switchToPersonal,
   useActiveBusinessId,
 } from "@/lib/activeAccount";
-import { placeById } from "@/fixtures";
+import { placeById, type MockBusiness } from "@/fixtures";
 import { coverForPlace, libThumb } from "@/fixtures/images";
 import { photoSource, useMyProfile } from "@/lib/myProfile";
-import { useBusinessAccount } from "@/lib/ownedBusinesses";
+import {
+  useBusinessAccount,
+  type BusinessAccount,
+} from "@/lib/ownedBusinesses";
 import { presentation } from "@/theme";
 
 // The account switcher (review 2026-11-18 PR-08, 0526): a long press on the
@@ -48,6 +53,28 @@ export function useAccountSheetOpen(): boolean {
   return useStore(store, selectOpen);
 }
 
+/** The business account you act as, or null while you act as yourself
+ *  (business review 2026-12-25, B-08): the Profil tab shows its picture and
+ *  its Arbeidsflate while it is active. A guest acts as no one. */
+export function useActiveBusinessAccount(): BusinessAccount | null {
+  const { isGuest } = useGuestMode();
+  const activeId = useActiveBusinessId();
+  const acct = useBusinessAccount();
+  return !isGuest && acct && activeId === acct.business.id ? acct : null;
+}
+
+/** A business account's picture: the place it runs (B-09), as Instagram
+ *  shows a business account's photo; the business glyph without one. */
+export function businessAvatar(business: MockBusiness): {
+  source?: ReturnType<typeof libThumb>;
+  icon?: IconName;
+} {
+  const place = placeById(business.placeId);
+  return place
+    ? { source: libThumb(coverForPlace(place)) }
+    : { icon: "tp-business" };
+}
+
 /** The account you act as, for the chip and the sheet. */
 function useActiveAccount() {
   const me = useMyProfile();
@@ -66,16 +93,17 @@ type Row = {
   onPress: () => void;
 };
 
-/** The linked accounts (PDF p27). Picking the business opens its
- *  Arbeidsflate, as the switcher always did; picking the personal account
- *  stays on Profil. */
+/** The linked accounts (PDF p27). The Profil tab shows the account you
+ *  pick (B-08): the business's Arbeidsflate or your own profile. The switch
+ *  waits for the sheet to leave, as the tab's screen changes under it.
+ *  Picking yourself from an Arbeidsflate opened as a page goes back to the
+ *  Profil tab. */
 export function AccountSheet() {
   const open = useAccountSheetOpen();
   const { me, biz: active, acct } = useActiveAccount();
   // The business this person runs (0638): the demo person's first one, or
   // what a new account set up in business onboarding; none, no row.
   const biz = acct?.business;
-  const bizPlace = biz ? placeById(biz.placeId) : undefined;
   const afterClose = (go: () => void) => {
     closeAccountSheet();
     // The sheet leaves first (its exit is 200 ms), then the page opens.
@@ -95,10 +123,11 @@ export function AccountSheet() {
           decorative
         />
       ),
-      onPress: () => {
-        switchToPersonal();
-        closeAccountSheet();
-      },
+      onPress: () =>
+        afterClose(() => {
+          switchToPersonal();
+          if (router.canDismiss()) router.dismissTo("/profile");
+        }),
     },
   ];
   if (biz) {
@@ -113,16 +142,12 @@ export function AccountSheet() {
         // business account's photo.
         <Avatar
           name={acct?.title ?? biz.name}
-          source={bizPlace ? libThumb(coverForPlace(bizPlace)) : undefined}
-          icon={bizPlace ? undefined : "tp-business"}
+          {...businessAvatar(biz)}
           size="md"
           decorative
         />
       ),
-      onPress: () => {
-        switchToBusiness(biz.id);
-        afterClose(() => router.push("/workspace" as Href));
-      },
+      onPress: () => afterClose(() => switchToBusiness(biz.id)),
     });
   }
   return (

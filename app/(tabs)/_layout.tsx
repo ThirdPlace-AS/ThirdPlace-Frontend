@@ -13,7 +13,10 @@ import { AddTabIcon } from "@/components/AddTabIcon";
 import { useGuestMode } from "@/components/map/hooks/useGuestMode";
 import { Icon, type IconName } from "@/components/ui";
 import { useUnreadChatCount } from "@/lib/chatReads";
-import { openAccountSheet } from "@/components/AccountSwitcher";
+import {
+  openAccountSheet,
+  useActiveBusinessAccount,
+} from "@/components/AccountSwitcher";
 import { markHintSeen } from "@/lib/hints";
 import { TabFade } from "@/components/TabFade";
 import { useAddFlowOpen } from "@/lib/addFlow";
@@ -149,6 +152,8 @@ export default function TabsLayout() {
   // A guest has no chats of their own (IJ2): no count on the tab.
   const { isGuest } = useGuestMode();
   const unreadChats = isGuest ? 0 : demoUnread;
+  // The business account Profil shows while it is active (B-08).
+  const activeBusiness = useActiveBusinessAccount();
   // The tab badge is a fixed-size mark (react-navigation scales its text
   // with the phone but not its circle): divide the phone's scale back out.
   const { fontScale } = useWindowDimensions();
@@ -275,7 +280,11 @@ export default function TabsLayout() {
         }}
         options={{
           title: "Profil",
-          tabBarAccessibilityLabel: "Profil",
+          // The account the tab shows (B-08): its photo is the business's
+          // while one is active, so its name is read with the tab's.
+          tabBarAccessibilityLabel: activeBusiness
+            ? `Profil, ${activeBusiness.title}`
+            : "Profil",
           // The long press, named for the screen reader (controls review
           // 2026-12-24, item 125): TalkBack reads «dobbelttrykk og hold for å
           // Bytt konto», VoiceOver lists it under Handlinger.

@@ -14,6 +14,7 @@ import { SignInPrompt } from "@/components/SignInPrompt";
 import { showToast } from "@/components/Toast";
 import { confirmToast } from "@/copy/confirm";
 import { BACK_ICON, HeartToggle, IconButton, Text } from "@/components/ui";
+import { placeIdOfKey, useOwnBusiness } from "@/components/place/PlacePage";
 import { goBackOr } from "@/lib/navigation";
 
 // One md IconButton (40): the right side has one more button than the left.
@@ -38,6 +39,8 @@ export function PageTopBar({
   const { isSaved, toggle } = useMapSaved();
   const [signIn, setSignIn] = useState(false);
   const saved = isSaved(savedKey);
+  // No bookmark of your own place (business review 2026-12-25, B-46).
+  const own = useOwnBusiness(placeIdOfKey(savedKey)) != null;
   return (
     <View
       className="flex-row items-center gap-1 border-b border-line bg-background px-2"
@@ -50,7 +53,7 @@ export function PageTopBar({
       />
       {/* Balances Del + Lagre on the right so the caption sits on the
           screen's centre line, not left of it. */}
-      <View style={{ width: CAPTION_BALANCE }} />
+      {own ? null : <View style={{ width: CAPTION_BALANCE }} />}
       <Text
         variant="caption"
         weight="semibold"
@@ -71,26 +74,28 @@ export function PageTopBar({
       />
       {/* Save is the bookmark everywhere (controls review 2026-12-24, item 43;
           the heart is Sveip's like), and says so when it saves (item 47). */}
-      <HeartToggle
-        kind="bookmark"
-        selected={saved}
-        variant="ghost"
-        onToggle={() => {
-          if (isGuest) return setSignIn(true);
-          toggle(savedKey);
-          showToast(
-            saved
-              ? { title: "Fjernet fra Lagret", icon: "bookmark-outline" }
-              : {
-                  ...confirmToast.saved,
-                  action: {
-                    label: "Vis lagrede",
-                    onPress: () => router.push("/saved" as Href),
+      {own ? null : (
+        <HeartToggle
+          kind="bookmark"
+          selected={saved}
+          variant="ghost"
+          onToggle={() => {
+            if (isGuest) return setSignIn(true);
+            toggle(savedKey);
+            showToast(
+              saved
+                ? { title: "Fjernet fra Lagret", icon: "bookmark-outline" }
+                : {
+                    ...confirmToast.saved,
+                    action: {
+                      label: "Vis lagrede",
+                      onPress: () => router.push("/saved" as Href),
+                    },
                   },
-                },
-          );
-        }}
-      />
+            );
+          }}
+        />
+      )}
       <SignInPrompt
         visible={signIn}
         onClose={() => setSignIn(false)}

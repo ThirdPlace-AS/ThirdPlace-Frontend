@@ -71,7 +71,7 @@ const addExperience = () =>
 // Layout (business review B-01–B-07, after Shopify Home and Airbnb Today):
 // what is left to do, today, three figures, one primary action, then the
 // pages as one grouped list. The personal account is the header's avatar.
-function WorkspaceHubContent() {
+function WorkspaceHubContent({ tabRoot }: { tabRoot?: boolean }) {
   const acct = useBusinessAccount();
   const BIZ = acct?.business;
   const verified = useBusinessVerified(BIZ);
@@ -133,6 +133,8 @@ function WorkspaceHubContent() {
       <Header
         title={acct?.title ?? "Bedrift"}
         size="page"
+        // In the Profil tab (B-08) the hub is the tab root: no back arrow.
+        back={!tabRoot}
         trailing={<AccountButton />}
       />
       <ScrollView contentContainerClassName={pageBody.sections}>
@@ -863,7 +865,7 @@ function LocationRow({ business: b }: { business: MockBusiness }) {
 }
 
 // Account-only (review 2026-11-18, IJ2): a guest sees the lock.
-export function WorkspaceHub() {
+export function WorkspaceHub({ tabRoot }: { tabRoot?: boolean } = {}) {
   return (
     <GuestPage
       title="Bedrift"
@@ -871,7 +873,7 @@ export function WorkspaceHub() {
       message="Logg inn for å se arbeidsflaten."
       action="se arbeidsflaten"
     >
-      <WorkspaceHubContent />
+      <WorkspaceHubContent tabRoot={tabRoot} />
     </GuestPage>
   );
 }

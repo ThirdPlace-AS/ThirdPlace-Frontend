@@ -39,13 +39,19 @@ import { placeOwner } from "@/lib/stories";
 import { usePageScroll } from "@/components/pageScroll";
 import { ReviewsSection } from "@/components/reviews/ReviewsSection";
 import {
+  Button,
+  Card,
   Divider,
   Icon,
   LoadingImage,
   Text,
   Pressable as UIPressable,
   LINK_SLOP,
+  Tag,
 } from "@/components/ui";
+import { useGuestMode } from "@/components/map/hooks/useGuestMode";
+import { switchToBusiness } from "@/lib/activeAccount";
+import { useOwnedBusinesses } from "@/lib/ownedBusinesses";
 import {
   PLACE_KIND_LABEL,
   businessForPlace,
@@ -60,6 +66,7 @@ import {
   priceBandFor,
   ratingOf,
   reviewsForPlace,
+  type MockBusiness,
   type MockPlace,
 } from "@/fixtures";
 import { useCreatedVersion } from "@/fixtures/created";
@@ -86,20 +93,60 @@ import { NEARBY_M, distanceMeters } from "@/lib/distance";
 import { distanceLabelFor, useOrigin } from "@/lib/origin";
 import { whenLabel } from "@/lib/whenLabel";
 
+/** The signed-in person's business that runs this place, if any (business
+ *  review 2026-12-25, B-46): its owner sees the page without Lagre and
+ *  «Skriv en anmeldelse», with a way to its Arbeidsflate. A guest owns
+ *  nothing. */
+export function useOwnBusiness(
+  placeId: string | undefined,
+): MockBusiness | undefined {
+  const { isGuest } = useGuestMode();
+  const owned = useOwnedBusinesses();
+  if (isGuest || !placeId) return undefined;
+  return owned.find((b) => b.placeId === placeId);
+}
+
+/** The place a saved-store key names (`markerId("place", id)`), else
+ *  undefined: the page top bars know their page only by that key. */
+export function placeIdOfKey(key: string): string | undefined {
+  return key.startsWith("place:") ? key.slice("place:".length) : undefined;
+}
+
+/** The owner's way to their business's Arbeidsflate (B-46). It acts as the
+ *  business, so the hub shows this one (B-08). */
+function OwnerCard({
+  business,
+  onNavigate,
+}: {
+  business: MockBusiness;
+  onNavigate: (href: Href) => void;
+}) {
+  return (
+    <Card className="flex-row items-center gap-3">
+      <Text variant="body" weight="semibold" className="flex-1">
+        Dette er din bedrift
+      </Text>
+      <Button
+        label="Arbeidsflate"
+        variant="secondary"
+        size="sm"
+        // Not full width: the line beside it needs the room (phone check
+        // 2026-12-25 drew the card tall with the text squeezed out).
+        fullWidth={false}
+        onPress={() => {
+          switchToBusiness(business.id);
+          onNavigate("/workspace" as Href);
+        }}
+      />
+    </Card>
+  );
+}
+
 /** "✓ Verifisert" under a verified business's name (PDF p6). */
 function VerifiedChip() {
-  return (
-    <View
-      // The same small pill as the tags beside it (0614). The row reads it
-      // out as «Verifisert bedrift» with the tags.
-      className="flex-row items-center gap-1 rounded-sm bg-success/15 px-2 py-1"
-    >
-      <Icon name="checkmark-circle" size="sm" tone="success" />
-      <Text variant="caption" weight="semibold" tone="success">
-        Verifisert
-      </Text>
-    </View>
-  );
+  // The same small tag as the ones beside it (0614). The row reads it out
+  // as «Verifisert bedrift» with the tags.
+  return <Tag label="Verifisert" tone="success" icon="checkmark-circle" />;
 }
 
 /** Chips: vibes, then tags not already a vibe (each once). */
@@ -240,6 +287,8 @@ export function PlacePage({
   // Phase 19: who runs it, what happens here, which groups meet here.
   const business =
     place.kind === "bedrift" ? businessForPlace(place.id) : undefined;
+  // The owner's view (B-46): no review of their own place.
+  const ownBusiness = useOwnBusiness(place.id);
   const org =
     place.kind === "organisasjon" ? organizationForPlace(place.id) : undefined;
   const contact = org ? personById(org.contactPersonId) : undefined;
@@ -314,11 +363,7 @@ export function PlacePage({
           so its verified mark sits here, as PDF p6 draws it. */}
       {business?.verified ? <VerifiedChip /> : null}
       {chips.map((c) => (
-        <View key={c} className="rounded-sm bg-surfaceMuted px-2 py-1">
-          <Text variant="caption" weight="medium" tone="muted">
-            {c}
-          </Text>
-        </View>
+        <Tag key={c} label={c} />
       ))}
     </View>
   );
@@ -331,6 +376,9 @@ export function PlacePage({
 
       {first ? (
         <>
+          {ownBusiness ? (
+            <OwnerCard business={ownBusiness} onNavigate={onNavigate} />
+          ) : null}
           {account ? (
             // A business's or an organisation's place page is its profile
             // (one profile, 0370): the account header, as a community's and
@@ -480,10 +528,14 @@ export function PlacePage({
               reviews={reviews}
               onShowAll={() => onNavigate(reviewsHref)}
               // Beside the reviews, not in the footer (controls review
-              // 2026-12-24, item 51).
-              onWrite={gate("skrive en anmeldelse", () =>
-                onNavigate(`/review/place/${place.id}` as Href),
-              )}
+              // 2026-12-24, item 51). Not on the owner's own place (B-46).
+              onWrite={
+                ownBusiness
+                  ? undefined
+                  : gate("skrive en anmeldelse", () =>
+                      onNavigate(`/review/place/${place.id}` as Href),
+                    )
+              }
             />
           </View>
 

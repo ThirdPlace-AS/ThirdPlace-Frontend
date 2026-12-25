@@ -44,15 +44,33 @@ export function Header({
 }) {
   const large = size === "large";
   const titleWrap = useTitleWrap();
+  if (size === "page" && back === false) {
+    // A hub that is a tab root (the business hub in Profil, B-08): no back
+    // row, so the large title and its actions share one line, like a tab's
+    // large title (phone check 2026-12-25: the actions sat alone above it).
+    return (
+      <View
+        className={`min-h-12 flex-row items-center gap-3 pb-2 ${inset ? "px-gutter" : ""}`}
+      >
+        <Text
+          variant="h1"
+          accessibilityRole="header"
+          numberOfLines={2}
+          className="flex-1"
+        >
+          {title}
+        </Text>
+        {trailing ? (
+          <View className="flex-row items-center gap-1">{trailing}</View>
+        ) : null}
+      </View>
+    );
+  }
   if (size === "page") {
     return (
       <View className={`gap-4 pb-2 ${inset ? "px-gutter" : ""}`}>
         <View className="min-h-12 flex-row items-center justify-between">
-          {back === false ? (
-            <View />
-          ) : (
-            <IconButton icon={BACK_ICON} label="Tilbake" onPress={onBack} />
-          )}
+          <IconButton icon={BACK_ICON} label="Tilbake" onPress={onBack} />
           {trailing ? (
             <View className="flex-row items-center gap-1">{trailing}</View>
           ) : null}
