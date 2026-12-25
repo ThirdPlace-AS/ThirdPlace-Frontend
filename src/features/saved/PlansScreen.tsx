@@ -51,6 +51,13 @@ const TAB_NOTE: Partial<Record<MockPlanState, string>> = {
   past: "Du deltok",
 };
 
+const EMPTY_TITLE: Record<MockPlanState, string> = {
+  upcoming: "Ingen kommende planer",
+  waitlisted: "Du står ikke på noen venteliste",
+  past: "Ingen tidligere planer",
+  cancelled: "Ingen avlyste planer",
+};
+
 function planMeta(when: string, plan: { state: MockPlanState; note: string }) {
   return plan.note === TAB_NOTE[plan.state] ? when : `${when} · ${plan.note}`;
 }
@@ -191,11 +198,16 @@ function PlansContent() {
           <EmptyState
             icon="calendar-outline"
             illustration={<Illustration name="emptyPlans" />}
-            title="Ingen planer her"
+            // The title names the open tab, and the line under it shows
+            // only on Kommende: «Opplevelser du blir med på dukker opp her»
+            // under Avlyst read as if joining fills that tab.
+            title={
+              monthView && day ? "Ingen planer denne dagen" : EMPTY_TITLE[tab]
+            }
             message={
-              monthView && day
-                ? "Ingen planer denne dagen."
-                : "Opplevelser du blir med på dukker opp her."
+              tab === "upcoming" && !(monthView && day)
+                ? "Opplevelser du blir med på dukker opp her."
+                : undefined
             }
             actionLabel="Utforsk kartet"
             onAction={() => router.navigate("/map")}

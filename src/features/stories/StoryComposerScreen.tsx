@@ -111,7 +111,7 @@ export default function StoryComposerScreen() {
       ) : null}
 
       {picked ? (
-        <View className="items-center">
+        <View className="items-center gap-2">
           <View
             className="w-2/3 overflow-hidden rounded-md bg-scrim"
             style={PREVIEW}
@@ -205,9 +205,11 @@ export default function StoryComposerScreen() {
           contentClassName="items-center justify-center gap-3 rounded-md border-2 border-dashed border-line bg-surfaceMuted p-6"
           contentStyle={PREVIEW}
         >
+          {/* The empty frame's one mark, at a size that reads across a
+              phone-shaped tile (it was the 20 px of a row icon). */}
           <Icon
             name={canPlayVideo() ? "images-outline" : "image-outline"}
-            size="md"
+            size="xl"
           />
           <Text variant="label" className="text-center">
             {canPlayVideo() ? "Velg bilde eller video" : "Velg bilde"}

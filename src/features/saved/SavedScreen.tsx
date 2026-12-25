@@ -38,7 +38,7 @@ import { whenLabel } from "@/lib/whenLabel";
 import type { PhotoSource } from "@/fixtures/photoSource";
 // The list's padding and gaps as a style (review of the speed pass: no
 // className on an animated component); the values the classes
-// "gap-2 px-gutter pb-12 flex-grow" resolve to (true px since 0427).
+// "gap-4 px-gutter pb-12 flex-grow" resolve to (true px since 0427).
 const LIST_CONTENT = {
   gap: 16,
   paddingHorizontal: gutterPx,
@@ -357,7 +357,7 @@ export default function SavedScreen() {
                           </View>
                         )}
                       </View>
-                      <View>
+                      <View className="gap-1">
                         <Text variant="label" numberOfLines={2}>
                           {item.title}
                         </Text>

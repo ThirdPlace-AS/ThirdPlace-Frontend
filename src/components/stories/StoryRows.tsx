@@ -140,7 +140,9 @@ export function HighlightsRow({
   const list = highlightsOf(state, ownerId);
   if (list.length === 0) return null;
   return (
-    <View className="gap-2">
+    // 12 under the heading, as Arrangerer below it (DESIGN_SYSTEM.md
+    // "Spacing": a heading and its block).
+    <View className="gap-3">
       <Text variant="label" accessibilityRole="header" className="px-gutter">
         Høydepunkter
       </Text>

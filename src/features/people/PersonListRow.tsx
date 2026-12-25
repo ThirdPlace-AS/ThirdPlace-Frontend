@@ -1,11 +1,13 @@
 // One person in a list (Følgere / Følger, Venner; PDF p13): photo, name and
-// one line, opening the person's page, with an action at the end. The row is a
-// View, so the action is a sibling of the pressable part, never nested in it
-// (nested pressables are invalid DOM in the web bundle).
+// one line, opening the person's page, with an action at the end. A plain row
+// on the page, as Instagram's and X's follow lists (component pass
+// 2026-12-25: a card round every person boxed a list of people in). The row
+// is a View, so the action is a sibling of the pressable part, never nested
+// in it (nested pressables are invalid DOM in the web bundle).
 import type { ReactNode } from "react";
 import { View } from "react-native";
 
-import { Avatar, Card, Pressable, Text } from "@/components/ui";
+import { Avatar, Pressable, Text } from "@/components/ui";
 import type { MockPerson } from "@/fixtures";
 import { libImage } from "@/fixtures/images";
 
@@ -23,7 +25,7 @@ export function PersonListRow({
   action: ReactNode;
 }) {
   return (
-    <Card className="flex-row items-center gap-3 px-3 py-3" padding="none">
+    <View className="min-h-target flex-row items-center gap-3 py-1">
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`${person.name}, ${line}`}
@@ -50,6 +52,6 @@ export function PersonListRow({
         </View>
       </Pressable>
       {action}
-    </Card>
+    </View>
   );
 }

@@ -246,7 +246,9 @@ function MemoryWall({ items }: { items: readonly Memory[] }) {
             style={styles.gridFade}
             pointerEvents="none"
           />
-          <View className="absolute left-1 top-1 flex-row items-center gap-1 rounded-full bg-ink/60 px-2 py-1">
+          {/* The scrim, not ink: ink turns white in dark mode, and the
+              white words sat on a white pill. */}
+          <View className="absolute left-1 top-1 flex-row items-center gap-1 rounded-full bg-scrim/60 px-2 py-1">
             <Icon
               name={it.role === "Arrangert" ? "flag" : "checkmark"}
               size="sm"

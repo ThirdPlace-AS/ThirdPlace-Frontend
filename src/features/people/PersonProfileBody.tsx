@@ -216,7 +216,9 @@ export function PersonProfileBody({
             <InterestsRow interests={interests} shared={shared} />
             {sharedCount > 0 ? (
               <View className="flex-row items-center gap-1">
-                <Icon name="sparkles" size="sm" tone="muted" />
+                {/* A ring, as the shared pins wear one (no sparkle glyphs:
+                    DESIGN_SYSTEM.md §3 Icons). */}
+                <Icon name="ellipse-outline" size="sm" tone="ink" />
                 <Text variant="caption" tone="muted">
                   Felles interesser
                 </Text>
@@ -401,7 +403,8 @@ function InterestsRow({
             accessibilityHint="Viser alle interessene"
             onPress={() => setAll(true)}
             hitSlop={8}
-            className="ml-auto h-9 items-center justify-center rounded-full bg-surface px-3"
+            // A muted fill: white on the white page drew no pill at all.
+            className="ml-auto h-9 items-center justify-center rounded-full bg-surfaceMuted px-3"
             style={{ minWidth: MORE_W - 8 }}
           >
             <Text variant="caption" weight="bold">

@@ -102,7 +102,8 @@ export default function PersonFollowsScreen() {
   );
 }
 
-// You in someone's list: your photo and "Deg", opening Profil.
+// You in someone's list: your photo and "Deg", opening Profil; a plain row
+// like the people under it (PersonListRow).
 function YouRow({
   name,
   avatar,
@@ -118,7 +119,7 @@ function YouRow({
       accessibilityLabel={`${name}, deg`}
       onPress={onPress}
       press="card"
-      contentClassName="flex-row items-center gap-3 rounded-md border border-line bg-surface px-3 py-3"
+      contentClassName="min-h-target flex-row items-center gap-3 py-1"
     >
       <Avatar name={name} source={avatar} size="md" decorative />
       <View className="flex-1">

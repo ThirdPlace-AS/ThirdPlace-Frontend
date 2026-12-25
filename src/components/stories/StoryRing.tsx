@@ -116,7 +116,8 @@ export function StoryCircle({
           accessibilityRole="button"
           accessibilityLabel="Ny historie"
           onPress={onAdd ?? onPress}
-          hitSlop={8}
+          // 21 px drawn, 48 to the finger (DESIGN_SYSTEM.md §4 targets).
+          hitSlop={14}
           className="absolute"
           style={{ top: outer - 24, right: 4 }}
           contentClassName="h-6 w-6 items-center justify-center rounded-full border-2 border-background bg-ink"
