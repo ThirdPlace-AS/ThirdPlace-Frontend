@@ -26,7 +26,9 @@ import {
   StepHeader,
   StickyFooter,
   Text,
+  TextLink,
 } from "@/components/ui";
+import { FooterReason } from "@/features/add/FooterReason";
 import { DiscardChangesSheet } from "@/components/DiscardChangesSheet";
 import { showToast } from "@/components/Toast";
 import { PinPreview } from "@/components/map/PinPreview";
@@ -799,21 +801,16 @@ function BusinessOnboardingFlow({
         {/* The search step moves on from its rows, so it has no button. */}
         {step === S_FIND ? null : (
           <StickyFooter>
-            {tried && missing && step !== S_PERSON ? (
-              <Text
-                variant="caption"
-                tone="danger"
-                accessibilityLiveRegion="polite"
-                className="pb-2"
-              >
-                {missing}
-              </Text>
-            ) : null}
             <Button
               label={adding && step === last ? "Legg til lokasjon" : cta}
               variant="ink"
               onPress={next}
             />
+            {/* What is missing, under the button as every footer says it
+                (design audit 2026-12-25). */}
+            {tried && missing && step !== S_PERSON ? (
+              <FooterReason text={missing} error />
+            ) : null}
           </StickyFooter>
         )}
       </KeyboardAvoider>
@@ -847,14 +844,15 @@ function ReviewPart({
         <Text variant="title" accessibilityRole="header">
           {title}
         </Text>
-        <Button
-          label="Endre"
-          variant="ghost"
-          size="sm"
-          fullWidth={false}
+        {/* «Endre» as a text link, as the Add preview's (design audit
+            2026-12-25: two looks for the same action). */}
+        <TextLink
+          accessibilityRole="button"
           accessibilityLabel={`Endre ${title.toLocaleLowerCase("nb")}`}
           onPress={onEdit}
-        />
+        >
+          <Text variant="label">Endre</Text>
+        </TextLink>
       </View>
       {filled.length === 0 ? (
         <Text variant="caption" tone="muted">

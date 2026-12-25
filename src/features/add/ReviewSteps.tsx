@@ -2,7 +2,16 @@ import { router, type Href } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
 
-import { Field, Icon, Screen, Tag, Text, Button } from "@/components/ui";
+import {
+  Button,
+  Field,
+  Icon,
+  IconDisc,
+  Screen,
+  Section,
+  Tag,
+  Text,
+} from "@/components/ui";
 import { ShareSheet } from "@/components/actions/ActionSheets";
 import {
   EditLinks,
@@ -146,13 +155,12 @@ function SummaryReview({
           {/* The rules as the group page shows them; written on Om
               gruppen. */}
           {draft.groupRules.trim() ? (
-            <View className="gap-1">
-              <Text variant="label">Regler</Text>
+            <Section title="Regler">
               <Text variant="body">{draft.groupRules.trim()}</Text>
               <EditLinks
                 links={[{ label: "reglene", onPress: () => onEdit("about") }]}
               />
-            </View>
+            </Section>
           ) : null}
         </>
       ) : (
@@ -242,9 +250,9 @@ export function SubmittedState({
   return (
     <Screen edges={["top"]}>
       <View className="flex-1 items-center justify-center gap-6 p-gutter">
-        <View className="h-16 w-16 items-center justify-center rounded-full bg-success/15">
+        <IconDisc size="xl" tone="success">
           <Icon name="checkmark" size="xl" tone="success" />
-        </View>
+        </IconDisc>
         <View className="items-center gap-2">
           {/* layout review 2026-12-24: the status leads, the name follows. */}
           <Text

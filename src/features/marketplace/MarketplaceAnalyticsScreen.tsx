@@ -5,13 +5,14 @@
 // Mine listings and Samarbeidshistorikk. BLOCKED_CONTRACT_GAP: no analytics
 // backend; the numbers are MOCK, like the workspace Analyse page.
 import { router, type Href } from "expo-router";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { View } from "react-native";
 
 import {
   Card,
   cardClass,
   Chart,
+  Divider,
   Icon,
   ListRow,
   Page,
@@ -64,7 +65,8 @@ export default function MarketplaceAnalyticsScreen() {
   const labels = chartPeriodLabels(PERIOD[range], bars.length);
 
   return (
-    <Page title="Marketplace-analyse" hub>
+    // Opened from Marketplace (a hub), so the title sits in the bar.
+    <Page title="Marketplace-analyse">
       {/* The period switch (B-11): one of three, on a sliding thumb. */}
       <Segmented
         label="Periode"
@@ -91,7 +93,6 @@ export default function MarketplaceAnalyticsScreen() {
           <Chart
             values={bars}
             labels={labels}
-            height={150}
             accessibilityLabel={`${CHART_TITLE[range]}: stolpediagram`}
           />
         </View>
@@ -139,13 +140,17 @@ export default function MarketplaceAnalyticsScreen() {
 
       <Section title="Topplistinger">
         <Card padding="none" className="overflow-hidden">
-          {topListings(range).map(({ listing, views, requests }) => (
-            <ListRow
-              key={listing.id}
-              title={listing.title}
-              subtitle={`${views} visn. · ${requests} foresp.`}
-              onPress={() => router.push(`/marketplace/${listing.id}` as Href)}
-            />
+          {topListings(range).map(({ listing, views, requests }, i) => (
+            <Fragment key={listing.id}>
+              {i > 0 ? <Divider inset={16} /> : null}
+              <ListRow
+                title={listing.title}
+                subtitle={`${views} visn. · ${requests} foresp.`}
+                onPress={() =>
+                  router.push(`/marketplace/${listing.id}` as Href)
+                }
+              />
+            </Fragment>
           ))}
         </Card>
       </Section>

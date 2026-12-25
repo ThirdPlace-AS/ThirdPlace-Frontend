@@ -4,8 +4,9 @@
 // list length. Left out: the PDF's "Auto-godta" tag, an acceptance rule that
 // is not specified. BLOCKED_CONTRACT_GAP: no listing, waitlist or offer
 // backend; the list is MOCK and nothing is sent until the offer page's own
-// confirm. Business review 2026-12-25 (X-01, B-39): a list page, so the
-// title is large; the people wait in one grouped list with hairlines.
+// confirm. Business review 2026-12-25 (B-39): the people wait in one grouped
+// list with hairlines. Opened from Mine listings, so the title sits in the
+// bar (design audit 2026-12-25: hubs are reached from a tab or Profil).
 import { router, useLocalSearchParams, type Href } from "expo-router";
 import { Fragment } from "react";
 import { View } from "react-native";
@@ -36,7 +37,7 @@ export default function ListingWaitlistScreen() {
 
   if (!listing) {
     return (
-      <Page title="Venteliste" hub>
+      <Page title="Venteliste">
         <EmptyState
           icon="pricetags-outline"
           title="Fant ikke listingen"
@@ -52,7 +53,7 @@ export default function ListingWaitlistScreen() {
     capacity !== undefined && taken !== undefined && taken >= capacity;
 
   return (
-    <Page title="Venteliste" hub>
+    <Page title="Venteliste">
       <Text variant="body" tone="muted">
         {listing.title} · {waitlist.length} på venteliste
       </Text>

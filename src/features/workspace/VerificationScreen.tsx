@@ -1,24 +1,25 @@
 import { router, useLocalSearchParams, type Href } from "expo-router";
 import { Fragment } from "react";
-import { ScrollView, View } from "react-native";
+import { View } from "react-native";
 
 import { GuestLock } from "@/components/GuestLock";
 import { useGuestMode } from "@/components/map/hooks/useGuestMode";
-import { RouteHeader } from "@/components/RouteHeader";
 import {
   Badge,
   Card,
   Divider,
-  Icon,
+  EmptyState,
   ListRow,
-  pageBody,
-  Screen,
+  Page,
   Section,
   Text,
 } from "@/components/ui";
 import { businessById } from "@/fixtures";
 import { isCreatedBusiness, useCreatedVersion } from "@/fixtures/created";
 import { useBusinessVerified } from "@/features/workspace/businessSteps";
+import { goBackOr } from "@/lib/navigation";
+
+import { Stepper, type StepState } from "./Stepper";
 
 // Verifisering, per the design (PDF p7): a three-step timeline —
 // Innsendt → Under vurdering → Godkjent — and the submitted documents with
@@ -30,7 +31,7 @@ import { useBusinessVerified } from "@/features/workspace/businessSteps";
 // can be submitted or approved here (BLOCKED_CONTRACT_GAP). Left out from
 // p7: the estimated review time and the push-notice line (a service level and
 // a notification rule), and the org.nr (no fixture field).
-export type StepState = "done" | "current" | "todo";
+export type { StepState };
 export type VerificationStep = {
   label: string;
   meta?: string;
@@ -84,25 +85,26 @@ export default function VerificationScreen() {
   const verified = useBusinessVerified(business);
   useCreatedVersion();
 
+  // Opened from Arbeidsflate (a hub), so the title sits in the bar.
   return (
-    <Screen edges={["top"]}>
-      <RouteHeader title="Verifisering" />
-      <ScrollView contentContainerClassName={pageBody.sections}>
-        {isGuest ? (
-          <GuestLock message="Logg inn som bedrift for å se og starte verifisering." />
-        ) : !business ? (
-          <Text variant="body" tone="muted">
-            Fant ikke bedriften.
-          </Text>
-        ) : (
-          <VerificationBody
-            name={business.name}
-            verified={verified}
-            sent={!isCreatedBusiness(business.id)}
-          />
-        )}
-      </ScrollView>
-    </Screen>
+    <Page title="Verifisering" density="sections">
+      {isGuest ? (
+        <GuestLock message="Logg inn som bedrift for å se og starte verifisering." />
+      ) : !business ? (
+        <EmptyState
+          icon="storefront-outline"
+          title="Fant ikke bedriften."
+          actionLabel="Til Arbeidsflate"
+          onAction={() => goBackOr("/workspace" as Href)}
+        />
+      ) : (
+        <VerificationBody
+          name={business.name}
+          verified={verified}
+          sent={!isCreatedBusiness(business.id)}
+        />
+      )}
+    </Page>
   );
 }
 
@@ -139,61 +141,7 @@ function VerificationBody({
         )}
       </View>
 
-      <View className="gap-0">
-        {steps.map((s, i) => (
-          <View
-            key={s.label}
-            className="flex-row gap-3"
-            accessible
-            accessibilityLabel={`${s.label}: ${
-              s.state === "done"
-                ? "fullført"
-                : s.state === "current"
-                  ? "pågår"
-                  : "ikke ennå"
-            }`}
-          >
-            <View className="items-center">
-              {/* A check when done, a ring with a dot on the step under
-                  way, a hollow dot to come (B-21), as order and ID-check
-                  steppers draw them. */}
-              {s.state === "done" ? (
-                <View className="h-6 w-6 items-center justify-center rounded-full bg-success">
-                  <Icon name="checkmark" size="sm" tone="onEmber" />
-                </View>
-              ) : s.state === "current" ? (
-                <View className="h-6 w-6 items-center justify-center rounded-full border-2 border-ink bg-surface">
-                  <View className="h-2 w-2 rounded-full bg-ink" />
-                </View>
-              ) : (
-                <View className="h-6 w-6 rounded-full border-2 border-line bg-surface" />
-              )}
-              {i < steps.length - 1 ? (
-                <View
-                  className={`w-0.5 flex-1 ${
-                    s.state === "done" ? "bg-success" : "bg-line"
-                  }`}
-                  style={{ minHeight: 28 }}
-                />
-              ) : null}
-            </View>
-            <View className="flex-1 pb-4">
-              <Text
-                variant="body"
-                weight={s.state === "todo" ? undefined : "semibold"}
-                tone={s.state === "todo" ? "muted" : "ink"}
-              >
-                {s.label}
-              </Text>
-              {s.meta ? (
-                <Text variant="caption" tone="muted">
-                  {s.meta}
-                </Text>
-              ) : null}
-            </View>
-          </View>
-        ))}
-      </View>
+      <Stepper steps={steps} />
 
       <Section title="Dokumenter">
         {docs.length === 0 ? (

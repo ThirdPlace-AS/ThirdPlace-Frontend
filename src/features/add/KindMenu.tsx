@@ -12,6 +12,7 @@ import {
   Sheet,
   SheetActions,
   Text,
+  TextLink,
   useLargeText,
 } from "@/components/ui";
 import { SceneView } from "@/features/onboarding/art/SceneView";
@@ -215,14 +216,13 @@ export function KindMenu({
                 large ? "z-10 gap-3 p-4" : "z-10 flex-1 justify-between p-4"
               }
             >
+              {/* No arrow disc (design audit 2026-12-25): rulebook §1, no
+                  arrows on buttons; the whole card is the press. */}
               <View className="gap-1">
                 <Text variant="h2">{r.label}</Text>
                 <Text variant="caption" tone="muted">
                   {r.hint}
                 </Text>
-              </View>
-              <View className="h-9 w-9 items-center justify-center rounded-full bg-ink">
-                <Icon name="arrow-forward" size="sm" tone="onInk" />
               </View>
             </View>
             <View
@@ -242,18 +242,17 @@ export function KindMenu({
           <Text variant="caption" tone="muted">
             Har du det allerede på en annen side?
           </Text>
-          <UIPressable
-            hitSlop={{ top: 10, bottom: 10, left: 8, right: 8 }}
+          <TextLink
             accessibilityRole="button"
             onPress={() => router.push("/import")}
             className="self-start"
-            contentClassName="flex-row items-center gap-2 py-1"
+            contentClassName="flex-row items-center gap-2"
           >
             <Icon name="link-outline" size="sm" tone="ember" />
             <Text variant="label" tone="ember">
               Importer fra lenke
             </Text>
-          </UIPressable>
+          </TextLink>
         </View>
       </KindMenuBody>
     </View>

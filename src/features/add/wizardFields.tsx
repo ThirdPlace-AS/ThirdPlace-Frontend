@@ -25,7 +25,7 @@ import { InterestPicker } from "@/components/pickers/InterestPicker";
 import { AREAS, areaNameLabel } from "@/fixtures";
 import { durationMinutes } from "@/fixtures/created";
 
-import { MoreOptions } from "./controls";
+import { MoreOptions, PickedFrame } from "./controls";
 import { formatDate, MONTHS, WEEKDAYS } from "./wizardData";
 
 import type { PhotoSource } from "@/fixtures/photoSource";
@@ -75,10 +75,7 @@ export function AreaField({
     setQuery("");
   };
   return (
-    <View className="gap-2">
-      <Text variant="label" weight="medium">
-        {label}
-      </Text>
+    <Field label={label}>
       <UIPressable
         accessibilityRole="button"
         accessibilityLabel={`Område, ${area ? areaNameLabel(area) : "ikke valgt"}`}
@@ -124,7 +121,7 @@ export function AreaField({
           </ScrollView>
         </View>
       </Sheet>
-    </View>
+    </Field>
   );
 }
 
@@ -168,7 +165,7 @@ export function PhotoOrder<T extends string | number>({
               />
               <Text
                 variant="label"
-                weight={pos === 0 ? "semibold" : undefined}
+                weight={pos === 0 ? undefined : "regular"}
                 className="flex-1"
               >
                 {pos === 0 ? "Hovedbilde" : `Bilde ${pos + 1}`}
@@ -261,10 +258,7 @@ export function InterestField({
 }) {
   const [open, setOpen] = useState(false);
   return (
-    <View className="gap-2">
-      <Text variant="label" weight="medium">
-        Interesse (valgfritt)
-      </Text>
+    <Field label="Interesse (valgfritt)">
       <UIPressable
         accessibilityRole="button"
         accessibilityLabel={`Interesse, ${value ?? "ikke valgt"}`}
@@ -277,7 +271,7 @@ export function InterestField({
         <Text variant="body" tone={value ? "ink" : "muted"} className="flex-1">
           {value ?? "Velg en interesse"}
         </Text>
-        <Icon name="chevron-down" size="md" tone="muted" />
+        <Icon name="chevron-forward" size="md" tone="muted" />
       </UIPressable>
       <Text variant="caption" tone="muted">
         Hjelper folk med samme interesse å finne den.
@@ -297,7 +291,7 @@ export function InterestField({
           }}
         />
       </Sheet>
-    </View>
+    </Field>
   );
 }
 
@@ -344,6 +338,7 @@ export function SelectRow({
         </Text>
       </View>
       <RadioMark checked={selected} />
+      <PickedFrame on={selected} />
     </UIPressable>
   );
 }

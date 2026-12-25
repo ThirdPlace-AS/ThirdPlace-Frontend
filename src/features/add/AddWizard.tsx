@@ -3,7 +3,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Keyboard,
   ScrollView,
-  View,
   type ScrollViewInstance,
   type HostInstance,
 } from "react-native";
@@ -11,13 +10,11 @@ import {
 import {
   Button,
   FadeSwap,
-  Icon,
   KeyboardAvoider,
   pageBody,
   Screen,
   StepHeader,
   StickyFooter,
-  Text,
 } from "@/components/ui";
 import { DiscardChangesSheet } from "@/components/DiscardChangesSheet";
 import { haptics } from "@/lib/haptics";
@@ -45,6 +42,7 @@ import {
   stepsFor,
 } from "./types";
 import { FieldAnchorContext, RevealContext } from "./controls";
+import { FooterReason } from "./FooterReason";
 import { saveAddDraft, takeAddDraft, useAddDraft } from "./draftStore";
 import {
   type DraftPatch,
@@ -456,22 +454,6 @@ export function AddWizard() {
 
         {/* No tab bar under the steps: the footer keeps the bottom inset. */}
         <StickyFooter safeBottom>
-          {nudged && hint ? (
-            <View
-              accessibilityLiveRegion="polite"
-              className="flex-row items-center gap-2"
-            >
-              <Icon name="alert-circle-outline" size="sm" tone="danger" />
-              <Text
-                variant="label"
-                weight="medium"
-                tone="danger"
-                className="flex-1"
-              >
-                {hint}
-              </Text>
-            </View>
-          ) : null}
           <Button
             label={
               !isLast
@@ -495,11 +477,9 @@ export function AddWizard() {
             accessibilityHint={hint ?? undefined}
             onPress={next}
           />
-          {hint && !nudged ? (
-            <Text variant="caption" tone="muted" className="text-center">
-              {hint}
-            </Text>
-          ) : null}
+          {/* Why it waits, under the button: muted, then danger after a
+              press (design audit 2026-12-25: one footer reason pattern). */}
+          {hint ? <FooterReason text={hint} error={nudged} /> : null}
         </StickyFooter>
       </KeyboardAvoider>
       <DiscardChangesSheet

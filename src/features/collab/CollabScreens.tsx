@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams, type Href } from "expo-router";
 import { useState } from "react";
-import { ScrollView, View } from "react-native";
+import { View } from "react-native";
 
 import {
   Badge,
@@ -13,19 +13,18 @@ import {
   Icon,
   type IconName,
   Input,
-  KeyboardAvoider,
-  LINK_SLOP,
-  pageBody,
+  Page,
   Pressable as UIPressable,
-  Screen,
+  Section,
   Sheet,
   SheetActions,
-  StickyFooter,
   Text,
+  TextLink,
 } from "@/components/ui";
 import { showToast, showToastAfterSheet } from "@/components/Toast";
 import { confirmToast } from "@/copy";
-import { RouteHeader } from "@/components/RouteHeader";
+import { FooterReason } from "@/features/add/FooterReason";
+import { Stepper, type Step } from "@/features/workspace/Stepper";
 import { listingById, listings } from "@/fixtures";
 import {
   answerOffer,
@@ -72,59 +71,13 @@ function NewCollabScreenContent() {
       hosting !== (HOSTING[1] ?? "") ||
       split !== "70 / 30",
   );
+  // A form opened from a listing: the form page, like Kontrakt and Tilbud
+  // (design audit 2026-12-25; it was hand-built under a hub's large title).
   return (
-    <Screen edges={["top"]}>
-      <RouteHeader title="Nytt samarbeid" />
-      <KeyboardAvoider>
-        <ScrollView
-          contentContainerClassName={pageBody.blocks}
-          keyboardShouldPersistTaps="handled"
-        >
-          <Text variant="caption" tone="muted">
-            Foreslå et samarbeid basert på en listing.
-          </Text>
-          <Field label="Knyttet listing">
-            <Card className="gap-1" padding="compact">
-              <Text variant="label">{listing?.title}</Text>
-              <Text variant="caption" tone="muted">
-                {listing?.owner} · {listing?.type}
-              </Text>
-            </Card>
-          </Field>
-          {partner ? (
-            <>
-              <Field label="Partner">
-                <Card padding="compact">
-                  <Text variant="label">{partner}</Text>
-                </Card>
-              </Field>
-            </>
-          ) : null}
-          <Field label="Samarbeidstype">
-            <ChipRow options={TYPES} value={type} onChange={setType} />
-          </Field>
-          <Field label="Hosting-type">
-            <ChipRow options={HOSTING} value={hosting} onChange={setHosting} />
-          </Field>
-          <Field label="Inntektsdeling (du / partner)">
-            <ChipRow options={SPLITS} value={split} onChange={setSplit} />
-          </Field>
-
-          <Input
-            label="Melding"
-            placeholder="Fortell kort hva du foreslår …"
-            value={msg}
-            onChangeText={setMsg}
-            multiline
-            maxLength={400}
-          />
-          <Button
-            label="Se pågående samarbeid"
-            variant="secondary"
-            onPress={() => router.push("/collab" as Href)}
-          />
-        </ScrollView>
-        <StickyFooter safeBottom>
+    <FormPage
+      title="Nytt samarbeid"
+      footer={
+        <>
           <Button
             label="Send forespørsel"
             variant="ink"
@@ -136,123 +89,131 @@ function NewCollabScreenContent() {
             }}
           />
           {msg.trim().length === 0 ? (
-            <Text variant="caption" tone="muted" className="text-center">
-              Skriv en melding først.
-            </Text>
+            <FooterReason text="Skriv en melding først." />
           ) : null}
-        </StickyFooter>
-      </KeyboardAvoider>
+        </>
+      }
+    >
+      <Text variant="body" tone="muted">
+        Foreslå et samarbeid basert på en listing.
+      </Text>
+      <Field label="Knyttet listing">
+        <Card className="gap-1" padding="compact">
+          <Text variant="label">{listing?.title}</Text>
+          <Text variant="caption" tone="muted">
+            {listing?.owner} · {listing?.type}
+          </Text>
+        </Card>
+      </Field>
+      {partner ? (
+        <Field label="Partner">
+          <Card padding="compact">
+            <Text variant="label">{partner}</Text>
+          </Card>
+        </Field>
+      ) : null}
+      <Field label="Samarbeidstype">
+        <ChipRow options={TYPES} value={type} onChange={setType} />
+      </Field>
+      <Field label="Hosting-type">
+        <ChipRow options={HOSTING} value={hosting} onChange={setHosting} />
+      </Field>
+      <Field label="Inntektsdeling (du / partner)">
+        <ChipRow options={SPLITS} value={split} onChange={setSplit} />
+      </Field>
+
+      <Input
+        label="Melding"
+        placeholder="Fortell kort hva du foreslår …"
+        value={msg}
+        onChangeText={setMsg}
+        multiline
+        maxLength={400}
+      />
+      <Button
+        label="Se pågående samarbeid"
+        variant="secondary"
+        onPress={() => router.push("/collab" as Href)}
+      />
       <DiscardChangesSheet
         visible={leave.asking}
         onStay={leave.stay}
         onDiscard={leave.leave}
       />
-    </Screen>
+    </FormPage>
   );
 }
 
 function CollabDetailScreenContent() {
   const deal = useCollabDeal();
-  const timeline: { label: string; meta: string; done: boolean }[] = [
-    { label: "Foreslått", meta: "12. juli", done: true },
-    { label: "Godtatt", meta: "14. juli", done: true },
+  const timeline: Step[] = [
+    { label: "Foreslått", meta: "12. juli", state: "done" },
+    { label: "Godtatt", meta: "14. juli", state: "done" },
     {
       label: "Kontrakt signert",
       meta: deal.signedBy ? "Signert" : "Venter",
-      done: deal.signedBy !== null,
+      state: deal.signedBy !== null ? "done" : "todo",
     },
-    { label: "Opplevelse gjennomført", meta: "Planlagt 1. aug", done: false },
+    { label: "Opplevelse gjennomført", meta: "Planlagt 1. aug", state: "todo" },
   ];
+  // Opened from Samarbeid's list, so the title sits in the bar.
   return (
-    <Screen edges={["top"]}>
-      <RouteHeader title="Jazz-samarbeid" />
-      <ScrollView contentContainerClassName={pageBody.blocks}>
-        <Field label="Parter">
-          <View className="flex-row gap-3">
-            <Party name="Maria Movik" role="Skaper · Primærvert" />
-            <Party
-              name="Oslo Kaffebar"
-              role="Venue · Co-vert"
-              icon="tp-business"
-            />
-          </View>
-        </Field>
-        <Card className="overflow-hidden" padding="none">
-          {[
-            ["Type", "Co-hosting (primær/sekundær)"],
-            ["Opplevelse", "Jazzkveld"],
-            ["Startdato", "1. august"],
-            ["Betaling", "Gratis mot eksponering"],
-            ...(deal.answer
-              ? [["Innkommende tilbud", offerAnswerLabel(deal)]]
-              : []),
-          ].map(([k, v]) => (
-            <View
-              key={k}
-              className="flex-row justify-between border-b border-line px-4 py-3"
-            >
-              <Text variant="caption" tone="muted">
-                {k}
-              </Text>
-              <Text variant="label" weight="medium">
-                {v}
-              </Text>
-            </View>
-          ))}
-        </Card>
-        <Text variant="title" accessibilityRole="header">
-          Tidslinje
-        </Text>
-        {timeline.map((t) => (
-          <View key={t.label} className="flex-row items-center gap-3">
-            <View
-              className={`h-4 w-4 rounded-full ${t.done ? "bg-success" : "bg-line"}`}
-            />
-            <Text
-              variant="label"
-              weight={t.done ? "semibold" : "regular"}
-              tone={t.done ? "ink" : "muted"}
-              className="flex-1"
-            >
-              {t.label}
-            </Text>
-            <Text variant="caption" tone="muted">
-              {t.meta}
-            </Text>
-          </View>
-        ))}
-        {/* Primary action full width; "Innkommende tilbud" gets its own row
-            (it wrapped to two left-aligned lines in a half-width cell). */}
-        <View className="gap-3 pt-2">
-          <Button
-            label="Kontrakt"
-            variant="ink"
-            onPress={() => router.push("/collab/contract" as Href)}
-          />
-          <Button
-            label="Innkommende tilbud"
-            variant="secondary"
-            onPress={() => router.push("/collab/offer" as Href)}
-          />
-        </View>
+    <Page title="Jazz-samarbeid">
+      <Section title="Parter">
         <View className="flex-row gap-3">
-          <View className="flex-1">
-            <Button
-              label="Betalingsstatus"
-              variant="secondary"
-              onPress={() => router.push("/collab/payment-status" as Href)}
-            />
-          </View>
-          <View className="flex-1">
-            <Button
-              label="Historikk"
-              variant="secondary"
-              onPress={() => router.push("/collab/history" as Href)}
-            />
-          </View>
+          <Party name="Maria Movik" role="Skaper · Primærvert" />
+          <Party
+            name="Oslo Kaffebar"
+            role="Venue · Co-vert"
+            icon="tp-business"
+          />
         </View>
-      </ScrollView>
-    </Screen>
+      </Section>
+      <FactRows
+        rows={[
+          ["Type", "Co-hosting (primær/sekundær)"],
+          ["Opplevelse", "Jazzkveld"],
+          ["Startdato", "1. august"],
+          ["Betaling", "Gratis mot eksponering"],
+          ...(deal.answer
+            ? ([["Innkommende tilbud", offerAnswerLabel(deal)]] as const)
+            : []),
+        ]}
+      />
+      <Section title="Tidslinje">
+        <Stepper steps={timeline} />
+      </Section>
+      {/* Primary action full width; "Innkommende tilbud" gets its own row
+          (it wrapped to two left-aligned lines in a half-width cell). */}
+      <View className="gap-3">
+        <Button
+          label="Kontrakt"
+          variant="ink"
+          onPress={() => router.push("/collab/contract" as Href)}
+        />
+        <Button
+          label="Innkommende tilbud"
+          variant="secondary"
+          onPress={() => router.push("/collab/offer" as Href)}
+        />
+      </View>
+      <View className="flex-row gap-3">
+        <View className="flex-1">
+          <Button
+            label="Betalingsstatus"
+            variant="secondary"
+            onPress={() => router.push("/collab/payment-status" as Href)}
+          />
+        </View>
+        <View className="flex-1">
+          <Button
+            label="Historikk"
+            variant="secondary"
+            onPress={() => router.push("/collab/history" as Href)}
+          />
+        </View>
+      </View>
+    </Page>
   );
 }
 
@@ -330,15 +291,15 @@ function CollabOfferScreenContent() {
           </Field>
         </>
       ) : (
-        <UIPressable
+        <TextLink
           accessibilityRole="button"
           onPress={() => setCounter(true)}
-          hitSlop={LINK_SLOP}
+          className="self-center"
         >
           <Text variant="label" className="text-center">
             Send mottilbud
           </Text>
-        </UIPressable>
+        </TextLink>
       )}
       <Sheet
         visible={askDecline}
@@ -377,21 +338,33 @@ function CollabOfferScreenContent() {
 // The offer's terms as the collab page lists them.
 function OfferTerms() {
   return (
-    <Card className="overflow-hidden" padding="none">
-      {[
+    <FactRows
+      rows={[
         ["Type", "Co-hosting (primær/sekundær)"],
         ["Opplevelse", "Jazzkveld"],
         ["Startdato", "1. august"],
         ["Betaling", "Gratis mot eksponering"],
-      ].map(([k, v]) => (
+      ]}
+    />
+  );
+}
+
+/** A card of label · value rows with a hairline between rows only (a line
+ *  under the last one sat on the card's own border; as the listing page). */
+function FactRows({ rows }: { rows: readonly (readonly [string, string])[] }) {
+  return (
+    <Card className="overflow-hidden" padding="none">
+      {rows.map(([k, v], i) => (
         <View
           key={k}
-          className="flex-row justify-between border-b border-line px-4 py-3"
+          className={`flex-row justify-between gap-3 px-4 py-3 ${
+            i > 0 ? "border-t border-line" : ""
+          }`}
         >
           <Text variant="caption" tone="muted">
             {k}
           </Text>
-          <Text variant="label" weight="medium">
+          <Text variant="label" weight="medium" className="shrink text-right">
             {v}
           </Text>
         </View>
@@ -437,9 +410,7 @@ function CollabContractScreenContent() {
               }}
             />
             {tried && !read ? (
-              <Text variant="caption" tone="danger" className="text-center">
-                Bekreft at du har lest avtalen.
-              </Text>
+              <FooterReason text="Bekreft at du har lest avtalen." error />
             ) : null}
           </>
         )

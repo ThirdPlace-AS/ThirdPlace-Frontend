@@ -1,26 +1,24 @@
 import { useState } from "react";
-import { ScrollView, View } from "react-native";
+import { View } from "react-native";
 
 import { router, type Href } from "expo-router";
 import {
   Badge,
   Card,
-  ChipGroup,
   Icon,
   IconDisc,
-  LINK_SLOP,
   ListRow,
-  pageBody,
-  Pressable as UIPressable,
-  Screen,
+  Page,
   Section,
+  Segmented,
   Text,
+  TextLink,
 } from "@/components/ui";
 import { collabHistory } from "@/fixtures";
 import { useCollabDeal } from "@/lib/collabDeal";
 import { collabMonth } from "@/features/marketplace/marketplaceStats";
 import { RateSheet } from "@/components/actions/ActionSheets";
-import { RouteHeader } from "@/components/RouteHeader";
+import { Stepper, type Step } from "@/features/workspace/Stepper";
 
 // Collaboration extras, per the design (PDF p17–p18): Betalingsstatus,
 // Samarbeidshistorikk, Vurder samarbeid and the Marketplace venteliste.
@@ -29,12 +27,12 @@ import { RouteHeader } from "@/components/RouteHeader";
 
 // Same collab and state as the Jazz-samarbeid timeline (PDF p16/p18): the
 // contract step follows the session's signature (review 2026-11-18 #9).
-function payStepsFor(signed: boolean): { label: string; done: boolean }[] {
+function payStepsFor(signed: boolean): Step[] {
   return [
-    { label: "Kontrakt signert", done: signed },
-    { label: "Opplevelse gjennomført", done: false },
-    { label: "Oppgjør klart", done: false },
-    { label: "Utbetalt", done: false },
+    { label: "Kontrakt signert", state: signed ? "done" : "todo" },
+    { label: "Opplevelse gjennomført", state: "todo" },
+    { label: "Oppgjør klart", state: "todo" },
+    { label: "Utbetalt", state: "todo" },
   ];
 }
 
@@ -48,104 +46,74 @@ const TRANSACTION_ROWS = ["Bruttobeløp", "Netto til deg", "Netto til partner"];
 export function PaymentStatusScreen() {
   const deal = useCollabDeal();
   const PAY_STEPS = payStepsFor(deal.signedBy !== null);
-  const next = PAY_STEPS.find((s) => !s.done);
+  const next = PAY_STEPS.find((s) => s.state !== "done");
+  // Opened from Jazz-samarbeid, so the title sits in the bar.
   return (
-    <Screen edges={["top"]}>
-      <RouteHeader title="Betalingsstatus" />
-      <ScrollView contentContainerClassName={pageBody.sections}>
-        <Text variant="caption" tone="muted">
-          Jazz-samarbeid · Oslo Kaffebar
-        </Text>
+    <Page title="Betalingsstatus" density="sections">
+      <Text variant="caption" tone="muted">
+        Jazz-samarbeid · Oslo Kaffebar
+      </Text>
 
-        <Card className="flex-row items-center gap-3">
-          <IconDisc size="md">
-            <Icon name="hourglass-outline" size="md" tone="ink" />
-          </IconDisc>
-          <View className="flex-1">
-            <Text variant="body" weight="semibold">
-              {deal.signedBy ? "Kontrakten er signert" : "Venter på kontrakt"}
-            </Text>
-            <Text variant="caption" tone="muted">
-              {next ? `Neste steg: ${next.label.toLowerCase()}` : "Fullført"}
-            </Text>
-          </View>
+      <Card className="flex-row items-center gap-3">
+        <IconDisc size="md">
+          <Icon name="hourglass-outline" size="md" tone="ink" />
+        </IconDisc>
+        <View className="flex-1">
+          <Text variant="body" weight="semibold">
+            {deal.signedBy ? "Kontrakten er signert" : "Venter på kontrakt"}
+          </Text>
+          <Text variant="caption" tone="muted">
+            {next ? `Neste steg: ${next.label.toLowerCase()}` : "Fullført"}
+          </Text>
+        </View>
+      </Card>
+
+      {/* Each titled block is a Section (title, then its block 12 below). */}
+      <Section title="Tidslinje">
+        <Stepper steps={PAY_STEPS} />
+      </Section>
+
+      <Section title="Transaksjon">
+        <Card className="overflow-hidden" padding="none">
+          {TRANSACTION_ROWS.map((label, i) => (
+            <View
+              key={label}
+              className={`flex-row items-center justify-between px-4 py-3 ${
+                i > 0 ? "border-t border-line" : ""
+              }`}
+            >
+              <Text variant="label" weight="regular">
+                {label}
+              </Text>
+              <Text variant="label" weight="medium" tone="muted">
+                —
+              </Text>
+            </View>
+          ))}
         </Card>
+      </Section>
 
-        {/* Each titled block is a Section (title, then its block 12 below). */}
-        <Section title="Tidslinje">
-          {/* One block, so the connector runs unbroken from dot to dot. */}
-          <View>
-            {PAY_STEPS.map((s, i) => (
-              <View key={s.label} className="flex-row gap-3">
-                <View className="items-center">
-                  <View
-                    className={`h-5 w-5 items-center justify-center rounded-full ${
-                      s.done ? "bg-success" : "border-2 border-line bg-surface"
-                    }`}
-                  >
-                    {s.done ? (
-                      <Icon name="checkmark" size="sm" tone="onInk" />
-                    ) : null}
-                  </View>
-                  {i < PAY_STEPS.length - 1 ? (
-                    <View className="w-0.5 flex-1 bg-line" />
-                  ) : null}
-                </View>
-                <Text
-                  variant="label"
-                  weight={s.done ? "semibold" : "regular"}
-                  tone={s.done ? "ink" : "muted"}
-                  className="pb-4"
-                >
-                  {s.label}
-                </Text>
-              </View>
-            ))}
-          </View>
-        </Section>
+      <Section title="Utbetaling">
+        <Card className="gap-1">
+          <Text variant="label">Ikke planlagt ennå</Text>
+          <Text variant="caption" tone="muted">
+            Til bankkonto
+          </Text>
+        </Card>
+      </Section>
 
-        <Section title="Transaksjon">
-          <Card className="overflow-hidden" padding="none">
-            {TRANSACTION_ROWS.map((label, i) => (
-              <View
-                key={label}
-                className={`flex-row items-center justify-between px-4 py-3 ${
-                  i > 0 ? "border-t border-line" : ""
-                }`}
-              >
-                <Text variant="label" weight="regular">
-                  {label}
-                </Text>
-                <Text variant="label" weight="medium" tone="muted">
-                  —
-                </Text>
-              </View>
-            ))}
-          </Card>
-        </Section>
-
-        <Section title="Utbetaling">
-          <Card className="gap-1">
-            <Text variant="label">Ikke planlagt ennå</Text>
-            <Text variant="caption" tone="muted">
-              Til bankkonto
-            </Text>
-          </Card>
-        </Section>
-
-        <Section title="Knyttet til">
-          {/* The shared card row; its chevron says it opens, so the
+      <Section title="Knyttet til">
+        {/* The shared card row; its chevron says it opens, so the
               subtitle no longer adds «Se samarbeidet». */}
-          <ListRow
-            variant="card"
-            icon="musical-notes-outline"
-            title="Jazz-samarbeid"
-            subtitle="Oslo Kaffebar"
-            onPress={() => router.push("/collab" as Href)}
-          />
-        </Section>
-      </ScrollView>
-    </Screen>
+        <ListRow
+          variant="card"
+          icon="musical-notes-outline"
+          title="Jazz-samarbeid"
+          subtitle="Oslo Kaffebar"
+          onPress={() => router.push("/collab" as Href)}
+        />
+      </Section>
+    </Page>
   );
 }
 
@@ -156,7 +124,8 @@ export function PaymentStatusScreen() {
 const HISTORY_TABS = ["Alle", "Fullførte", "Avsluttede"] as const;
 
 export function CollabHistoryScreen() {
-  const [tab, setTab] = useState<(typeof HISTORY_TABS)[number]>("Alle");
+  const [tabIndex, setTabIndex] = useState(0);
+  const tab = HISTORY_TABS[tabIndex] ?? "Alle";
   const [rate, setRate] = useState<string | null>(null);
   // Rated in this session (local only).
   const [ratedHere, setRatedHere] = useState<ReadonlySet<string>>(new Set());
@@ -169,56 +138,55 @@ export function CollabHistoryScreen() {
         ? c.status === "Fullført"
         : c.status === "Avsluttet",
   );
+  // Opened from Jazz-samarbeid and Marketplace-analyse: the bar title.
   return (
-    <Screen edges={["top"]}>
-      <RouteHeader title="Samarbeidshistorikk" />
-      <ScrollView contentContainerClassName={pageBody.list}>
-        <Text variant="caption" tone="muted">
-          {done} fullførte · {ended} avsluttede
-        </Text>
-        <ChipGroup
-          label="Vis"
-          options={HISTORY_TABS}
-          value={tab}
-          onChange={(t) => setTab(t as (typeof HISTORY_TABS)[number])}
-        />
-        {rows.map((c) => {
-          const rated = !!c.rating || ratedHere.has(c.id);
-          return (
-            <Card key={c.id} className="gap-2">
-              <View className="flex-row items-start justify-between gap-3">
-                <Text variant="body" weight="semibold" className="flex-1">
-                  {c.title}
-                </Text>
-                <Badge
-                  kind="status"
-                  tone={c.status === "Fullført" ? "success" : "danger"}
-                  label={c.status}
-                />
-              </View>
-              <Text variant="caption" tone="muted">
-                med {c.partner} · {collabMonth(c.daysAgo)}
+    <Page title="Samarbeidshistorikk" density="list">
+      <Text variant="caption" tone="muted">
+        {done} fullførte · {ended} avsluttede
+      </Text>
+      {/* Three options: the Segmented switch, as Mine listings
+            (design audit 2026-12-25). */}
+      <Segmented
+        label="Vis"
+        options={HISTORY_TABS}
+        index={tabIndex}
+        onChange={setTabIndex}
+      />
+      {rows.map((c) => {
+        const rated = !!c.rating || ratedHere.has(c.id);
+        return (
+          <Card key={c.id} className="gap-2">
+            <View className="flex-row items-start justify-between gap-3">
+              <Text variant="body" weight="semibold" className="flex-1">
+                {c.title}
               </Text>
-              {c.status !== "Fullført" ? null : rated ? (
-                <Text variant="caption" weight="semibold" tone="success">
-                  Vurdert
+              <Badge
+                kind="status"
+                tone={c.status === "Fullført" ? "success" : "danger"}
+                label={c.status}
+              />
+            </View>
+            <Text variant="caption" tone="muted">
+              med {c.partner} · {collabMonth(c.daysAgo)}
+            </Text>
+            {c.status !== "Fullført" ? null : rated ? (
+              <Text variant="caption" weight="semibold" tone="success">
+                Vurdert
+              </Text>
+            ) : (
+              <TextLink
+                accessibilityRole="button"
+                onPress={() => setRate(c.id)}
+                className="self-start"
+              >
+                <Text variant="label" tone="ember">
+                  Vurder samarbeid
                 </Text>
-              ) : (
-                <UIPressable
-                  hitSlop={LINK_SLOP}
-                  accessibilityRole="button"
-                  onPress={() => setRate(c.id)}
-                  className="self-start"
-                >
-                  <Text variant="label" tone="ember">
-                    Vurder samarbeid
-                  </Text>
-                </UIPressable>
-              )}
-            </Card>
-          );
-        })}
-      </ScrollView>
+              </TextLink>
+            )}
+          </Card>
+        );
+      })}
       {rate ? (
         <RateSheet
           title={collabHistory.find((c) => c.id === rate)?.partner ?? ""}
@@ -229,7 +197,7 @@ export function CollabHistoryScreen() {
           onSent={() => setRatedHere((r) => new Set(r).add(rate))}
         />
       ) : null}
-    </Screen>
+    </Page>
   );
 }
 

@@ -4,6 +4,7 @@ import { ScrollView, View } from "react-native";
 import {
   Button,
   Icon,
+  IconDisc,
   ListRow,
   Screen,
   StickyFooter,
@@ -50,15 +51,16 @@ export default function CreatorWelcomeScreen() {
     <Screen>
       <ScrollView contentContainerClassName="grow justify-center gap-6 px-gutter py-12">
         <View className="items-center gap-4">
+          {/* The shared success mark (design audit 2026-12-25): the xl
+              disc, as a state view heads its page. */}
           <View
             accessible
             accessibilityRole="image"
             accessibilityLabel="Godkjent"
-            className="h-28 w-28 items-center justify-center rounded-full bg-success/15"
           >
-            <View className="h-16 w-16 items-center justify-center rounded-full bg-success">
-              <Icon name="checkmark" size="xl" tone="onInk" />
-            </View>
+            <IconDisc size="xl" tone="success">
+              <Icon name="checkmark" size="xl" tone="success" />
+            </IconDisc>
           </View>
           <Text variant="h1" className="text-center" accessibilityRole="header">
             Du er nå Skaper!

@@ -24,15 +24,18 @@ import {
   KeyboardDoneBar,
   LINK_SLOP,
   CheckboxMark,
+  Chip,
   ChipGroup,
   Icon,
   IconButton,
+  IconDisc,
   Input,
   ListRow,
   PinGlyph,
   Pressable,
   RadioMark,
   SearchBar,
+  Section,
   Sheet,
   Text,
   type IconName,
@@ -58,8 +61,9 @@ export type Choice = {
 const titleOf = (c: Choice) => c.title ?? c.value;
 
 // The frame of a picked card or tile: an ink border, doubled inside so the
-// card keeps its size (the onboarding's picked look).
-function PickedFrame({ on }: { on: boolean }) {
+// card keeps its size (the onboarding's picked look). Every picked card in
+// the wizard draws it (design audit 2026-12-25), never a thicker border.
+export function PickedFrame({ on }: { on: boolean }) {
   if (!on) return null;
   return (
     <View
@@ -109,13 +113,9 @@ export function ChoiceCards({
             }`}
           >
             {c.icon ? (
-              <View
-                className={`h-10 w-10 items-center justify-center rounded-full ${
-                  on ? "bg-ink" : "bg-surfaceMuted"
-                }`}
-              >
+              <IconDisc className={on ? "bg-ink" : undefined}>
                 <Icon name={c.icon} size="md" tone={on ? "onInk" : "ink"} />
-              </View>
+              </IconDisc>
             ) : null}
             <View className="flex-1 gap-1">
               <Text variant="body" weight="semibold">
@@ -336,32 +336,20 @@ export function CountStepper({
           </Text>
         </View>
       ) : null}
-      <View className="flex-row gap-2">
-        {presets.map((p) => {
-          const on = n === p;
-          return (
-            <Pressable
-              key={p}
-              className="flex-1"
-              // One of a few sizes: read as a choice with its state (walk
-              // 0996: «4 plasser. Button» said nothing when picked).
-              accessibilityRole="radio"
-              accessibilityLabel={`${p} ${unit}`}
-              accessibilityState={{ checked: on }}
-              onPress={() => set(p)}
-              // About 36 tall: 6 above and below make 48 (HIG review, 0836).
-              hitSlop={{ top: 6, bottom: 6 }}
-              press="small"
-              contentClassName={`items-center rounded-full border py-2 ${
-                on ? "border-ink bg-ink" : "border-edge bg-surface"
-              }`}
-            >
-              <Text variant="label" tone={on ? "onInk" : "ink"}>
-                {String(p)}
-              </Text>
-            </Pressable>
-          );
-        })}
+      {/* The one selectable pill (design audit 2026-12-25): a radio Chip
+          per size, read as a choice with its state (walk 0996: «4 plasser.
+          Button» said nothing when picked). */}
+      <View className="flex-row flex-wrap gap-2">
+        {presets.map((p) => (
+          <Chip
+            key={p}
+            role="radio"
+            label={String(p)}
+            accessibilityLabel={`${p} ${unit}`}
+            selected={n === p}
+            onPress={() => set(p)}
+          />
+        ))}
       </View>
     </View>
   );
@@ -512,16 +500,38 @@ export function StepTimeline({
           accessibilityRole="button"
           onPress={() => onChange([...steps, ""])}
           className="self-start"
-          contentClassName="flex-row items-center gap-3"
-          press="card"
+          contentClassName="min-h-target flex-row items-center gap-3"
+          feedback="dim"
         >
-          <View className="h-8 w-8 items-center justify-center rounded-full border border-dashed border-line">
+          <View className="h-8 w-8 items-center justify-center rounded-full border border-dashed border-edge">
             <Icon name="add" size="sm" tone="ink" />
           </View>
           <Text variant="label">Legg til et steg</Text>
         </Pressable>
       ) : null}
     </View>
+  );
+}
+
+/** A chip of your own that a tap removes (OwnTags, «Hva er inkludert»): a
+ *  picked outline Chip with its ✕ after the label (design audit 2026-12-25). */
+export function RemovableChip({
+  label,
+  onRemove,
+}: {
+  label: string;
+  onRemove: () => void;
+}) {
+  return (
+    <Chip
+      variant="outline"
+      size="sm"
+      selected
+      label={label}
+      trailingIcon="close"
+      accessibilityLabel={`Fjern ${label}`}
+      onPress={onRemove}
+    />
   );
 }
 
@@ -568,18 +578,11 @@ export function OwnTags({
       {own.length > 0 ? (
         <View className="flex-row flex-wrap gap-2">
           {own.map((v) => (
-            <Pressable
+            <RemovableChip
               key={v}
-              accessibilityRole="button"
-              accessibilityLabel={`Fjern ${v}`}
-              onPress={() => onChange(selected.filter((x) => x !== v))}
-              contentClassName="flex-row items-center gap-2 rounded-full border border-ink bg-surfaceMuted px-3 py-2"
-            >
-              <Text variant="caption" weight="semibold">
-                {v}
-              </Text>
-              <Icon name="close" size="sm" tone="muted" />
-            </Pressable>
+              label={v}
+              onRemove={() => onChange(selected.filter((x) => x !== v))}
+            />
           ))}
         </View>
       ) : null}
@@ -632,10 +635,10 @@ export function OwnTags({
           accessibilityLabel={`Legg til egen, ${label}`}
           onPress={() => setOpen(true)}
           className="self-start"
-          contentClassName="flex-row items-center gap-3"
-          press="card"
+          contentClassName="min-h-target flex-row items-center gap-3"
+          feedback="dim"
         >
-          <View className="h-8 w-8 items-center justify-center rounded-full border border-dashed border-line">
+          <View className="h-8 w-8 items-center justify-center rounded-full border border-dashed border-edge">
             <Icon name="add" size="sm" tone="ink" />
           </View>
           <Text variant="label">Legg til egen</Text>
@@ -798,17 +801,14 @@ function KindList({
   const shown = q ? kinds.filter((k) => foldText(k).includes(q)) : kinds;
   if (shown.length === 0) return null;
   return (
-    <View className="gap-2">
-      <Text variant="title" accessibilityRole="header">
-        {q ? "Treff" : "Alle typer steder"}
-      </Text>
+    <Section title={q ? "Treff" : "Alle typer steder"}>
       <ChipGroup
         label="Type sted"
         options={[...shown]}
         value={value}
         onChange={onPick}
       />
-    </View>
+    </Section>
   );
 }
 
@@ -845,10 +845,8 @@ export function IdeaTiles({
                 accessibilityState={{ selected: picked === idea.name }}
                 onPress={() => onPick(idea)}
                 press="card"
-                contentClassName={`items-center justify-center gap-2 rounded-md bg-surface px-2 py-3 ${
-                  picked === idea.name
-                    ? "border-2 border-ink"
-                    : "border border-line"
+                contentClassName={`items-center justify-center gap-2 rounded-md border bg-surface px-2 py-3 ${
+                  picked === idea.name ? "border-ink" : "border-line"
                 }`}
                 contentStyle={{ minHeight: 88 }}
               >
@@ -861,6 +859,7 @@ export function IdeaTiles({
                 >
                   {idea.name}
                 </Text>
+                <PickedFrame on={picked === idea.name} />
               </Pressable>
             ))}
           </View>
@@ -959,7 +958,8 @@ export function MoreOptions({
           if (!open) reveal(box.current);
           setOpen(!open);
         }}
-        press="card"
+        // A full-width row: the ink wash, not a card's scale.
+        feedback="fill"
         contentClassName="flex-row items-center gap-3 border-t border-line pt-4"
       >
         <View className="flex-1 gap-1">

@@ -1,13 +1,14 @@
 // A Marketplace listing (PDF p15–p16), a page since Phase 12 H4c (content
-// you read): gallery, type, description, terms, tags, owner, and the
-// actions "Send forespørsel" / "Lagre" pinned at the bottom. Guests get the
+// you read): gallery, type, description, terms, tags, owner, "Send
+// forespørsel" pinned at the bottom and the Lagre bookmark in the top bar
+// (design audit 2026-12-25). Guests get the
 // sign-in prompt. BLOCKED_CONTRACT_GAP: no offers, contracts or payments;
 // Lagre toggles locally. Your own listing (Mine listings) shows "Rediger
 // listing" instead: no request to yourself, no saving your own (review
 // 2026-11-18 #18).
 // Business review 2026-12-25 (B-32–B-34): read like Airbnb's listing page,
 // the gallery, then the type as an eyebrow over the title in the body, the
-// tags as one quiet line, then the owner as a row with their photo that
+// tags as a row of Tags, then the owner as a row with their photo that
 // opens their profile or place page.
 import { router, useLocalSearchParams, type Href } from "expo-router";
 import { useState } from "react";
@@ -22,14 +23,16 @@ import {
   Button,
   Card,
   EmptyState,
+  HeartToggle,
   IconButton,
   ListRow,
   Page,
-  pageBody,
   Screen,
   StickyFooter,
+  Tag,
   Text,
 } from "@/components/ui";
+import { PAGE_BAR_ROW } from "@/components/experience/ExperiencePage";
 import { listingById, people, places, type MockListing } from "@/fixtures";
 import { listingPhotos, myListingEntries } from "@/fixtures/created";
 import { coverForPlace, libImage, libThumb } from "@/fixtures/images";
@@ -88,30 +91,49 @@ export default function ListingScreen() {
   const ownerHref = owner.href;
   return (
     <Screen edges={["top"]}>
-      {/* Back only: the title is the page's own heading below the photos. */}
-      <View className="min-h-12 flex-row items-center px-gutter">
+      {/* Back and save, as the place and experience pages' top bar; the
+          title is the page's own heading below the photos. Save is the
+          bookmark everywhere (design audit 2026-12-25), not a footer button. */}
+      <View
+        className="flex-row items-center justify-between border-b border-line px-2"
+        style={{ height: PAGE_BAR_ROW }}
+      >
         <IconButton icon={BACK_ICON} label="Tilbake" onPress={toMarketplace} />
+        {own ? null : (
+          <HeartToggle
+            kind="bookmark"
+            variant="ghost"
+            selected={saved}
+            onToggle={() => (isGuest ? setSignIn(true) : setSaved((v) => !v))}
+          />
+        )}
       </View>
+      {/* A listing is a content page (DESIGN_SYSTEM.md "Hierarchy and page
+          layout"): 24 at the sides, 32 between blocks, a display title. */}
       <ScrollView
         className="flex-1"
-        contentContainerClassName={pageBody.blocks}
+        contentContainerClassName="grow gap-8 px-6 pb-12 pt-4"
       >
         {/* Its own photos; a listing made without any shows none
             (controls review 2026-12-24, item 2). */}
         {photos.length > 0 ? (
           <Gallery photos={photos} height={200} label={listing.title} />
         ) : null}
-        <View className="gap-1">
-          <Text variant="micro" tone="muted">
-            {listing.type}
-          </Text>
-          <Text variant="h1" accessibilityRole="header">
-            {listing.title}
-          </Text>
-          {listing.tags.length > 0 ? (
-            <Text variant="caption" tone="muted">
-              {listing.tags.join(" · ")}
+        <View className="gap-3">
+          <View className="gap-1">
+            <Text variant="micro" tone="muted">
+              {listing.type}
             </Text>
+            <Text variant="display" accessibilityRole="header">
+              {listing.title}
+            </Text>
+          </View>
+          {listing.tags.length > 0 ? (
+            <View className="flex-row flex-wrap gap-2">
+              {listing.tags.map((t) => (
+                <Tag key={t} label={t} />
+              ))}
+            </View>
           ) : null}
         </View>
         <Card padding="none" className="overflow-hidden">
@@ -168,32 +190,18 @@ export default function ListingScreen() {
             }
           />
         ) : (
-          <View className="flex-row gap-2">
-            <View className="flex-1">
-              <Button
-                label="Send forespørsel"
-                variant="ink"
-                onPress={() =>
-                  isGuest
-                    ? setSignIn(true)
-                    : router.push({
-                        pathname: "/collab/new",
-                        params: { listing: listing.id },
-                      })
-                }
-              />
-            </View>
-            <View className="w-28">
-              <Button
-                label={saved ? "Lagret" : "Lagre"}
-                icon={saved ? "bookmark" : "bookmark-outline"}
-                variant="secondary"
-                onPress={() =>
-                  isGuest ? setSignIn(true) : setSaved((v) => !v)
-                }
-              />
-            </View>
-          </View>
+          <Button
+            label="Send forespørsel"
+            variant="ink"
+            onPress={() =>
+              isGuest
+                ? setSignIn(true)
+                : router.push({
+                    pathname: "/collab/new",
+                    params: { listing: listing.id },
+                  })
+            }
+          />
         )}
       </StickyFooter>
       <SignInPrompt

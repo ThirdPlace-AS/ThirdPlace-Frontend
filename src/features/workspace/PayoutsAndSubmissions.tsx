@@ -13,13 +13,13 @@ import {
   Icon,
   ListRow,
   LoadingImage,
+  Page,
   pageBody,
   Screen,
   ScrollRow,
   Section,
   Text,
 } from "@/components/ui";
-import { RouteHeader } from "@/components/RouteHeader";
 import { EmptyState } from "@/components/states/StateView";
 import { submittedPlaceList, useCreatedVersion } from "@/fixtures/created";
 import { useIsNewAccount } from "@/lib/newAccount";
@@ -32,39 +32,37 @@ import type { PhotoSource } from "@/fixtures/photoSource";
 // payout contract defines no schedule and payout timing is a legal review
 // item (founder 2026-11-07, Phase 15).
 export function PayoutsScreen() {
+  // Opened from Arbeidsflate (a hub), so the title sits in the bar.
   return (
-    <Screen edges={["top"]}>
-      <RouteHeader title="Utbetalinger" />
-      <ScrollView contentContainerClassName={pageBody.sections}>
-        {/* HIG review ACCOUNT-20 (0847): «+ Legg til bankkonto» stood
+    <Page title="Utbetalinger" density="sections">
+      {/* HIG review ACCOUNT-20 (0847): «+ Legg til bankkonto» stood
             greyed out with no reason. Business review 2026-12-25 (B-24,
             B-25): no intro promising a setup the page can't offer; the
             method and the currency are read-only facts in one grouped
             card, the method's state as a badge. No input, no rule, no
             date: the payout contract sets none. */}
-        <Card padding="none" className="overflow-hidden">
-          <ListRow
-            icon="wallet-outline"
-            title="Bankkonto"
-            subtitle="Utbetalingsmetode"
-            trailing={<Badge kind="status" label="Ikke tilgjengelig ennå" />}
-          />
-          <Divider inset={16} />
-          <ListRow
-            icon="cash-outline"
-            title="NOK · norske kroner"
-            subtitle="Valuta"
-          />
-        </Card>
-        <Section title="Utbetalingshistorikk">
-          <EmptyState
-            icon="wallet-outline"
-            title="Ingen utbetalinger ennå"
-            message="Når du arrangerer betalte opplevelser, vises utbetalingene her."
-          />
-        </Section>
-      </ScrollView>
-    </Screen>
+      <Card padding="none" className="overflow-hidden">
+        <ListRow
+          icon="wallet-outline"
+          title="Bankkonto"
+          subtitle="Utbetalingsmetode"
+          trailing={<Badge kind="status" label="Ikke tilgjengelig ennå" />}
+        />
+        <Divider inset={16} />
+        <ListRow
+          icon="cash-outline"
+          title="NOK · norske kroner"
+          subtitle="Valuta"
+        />
+      </Card>
+      <Section title="Utbetalingshistorikk">
+        <EmptyState
+          icon="wallet-outline"
+          title="Ingen utbetalinger ennå"
+          message="Når du arrangerer betalte opplevelser, vises utbetalingene her."
+        />
+      </Section>
+    </Page>
   );
 }
 
@@ -146,16 +144,16 @@ export function SubmissionsScreen() {
   return (
     <Screen edges={["top"]}>
       {/* The list's add is the header's + (business review 2026-12-25,
-          B-26 / X-02), not a button that moves as the list grows. */}
+          B-26 / X-02), not a button that moves as the list grows. Opened
+          from Legg til's sent page, not a tab or Profil: the bar title. */}
       <Header
         title="Innleveringer"
-        size="page"
         trailing={
           <IconButton icon="add" label={ADD_LABEL} onPress={sendNewPlace} />
         }
       />
       <ScrollView contentContainerClassName={pageBody.list}>
-        <Text variant="caption" tone="muted">
+        <Text variant="body" tone="muted">
           Steder du har foreslått til ThirdPlace.
         </Text>
         <ScrollRow radio>

@@ -62,8 +62,13 @@ describe("marketplace pages", () => {
       pathname: "/collab/new",
       params: { listing: other.id },
     });
-    fireEvent.press(screen.getByText("Lagre"));
-    expect(screen.getByText("Lagret")).toBeTruthy();
+    // Saved with the bookmark in the top bar (design audit 2026-12-25).
+    const save = screen.getByLabelText("Lagre");
+    expect(save.props.accessibilityState?.selected).toBeFalsy();
+    fireEvent.press(save);
+    expect(
+      screen.getByLabelText("Lagre").props.accessibilityState?.selected,
+    ).toBe(true);
   });
 
   it("your own listing offers Rediger listing, not a request (#18)", () => {
@@ -91,7 +96,8 @@ describe("marketplace pages", () => {
     expect(screen.getByRole("header", { name: other.title })).toBeTruthy();
     // m2 is a «Skaper» listing by a Skaper: the eyebrow and the owner's line.
     expect(screen.getAllByText(other.type)).toHaveLength(2);
-    expect(screen.getByText(other.tags.join(" · "))).toBeTruthy();
+    // Its tags as a row of Tags (design audit 2026-12-25).
+    for (const t of other.tags) expect(screen.getByText(t)).toBeTruthy();
     // m2's owner is Maria Movik, a person with a profile.
     fireEvent.press(screen.getByText(other.owner));
     expect(mockPush).toHaveBeenLastCalledWith("/people/u1");

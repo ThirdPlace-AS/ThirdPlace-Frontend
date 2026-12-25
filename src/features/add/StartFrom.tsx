@@ -225,7 +225,7 @@ export function StepPhotoRow({
           }}
         >
           <View
-            className="items-center justify-center rounded-sm border border-dashed border-line"
+            className="items-center justify-center rounded-sm border border-dashed border-edge"
             style={{ width: 64, height: 64 }}
           >
             <Icon name="camera-outline" size="md" />

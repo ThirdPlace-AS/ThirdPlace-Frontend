@@ -47,6 +47,8 @@ import {
   LevelMeter,
   MoreOptions,
   OwnTags,
+  PickedFrame,
+  RemovableChip,
   StepTimeline,
 } from "./controls";
 import { PLACE_CATEGORIES, placeKinds } from "./placeKinds";
@@ -447,15 +449,22 @@ export function StepBody({
                       : "Søk etter et sted"
                   }
                   onPress={() => setPicker(true)}
-                  contentClassName={`${cardClass} flex-row items-center gap-2 p-4`}
+                  // The same trigger as Område's below (design audit
+                  // 2026-12-25): body text, md icon, chevron.
+                  contentClassName={`${cardClass} flex-row items-center gap-3 px-4 py-3`}
                   press="card"
                 >
-                  <Icon name="search" size="sm" tone="muted" />
-                  <Text variant="caption" tone="muted" className="flex-1">
+                  <Icon name="search" size="md" tone="muted" />
+                  <Text
+                    variant="body"
+                    tone={searchedPlace ? "ink" : "muted"}
+                    className="flex-1"
+                  >
                     {searchedPlace
                       ? `Valgt: ${draft.area}`
                       : "Søk etter et sted …"}
                   </Text>
+                  <Icon name="chevron-forward" size="md" tone="muted" />
                 </UIPressable>
                 {/* Hvor stays short (phone check of 0792: the 48 area
                     chips took several screens; of 0804: they pushed Flere
@@ -602,7 +611,7 @@ export function StepBody({
                 className="w-[31.5%]"
               >
                 <View
-                  className="items-center justify-center gap-1 rounded-sm border border-dashed border-line"
+                  className="items-center justify-center gap-1 rounded-sm border border-dashed border-edge"
                   style={{ aspectRatio: 1, width: "100%" }}
                 >
                   <Icon name="camera-outline" size="lg" />
@@ -737,6 +746,7 @@ export function StepBody({
                 {customTime && draft.startTime ? null : (
                   <Icon name="chevron-forward" size="md" tone="muted" />
                 )}
+                <PickedFrame on={customTime} />
               </UIPressable>
               {customTime && draft.startTime ? (
                 <TimeSteppers
@@ -1050,22 +1060,15 @@ export function StepBody({
             {draft.included.length ? (
               <View className="flex-row flex-wrap gap-2">
                 {draft.included.map((it) => (
-                  <UIPressable
+                  <RemovableChip
                     key={it}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Fjern ${it}`}
-                    onPress={() =>
+                    label={it}
+                    onRemove={() =>
                       patch({
                         included: draft.included.filter((x) => x !== it),
                       })
                     }
-                    contentClassName="flex-row items-center gap-2 rounded-full bg-surfaceMuted px-3 py-2"
-                  >
-                    <Text variant="caption" weight="medium">
-                      {it}
-                    </Text>
-                    <Icon name="close" size="sm" tone="muted" />
-                  </UIPressable>
+                  />
                 ))}
               </View>
             ) : null}

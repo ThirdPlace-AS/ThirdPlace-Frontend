@@ -131,7 +131,7 @@ export default function ListingEditorScreen() {
         />
       }
     >
-      <Text variant="caption" tone="muted">
+      <Text variant="body" tone="muted">
         Del det du tilbyr med andre skapere og bedrifter.
       </Text>
       <Field label="Type">
@@ -192,7 +192,7 @@ export default function ListingEditorScreen() {
               }}
             >
               <View
-                className="items-center justify-center gap-1 rounded-sm border border-dashed border-line"
+                className="items-center justify-center gap-1 rounded-sm border border-dashed border-edge"
                 style={{ aspectRatio: 1, width: "100%" }}
               >
                 <Icon name="camera-outline" size="lg" />

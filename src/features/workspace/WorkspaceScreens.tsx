@@ -250,7 +250,8 @@ function StartSteps({ steps }: { steps: BusinessStep[] }) {
           onPress={() => router.push(step.href)}
           contentClassName="flex-row items-center gap-2 py-2"
           contentStyle={ROW_TARGET}
-          press="card"
+          // A full-width row: the ink wash, not a card's scale.
+          feedback="fill"
         >
           <Icon
             name={
@@ -470,7 +471,7 @@ function WorkspaceAnalyticsContent() {
   const chartTitle = `Visninger per ${UNIT[range]}`;
   return (
     <Screen edges={["top"]}>
-      <Header title="Analyse" size="page" />
+      <Header title="Analyse" />
       <ScrollView contentContainerClassName={pageBody.sections}>
         {/* One view at a time: a radio group (HIG review ACCOUNT-17, 0856),
             drawn as the period switch Stripe and Shopify use (B-11). */}
@@ -571,7 +572,6 @@ function WorkspaceCalendarContent() {
     <Screen edges={["top"]} tone="muted">
       <Header
         title="Kalender"
-        size="page"
         trailing={
           <IconButton
             icon="add"
@@ -679,7 +679,6 @@ function WorkspaceLocationsContent() {
     <Screen edges={["top"]}>
       <Header
         title="Lokasjoner"
-        size="page"
         trailing={
           // Another location runs the business wizard's place steps (0638):
           // it waits on verification like the first.

@@ -61,9 +61,9 @@ export default function MyListingsScreen() {
   });
   return (
     <Screen edges={["top"]}>
+      {/* Opened from Marketplace or Arbeidsflate (hubs): the bar title. */}
       <Header
         title="Mine listings"
-        size="page"
         trailing={
           <IconButton icon="add" label="Ny listing" onPress={newListing} />
         }
