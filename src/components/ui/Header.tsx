@@ -120,6 +120,7 @@ export function StepHeader({
   onBack,
   label,
   showProgress = true,
+  trailing,
 }: {
   /** 0-based index of the current step. */
   current: number;
@@ -128,14 +129,18 @@ export function StepHeader({
   /** What assistive tech reads; defaults to "<n> av <total>". */
   label?: string;
   showProgress?: boolean;
+  /** Right of the back button: one ghost action such as «Hopp over» or
+   *  «Lagre og lukk». */
+  trailing?: ReactNode;
 }) {
   const text = label ?? `${current + 1} av ${total}`;
   // The onboarding's bar (user 2026-12-17): one ember fill on a grey track,
   // no counter on screen; the count is what TalkBack reads.
   return (
     <View className="gap-3 px-gutter pb-2 pt-1">
-      <View className="flex-row items-center">
+      <View className="flex-row items-center justify-between">
         <IconButton icon={BACK_ICON} label="Tilbake" onPress={onBack} />
+        {trailing}
       </View>
       {showProgress ? (
         <ProgressBar

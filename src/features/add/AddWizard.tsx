@@ -9,17 +9,15 @@ import {
 } from "react-native";
 
 import {
-  BACK_ICON,
+  Button,
   FadeSwap,
   Icon,
-  IconButton,
+  KeyboardAvoider,
   pageBody,
-  ProgressBar,
   Screen,
+  StepHeader,
   StickyFooter,
   Text,
-  KeyboardAvoider,
-  Button,
 } from "@/components/ui";
 import { DiscardChangesSheet } from "@/components/DiscardChangesSheet";
 import { haptics } from "@/lib/haptics";
@@ -400,11 +398,14 @@ export function AddWizard() {
 
   return (
     <Screen edges={["top"]}>
-      {/* StepHeader's look, with «Lagre og lukk» at the right. */}
-      <View className="gap-3 px-gutter pb-2 pt-1">
-        <View className="flex-row items-center justify-between">
-          <IconButton icon={BACK_ICON} label="Tilbake" onPress={back} />
-          {!editing && dirty ? (
+      {/* «Lagre og lukk» at the right. */}
+      <StepHeader
+        current={stepIndex}
+        total={steps.length}
+        onBack={back}
+        label={`Steg ${stepIndex + 1} av ${steps.length}`}
+        trailing={
+          !editing && dirty ? (
             <Button
               label="Lagre og lukk"
               variant="ghost"
@@ -412,15 +413,9 @@ export function AddWizard() {
               fullWidth={false}
               onPress={saveAndClose}
             />
-          ) : null}
-        </View>
-        <ProgressBar
-          fill={steps.length > 0 ? (stepIndex + 1) / steps.length : 0}
-          label={`Steg ${stepIndex + 1} av ${steps.length}`}
-          valueText={null}
-          inset={0}
-        />
-      </View>
+          ) : null
+        }
+      />
 
       {/* Edge-to-edge Android does not resize for the keyboard, so the step
           and its footer move up themselves (padding on both platforms). */}

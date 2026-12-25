@@ -89,7 +89,8 @@ describe("business onboarding (0638)", () => {
     fireEvent.press(screen.getByText("Kafé"));
     next();
     pickArea("Grünerløkka");
-    next("Bekreft plassering");
+    // Step 4 says «Fortsett» (business review 2026-12-25 B-50).
+    next();
     next("Hopp over");
     next("Hopp over");
     expect(screen.getByText("Se bedriften på kartet")).toBeTruthy();
@@ -133,7 +134,8 @@ describe("business onboarding (0638)", () => {
     fireEvent.press(screen.getByText("Kafé"));
     next();
     pickArea("Grünerløkka");
-    next("Bekreft plassering");
+    // Step 4 says «Fortsett» (business review 2026-12-25 B-50).
+    next();
     next("Hopp over");
     next("Hopp over");
     next();
@@ -154,7 +156,8 @@ describe("business onboarding (0638)", () => {
     fireEvent.press(screen.getByText("Kafé"));
     next();
     pickArea("Grünerløkka");
-    next("Bekreft plassering");
+    // Step 4 says «Fortsett» (business review 2026-12-25 B-50).
+    next();
     next("Hopp over");
     next("Hopp over");
     next();
@@ -227,7 +230,8 @@ describe("business onboarding (0638)", () => {
     type("Nettside", "medekstra.no");
     next();
     pickArea("Grünerløkka");
-    next("Bekreft plassering");
+    // Step 4 says «Fortsett» (business review 2026-12-25 B-50).
+    next();
     expect(screen.getByText("Hopp over")).toBeTruthy();
     type("Instagram", "@medekstra");
     next();
@@ -263,6 +267,52 @@ describe("business onboarding (0638)", () => {
     next();
     expect(screen.queryByLabelText("Område, ikke valgt")).toBeNull();
     expect(screen.getByLabelText(/^Område, /)).toBeTruthy();
+  });
+
+  // Business review 2026-12-25 B-48: «Hopp over» sits at the header's right
+  // while an optional step is empty; the footer always says «Fortsett».
+  it("an empty optional step offers «Hopp over» in the header, not the footer", () => {
+    render(<BusinessOnboarding />, { wrapper });
+    type("Ditt navn", "Kari Eier");
+    type("Fødselsdag", "01011990");
+    type("E-postadresse", "kari@bedrift.test");
+    next();
+    type("Bedriftsnavn", "Hopp Kafé");
+    fireEvent.press(screen.getByText("Kafé"));
+    next();
+    expect(screen.queryByLabelText("Hopp over steget")).toBeNull();
+    pickArea("Grünerløkka");
+    next();
+    expect(screen.getByText("Kontakt og sosialt")).toBeTruthy();
+    expect(screen.getByLabelText("Hopp over steget")).toBeTruthy();
+    expect(screen.getByText("Fortsett")).toBeTruthy();
+    type("Instagram", "@hopp");
+    expect(screen.queryByLabelText("Hopp over steget")).toBeNull();
+    expect(screen.getByText("Fortsett")).toBeTruthy();
+    next();
+    expect(screen.getByText("Hva vil dere oppnå?")).toBeTruthy();
+    fireEvent.press(screen.getByLabelText("Hopp over steget"));
+    expect(screen.getByText("Se bedriften på kartet")).toBeTruthy();
+  });
+
+  // B-54: the same screen opened with other params starts that flow fresh.
+  it("new params start their own flow at its first step", () => {
+    const view = render(<BusinessOnboarding />, { wrapper });
+    type("Ditt navn", "Kari Eier");
+    type("Fødselsdag", "01011990");
+    type("E-postadresse", "kari@bedrift.test");
+    next();
+    type("Bedriftsnavn", "Gammel Kafé");
+    fireEvent.press(screen.getByText("Kafé"));
+    next();
+    pickArea("Grünerløkka");
+    next();
+    expect(screen.getByText("Kontakt og sosialt")).toBeTruthy();
+    mockParams = { add: "1" };
+    view.rerender(<BusinessOnboarding />);
+    expect(screen.getByText("Om stedet")).toBeTruthy();
+    expect(screen.getByLabelText("1 av 2")).toBeTruthy();
+    expect(screen.getByLabelText("Stedets navn").props.value).toBe("");
   });
 
   it("Kategori reads as one choice (item 112)", () => {

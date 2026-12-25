@@ -107,10 +107,31 @@ function placeMatches(query: string): MockPlace[] {
     .slice(0, 4);
 }
 
+// The route's params pick the flow (Bedrift, Enterprise or another
+// location). Opening the route again with other params reuses the screen, so
+// each flow is keyed on them and starts fresh at its own first step (business
+// review 2026-12-25 B-54: `?add=1` over an open wizard kept its step and the
+// header read «5 av 2»).
 export default function BusinessOnboarding() {
   const params = useLocalSearchParams<{ kind?: string; add?: string }>();
   const adding = params.add === "1";
   const enterprise = params.kind === "enterprise";
+  return (
+    <BusinessOnboardingFlow
+      key={`${enterprise ? "enterprise" : "bedrift"}-${adding ? "add" : "new"}`}
+      adding={adding}
+      enterprise={enterprise}
+    />
+  );
+}
+
+function BusinessOnboardingFlow({
+  adding,
+  enterprise,
+}: {
+  adding: boolean;
+  enterprise: boolean;
+}) {
   const first = adding ? 3 : 2;
   const last = adding ? 4 : TOTAL;
   const [step, setStep] = useState(first); // 1 = the shared role step
@@ -299,17 +320,16 @@ export default function BusinessOnboarding() {
     else router.push(nextHref);
   };
   // Steps 5–6 are optional: «Hopp over» while nothing on them is filled in
-  // (controls review 2026-12-24, item 3).
+  // (controls review 2026-12-24, item 3). It sits at the header's right and
+  // the footer keeps «Fortsett», as in the personal onboarding (user, round
+  // 30; business review 2026-12-25 B-48: the filled footer button made
+  // skipping the main action). Not on a step opened from the preview.
   const emptyOptional =
-    (step === 5 && [contact, insta, fb, menu].every((v) => !v.trim())) ||
-    (step === 6 && goals.length === 0 && tags.length === 0);
-  const cta = fromReview
-    ? "Tilbake til oversikten"
-    : step === 4
-      ? "Bekreft plassering"
-      : emptyOptional
-        ? "Hopp over"
-        : "Fortsett";
+    !fromReview &&
+    ((step === 5 && [contact, insta, fb, menu].every((v) => !v.trim())) ||
+      (step === 6 && goals.length === 0 && tags.length === 0));
+  // Step 4 says «Fortsett» too: there is no map on it to confirm (B-50).
+  const cta = fromReview ? "Tilbake til oversikten" : "Fortsett";
   const edit = (s: number) => {
     setFromReview(true);
     setStep(s);
@@ -317,15 +337,29 @@ export default function BusinessOnboarding() {
 
   if (blocked) return <UnderageScreen />;
 
+  const current = adding ? step - first : step - 1;
+  const total = adding ? 2 : TOTAL;
   const placeWord = enterprise || adding ? "stedet" : "bedriften";
-  const itWord = enterprise || adding ? "det" : "den";
 
   return (
     <Screen>
+      {/* «Hopp over» at the right while an optional step is empty. */}
       <StepHeader
-        current={adding ? step - first : step - 1}
-        total={adding ? 2 : TOTAL}
+        current={current}
+        total={total}
         onBack={back}
+        trailing={
+          emptyOptional ? (
+            <Button
+              label="Hopp over"
+              variant="ghost"
+              size="sm"
+              fullWidth={false}
+              accessibilityLabel="Hopp over steget"
+              onPress={next}
+            />
+          ) : null
+        }
       />
 
       {/* Edge-to-edge Android does not resize for the keyboard: the step and
@@ -552,7 +586,7 @@ export default function BusinessOnboarding() {
                   onSubmitEditing={() => menuRef.current?.focus()}
                 />
                 <Input
-                  label="Meny-URL (valgfritt)"
+                  label="Meny-URL"
                   placeholder="Lenke til meny"
                   type="url"
                   value={menu}
@@ -594,7 +628,9 @@ export default function BusinessOnboarding() {
             {step === 7 ? (
               <Shell
                 title={`Se ${placeWord} på kartet`}
-                subtitle={`Slik ser kundene ${placeWord} når ${itWord} er verifisert.`}
+                // B-53: the drawn tile shows the pin, not the whole page
+                // customers will see, so the line promises only the pin.
+                subtitle={`Slik blir pinnen på kartet når ${placeWord} er verifisert. Under ser du alt du har fylt inn.`}
               >
                 {/* Ends on the business's own pin (review PR-09, 0527). */}
                 <Card className="gap-3">
