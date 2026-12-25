@@ -3006,6 +3006,17 @@ export const messagesByChat: Record<string, MockMessage[]> = {
       time: "17.40",
       mine: false,
     },
+    // Two from Jonas within five minutes: the one run of incoming messages
+    // in the fixtures, so the thread's grouping (threadRows: name once, face
+    // on the last bubble) shows somewhere (emulator check 2026-12-25).
+    {
+      id: "m3b",
+      author: "Jonas",
+      initials: "JO",
+      text: "Sier ifra om de har kanelboller i dag.",
+      time: "17.42",
+      mine: false,
+    },
     {
       id: "m4",
       author: "Sofie",

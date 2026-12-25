@@ -14,7 +14,7 @@ export const TIME_LINE_GAP_MIN = 15;
 /** Messages further apart than this (minutes) start a new run. */
 export const RUN_GAP_MIN = 5;
 
-type Msg = { author: string; time: string; mine: boolean };
+type Msg = { id?: string; author: string; time: string; mine: boolean };
 
 export type ThreadRow = {
   /** The time line over this message, if one opens here. */
@@ -61,6 +61,11 @@ function timeLineFor(prev: Msg | undefined, m: Msg): string | null {
 export function threadRows(
   messages: readonly Msg[],
   named: boolean,
+  /** Messages a line sits over («Nye meldinger», «Du ble med»): a run breaks
+   *  there, so the bubble under the line names its sender again (emulator
+   *  check 2026-12-25: the line split a run and left its second bubble
+   *  nameless). */
+  breakAt: readonly (string | null | undefined)[] = [],
 ): ThreadRow[] {
   const lines = messages.map((m, i) => timeLineFor(messages[i - 1], m));
   // Same run: the same sender (you, or one other person), no time line
@@ -69,6 +74,7 @@ export function threadRows(
     const a = messages[i - 1];
     const b = messages[i];
     if (!a || !b || lines[i] !== null) return false;
+    if (b.id !== undefined && breakAt.includes(b.id)) return false;
     const sameSender = a.mine ? b.mine : !b.mine && a.author === b.author;
     return sameSender && gapMin(a.time, b.time) <= RUN_GAP_MIN;
   };

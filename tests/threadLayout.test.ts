@@ -34,6 +34,20 @@ describe("threadRows", () => {
     expect(later.map((r) => r.timeLine)).toEqual(["I dag 17.30", "17.50"]);
   });
 
+  // Emulator check 2026-12-25: «Nye meldinger» fell inside Jonas's run in
+  // Morgenkaffe and left the bubble under it with no name.
+  it("a line over a message («Nye meldinger») starts a new run there", () => {
+    const msgs = [
+      { id: "a", ...m("Jonas", "17.40") },
+      { id: "b", ...m("Jonas", "17.42") },
+    ];
+    expect(threadRows(msgs, true).map((r) => r.tight)).toEqual([false, true]);
+    const rows = threadRows(msgs, true, ["b", null]);
+    expect(rows.map((r) => r.showName)).toEqual([true, true]);
+    expect(rows.map((r) => r.showFace)).toEqual([true, true]);
+    expect(rows.map((r) => r.tight)).toEqual([false, false]);
+  });
+
   it("starts a new run after a few minutes without a time line", () => {
     const rows = threadRows([m("A", "17.30"), m("A", "17.40")], true);
     expect(rows[1]?.timeLine).toBeNull();

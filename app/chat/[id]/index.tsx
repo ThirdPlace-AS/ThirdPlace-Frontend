@@ -266,7 +266,11 @@ export default function ChatThreadScreen() {
   // sits by its last one; a direct message shows neither, there is only one
   // other person (controls review 2026-12-24 item 87). Times sit on centred
   // lines between runs, not on every bubble (threadLayout.ts).
-  const rows = useMemo(() => threadRows(messages, !isDm), [messages, isDm]);
+  const rows = useMemo(
+    () =>
+      threadRows(messages, !isDm, [newFrom, joinedHere ? firstSentId : null]),
+    [messages, isDm, newFrom, joinedHere, firstSentId],
+  );
   const renderItem = useCallback(
     ({ item, index }: { item: ThreadMessage; index: number }) => {
       const row = rows[index];
