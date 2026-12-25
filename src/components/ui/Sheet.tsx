@@ -5,7 +5,7 @@
 //                    Slides up over a scrim, drag the handle/header down (or
 //                    tap the scrim, or Android back) to close.
 //   useSheetChrome() styles the @gorhom engine (map browse/detail sheets) with
-//                    the same surface, 28 px top radius, handle and elevation.
+//                    the same surface, 32 px top radius, handle and elevation.
 //   <SheetHandle>, <SheetHeader> are the shared parts.
 //
 // A <Sheet> closes itself (user 2026-11-27, "smooth and native"): the scrim,
@@ -69,7 +69,7 @@ import { SHEET_FROM_SCALE, scaleAbout } from "./originMotion";
 import { Text, useTitleWrap } from "./Text";
 import { usePresence } from "./usePresence";
 
-/** Sheet top corners (radius token "2xl", 28 px). */
+/** Sheet top corners (radius token "xl", 32 px). */
 export const SHEET_RADIUS = parseInt(radius.xl ?? "32", 10);
 /** Scrim left visible above the tallest content sheet. */
 const SHEET_TOP_GAP = 16;
@@ -133,7 +133,6 @@ export function SheetHeader({
   tone = "light",
   divider = false,
   actions,
-  center = false,
   label,
   labelIcon,
   lead,
@@ -148,8 +147,6 @@ export function SheetHeader({
   divider?: boolean;
   /** Extra icon buttons before ✕ (e.g. Del + Lagre on an experience). */
   actions?: ReactNode;
-  /** Centred title (a picker such as Kartlag), not the default left. */
-  center?: boolean;
   /** A short label at the left when there is no title (the map's page
    *  sheet says what the item is: "Park", "Kafé", "Klatring"). */
   label?: string;
@@ -213,7 +210,7 @@ export function SheetHeader({
           // Morgenyoga i Frognerparken?») keeps its question (HIG review
           // PAGES-13).
           numberOfLines={2}
-          className={center ? "flex-1 text-center" : "flex-1"}
+          className="flex-1"
         >
           {title ?? ""}
         </Text>
@@ -268,12 +265,8 @@ export type SheetProps = {
   onSystemBack?: () => void;
   /** "dark" matches a dark overlay (e.g. swipe detail); default light. */
   tone?: SheetTone;
-  /** "muted" paints the card light grey so white content cards read on it. */
-  surfaceTone?: "default" | "muted";
   /** Tall (~92 %) sheet whose children own a scroll area + sticky footer. */
   fullHeight?: boolean;
-  /** Centre the title (pickers such as Kartlag). */
-  centerTitle?: boolean;
   /** One line under the title that explains the choice (a confirmation's
    *  question, a picker's hint): body text in the muted tone, 8 under the
    *  title, the same in every sheet (sheets review 2026-12-24 found four
@@ -300,9 +293,7 @@ function SheetEngine({
   onBack,
   onSystemBack,
   tone = "light",
-  surfaceTone = "default",
   fullHeight = false,
-  centerTitle = false,
   description,
   children,
 }: SheetProps) {
@@ -471,11 +462,7 @@ function SheetEngine({
 
   const body = typeof children === "function" ? children(close) : children;
 
-  const cardBg = dark
-    ? null
-    : surfaceTone === "muted"
-      ? "bg-surfaceMuted"
-      : "bg-surface";
+  const cardBg = dark ? null : "bg-surface";
 
   return (
     <SheetCloseContext.Provider value={close}>
@@ -545,7 +532,6 @@ function SheetEngine({
                       // A hairline under a header that holds a title; a bare
                       // ✕ needs none (Filtre drew a line under an empty row).
                       divider={fullHeight && !!title && !description}
-                      center={centerTitle}
                     />
                     {description ? (
                       <Text

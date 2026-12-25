@@ -94,7 +94,8 @@ export function SkeletonCard({ media = false }: { media?: boolean }) {
 export function SkeletonRow() {
   return (
     <View className="flex-row items-center gap-3 py-2">
-      <Skeleton height={44} width={44} rounded="full" />
+      {/* 40: the md Avatar the loaded row draws. */}
+      <Skeleton height={40} width={40} rounded="full" />
       <View className="flex-1 gap-2">
         <Skeleton height={14} width="55%" />
         <Skeleton height={12} width="80%" />

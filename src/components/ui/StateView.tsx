@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { View } from "react-native";
 
 import { Button } from "./Button";
+import { IconDisc } from "./IconDisc";
 import { Icon, type IconName } from "./Icon";
 import { Text } from "./Text";
 
@@ -49,13 +50,9 @@ export function StateView({
       className={`items-center justify-center gap-6 p-gutter ${fill ? "flex-1" : ""}`}
     >
       {illustration ?? (
-        <View
-          className={`h-20 w-20 items-center justify-center rounded-full ${
-            danger ? "bg-danger/10" : "bg-surfaceMuted"
-          }`}
-        >
+        <IconDisc size="xl" tone={danger ? "danger" : "muted"}>
           <Icon name={icon} size="xl" tone={danger ? "danger" : "muted"} />
-        </View>
+        </IconDisc>
       )}
       <View className="max-w-xs items-center gap-1">
         <Text
@@ -77,7 +74,7 @@ export function StateView({
         ) : null}
       </View>
       {actionLabel && secondaryLabel ? (
-        <View className="w-full max-w-xs gap-3">
+        <View className="w-full max-w-xs gap-2">
           <Button
             label={actionLabel}
             variant="ink"

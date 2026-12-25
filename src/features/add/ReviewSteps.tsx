@@ -2,7 +2,7 @@ import { router, type Href } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
 
-import { Chip, Field, Icon, Screen, Tag, Text, Button } from "@/components/ui";
+import { Field, Icon, Screen, Tag, Text, Button } from "@/components/ui";
 import { ShareSheet } from "@/components/actions/ActionSheets";
 import {
   EditLinks,
@@ -108,7 +108,7 @@ function SummaryReview({
             {draft.interests.length > 0 ? (
               <View className="flex-row flex-wrap gap-2">
                 {draft.interests.map((t) => (
-                  <Chip key={t} label={t} size="sm" />
+                  <Tag key={t} label={t} />
                 ))}
               </View>
             ) : null}

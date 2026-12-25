@@ -4,19 +4,21 @@
 // it sits in carries the label, so the disc is hidden from screen readers.
 //
 // Sizes keep the steps the screens used (NativeWind's 14 px rem): sm 35 px,
-// md 38.5 px, lg 42 px. Not a touch target: a tappable glyph is IconButton.
+// md 38.5 px, lg 42 px; xl 70 px heads an empty or error state (StateView).
+// Not a touch target: a tappable glyph is IconButton.
 import type { ReactNode } from "react";
 import { View } from "react-native";
 
 import { cn } from "@/lib/utils";
 
-export type IconDiscSize = "sm" | "md" | "lg";
+export type IconDiscSize = "sm" | "md" | "lg" | "xl";
 export type IconDiscTone = "muted" | "success" | "ember" | "danger";
 
 const SIZE: Record<IconDiscSize, string> = {
   sm: "h-10 w-10",
   md: "h-11 w-11",
   lg: "h-12 w-12",
+  xl: "h-20 w-20",
 };
 const TONE: Record<IconDiscTone, string> = {
   muted: "bg-surfaceMuted",

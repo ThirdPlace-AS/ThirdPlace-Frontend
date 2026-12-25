@@ -31,12 +31,12 @@ import { MomentsRow } from "@/components/stories/StoryRows";
 import {
   Avatar,
   Button,
-  Chip,
   initialsOf,
   LINK_SLOP,
   ListRow,
   Pressable,
   Section,
+  Tag,
   Text,
 } from "@/components/ui";
 import type { GoingFace } from "@/lib/going";
@@ -231,7 +231,7 @@ export function GroupContent({
         {topics.length > 0 ? (
           <View className="flex-row flex-wrap gap-2">
             {topics.map((t) => (
-              <Chip key={t} label={t} size="sm" />
+              <Tag key={t} label={t} />
             ))}
           </View>
         ) : null}

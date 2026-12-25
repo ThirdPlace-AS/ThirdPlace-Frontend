@@ -237,8 +237,16 @@ export const Pressable = forwardRef<ComponentRef<typeof View>, PressableProps>(
     return (
       <RNPressable
         ref={ref}
-        disabled={disabled}
-        accessibilityState={{ ...accessibilityState, disabled: !!disabled }}
+        // Only when on: React Native writes `disabled` into the state whenever
+        // the prop is set, false included.
+        disabled={disabled ? true : undefined}
+        // A caller's own `disabled` (Button's softDisabled: still pressable so it
+        // can say why, announced as off) is kept, not overwritten (design
+        // audit 2026-12-25).
+        accessibilityState={{
+          ...accessibilityState,
+          disabled: !!disabled || !!accessibilityState?.disabled,
+        }}
         onPressIn={handleIn}
         onPressOut={handleOut}
         onPress={handlePress}

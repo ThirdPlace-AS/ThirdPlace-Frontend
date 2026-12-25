@@ -96,7 +96,8 @@ export function SortableList<T>({
             accessibilityHint="Hold og dra for å endre rekkefølgen"
             accessibilityActions={moveActions(index, data.length)}
             onAccessibilityAction={onMoveAction(index, move)}
-            className="h-11 w-9 items-center justify-center"
+            // 48 dp, the touch target (was h-11 w-9: 38.5 × 31.5).
+            className="h-target w-target items-center justify-center"
           >
             <Icon name="reorder-three-outline" size="md" tone="muted" />
           </View>

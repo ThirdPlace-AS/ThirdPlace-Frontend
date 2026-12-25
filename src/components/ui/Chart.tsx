@@ -16,6 +16,7 @@ import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { monthShort, weekdayShort } from "@/lib/dates";
 import { useThemeColors } from "@/theme";
 
+import { cardClass } from "./Card";
 import { Text } from "./Text";
 
 const PAD = 12; // p-3
@@ -145,7 +146,7 @@ export const Chart = memo(function Chart({
           text: chartSummary(values, highlightLast, named ? labels : undefined),
         }}
         onLayout={onLayout}
-        className="overflow-hidden rounded-md border border-line bg-surface p-3"
+        className={`overflow-hidden p-3 ${cardClass}`}
         style={{ height }}
       >
         {width > 0 ? (

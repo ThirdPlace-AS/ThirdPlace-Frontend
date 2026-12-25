@@ -4,7 +4,12 @@
 // optional badge (dot or count) for unread markers.
 import { ActivityIndicator, View } from "react-native";
 
-import { touchTarget, useElevation, useThemeColors } from "@/theme";
+import {
+  touchTarget,
+  useElevation,
+  useRaisedEdge,
+  useThemeColors,
+} from "@/theme";
 
 import { Icon, type IconName, type IconTone } from "./Icon";
 import { PopIcon } from "./PopIcon";
@@ -111,6 +116,9 @@ export function IconButton({
   testID,
 }: IconButtonProps) {
   const elev = useElevation();
+  // A floating disc over the map keeps its hairline in dark, where the
+  // shadow does not show (design audit 2026-12-25).
+  const edge = useRaisedEdge();
   const c = useThemeColors();
   const px = SIZE_PX[size];
   const slop = Math.max(0, Math.ceil((MIN_TARGET - px) / 2));
@@ -147,7 +155,9 @@ export function IconButton({
       hitSlop={slop}
       pressedScale={0.92}
       className={className}
-      contentClassName={iconButtonClass({ variant })}
+      contentClassName={`${iconButtonClass({ variant })}${
+        variant === "floating" && edge ? ` ${edge}` : ""
+      }`}
       contentStyle={[
         // The radius is set here as well as by the class, so the round
         // background cannot come out square if the class is late or dropped

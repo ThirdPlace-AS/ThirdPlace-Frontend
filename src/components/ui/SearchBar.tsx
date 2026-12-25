@@ -79,7 +79,8 @@ export function SearchBar({
           : searchShellClass
       }
       style={[
-        { minHeight: size === "sm" ? 44 : 48 },
+        // 48 at both sizes: the touch target (design audit 2026-12-25).
+        { minHeight: 48 },
         ring
           ? { borderWidth: 2, borderColor: c.ink, paddingHorizontal: 15 }
           : null,

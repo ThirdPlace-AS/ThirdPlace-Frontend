@@ -14,11 +14,11 @@ import {
 import { StoryRing } from "@/components/stories/StoryRing";
 import {
   Avatar,
-  Chip,
   Icon,
   isPinGlyph,
   PinGlyph,
   Pressable,
+  Tag,
   Text,
 } from "@/components/ui";
 import { interestForLabel } from "@/fixtures/catalog/interests";
@@ -475,7 +475,7 @@ function InterestPin({
 }) {
   const interest = interestForLabel(label);
   if (!interest || !isPinGlyph(interest.glyph))
-    return <Chip label={label} size="sm" selected={shared} />;
+    return <Tag label={label} icon={shared ? "checkmark" : undefined} />;
   const group = INTEREST_PIN_GROUP[interest.id] ?? "social";
   return (
     <Pressable

@@ -104,7 +104,8 @@ export function Accordion({
         accessibilityState={{ expanded: open }}
         accessibilityHint={subtitle}
         onPress={toggle}
-        press="card"
+        // A full-width row washes, as ListRow does (design audit 2026-12-25).
+        feedback="fill"
         contentClassName={`flex-row items-center gap-3 ${
           card ? "px-3 py-4" : "py-2"
         }`}
@@ -116,9 +117,7 @@ export function Accordion({
           {heading ? (
             <Text variant="h2">{title}</Text>
           ) : (
-            <Text variant="body" weight="semibold">
-              {title}
-            </Text>
+            <Text variant="title">{title}</Text>
           )}
           {subtitle ? (
             <Text variant="caption" tone="muted" numberOfLines={subtitleLines}>
