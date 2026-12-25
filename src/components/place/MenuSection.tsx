@@ -159,7 +159,8 @@ export function MenuItemRow({
   onPhoto,
 }: {
   item: MockMenuItem;
-  /** The page section: one line of description, no labels. */
+  /** The page section: two lines of description (as delivery apps clamp
+   *  a dish), no labels. */
   compact?: boolean;
   /** Opens the photo, grown out of the thumbnail's window rect. */
   onPhoto?: (from: Rect | null) => void;
@@ -228,10 +229,15 @@ function MenuItemText({
         <Text variant="label" className="flex-1">
           {item.name}
         </Text>
+        {/* The price in regular weight, so the dish's name leads the row. */}
         {item.price ? (
-          <Text variant="label">{formatMoney(item.price)}</Text>
+          <Text variant="label" weight="regular">
+            {formatMoney(item.price)}
+          </Text>
         ) : fromPrice(item) ? (
-          <Text variant="label">{fromPrice(item)}</Text>
+          <Text variant="label" weight="regular">
+            {fromPrice(item)}
+          </Text>
         ) : null}
       </View>
       {/* With several sizes the page section says "fra …"; the whole menu
@@ -245,7 +251,7 @@ function MenuItemText({
         <Text
           variant="caption"
           tone="muted"
-          numberOfLines={compact ? 1 : undefined}
+          numberOfLines={compact ? 2 : undefined}
         >
           {item.description}
         </Text>

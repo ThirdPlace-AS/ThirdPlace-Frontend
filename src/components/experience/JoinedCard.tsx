@@ -2,14 +2,7 @@ import { useState } from "react";
 import { View } from "react-native";
 
 import { LeaveSheet } from "@/components/actions/ActionSheets";
-import {
-  Button,
-  Card,
-  Icon,
-  IconDisc,
-  Pressable as UIPressable,
-  Text,
-} from "@/components/ui";
+import { Button, Card, Icon, IconDisc, ListRow, Text } from "@/components/ui";
 import type { MockExperience } from "@/fixtures";
 
 import { useExperienceJoin } from "../map/hooks/useExperienceJoin";
@@ -34,7 +27,7 @@ export function JoinedCard({ experience }: { experience: MockExperience }) {
           <Icon name="checkmark" size="md" tone="success" />
         </IconDisc>
         <View className="flex-1 gap-1">
-          <Text variant="label" accessibilityRole="header">
+          <Text variant="title" accessibilityRole="header">
             Du er med
           </Text>
           <Text variant="caption" tone="muted" numberOfLines={2}>
@@ -42,22 +35,17 @@ export function JoinedCard({ experience }: { experience: MockExperience }) {
           </Text>
         </View>
       </View>
+      {/* The next steps as plain list rows (icon, label, chevron; a tint on
+          press): one disc, the header's tick, leads the card. */}
       <View>
         {actions.map((a) => (
-          <UIPressable
+          <ListRow
             key={a.label}
-            accessibilityRole="button"
+            variant="sheet"
+            icon={a.icon}
+            title={a.label}
             onPress={a.onPress}
-            contentClassName="flex-row items-center gap-3 rounded-sm py-2"
-          >
-            <IconDisc>
-              <Icon name={a.icon} size="md" tone="ink" />
-            </IconDisc>
-            <Text variant="body" className="flex-1">
-              {a.label}
-            </Text>
-            <Icon name="chevron-forward" size="sm" tone="muted" />
-          </UIPressable>
+          />
         ))}
       </View>
       <Button

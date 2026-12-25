@@ -1,9 +1,14 @@
+// A place's reviews in the map sheet's stack: the score once, then the
+// reviews in the shared ReviewCard (as on the all-reviews page), and
+// «Skriv anmeldelse». With none yet, one line says so (no «0 vurderinger»).
 import { router, type Href } from "expo-router";
+import { Fragment } from "react";
 import { View } from "react-native";
 
-import { Button, Card, Icon, Text } from "@/components/ui";
+import { ReviewCard } from "@/components/reviews/ReviewCard";
+import { Button, Icon, Text } from "@/components/ui";
 import { placeById, ratingOf, reviewsForPlace } from "@/fixtures";
-import { formatRating } from "@/lib/format";
+import { formatRating, reviewCountLabel } from "@/lib/format";
 
 export function ReviewsContent({ id }: { id: string }) {
   const place = placeById(id);
@@ -11,44 +16,39 @@ export function ReviewsContent({ id }: { id: string }) {
   const rating = ratingOf(list);
 
   return (
-    <View className="gap-3">
-      {place ? (
-        <View className="flex-row items-center gap-1">
-          <Icon name="star" size="md" tone="ember" />
-          <Text variant="body" weight="semibold">
-            {formatRating(rating.score)}
-          </Text>
-          <Text variant="caption" tone="muted">
-            · {rating.count} {rating.count === 1 ? "vurdering" : "vurderinger"}{" "}
-            · {place.name}
+    <View className="gap-6">
+      {place && list.length > 0 ? (
+        <View
+          className="flex-row items-center gap-1"
+          accessible
+          accessibilityLabel={`${formatRating(rating.score)} av 5, ${reviewCountLabel(rating.count)}, ${place.name}`}
+        >
+          <Icon name="star" size="sm" tone="ink" />
+          <Text variant="title">{formatRating(rating.score)}</Text>
+          <Text
+            variant="body"
+            tone="muted"
+            className="flex-1"
+            numberOfLines={1}
+          >
+            · {reviewCountLabel(rating.count)} · {place.name}
           </Text>
         </View>
       ) : null}
 
       {list.length === 0 ? (
-        <Text variant="caption" tone="muted">
+        <Text variant="body" tone="muted">
           Ingen anmeldelser ennå.
         </Text>
       ) : (
-        list.map((item) => (
-          <Card key={item.id}>
-            <View className="flex-row items-center justify-between">
-              <Text variant="body" weight="semibold">
-                {item.author}
-              </Text>
-              <View className="flex-row items-center gap-1">
-                <Icon name="star" size="sm" tone="ember" />
-                <Text variant="label">{item.rating}</Text>
-              </View>
-            </View>
-            <Text variant="caption" tone="muted" className="mt-1">
-              {item.when}
-            </Text>
-            <Text variant="caption" tone="muted" className="mt-1">
-              {item.text}
-            </Text>
-          </Card>
-        ))
+        <View>
+          {list.map((item, i) => (
+            <Fragment key={item.id}>
+              {i > 0 ? <View className="my-6 h-px bg-line" /> : null}
+              <ReviewCard review={item} variant="list" />
+            </Fragment>
+          ))}
+        </View>
       )}
 
       <Button

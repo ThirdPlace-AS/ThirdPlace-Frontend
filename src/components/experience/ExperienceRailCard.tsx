@@ -1,5 +1,5 @@
-// One card of a sideways experience rail: a square photo, the title on up to
-// two lines, then one-line details. The experience page's «Flere opplevelser
+// One card of a sideways experience rail: a square photo, then the title on up
+// to two lines with its one-line details tight under it. The experience page's «Flere opplevelser
 // i området» (150 wide, as in the Airbnb app's rail, 0614) and a profile's
 // «Arrangerer» (0861) share it.
 import type { ImageProps } from "expo-image";
@@ -54,14 +54,18 @@ export function ExperienceRailCard({
           <Icon name="tp-experience" size="lg" tone="muted" />
         </View>
       )}
-      <Text variant="label" numberOfLines={2}>
-        {title}
-      </Text>
-      {lines.map((l) => (
-        <Text key={l} variant="caption" tone="muted" numberOfLines={1}>
-          {l}
+      {/* The title and its details read as one text block (a text pair's
+          4, not the 8 between the photo and the text). */}
+      <View className="gap-1">
+        <Text variant="label" numberOfLines={2}>
+          {title}
         </Text>
-      ))}
+        {lines.map((l) => (
+          <Text key={l} variant="caption" tone="muted" numberOfLines={1}>
+            {l}
+          </Text>
+        ))}
+      </View>
     </>
   );
   if (!onPress) {

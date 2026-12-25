@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { View } from "react-native";
-import { Icon, Text, Button } from "@/components/ui";
+import { Button, Card, Icon, Text } from "@/components/ui";
 import { experienceById } from "@/fixtures";
 import { useDevSimulation } from "@/lib/devSimulation";
 
@@ -22,8 +22,8 @@ export function CheckinContent({ id }: { id: string }) {
 
   return (
     <View className="gap-6">
-      <View>
-        <Text variant="body" weight="semibold">
+      <View className="gap-1">
+        <Text variant="title" accessibilityRole="header">
           {exp.title}
         </Text>
         <Text variant="caption" tone="muted">
@@ -31,7 +31,9 @@ export function CheckinContent({ id }: { id: string }) {
         </Text>
       </View>
 
-      <View className="items-center gap-3 rounded-lg border border-line bg-surface p-6">
+      {/* The status as one card (the shared shell, not a hand-built one);
+          its headline carries the state, the line under it the next step. */}
+      <Card className="items-center gap-3 p-6">
         <View
           className={`h-20 w-20 items-center justify-center rounded-full ${
             checkedIn ? "bg-success" : near ? "bg-ember" : "bg-surfaceMuted"
@@ -43,7 +45,7 @@ export function CheckinContent({ id }: { id: string }) {
             tone={checkedIn || near ? "onEmber" : "muted"}
           />
         </View>
-        <Text variant="body" weight="semibold" className="text-center">
+        <Text variant="title" className="text-center">
           {checkedIn
             ? "Du er sjekket inn"
             : near
@@ -57,7 +59,7 @@ export function CheckinContent({ id }: { id: string }) {
               ? "Du kan sjekke inn nå."
               : "Kom nærmere stedet for å sjekke inn."}
         </Text>
-      </View>
+      </Card>
 
       <Button
         label={checkedIn ? "Angre innsjekk" : "Sjekk inn"}
