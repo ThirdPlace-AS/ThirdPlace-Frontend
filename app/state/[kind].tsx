@@ -6,6 +6,7 @@ import {
   Card,
   Icon,
   IconButton,
+  IconDisc,
   type IconName,
   Screen,
   Text,
@@ -121,25 +122,27 @@ export default function SystemStateRoute() {
                   comes back here; once sent the button is off and says so,
                   so it cannot be sent twice (controls review 2026-12-24,
                   item 29). */}
-              <Button
-                label={complaintSent ? "Klage sendt" : "Send klage"}
-                variant="ink"
-                disabled={complaintSent}
-                onPress={() =>
-                  router.push({
-                    pathname: "/settings/support",
-                    params: { complaint: "1" },
-                  })
-                }
-              />
-              {/* A way out (HIG review ACCOUNT-04, 0835): help, and signing
-                  out to the welcome screen. */}
-              <Button
-                label="Få hjelp"
-                variant="secondary"
-                onPress={() => router.push("/settings/help")}
-              />
-              <Button label="Logg ut" variant="ghost" onPress={signOut} />
+              <View className="gap-2">
+                <Button
+                  label={complaintSent ? "Klage sendt" : "Send klage"}
+                  variant="ink"
+                  disabled={complaintSent}
+                  onPress={() =>
+                    router.push({
+                      pathname: "/settings/support",
+                      params: { complaint: "1" },
+                    })
+                  }
+                />
+                {/* A way out (HIG review ACCOUNT-04, 0835): help, and signing
+                    out to the welcome screen. */}
+                <Button
+                  label="Få hjelp"
+                  variant="secondary"
+                  onPress={() => router.push("/settings/help")}
+                />
+                <Button label="Logg ut" variant="ghost" onPress={signOut} />
+              </View>
             </State>
           ) : (
             <Invite />
@@ -163,16 +166,18 @@ function State({
 }) {
   return (
     <View className="gap-6">
-      <View className="items-center gap-3">
-        <View className="h-20 w-20 items-center justify-center rounded-full bg-surfaceMuted">
+      <View className="items-center gap-4">
+        <IconDisc size="xl">
           <Icon name={icon} size="2xl" tone="ink" />
+        </IconDisc>
+        <View className="items-center gap-2">
+          <Text variant="h1" className="text-center" accessibilityRole="header">
+            {title}
+          </Text>
+          <Text variant="body" tone="muted" className="px-4 text-center">
+            {body}
+          </Text>
         </View>
-        <Text variant="h1" className="text-center" accessibilityRole="header">
-          {title}
-        </Text>
-        <Text variant="body" tone="muted" className="px-4 text-center">
-          {body}
-        </Text>
       </View>
       {children}
     </View>
@@ -184,7 +189,7 @@ function Invite() {
   const exp = experienceById("e1");
   return (
     <View className="gap-4">
-      <Text variant="h1" className="text-center" accessibilityRole="text">
+      <Text variant="h1" className="text-center" accessibilityRole="header">
         {exp?.title ?? "Opplevelse"}
       </Text>
       <Text variant="caption" tone="muted" className="text-center">

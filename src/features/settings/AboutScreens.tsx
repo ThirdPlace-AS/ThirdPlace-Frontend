@@ -92,7 +92,7 @@ export function LicensesScreen() {
               ThirdPlace bygger på programvare med åpen kildekode.
             </Text>
             {CREDITS.map((c) => (
-              <Card key={c.title} padding="compact">
+              <Card key={c.title} padding="compact" className="gap-1">
                 <Text variant="label">{c.title}</Text>
                 <Text variant="caption" tone="muted">
                   {c.detail}

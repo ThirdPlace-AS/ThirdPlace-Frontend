@@ -9,7 +9,7 @@ import { View } from "react-native";
 
 import { CheckboxRow } from "@/components/CheckboxRow";
 import { showToastAfterSheet } from "@/components/Toast";
-import { Text, Button, Sheet } from "@/components/ui";
+import { Button, Sheet, SheetActions, Text } from "@/components/ui";
 import { confirmToast } from "@/copy";
 
 const ITEMS = [
@@ -38,34 +38,41 @@ export function ExportSheet({
   const none = !ITEMS.some((i) => picked[i.label]);
   return (
     <Sheet visible={visible} onClose={onClose} title="Last ned dataene dine">
-      <View>
-        {ITEMS.map((i, n) => (
-          <CheckboxRow
-            key={i.label}
-            label={i.label}
-            icon={i.icon}
-            checked={!!picked[i.label]}
-            onToggle={() =>
-              setPicked((p) => ({ ...p, [i.label]: !p[i.label] }))
-            }
-            divider={n < ITEMS.length - 1}
-          />
-        ))}
-      </View>
-      {none ? (
-        <Text variant="caption" tone="muted">
-          Velg minst én ting å eksportere.
-        </Text>
-      ) : null}
-      <Button
-        label="Be om eksport"
-        variant="ink"
-        disabled={none}
-        onPress={() => {
-          onClose();
-          showToastAfterSheet(confirmToast.exportRequested);
-        }}
-      />
+      {(close) => (
+        <>
+          <View>
+            {ITEMS.map((i, n) => (
+              <CheckboxRow
+                key={i.label}
+                label={i.label}
+                icon={i.icon}
+                checked={!!picked[i.label]}
+                onToggle={() =>
+                  setPicked((p) => ({ ...p, [i.label]: !p[i.label] }))
+                }
+                divider={n < ITEMS.length - 1}
+              />
+            ))}
+          </View>
+          {none ? (
+            <Text variant="caption" tone="muted">
+              Velg minst én ting å eksportere.
+            </Text>
+          ) : null}
+          <SheetActions>
+            <Button
+              label="Be om eksport"
+              variant="ink"
+              disabled={none}
+              onPress={() => {
+                close();
+                showToastAfterSheet(confirmToast.exportRequested);
+              }}
+            />
+            <Button label="Avbryt" variant="secondary" onPress={close} />
+          </SheetActions>
+        </>
+      )}
     </Sheet>
   );
 }

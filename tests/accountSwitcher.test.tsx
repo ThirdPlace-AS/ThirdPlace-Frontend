@@ -68,13 +68,13 @@ describe("Bytt konto", () => {
     act(() => openAccountSheet());
     expect(screen.getByText("Bytt konto")).toBeTruthy();
     expect(
-      screen.getByRole("button", { name: `${me()}, Utforsker` }).props
+      screen.getByRole("radio", { name: `${me()}, Utforsker` }).props
         .accessibilityState,
-    ).toMatchObject({ selected: true });
+    ).toMatchObject({ checked: true });
     expect(
-      screen.getByRole("button", { name: `${biz.name}, Bedrift` }).props
+      screen.getByRole("radio", { name: `${biz.name}, Bedrift` }).props
         .accessibilityState,
-    ).toMatchObject({ selected: false });
+    ).toMatchObject({ checked: false });
     // The old card and tip are gone.
     expect(screen.queryByText("Bytt til personlig")).toBeNull();
     expect(
@@ -85,7 +85,7 @@ describe("Bytt konto", () => {
   it("the business row shows its own picture, not a glyph (B-09)", () => {
     render(<ProfileScreen />, { wrapper });
     act(() => openAccountSheet());
-    const row = screen.getByRole("button", { name: `${biz.name}, Bedrift` });
+    const row = screen.getByRole("radio", { name: `${biz.name}, Bedrift` });
     const photo = smallImage(libThumb(coverForPlace(placeById(biz.placeId)!)));
     expect(
       row.findAll((n) => n.type === Image && n.props.source === photo).length,
@@ -101,7 +101,7 @@ describe("Bytt konto", () => {
     render(<ProfileScreen />, { wrapper });
     act(() => openAccountSheet());
     fireEvent.press(
-      screen.getByRole("button", { name: `${biz.name}, Bedrift` }),
+      screen.getByRole("radio", { name: `${biz.name}, Bedrift` }),
     );
     act(() => jest.advanceTimersByTime(300));
     expect(getActiveBusinessId()).toBe(biz.id);
@@ -113,11 +113,11 @@ describe("Bytt konto", () => {
     render(<ProfileScreen />, { wrapper });
     act(() => openAccountSheet());
     fireEvent.press(
-      screen.getByRole("button", { name: `${biz.name}, Bedrift` }),
+      screen.getByRole("radio", { name: `${biz.name}, Bedrift` }),
     );
     act(() => jest.advanceTimersByTime(300));
     act(() => openAccountSheet());
-    fireEvent.press(screen.getByRole("button", { name: `${me()}, Utforsker` }));
+    fireEvent.press(screen.getByRole("radio", { name: `${me()}, Utforsker` }));
     act(() => jest.advanceTimersByTime(300));
     expect(getActiveBusinessId()).toBeNull();
     expect(mockDismissTo).not.toHaveBeenCalled();
@@ -128,7 +128,7 @@ describe("Bytt konto", () => {
     mockCanDismiss.mockReturnValue(true);
     render(<ProfileScreen />, { wrapper });
     act(() => openAccountSheet());
-    fireEvent.press(screen.getByRole("button", { name: `${me()}, Utforsker` }));
+    fireEvent.press(screen.getByRole("radio", { name: `${me()}, Utforsker` }));
     act(() => jest.advanceTimersByTime(300));
     expect(mockDismissTo).toHaveBeenLastCalledWith("/profile");
   });

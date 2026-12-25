@@ -114,7 +114,7 @@ export function ToggleRow({
       accessibilityState={{ checked: value }}
       onPress={() => onValueChange(!value)}
       contentClassName="flex-row items-center gap-3 border-b border-line px-gutter py-3"
-      press="card"
+      feedback="fill"
     >
       <Icon name={icon} size="md" tone="ink" followText />
       <View className="flex-1 gap-1">

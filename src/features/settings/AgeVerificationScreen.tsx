@@ -3,6 +3,7 @@ import { useState } from "react";
 import { View } from "react-native";
 
 import {
+  cardClass,
   Icon,
   Page,
   Pressable as UIPressable,
@@ -10,6 +11,7 @@ import {
   Section,
   Text,
 } from "@/components/ui";
+import { cn } from "@/lib/utils";
 
 // Aldersverifisering, per the design (PDF p22): methods BankID /
 // ID-dokument / Vipps and what verification unlocks. The 18+ launch gate
@@ -52,7 +54,7 @@ export default function AgeVerificationScreen() {
   return (
     // The title in the bar, as the other pages under Innstillinger (P8).
     <Page title="Aldersverifisering" density="sections">
-      <Text variant="caption" tone="muted">
+      <Text variant="body" tone="muted">
         Noen opplevelser krever verifisert alder.
       </Text>
 
@@ -76,13 +78,17 @@ export default function AgeVerificationScreen() {
                 accessibilityRole="radio"
                 accessibilityState={{ checked: picked }}
                 onPress={() => setChosen(m.label)}
-                contentClassName={`flex-row items-center gap-3 rounded-md border bg-surface p-4 ${
-                  picked ? "border-ink" : "border-line"
-                }`}
+                // The card shell, ink-edged while picked (cn lets border-ink
+                // replace the shell's border-line).
+                contentClassName={cn(
+                  cardClass,
+                  "flex-row items-center gap-3 p-4",
+                  picked && "border-ink",
+                )}
                 press="card"
               >
                 <Icon name={m.icon} size="md" tone="ink" />
-                <View className="flex-1">
+                <View className="flex-1 gap-1">
                   <Text variant="body" weight="semibold">
                     {m.label}
                   </Text>
@@ -107,9 +113,7 @@ export default function AgeVerificationScreen() {
           {BENEFITS.map((b) => (
             <View key={b} className="flex-row items-center gap-2">
               <Icon name="checkmark" size="sm" tone="success" />
-              <Text variant="label" weight="regular">
-                {b}
-              </Text>
+              <Text variant="body">{b}</Text>
             </View>
           ))}
         </View>

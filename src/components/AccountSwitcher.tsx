@@ -1,16 +1,17 @@
 import { router } from "expo-router";
+import { Fragment } from "react";
 import { View } from "react-native";
 import { createStore, useStore } from "zustand";
 
 import { useGuestMode } from "@/components/map/hooks/useGuestMode";
 import {
   Avatar,
+  Divider,
   Icon,
   IconDisc,
   type IconName,
-  Pressable as UIPressable,
+  ListRow,
   Sheet,
-  Text,
 } from "@/components/ui";
 import {
   switchToBusiness,
@@ -29,8 +30,8 @@ import { presentation } from "@/theme";
 // The account switcher (review 2026-11-18 PR-08, 0526): a long press on the
 // Profil tab (PDF p27) opens one sheet; the chip at Profil's top that also
 // opened it is gone (user 2026-11-26: the switch is the tab's long hold).
-// The sheet lists the linked accounts with a ✓
-// on the active one and «Administrer kontoer». The switch itself is the
+// The sheet lists the linked accounts with the
+// active one picked and «Administrer kontoer». The switch itself is the
 // in-memory one in src/lib/activeAccount.ts (G-Q8). BLOCKED_CONTRACT_GAP: no
 // linked-account or session model; only the accounts the fixtures link
 // (personal + the first business). No Enterprise row or «Legg til konto»:
@@ -152,41 +153,35 @@ export function AccountSheet() {
   }
   return (
     <Sheet visible={open} onClose={closeAccountSheet} title="Bytt konto">
-      <View className="gap-1">
-        {rows.map((r) => (
-          <UIPressable
-            key={r.key}
-            accessibilityRole="button"
-            accessibilityLabel={`${r.title}, ${r.subtitle}`}
-            accessibilityState={{ selected: r.active }}
-            onPress={r.onPress}
-            contentClassName="flex-row items-center gap-3 rounded-sm py-3"
-          >
-            {r.avatar}
-            {/* Name and role 4 apart, as ListRow's title and subtitle. */}
-            <View className="flex-1 gap-1">
-              <Text variant="body" weight="semibold" numberOfLines={1}>
-                {r.title}
-              </Text>
-              <Text variant="caption" tone="muted">
-                {r.subtitle}
-              </Text>
-            </View>
-            {r.active ? <Icon name="checkmark" size="md" tone="ink" /> : null}
-          </UIPressable>
-        ))}
-        <UIPressable
-          accessibilityRole="button"
+      {/* The sheet's rows (design audit 2026-12-25): the accounts as radio
+          picks, then «Administrer kontoer», between hairlines. */}
+      <View>
+        <View accessibilityRole="radiogroup" accessibilityLabel="Bytt konto">
+          {rows.map((r, i) => (
+            <Fragment key={r.key}>
+              {i > 0 ? <Divider /> : null}
+              <ListRow
+                variant="sheet"
+                leading={r.avatar}
+                title={r.title}
+                subtitle={r.subtitle}
+                selected={r.active}
+                onPress={r.onPress}
+              />
+            </Fragment>
+          ))}
+        </View>
+        <Divider />
+        <ListRow
+          variant="sheet"
+          leading={
+            <IconDisc>
+              <Icon name="settings-outline" size="md" tone="ink" />
+            </IconDisc>
+          }
+          title="Administrer kontoer"
           onPress={() => afterClose(() => router.push("/settings/linked"))}
-          contentClassName="flex-row items-center gap-3 rounded-sm py-3"
-        >
-          <IconDisc>
-            <Icon name="settings-outline" size="md" tone="ink" />
-          </IconDisc>
-          <Text variant="body" className="flex-1">
-            Administrer kontoer
-          </Text>
-        </UIPressable>
+        />
       </View>
     </Sheet>
   );

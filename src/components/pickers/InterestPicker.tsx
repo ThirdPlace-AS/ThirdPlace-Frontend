@@ -7,7 +7,7 @@ import { type ReactNode, useMemo, useState } from "react";
 import { ScrollView, View } from "react-native";
 
 import { MARKER_LABEL } from "@/components/map/services/markerCategory";
-import { ChipGroup, Text } from "@/components/ui";
+import { ChipGroup, Section, Text } from "@/components/ui";
 import {
   DESIGN_INTEREST_IDS,
   INTEREST_CATEGORIES,
@@ -89,10 +89,7 @@ export function InterestPicker({
         </Text>
       ) : (
         sections.map((s) => (
-          <View key={s.title} className="gap-2">
-            <Text variant="title" accessibilityRole="header">
-              {s.title}
-            </Text>
+          <Section key={s.title} title={s.title}>
             <ChipGroup
               multiple
               label={s.title}
@@ -100,7 +97,7 @@ export function InterestPicker({
               value={value}
               onChange={onToggle}
             />
-          </View>
+          </Section>
         ))
       )}
       {footer ? footer(query) : null}

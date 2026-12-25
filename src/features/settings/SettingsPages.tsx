@@ -35,6 +35,7 @@ import {
   Sheet,
   SheetActions,
   Text,
+  TextLink,
 } from "@/components/ui";
 import { confirmToast } from "@/copy";
 import { useBusinessAccount } from "@/lib/ownedBusinesses";
@@ -88,7 +89,7 @@ function Session({
   return (
     <Card className="flex-row items-center gap-3" padding="compact">
       <Icon name={icon} size="md" tone="ink" />
-      <View className="flex-1">
+      <View className="flex-1 gap-1">
         <Text variant="body" weight="semibold">
           {name}
         </Text>
@@ -97,14 +98,13 @@ function Session({
         </Text>
       </View>
       {onSignOut ? (
-        <UIPressable
+        <TextLink
           accessibilityRole="button"
           accessibilityLabel={`Logg ut ${name}`}
           onPress={onSignOut}
-          hitSlop={LINK_SLOP}
         >
           <Text variant="label">Logg ut</Text>
-        </UIPressable>
+        </TextLink>
       ) : null}
     </Card>
   );
@@ -467,7 +467,7 @@ export function LinkedAccountsScreen() {
         press="card"
       >
         <Icon name="person-circle-outline" size="md" tone="ink" />
-        <View className="flex-1">
+        <View className="flex-1 gap-1">
           <Text variant="body" weight="semibold">
             {me.name}
           </Text>
@@ -498,7 +498,7 @@ export function LinkedAccountsScreen() {
           press="card"
         >
           <Icon name="tp-business" size="md" tone="ink" />
-          <View className="flex-1">
+          <View className="flex-1 gap-1">
             <Text variant="body" weight="semibold">
               {acct.title}
             </Text>
@@ -537,7 +537,7 @@ function PhonePermissionCard() {
   return (
     <Card className="gap-3">
       <View accessible className="gap-1">
-        <Text variant="label">
+        <Text variant="title">
           {blocked
             ? "Varsler er slått av for ThirdPlace"
             : "Varsler er ikke slått på ennå"}
@@ -771,7 +771,7 @@ export function BlockedUsersScreen() {
           className="flex-row items-center gap-3"
           padding="compact"
         >
-          <View className="flex-1">
+          <View className="flex-1 gap-1">
             <Text variant="body" weight="semibold">
               {b.name}
             </Text>
@@ -779,22 +779,18 @@ export function BlockedUsersScreen() {
               {b.blocked ? b.detail : "Ikke blokkert"}
             </Text>
           </View>
-          <UIPressable
-            accessibilityRole="button"
+          {/* A card's second action is a small Button, not a text link
+              (design audit 2026-12-25). */}
+          <Button
+            size="sm"
+            variant="secondary"
+            fullWidth={false}
+            label={b.blocked ? "Avblokkér" : "Angre"}
             accessibilityLabel={
               b.blocked ? `Avblokkér ${b.name}` : `Blokker ${b.name} igjen`
             }
-            hitSlop={LINK_SLOP}
             onPress={() => setBlocked(b.key, !b.blocked)}
-          >
-            <Text
-              variant="caption"
-              weight="semibold"
-              tone={b.blocked ? "ember" : "ink"}
-            >
-              {b.blocked ? "Avblokkér" : "Angre"}
-            </Text>
-          </UIPressable>
+          />
         </Card>
       ))}
     </Page>

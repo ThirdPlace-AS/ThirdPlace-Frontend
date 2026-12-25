@@ -1,14 +1,13 @@
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import { FlatList, View } from "react-native";
 
 import {
   Avatar,
   Button,
+  Chip,
   Divider,
-  Icon,
   ListRow,
   SearchBar,
-  Pressable as UIPressable,
   Text,
   Sheet,
 } from "@/components/ui";
@@ -22,9 +21,6 @@ import { libThumb } from "@/fixtures/images";
 import { isFollower, useFollowing, useRemovedFollowers } from "@/lib/following";
 import { distanceFromOrigin, distanceLabelFor, useOrigin } from "@/lib/origin";
 import { presentation } from "@/theme/motion";
-
-// A picked person's chip is about 36 pt tall; 4 pt above and below make 44.
-const CHIP_SLOP = { top: 4, bottom: 4 } as const;
 
 // Shared pickers (PDF p24–p25): Velg sted, Velg kategori, Søk brukere. Search
 // over fixture data only — no geocoding or user directory exists
@@ -147,7 +143,7 @@ export function CategoryPicker({
   return (
     <Sheet visible onClose={onClose} title="Velg kategori">
       {(close) => (
-        <View className="gap-2">
+        <View className="gap-3">
           {/* No keyboard on open (Add review 2026-12-15): it left about
               five categories in view; the list is short enough to scan. */}
           <SearchField
@@ -156,29 +152,32 @@ export function CategoryPicker({
             placeholder="Søk kategori …"
             autoFocus={false}
           />
-          {list.map((o) => (
-            <UIPressable
-              key={o}
-              accessibilityRole="radio"
-              accessibilityState={{ checked: value === o }}
-              onPress={() => {
-                onPick(o);
-                close();
-              }}
-              press="card"
-              contentClassName={`flex-row items-center gap-3 rounded-md border bg-surface px-4 py-3 ${
-                value === o ? "border-ink" : "border-line"
-              }`}
-            >
-              {hasCategoryArt(o) ? <CategoryArt name={o} size={32} /> : null}
-              <Text variant="body" weight="medium" className="flex-1">
-                {o}
-              </Text>
-              {value === o ? (
-                <Icon name="checkmark" size="md" tone="ink" />
-              ) : null}
-            </UIPressable>
-          ))}
+          {/* The sheet's radio rows between hairlines, as Velg sted
+              (design audit 2026-12-25: they were bordered cards). */}
+          <View
+            accessibilityRole="radiogroup"
+            accessibilityLabel="Velg kategori"
+          >
+            {list.map((o, i) => (
+              <Fragment key={o}>
+                {i > 0 ? <Divider /> : null}
+                <ListRow
+                  variant="sheet"
+                  leading={
+                    hasCategoryArt(o) ? (
+                      <CategoryArt name={o} size={32} />
+                    ) : undefined
+                  }
+                  title={o}
+                  selected={value === o}
+                  onPress={() => {
+                    onPick(o);
+                    close();
+                  }}
+                />
+              </Fragment>
+            ))}
+          </View>
         </View>
       )}
     </Sheet>
@@ -230,19 +229,14 @@ export function UserSearch({
           {pickedPeople.length > 0 ? (
             <View className="flex-row flex-wrap gap-2">
               {pickedPeople.map((p) => (
-                <UIPressable
+                <Chip
                   key={p.id}
-                  accessibilityRole="button"
+                  size="sm"
+                  icon="close"
+                  label={p.name}
                   accessibilityLabel={`Fjern ${p.name}`}
-                  hitSlop={CHIP_SLOP}
                   onPress={() => toggle(p.id)}
-                  contentClassName="flex-row items-center gap-2 rounded-full border border-edge bg-surfaceMuted px-3 py-2"
-                >
-                  <Text variant="caption" weight="semibold">
-                    {p.name}
-                  </Text>
-                  <Icon name="close" size="sm" tone="muted" />
-                </UIPressable>
+                />
               ))}
             </View>
           ) : null}

@@ -170,6 +170,9 @@ function ShareToChat({ onSend }: { onSend: (chatId: string) => void }) {
         keyboardDismissMode="on-drag"
         accessibilityRole="radiogroup"
         accessibilityLabel="Send til"
+        // Hairlines between the rows, as every pick list (Velg sted,
+        // Søk brukere).
+        ItemSeparatorComponent={Divider}
         ListEmptyComponent={
           <Text variant="body" tone="muted" className="py-6 text-center">
             Ingen chatter matcher «{q.trim()}».
@@ -337,15 +340,18 @@ export function ReportSheet({
               maxLength={500}
             />
           ) : null}
-          <Button
-            label="Send rapport"
-            variant="ink"
-            disabled={!reason}
-            onPress={() => {
-              close();
-              showToastAfterSheet(confirmToast.reportSent);
-            }}
-          />
+          <SheetActions>
+            <Button
+              label="Send rapport"
+              variant="ink"
+              disabled={!reason}
+              onPress={() => {
+                close();
+                showToastAfterSheet(confirmToast.reportSent);
+              }}
+            />
+            <Button label="Avbryt" variant="secondary" onPress={close} />
+          </SheetActions>
         </>
       )}
     </Sheet>

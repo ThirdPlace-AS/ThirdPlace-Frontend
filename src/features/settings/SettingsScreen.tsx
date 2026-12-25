@@ -239,7 +239,7 @@ export default function SettingsScreen() {
               ))}
             </SettingsSection>
           ) : (
-            <Text variant="label" weight="medium" tone="muted" className="px-1">
+            <Text variant="body" tone="muted" className="py-6 text-center">
               Fant ingen innstillinger for «{query.trim()}».
             </Text>
           )

@@ -22,50 +22,55 @@ export function CrashScreen({ retry }: ErrorBoundaryProps) {
     setTimeout(() => void retry(), 0);
   };
   return (
+    // The state pattern's spacing (design audit 2026-12-25): the gutter at
+    // the sides, 24 between the text and the buttons, 8 inside each pair.
     <View
       style={{
         flex: 1,
         justifyContent: "center",
-        gap: 12,
-        paddingHorizontal: 24,
+        gap: 24,
+        paddingHorizontal: 16,
         backgroundColor: c.background,
       }}
     >
-      <Text
-        accessibilityRole="header"
-        style={{
-          // SystemState's title, 22/26 semibold (audit P31).
-          fontFamily: fontFamilyFor("semibold"),
-          fontSize: 22,
-          lineHeight: 26,
-          textAlign: "center",
-          color: c.ink,
-        }}
-      >
-        Noe gikk galt
-      </Text>
-      {/* Not «Prøv igjen om litt.» over a «Prøv igjen» button (fix-all
+      <View style={{ gap: 8 }}>
+        <Text
+          accessibilityRole="header"
+          style={{
+            // SystemState's title, 22/26 semibold (audit P31).
+            fontFamily: fontFamilyFor("semibold"),
+            fontSize: 22,
+            lineHeight: 26,
+            textAlign: "center",
+            color: c.ink,
+          }}
+        >
+          Noe gikk galt
+        </Text>
+        {/* Not «Prøv igjen om litt.» over a «Prøv igjen» button (fix-all
           2026-12-25): the line says what happened, the button what to do;
           the same line as app/state's error page. No promise of when. */}
-      <Text
-        style={{
-          fontFamily: fontFamilyFor("regular"),
-          fontSize: 16,
-          lineHeight: 24,
-          textAlign: "center",
-          color: c.muted,
-          marginBottom: 12,
-        }}
-      >
-        Det oppsto en uventet feil i appen.
-      </Text>
-      <CrashButton
-        label="Prøv igjen"
-        primary
-        c={c}
-        onPress={() => void retry()}
-      />
-      <CrashButton label="Til kartet" c={c} onPress={toMap} />
+        <Text
+          style={{
+            fontFamily: fontFamilyFor("regular"),
+            fontSize: 16,
+            lineHeight: 24,
+            textAlign: "center",
+            color: c.muted,
+          }}
+        >
+          Det oppsto en uventet feil i appen.
+        </Text>
+      </View>
+      <View style={{ gap: 8 }}>
+        <CrashButton
+          label="Prøv igjen"
+          primary
+          c={c}
+          onPress={() => void retry()}
+        />
+        <CrashButton label="Til kartet" c={c} onPress={toMap} />
+      </View>
     </View>
   );
 }

@@ -1,6 +1,4 @@
-import { View } from "react-native";
-
-import { Icon, Page, Text } from "@/components/ui";
+import { EmptyState, Page } from "@/components/ui";
 
 import { SettingsSection } from "./settingsUi";
 import { GuestPage } from "@/components/GuestPage";
@@ -16,17 +14,19 @@ function PaymentsScreenContent() {
     // The title in the bar, as the other pages under Innstillinger (P8).
     <Page title="Betaling" density="sections">
       <SettingsSection title="Betalingsmetoder">
-        <View className="items-center gap-2 px-4 py-8">
-          <Icon name="card-outline" size="xl" tone="muted" />
-          <Text variant="title">Ingen betalingsmetoder</Text>
-        </View>
+        <EmptyState
+          fill={false}
+          icon="card-outline"
+          title="Ingen betalingsmetoder"
+        />
       </SettingsSection>
 
       <SettingsSection title="Historikk">
-        <View className="items-center gap-2 px-4 py-8">
-          <Icon name="receipt-outline" size="xl" tone="muted" />
-          <Text variant="title">Ingen transaksjoner</Text>
-        </View>
+        <EmptyState
+          fill={false}
+          icon="receipt-outline"
+          title="Ingen transaksjoner"
+        />
       </SettingsSection>
 
       {/* BLOCKED_CONTRACT_GAP: no payment/billing contract. Structure only:

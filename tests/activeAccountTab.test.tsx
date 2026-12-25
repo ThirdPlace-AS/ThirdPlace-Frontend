@@ -109,7 +109,7 @@ describe("Profil tab follows the active account (B-08)", () => {
     // The tab's long hold still opens «Bytt konto» over the hub.
     act(() => openAccountSheet());
     expect(screen.getByText("Bytt konto")).toBeTruthy();
-    fireEvent.press(screen.getByRole("button", { name: /, Utforsker$/ }));
+    fireEvent.press(screen.getByRole("radio", { name: /, Utforsker$/ }));
     act(() => jest.advanceTimersByTime(300));
     expect(getActiveBusinessId()).toBeNull();
     expect(screen.queryByText("Kalender")).toBeNull();

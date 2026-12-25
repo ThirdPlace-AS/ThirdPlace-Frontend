@@ -3,13 +3,19 @@ import { useState } from "react";
 import { View } from "react-native";
 
 import { showToast } from "@/components/Toast";
-import { FadeSwap, FormPage, ProgressBar, Text, Button } from "@/components/ui";
+import {
+  Button,
+  FadeSwap,
+  FormPage,
+  ProgressBar,
+  Section,
+} from "@/components/ui";
 import { confirmToast } from "@/copy";
 import { goBackOr } from "@/lib/navigation";
 import { useStepBack } from "@/lib/useStepBack";
 
 import { FindYouRows, SeeYouRows, SharingRows } from "./privacyRows";
-import { SettingsSection } from "./settingsUi";
+import { SettingsCard } from "./settingsUi";
 
 // Personvernsjekk (Phase 18, screen benchmark: WhatsApp's privacy checkup):
 // Personvern's rows one question at a time. They are the same rows and the
@@ -70,11 +76,8 @@ export default function PrivacyCheckScreen() {
         />
       </View>
       <FadeSwap swapKey={current.key}>
-        <View className="gap-3">
-          <Text variant="h2" accessibilityRole="header">
-            {current.title}
-          </Text>
-          <SettingsSection>
+        <Section title={current.title}>
+          <SettingsCard>
             {current.key === "see" ? <SeeYouRows /> : null}
             {current.key === "find" ? (
               <FindYouRows
@@ -82,8 +85,8 @@ export default function PrivacyCheckScreen() {
               />
             ) : null}
             {current.key === "share" ? <SharingRows /> : null}
-          </SettingsSection>
-        </View>
+          </SettingsCard>
+        </Section>
       </FadeSwap>
     </FormPage>
   );
