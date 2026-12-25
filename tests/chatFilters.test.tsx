@@ -5,6 +5,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import ChatScreen from "../app/(tabs)/chat";
+import { chatTitle } from "@/features/chat/chatPicture";
 import { chats, type MockChat, type MockChatType } from "@/fixtures";
 import {
   chatFilterPills,
@@ -111,7 +112,8 @@ describe("Chat tab pills", () => {
     expect(screen.getByLabelText("Filter: Alle")).toBeTruthy();
     fireEvent.press(screen.getByLabelText("Filter: Personer"));
     for (const c of mine) {
-      const rows = screen.queryAllByText(c.name);
+      // A direct message goes by the person's full name (walk 4 item 24).
+      const rows = screen.queryAllByText(chatTitle(c));
       if (c.type === "dm") expect(rows.length).toBeGreaterThan(0);
       else expect(rows).toHaveLength(0);
     }
@@ -122,8 +124,9 @@ describe("Chat tab pills", () => {
       "zzz-ingen-treff",
     );
     expect(screen.getByText("Ingen treff")).toBeTruthy();
-    fireEvent.changeText(screen.getByLabelText("Søk i samtaler"), dms[0]!.name);
-    expect(screen.getAllByText(dms[0]!.name).length).toBeGreaterThan(0);
+    const dmTitle = chatTitle(dms[0]!);
+    fireEvent.changeText(screen.getByLabelText("Søk i samtaler"), dmTitle);
+    expect(screen.getAllByText(dmTitle).length).toBeGreaterThan(0);
   });
 
   it("hides pills with nothing behind them", () => {

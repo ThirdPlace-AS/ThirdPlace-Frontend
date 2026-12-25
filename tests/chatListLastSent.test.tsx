@@ -7,6 +7,7 @@ import { act, render, screen } from "@testing-library/react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import ChatScreen from "../app/(tabs)/chat";
+import { chatTitle } from "@/features/chat/chatPicture";
 import { chatById } from "@/fixtures";
 import {
   byLastSent,
@@ -82,10 +83,10 @@ describe("chat list after a send", () => {
     act(() => sendMessage("c1", "Andre"));
     let rows = rowNames();
     expect(rows[0]!.startsWith(`${c1.name}, Du: Andre`)).toBe(true);
-    expect(rows[1]!.startsWith(`${c2.name}, Du: Første`)).toBe(true);
+    expect(rows[1]!.startsWith(`${chatTitle(c2)}, Du: Første`)).toBe(true);
     act(() => sendMessage("c2", "Tredje"));
     rows = rowNames();
-    expect(rows[0]!.startsWith(`${c2.name}, Du: Tredje`)).toBe(true);
+    expect(rows[0]!.startsWith(`${chatTitle(c2)}, Du: Tredje`)).toBe(true);
   });
 
   it("keeps the order of chats you have not written in", () => {

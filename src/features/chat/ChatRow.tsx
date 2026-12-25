@@ -21,7 +21,7 @@ import { unreadOf, useChatReads } from "@/lib/chatReads";
 import { chatDraft } from "@/lib/chatDrafts";
 import { useIsChatMuted } from "@/lib/mutedChats";
 
-import { chatIcon, chatPicture } from "./chatPicture";
+import { chatIcon, chatPicture, chatTitle } from "./chatPicture";
 import { SwipeActionsRow, type SwipeAction } from "./SwipeActions";
 
 export { chatIcon };
@@ -42,6 +42,7 @@ export function ChatRow({
   pinned?: boolean;
 }) {
   const icon = chatIcon(chat);
+  const title = chatTitle(chat);
   // Name and last message take two lines at large text (HIG review
   // PHONE-04, 0837: the name was mostly lost).
   const wrap = useTitleWrap();
@@ -62,7 +63,7 @@ export function ChatRow({
   return (
     <UIPressable
       accessibilityRole="button"
-      accessibilityLabel={`${chat.name}, ${preview}, ${chat.time}${unread}${pin}${mute}`}
+      accessibilityLabel={`${title}, ${preview}, ${chat.time}${unread}${pin}${mute}`}
       onPress={onPress}
       onLongPress={onLongPress}
       delayLongPress={320}
@@ -99,7 +100,7 @@ export function ChatRow({
         importantForAccessibility="no-hide-descendants"
       >
         <Avatar
-          name={chat.name}
+          name={title}
           initials={chat.initials}
           // Its own photo where it has one (review 2026-12-22, F8), as
           // WhatsApp and Instagram show on every row.
@@ -112,13 +113,15 @@ export function ChatRow({
       {/* Unread rows read as unread: bold name, ink preview and time. */}
       <View className="flex-1 gap-1">
         <Text variant="body" weight={count > 0 ? "bold" : "semibold"} {...wrap}>
-          {chat.name}
+          {title}
         </Text>
-        {/* layout review 2026-12-24: the preview reads a step above the time. */}
+        {/* layout review 2026-12-24: the preview reads a step above the time.
+            Unread: semibold ink; read: regular muted (design audit
+            2026-12-25, as Instagram's and Messenger's inboxes). */}
         <Text
           variant="label"
           tone={draft ? "ember" : count > 0 ? "ink" : "muted"}
-          weight={count > 0 ? "medium" : "regular"}
+          weight={count > 0 ? "semibold" : "regular"}
           {...wrap}
         >
           {preview}

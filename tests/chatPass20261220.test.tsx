@@ -10,6 +10,7 @@ import { AccessibilityInfo } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import ChatThreadScreen from "../app/chat/[id]/index";
+import { chatTitle } from "@/features/chat/chatPicture";
 import { ChatInviteScreen, membersOf } from "@/features/chat/ChatInfoScreens";
 import NewChatScreen from "@/features/chat/NewChatScreen";
 import StoryComposerScreen from "@/features/stories/StoryComposerScreen";
@@ -196,7 +197,7 @@ describe("the thread", () => {
     const dm = chatById("c2")!;
     const view = render(<ChatThreadScreen />, { wrapper });
     await act(async () => {});
-    fireEvent.press(screen.getByLabelText(`${dm.name}. Se profil`));
+    fireEvent.press(screen.getByLabelText(`${chatTitle(dm)}. Se profil`));
     expect(mockPush).toHaveBeenLastCalledWith(`/people/${dm.personId}`);
     view.unmount();
     mockParams = { id: "c1" };

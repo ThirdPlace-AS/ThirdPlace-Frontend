@@ -33,6 +33,7 @@ import { ChatFilterPills } from "@/features/chat/ChatFilterPills";
 import { ChatStoryRow } from "@/components/stories/StoryRows";
 import { ChatPeek } from "@/features/chat/ChatPeek";
 import { ChatRow, ChatSwipe } from "@/features/chat/ChatRow";
+import { chatTitle } from "@/features/chat/chatPicture";
 import type { SwipeableMethods } from "react-native-gesture-handler/ReanimatedSwipeable";
 import {
   chatFilterPills,
@@ -63,7 +64,7 @@ const useScrollToTop: typeof ExpoRouter.useScrollToTop =
   ExpoRouter.useScrollToTop ?? (() => {});
 
 const chatKey = (c: MockChat) => c.id;
-const chatName = (c: MockChat) => c.name;
+const chatName = (c: MockChat) => chatTitle(c);
 // The word under a swipe action's icon, where the menu's label is long.
 const SWIPE_WORD: Record<string, string> = {
   "Fest øverst": "Fest",
@@ -142,7 +143,8 @@ function ChatContent() {
     () =>
       q
         ? mine.filter(
-            (c) => foldNb(c.name).includes(q) || foldNb(c.last).includes(q),
+            (c) =>
+              foldNb(chatTitle(c)).includes(q) || foldNb(c.last).includes(q),
           )
         : mine,
     [mine, q],
@@ -406,7 +408,7 @@ function ChatListItem({
       : []),
   ];
   return (
-    <ContextMenu title={c.name} actions={actions}>
+    <ContextMenu title={chatTitle(c)} actions={actions}>
       {(openMenu) => (
         // The same actions behind a swipe to the left (HIG review
         // CREATE-19): the long press alone was the only way to them.

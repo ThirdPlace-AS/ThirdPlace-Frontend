@@ -22,7 +22,7 @@ import {
 import type { MockChat } from "@/fixtures";
 import { media, useScheme, useThemeColors } from "@/theme";
 
-import { chatPicture } from "./chatPicture";
+import { chatPicture, chatTitle } from "./chatPicture";
 import { chatIcon } from "./ChatRow";
 
 const SIDE = 280;
@@ -105,7 +105,7 @@ function PeekCard({
           ) : (
             <View className="flex-1 items-center justify-center bg-surfaceMuted">
               <Avatar
-                name={chat.name}
+                name={chatTitle(chat)}
                 initials={chat.initials}
                 icon={icon}
                 size="xl"
@@ -120,7 +120,7 @@ function PeekCard({
               tone="onMedia"
               numberOfLines={1}
             >
-              {chat.name}
+              {chatTitle(chat)}
             </Text>
           </View>
         </View>

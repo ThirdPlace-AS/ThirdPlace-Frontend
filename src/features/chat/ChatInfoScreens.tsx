@@ -18,10 +18,11 @@ import { SearchField } from "@/components/pickers/Pickers";
 import { showToast, showToastAfterSheet } from "@/components/Toast";
 import { useGuestGate } from "@/components/useGuestGate";
 import {
-  cardClass,
+  Avatar,
   Button,
   EmptyState,
   Icon,
+  IconDisc,
   LINK_SLOP,
   ListRow,
   measureRect,
@@ -47,6 +48,7 @@ import {
   type MockPerson,
 } from "@/fixtures";
 import { interestById } from "@/fixtures/catalog/interests";
+import { chatIcon, chatPicture, chatTitle } from "@/features/chat/chatPicture";
 import { toggleMutedChat, useIsChatMuted } from "@/lib/mutedChats";
 import { foldNb } from "@/lib/foldNb";
 import { isFollower, useFollowing, useRemovedFollowers } from "@/lib/following";
@@ -191,22 +193,84 @@ export function ChatInfoScreen() {
         toggleMutedChat(chat.id) ? confirmToast.muted : confirmToast.unmuted,
       );
   };
+  // Laid out as Instagram's and WhatsApp's chat details (user 2026-12-25,
+  // walk 4 item 21): the chat's photo and name on top, its everyday actions
+  // as small labelled buttons under the name, then what is in it, and what
+  // reports or takes something away as rows at the very bottom. Forlat and
+  // Blokker are red: each asks first, and a chat you leave or a person you
+  // block is gone from your lists. Rapporter takes nothing away: ink.
+  const quick = [
+    // 0467: Demp toggles; the button says what a tap does next.
+    muted
+      ? { icon: "notifications-outline" as const, label: "Opphev demping" }
+      : { icon: "notifications-off-outline" as const, label: "Demp" },
+    // A direct message has two people: nobody to invite.
+    ...(chat.type === "dm"
+      ? []
+      : [{ icon: "person-add-outline" as const, label: "Inviter" }]),
+  ];
+  const bottom = [
+    { icon: "flag-outline" as const, label: "Rapporter" },
+    ...(partner ? [{ icon: "ban-outline" as const, label: "Blokker" }] : []),
+    { icon: "exit-outline" as const, label: "Forlat" },
+  ];
+  const title = chatTitle(chat);
   return (
-    <Page title={chat.name} density="sections">
-      <View className="gap-4">
-        <Text variant="caption" tone="muted">
-          {CHAT_TYPE_LABEL[chat.type]} · {CHAT_ACCESS_LABEL[chat.access]}
-        </Text>
-        {exp ? (
-          <ListRow
-            variant="card"
-            icon="pricetag-outline"
-            title={exp.title}
-            subtitle={`Tilknyttet opplevelse · ${whenLabel(exp)}`}
-            onPress={() => router.push(`/experience/${exp.id}` as Href)}
-          />
-        ) : null}
+    <Page title="Chat-info" density="sections">
+      <View className="items-center gap-3">
+        <Avatar
+          name={title}
+          initials={chat.initials}
+          source={chatPicture(chat)}
+          icon={chatIcon(chat)}
+          size="xl"
+          decorative
+        />
+        <View className="items-center gap-1">
+          <Text variant="h2" className="text-center">
+            {title}
+          </Text>
+          <Text variant="caption" tone="muted" className="text-center">
+            {CHAT_TYPE_LABEL[chat.type]} · {CHAT_ACCESS_LABEL[chat.access]}
+          </Text>
+        </View>
+        <View className="flex-row justify-center gap-6">
+          {quick.map((a) => (
+            <UIPressable
+              key={a.label}
+              accessibilityRole="button"
+              accessibilityLabel={a.label}
+              onPress={gate(GUEST_ACTION[a.label] ?? "fortsette", () =>
+                act(a.label),
+              )}
+              press="small"
+              contentClassName="w-20 items-center gap-1"
+            >
+              <IconDisc size="lg">
+                <Icon name={a.icon} size="md" tone="ink" />
+              </IconDisc>
+              {/* A long label such as «Opphev demping» takes two lines. */}
+              <Text
+                variant="caption"
+                weight="medium"
+                numberOfLines={2}
+                className="text-center"
+              >
+                {a.label}
+              </Text>
+            </UIPressable>
+          ))}
+        </View>
       </View>
+      {exp ? (
+        <ListRow
+          variant="card"
+          icon="pricetag-outline"
+          title={exp.title}
+          subtitle={`Tilknyttet opplevelse · ${whenLabel(exp)}`}
+          onPress={() => router.push(`/experience/${exp.id}` as Href)}
+        />
+      ) : null}
       {partner ? (
         // A flat person row, as Følgere and Venner (design audit 2026-12-25).
         <PersonListRow
@@ -262,56 +326,19 @@ export function ChatInfoScreen() {
           </View>
         </Section>
       ) : null}
-      <View className="flex-row gap-2">
-        {[
-          // 0467: Demp toggles; the tile says what a tap does next.
-          muted
-            ? {
-                icon: "notifications-outline" as const,
-                label: "Opphev demping",
-              }
-            : { icon: "notifications-off-outline" as const, label: "Demp" },
-          // A direct message has two people: nobody to invite.
-          ...(chat.type === "dm"
-            ? []
-            : [{ icon: "person-add-outline" as const, label: "Inviter" }]),
-          // What takes something away comes last (design audit
-          // 2026-12-25), as in every menu.
-          { icon: "flag-outline" as const, label: "Rapporter" },
-          { icon: "exit-outline" as const, label: "Forlat" },
-          ...(partner
-            ? [{ icon: "ban-outline" as const, label: "Blokker" }]
-            : []),
-        ].map((a) => (
-          <UIPressable
+      {/* Rows with no gap, at the very bottom, as in every details page. */}
+      <View>
+        {bottom.map((a) => (
+          <ListRow
             key={a.label}
-            accessibilityRole="button"
+            icon={a.icon}
+            title={a.label}
+            chevron={false}
+            danger={DANGER.has(a.label)}
             onPress={gate(GUEST_ACTION[a.label] ?? "fortsette", () =>
               act(a.label),
             )}
-            // Equal tiles (walk 2026-12-25: word-wide tiles read uneven);
-            // a long label such as «Opphev demping» takes its second line.
-            className="flex-1"
-            contentClassName={`${cardClass} items-center gap-1 px-1 py-3`}
-            press="card"
-          >
-            {/* Forlat and Blokker take something away: red (HIG review
-                PAGES-04, 0849); each still asks first. */}
-            <Icon
-              name={a.icon}
-              size="md"
-              tone={DANGER.has(a.label) ? "danger" : "ink"}
-            />
-            <Text
-              variant="caption"
-              weight="medium"
-              tone={DANGER.has(a.label) ? "danger" : undefined}
-              numberOfLines={2}
-              className="text-center"
-            >
-              {a.label}
-            </Text>
-          </UIPressable>
+          />
         ))}
       </View>
 
@@ -331,7 +358,7 @@ export function ChatInfoScreen() {
       ) : null}
       {leave ? (
         <LeaveSheet
-          title={`Vil du forlate «${chat.name}»?`}
+          title={`Vil du forlate «${chatTitle(chat)}»?`}
           onClose={() => setLeave(false)}
           onConfirm={() => {
             leaveChat(chat.id);

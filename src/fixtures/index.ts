@@ -2598,7 +2598,7 @@ export const chats: MockChat[] = [
   },
   {
     id: "c2",
-    name: "Maria M.",
+    name: "Maria Movik",
     last: "Takk for sist 😊",
     time: "I går",
     unread: 0,

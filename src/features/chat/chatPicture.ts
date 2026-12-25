@@ -43,6 +43,16 @@ export function authorPhoto(author: string): PhotoSource | undefined {
   return photo;
 }
 
+/** The name a chat goes by. The rule (design audit 2026-12-25, walk 4 item
+ *  24): a direct message is named by its person's full name, as their
+ *  profile, chat info's person row and Varsler name them, in the chat list,
+ *  the thread's header and chat info alike (the list said «Maria M.», chat
+ *  info «Maria Movik»). Any other chat keeps its own name. */
+export function chatTitle(chat: MockChat): string {
+  if (chat.type !== "dm" || !chat.personId) return chat.name;
+  return personById(chat.personId)?.name ?? chat.name;
+}
+
 /** The chat's own picture, when it has one. */
 export function chatPicture(chat: MockChat): PhotoSource | undefined {
   if (chat.personId) {

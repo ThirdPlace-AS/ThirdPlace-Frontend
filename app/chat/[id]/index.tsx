@@ -56,12 +56,17 @@ import { showToast } from "@/components/Toast";
 import { confirmToast } from "@/copy";
 import { joinChat, useJoinedChats } from "@/lib/joinedChats";
 import { goBackOr } from "@/lib/navigation";
-import { authorPhoto, chatPicture } from "@/features/chat/chatPicture";
+import {
+  authorPhoto,
+  chatPicture,
+  chatTitle,
+} from "@/features/chat/chatPicture";
 import {
   MessageText,
   messageLinks,
   openMessageLink,
 } from "@/features/chat/messageLinks";
+import { threadRows } from "@/features/chat/threadLayout";
 import { ReportSheet } from "@/components/actions/ActionSheets";
 import { useStepBack } from "@/lib/useStepBack";
 import { claimHint, markHintSeen, useHintSeen } from "@/lib/hints";
@@ -254,27 +259,33 @@ export default function ChatThreadScreen() {
   // write. Fixture members get no line.
   const joinedHere = useJoinedChats().has(id ?? "");
   const firstSentId = thread.sent[0]?.id;
+  // In a group the sender's name tops their run of messages and their face
+  // sits by its last one; a direct message shows neither, there is only one
+  // other person (controls review 2026-12-24 item 87). Times sit on centred
+  // lines between runs, not on every bubble (threadLayout.ts).
+  const rows = useMemo(() => threadRows(messages, !isDm), [messages, isDm]);
   const renderItem = useCallback(
     ({ item, index }: { item: ThreadMessage; index: number }) => {
-      // In a group the sender's name tops their run of messages and their
-      // face sits by its last one; a direct message shows neither, there is
-      // only one other person (controls review 2026-12-24 item 87).
-      const prev = messages[index - 1];
-      const next = messages[index + 1];
-      const sameAs = (m: ThreadMessage | undefined) =>
-        !!m && !m.mine && m.author === item.author;
+      const row = rows[index];
+      const intro =
+        (joinedHere && item.id === firstSentId) ||
+        item.id === newFrom ||
+        !!row?.timeLine;
       return (
-        <View className="gap-3">
+        // A run's later bubbles sit 4 px under the one before; a new run,
+        // or a line above it, 12 px (the separator gives 4).
+        <View className={`gap-3 ${row?.tight && !intro ? "" : "pt-2"}`}>
           {joinedHere && item.id === firstSentId ? <JoinedLine /> : null}
           {item.id === newFrom ? <NewMessagesLine /> : null}
+          {row?.timeLine ? <TimeLine label={row.timeLine} /> : null}
           <Bubble
             message={item}
             reaction={thread.reactions[item.id]}
             menuOpen={menuFor === item.id}
             canReply={canReply}
             dm={isDm}
-            showName={!isDm && !item.mine && !sameAs(prev)}
-            showFace={!isDm && !item.mine && !sameAs(next)}
+            showName={row?.showName ?? false}
+            showFace={row?.showFace ?? false}
             lit={lit === item.id}
             onToggleMenu={toggleMenu}
             onReact={react}
@@ -286,7 +297,7 @@ export default function ChatThreadScreen() {
       );
     },
     [
-      messages,
+      rows,
       isDm,
       lit,
       isGuest,
@@ -337,8 +348,8 @@ export default function ChatThreadScreen() {
           accessibilityRole="button"
           accessibilityLabel={
             isDm && chat.personId
-              ? `${chat.name}. Se profil`
-              : `${chat.name}. Åpne chat-info`
+              ? `${chatTitle(chat)}. Se profil`
+              : `${chatTitle(chat)}. Åpne chat-info`
           }
           onPress={() =>
             router.push(
@@ -352,7 +363,7 @@ export default function ChatThreadScreen() {
         >
           {/* The chat's own picture, as its row in the list shows it. */}
           <Avatar
-            name={chat.name}
+            name={chatTitle(chat)}
             initials={chat.initials}
             source={chatPicture(chat)}
             size="md"
@@ -360,7 +371,7 @@ export default function ChatThreadScreen() {
           />
           <View className="flex-1 gap-1">
             <Text variant="body" weight="semibold" numberOfLines={1}>
-              {chat.name}
+              {chatTitle(chat)}
             </Text>
             {/* Two lines: on a 360 pt phone the count was cut off (HIG
               review PHONE-21). */}
@@ -653,11 +664,28 @@ function Composer({
   );
 }
 
-// Where the viewer joined, in this session (C2).
-// 12 px between messages (pt-3 is real px).
+// 4 px between messages (pt-1 is real px); a new run adds 8 in its cell.
 function MessageGap() {
-  return <View className="pt-3" />;
+  return <View className="pt-1" />;
 }
+
+// The centred time over a run: the thread's first message, a new day or a
+// long pause (threadLayout.ts). Each bubble's own label still reads its time.
+function TimeLine({ label }: { label: string }) {
+  return (
+    <Text
+      variant="caption"
+      tone="muted"
+      className="py-1 text-center"
+      importantForAccessibility="no"
+      accessibilityElementsHidden
+    >
+      {label}
+    </Text>
+  );
+}
+
+// Where the viewer joined, in this session (C2).
 
 function JoinedLine() {
   return (
@@ -831,14 +859,13 @@ const Bubble = memo(function Bubble({
             <Quote reply={message.replyTo} onInk onPress={onQuote} />
           ) : null}
           <MessageText variant="body" tone="onInk" text={message.text} />
-          <Text variant="caption" tone="onInk" className="pt-1 opacity-70">
-            {message.time}
-          </Text>
         </View>
       ) : (
+        // Filled, no outline, as Instagram and iMessage (design audit
+        // 2026-12-25); lit after a quote led here.
         <View
-          className={`rounded-md rounded-bl-sm border px-4 py-3 ${
-            lit ? "border-ember bg-surfaceMuted" : "border-line bg-surface"
+          className={`rounded-md rounded-bl-sm px-4 py-3 ${
+            lit ? "bg-ember/15" : "bg-surfaceMuted"
           }`}
         >
           {showName ? (
@@ -850,9 +877,6 @@ const Bubble = memo(function Bubble({
             <Quote reply={message.replyTo} onPress={onQuote} />
           ) : null}
           <MessageText variant="body" text={message.text} />
-          <Text variant="caption" tone="muted" className="pt-1">
-            {message.time}
-          </Text>
         </View>
       )}
     </Pressable>
@@ -935,7 +959,7 @@ function Quote({
       disabled={!onPress}
       accessible={false}
       className={`mb-2 rounded-sm border-l-2 px-2 py-1 ${
-        onInk ? "border-onInk bg-onInk/15" : "border-ember bg-surfaceMuted"
+        onInk ? "border-onInk bg-onInk/15" : "border-ember bg-surface"
       }`}
     >
       <Text
