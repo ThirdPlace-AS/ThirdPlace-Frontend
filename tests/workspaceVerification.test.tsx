@@ -8,6 +8,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { WorkspaceLocations } from "@/features/workspace/WorkspaceScreens";
 import VerificationScreen, {
   verificationDocs,
+  verificationStatus,
   verificationSteps,
 } from "@/features/workspace/VerificationScreen";
 import { OWNED_BUSINESS_IDS, businessById } from "@/fixtures";
@@ -64,14 +65,29 @@ describe("verification state", () => {
   });
 });
 
+describe("verification status line (business review B-22)", () => {
+  it("leads with the step under way, the last one done, or nothing sent", () => {
+    expect(verificationStatus(false)).toBe("Under vurdering");
+    expect(verificationStatus(true)).toBe("Godkjent");
+    expect(verificationStatus(false, false)).toBe("Ikke sendt inn ennå");
+  });
+});
+
 describe("the Verifisering page", () => {
   it("shows the business, its documents and a way to support", () => {
     const b = businessById(OWNED_BUSINESS_IDS[0]!)!;
     mockParams = { id: b.id };
     render(<VerificationScreen />, { wrapper });
     expect(screen.getByText(b.name)).toBeTruthy();
+    // The state leads as the page's heading (B-22).
+    expect(
+      screen.getByRole("header", {
+        name: verificationStatus(b.verified),
+      }),
+    ).toBeTruthy();
     expect(screen.getByText("Firmaattest.pdf")).toBeTruthy();
-    fireEvent.press(screen.getByText("Trenger du hjelp? Kontakt support"));
+    // Support is a help row now, not an underlined link (B-23).
+    fireEvent.press(screen.getByRole("button", { name: "Kontakt support" }));
     expect(mockPush).toHaveBeenCalledWith("/settings/support");
   });
 
@@ -81,12 +97,28 @@ describe("the Verifisering page", () => {
     expect(screen.getByText("Fant ikke bedriften.")).toBeTruthy();
   });
 
-  it("opens from each location in Lokasjoner", () => {
+  // Business review B-18: the location's row opens its place page; its
+  // status badge is the way to Verifisering.
+  it("opens from each location's status badge in Lokasjoner", () => {
+    render(<WorkspaceLocations />, { wrapper });
+    const b = businessById(OWNED_BUSINESS_IDS[0]!)!;
+    fireEvent.press(
+      screen.getByRole("button", {
+        name: new RegExp(`^Verifisering for ${b.name}: `),
+      }),
+    );
+    expect(mockPush).toHaveBeenCalledWith(`/workspace/verification/${b.id}`);
+  });
+
+  it("the location's row opens its place page", () => {
     render(<WorkspaceLocations />, { wrapper });
     const b = businessById(OWNED_BUSINESS_IDS[0]!)!;
     fireEvent.press(
       screen.getByRole("button", { name: new RegExp(`^${b.name}, `) }),
     );
-    expect(mockPush).toHaveBeenCalledWith(`/workspace/verification/${b.id}`);
+    expect(mockPush).toHaveBeenCalledWith(`/place/${b.placeId}`);
+    expect(mockPush).not.toHaveBeenCalledWith(
+      `/workspace/verification/${b.id}`,
+    );
   });
 });

@@ -30,3 +30,50 @@ export function byStart<T extends { when: string }>(
     (a, b) => minutesAhead(a.when, today) - minutesAhead(b.when, today),
   );
 }
+
+/** The labelled start as a date, counted from the start of `today`; null if
+ *  the label has no day and time we can read. */
+export function startFromWhen(when: string, today: Date): Date | null {
+  const minutes = minutesAhead(when, today);
+  if (!Number.isFinite(minutes)) return null;
+  return new Date(
+    today.getFullYear(),
+    today.getMonth(),
+    today.getDate(),
+    0,
+    minutes,
+  );
+}
+
+export type AgendaDay<T> = {
+  /** Midnight of the day; null for the items whose label we cannot read. */
+  day: Date | null;
+  items: { item: T; start: Date | null }[];
+};
+
+/** Kalender's agenda (business review B-14): the `byStart` list grouped by
+ *  day, earliest day first, the unreadable labels last. */
+export function agendaDays<T extends { when: string }>(
+  items: readonly T[],
+  today: Date = new Date(),
+): AgendaDay<T>[] {
+  const days: AgendaDay<T>[] = [];
+  const later: AgendaDay<T> = { day: null, items: [] };
+  for (const item of byStart(items, today)) {
+    const start = startFromWhen(item.when, today);
+    if (!start) {
+      later.items.push({ item, start });
+      continue;
+    }
+    const day = new Date(
+      start.getFullYear(),
+      start.getMonth(),
+      start.getDate(),
+    );
+    const last = days.at(-1);
+    if (last?.day && last.day.getTime() === day.getTime())
+      last.items.push({ item, start });
+    else days.push({ day, items: [{ item, start }] });
+  }
+  return later.items.length > 0 ? [...days, later] : days;
+}

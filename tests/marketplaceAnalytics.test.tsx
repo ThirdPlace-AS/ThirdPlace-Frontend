@@ -101,11 +101,20 @@ describe("Marketplace-analyse page", () => {
         `Konverteringsrate: ${formatDecimal(s.conversion)} %`,
       ),
     ).toBeTruthy();
-    expect(screen.getByText("Forespørsler siste 30 dager")).toBeTruthy();
+    // Forespørsler leads over its chart, named by its unit (business
+    // review B-35, B-10); the rating is a tile that opens the history.
+    expect(screen.getByLabelText(`Forespørsler: ${s.requests}`)).toBeTruthy();
+    expect(screen.getByText("Forespørsler per uke")).toBeTruthy();
     expect(screen.getByText("Intimt jazzcafé-lokale")).toBeTruthy();
     expect(
       screen.getByText(formatRating(averageCollabRating().score)),
     ).toBeTruthy();
+    fireEvent.press(
+      screen.getByRole("button", {
+        name: /^Gjennomsnittlig samarbeidsrating /,
+      }),
+    );
+    expect(mockPush).toHaveBeenCalledWith("/collab/history");
   });
 
   it("switching to Uke changes the figures", () => {
@@ -113,7 +122,11 @@ describe("Marketplace-analyse page", () => {
     fireEvent.press(screen.getByText("Uke"));
     const s = marketplaceStats("Uke");
     expect(screen.getByLabelText(`Listing-visninger: ${s.views}`)).toBeTruthy();
-    expect(screen.getByText("Forespørsler siste 7 dager")).toBeTruthy();
+    expect(screen.getByText("Forespørsler per dag")).toBeTruthy();
+    // The period is a segmented control (B-11).
+    expect(
+      screen.getByRole("radio", { name: "Uke" }).props.accessibilityState,
+    ).toMatchObject({ checked: true });
   });
 });
 
