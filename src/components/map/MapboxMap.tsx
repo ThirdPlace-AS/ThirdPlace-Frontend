@@ -83,7 +83,8 @@ import { followUpAllowed, type CameraTarget } from "./hooks/useMapCamera";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { getOrigin } from "@/lib/origin";
 import { setNativeCoord, useUserLocation } from "@/lib/userLocation";
-import { USER_PUCK } from "./userPuck";
+import { PuckWedge } from "./PuckWedge";
+import { PUCK_OUTER, USER_PUCK } from "./userPuck";
 import {
   EXIT_MS,
   POP_DELAY_MS,
@@ -1006,26 +1007,14 @@ const PinImages = memo(function PinImages() {
   }, []);
   return (
     <Images images={CARD_IMAGES}>
-      <MapImage name="user-heading">
-        <View
-          style={{
-            width: 44,
-            height: 44,
-            alignItems: "center",
-          }}
-        >
-          <View
-            style={{
-              width: 0,
-              height: 0,
-              borderLeftWidth: 6,
-              borderRightWidth: 6,
-              borderBottomWidth: 9,
-              borderLeftColor: "transparent",
-              borderRightColor: "transparent",
-              borderBottomColor: USER_PUCK.dot,
-            }}
-          />
+      <MapImage
+        name="user-heading"
+        ref={(r) => {
+          imageRefs.current.set("user-heading", r);
+        }}
+      >
+        <View style={{ width: USER_PUCK.wedgeBox, height: USER_PUCK.wedgeBox }}>
+          <PuckWedge />
         </View>
       </MapImage>
       {PIN_IMAGES.map((g) => (
@@ -1705,10 +1694,13 @@ const CARD_RING_STYLE: SymbolStyle = {
   iconEmissiveStrength: 1,
 };
 
-const PUCK_HALO: CircleStyle = {
-  circleColor: USER_PUCK.halo,
-  circleOpacity: USER_PUCK.haloOpacity,
-  circleRadius: USER_PUCK.haloRadius,
+// A soft dark edge just outside the white ring (no halo), so the ring reads
+// on a light basemap as well as a dark one.
+const PUCK_EDGE: CircleStyle = {
+  circleColor: USER_PUCK.edge,
+  circleOpacity: USER_PUCK.edgeOpacity,
+  circleRadius: PUCK_OUTER + 2,
+  circleBlur: 0.5,
   circlePitchAlignment: "map",
   circleEmissiveStrength: 1,
 };
@@ -1754,7 +1746,7 @@ const UserPuck = memo(function UserPuck() {
   );
   return (
     <ShapeSource id="user-location" shape={shape}>
-      <CircleLayer id="user-halo" style={PUCK_HALO} />
+      <CircleLayer id="user-halo" style={PUCK_EDGE} />
       <SymbolLayer
         id="user-heading"
         filter={HAS_HEADING}

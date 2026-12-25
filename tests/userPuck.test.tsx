@@ -9,9 +9,10 @@ import { USER_PUCK } from "@/components/map/userPuck";
 import { palette } from "@/theme";
 
 describe("USER_PUCK", () => {
-  it("uses the fixed light palette, not the theme", () => {
+  it("uses fixed colours, not the theme: a blue dot in a white ring", () => {
     const light = palette.light as unknown as Record<string, string>;
-    expect(USER_PUCK.dot).toBe(light.ember);
+    expect(USER_PUCK.dot).toBe("#1A5CFF");
+    expect(USER_PUCK.dot).not.toBe(light.ember);
     expect(USER_PUCK.ring).toBe(light.surface);
     expect(USER_PUCK.locateZoom).toBeGreaterThanOrEqual(15);
   });

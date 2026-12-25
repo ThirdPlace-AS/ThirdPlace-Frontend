@@ -19,7 +19,8 @@ import type { FocusPadding } from "./services/pinCamera";
 import type { CameraTarget } from "./hooks/useMapCamera";
 import { markerPaint } from "./pinStyle";
 import { basemapPlaceholder } from "./mapStyles";
-import { USER_PUCK } from "./userPuck";
+import { PuckWedge } from "./PuckWedge";
+import { PUCK_OUTER, USER_PUCK } from "./userPuck";
 import type { FrameGoal } from "./services/bounds";
 import { markerIcon } from "./services/markerIcon";
 import { Card, PinGlyph, Text } from "@/components/ui";
@@ -108,8 +109,9 @@ function SoftUserPuck({
   box: SoftBox;
 }) {
   const { x, y } = projectToUnit(coord, box);
-  const size = USER_PUCK.haloRadius * 2;
-  const dot = (USER_PUCK.dotRadius + USER_PUCK.ringWidth) * 2;
+  const size = USER_PUCK.wedgeBox;
+  const dot = PUCK_OUTER * 2;
+  const edge = dot + 3;
   return (
     <View
       pointerEvents="none"
@@ -122,35 +124,24 @@ function SoftUserPuck({
         transform: [{ translateX: -size / 2 }, { translateY: -size / 2 }],
       }}
     >
-      {/* Same look as the native puck: halo, white ring, ember dot. */}
+      {/* Same look as the native puck: dark edge, white ring, blue dot. */}
       <View
         className="absolute"
         style={{
-          width: size,
-          height: size,
-          borderRadius: size / 2,
-          backgroundColor: USER_PUCK.halo,
-          opacity: USER_PUCK.haloOpacity,
+          width: edge,
+          height: edge,
+          borderRadius: edge / 2,
+          backgroundColor: USER_PUCK.edge,
+          opacity: USER_PUCK.edgeOpacity * 0.6,
         }}
       />
       {heading != null ? (
         // Rotation layer centered on the dot: the arrow orbits to the heading.
         <View
-          className="absolute inset-0 items-center"
+          className="absolute inset-0"
           style={{ transform: [{ rotate: `${heading}deg` }] }}
         >
-          <View
-            style={{
-              width: 0,
-              height: 0,
-              borderLeftWidth: 5,
-              borderRightWidth: 5,
-              borderBottomWidth: 8,
-              borderLeftColor: "transparent",
-              borderRightColor: "transparent",
-              borderBottomColor: USER_PUCK.dot,
-            }}
-          />
+          <PuckWedge />
         </View>
       ) : null}
       <View
