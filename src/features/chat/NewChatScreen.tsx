@@ -137,10 +137,9 @@ export default function NewChatScreen() {
             maxLength={50}
             error={tried && missing ? NAME_HINT : undefined}
           />
-          <View className="gap-2">
-            <Text variant="label" importantForAccessibility="no">
-              Type
-            </Text>
+          {/* Field's label, hidden from a screen reader: the ChipGroup
+              says «Type» itself (design audit 2026-12-25). */}
+          <Field label="Type" labelHidden>
             {/* One of three: a radio group (controls review 2026-12-24 item 112). */}
             <ChipGroup
               label="Type"
@@ -153,7 +152,7 @@ export default function NewChatScreen() {
                 if (next) setAccess(next);
               }}
             />
-          </View>
+          </Field>
         </>
       )}
       {search ? (

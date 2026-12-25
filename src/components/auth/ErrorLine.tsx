@@ -1,7 +1,6 @@
 import { View } from "react-native";
 
 import { Icon, Text } from "@/components/ui";
-import { useThemeColors } from "@/theme";
 
 // One error line for the sign-up pages that say what is missing outside an
 // Input (the code boxes, the birthday boxes, the onboarding footer): Input's
@@ -16,18 +15,12 @@ export function ErrorLine({
   children: string;
   live?: boolean;
 }) {
-  const c = useThemeColors();
   return (
     <View
       className="flex-row items-start gap-2"
       accessibilityLiveRegion={live ? "polite" : "none"}
     >
-      <Icon
-        name="alert-circle-outline"
-        size="sm"
-        color={c.dangerText}
-        followText
-      />
+      <Icon name="alert-circle-outline" size="sm" tone="danger" followText />
       <Text variant="caption" tone="danger" className="flex-1">
         {children}
       </Text>

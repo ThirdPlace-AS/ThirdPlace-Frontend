@@ -7,6 +7,7 @@ import {
   ListRow,
   Pressable,
   SearchBar,
+  Field,
   Text,
 } from "@/components/ui";
 import { SEARCH_MAX } from "@/features/onboarding/data/limits";
@@ -104,10 +105,8 @@ export function PickerField({
 }) {
   const empty = value === "" || value === null || value === undefined;
   return (
-    <View className="w-full gap-2">
-      <Text variant="label" weight="medium" importantForAccessibility="no">
-        {label}
-      </Text>
+    // Field's label, hidden from a screen reader: the field says it first.
+    <Field label={label} labelHidden className="w-full">
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`${label}: ${
@@ -132,6 +131,6 @@ export function PickerField({
         </View>
         <Icon name="chevron-down" size="sm" tone="muted" />
       </Pressable>
-    </View>
+    </Field>
   );
 }

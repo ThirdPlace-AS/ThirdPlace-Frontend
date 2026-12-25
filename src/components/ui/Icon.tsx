@@ -61,15 +61,19 @@ function TextIcon(props: IconProps) {
 
 function Glyph({ name, tone = "ink", color, px }: IconProps & { px: number }) {
   const c = useThemeColors();
+  // A glyph is foreground, like text: "danger" takes the error text's red
+  // (salmon in dark), so a red icon and its red label never differ (design
+  // audit 2026-12-25: the icon took the fill red, #C13515 on dark).
+  const tint = color ?? (tone === "danger" ? c.dangerText : c[tone]);
   if (isGlyph(name)) {
     const Svg = glyphs[name];
-    return <Svg size={px} color={String(color ?? c[tone])} />;
+    return <Svg size={px} color={String(tint)} />;
   }
   return (
     <Ionicons
       name={name}
       size={px}
-      color={color ?? c[tone]}
+      color={tint}
       accessible={false}
       importantForAccessibility="no"
     />

@@ -84,10 +84,15 @@ export function Section({
 
 export function Field({
   label,
+  labelHidden = false,
   className,
   children,
 }: {
   label: string;
+  /** The control below already says the label (a ChipGroup's `label`, a
+   *  picker's own name): the visible label is left out for a screen reader
+   *  so it is not read twice. */
+  labelHidden?: boolean;
   className?: string;
   children: ReactNode;
 }) {
@@ -95,7 +100,12 @@ export function Field({
     <View className={cn("gap-2", className)}>
       {/* 14/500, the same as Input's label, so a form's labels match
           (layout review 2026-12-24). */}
-      <Text variant="label" weight="medium">
+      <Text
+        variant="label"
+        weight="medium"
+        importantForAccessibility={labelHidden ? "no" : undefined}
+        accessibilityElementsHidden={labelHidden || undefined}
+      >
         {label}
       </Text>
       {children}
