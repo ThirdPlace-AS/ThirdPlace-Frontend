@@ -355,15 +355,17 @@ function RangeSliderBody({
       onLayout={onLayout}
       className="h-7 justify-center"
     >
-      <View pointerEvents="none" className="h-1 rounded-full bg-line" />
+      {/* One track for every slider: 2 px, as SteppedSlider (design audit
+          2026-12-25). */}
+      <View pointerEvents="none" className="h-0.5 rounded-full bg-line" />
       {trackW > 0 ? (
         <Animated.View
           pointerEvents="none"
           style={[
             {
               position: "absolute",
-              height: 4,
-              borderRadius: 2,
+              height: 2,
+              borderRadius: 1,
               backgroundColor: colors.ink,
             },
             fillStyle,
