@@ -51,6 +51,11 @@ import { MapLocationSheet } from "@/components/map/MapLocationSheet";
 import { basemapFor } from "@/components/map/mapStyles";
 import { setMapType, useMapChoice } from "@/lib/mapChoice";
 import { setPageCovers, useSearchCovers } from "@/lib/pageCover";
+import {
+  INVITED_BY_PARAM,
+  invitedByFrom,
+  setMapInvite,
+} from "@/lib/inviteParam";
 import { StatusBarStyle } from "@/components/ui/StatusBarStyle";
 import type {
   DiscoveryItem,
@@ -178,8 +183,18 @@ export default function MapScreen() {
   // /map?focus=<kind>:<id>&at=<stamp> (e.g. "Vis på kartet" in the Steder
   // deck) opens that item's detail once per request; the stamp tells repeat
   // taps apart because the tab stays mounted.
-  const { focus, at, q, sq, peek } = useLocalSearchParams<{
+  const {
+    focus,
+    at,
+    q,
+    sq,
+    peek,
+    [INVITED_BY_PARAM]: invitedBy,
+  } = useLocalSearchParams<{
     focus?: string;
+    /** Who invited the viewer to the focused experience (a Varsler
+     *  invite, walk 4 2026-12-25): its page says so at the top. */
+    [INVITED_BY_PARAM]?: string;
     at?: string;
     /** Open the focused item at the peek snap, the tab bar in view (the
      *  first map after onboarding, audit F19). */
@@ -192,6 +207,10 @@ export default function MapScreen() {
   // that search, query and all (0469).
   const [fromSearch, setFromSearch] = useState<{
     query: string;
+    target: string;
+  } | null>(null);
+  const [invite, setInvite] = useState<{
+    personId: string;
     target: string;
   } | null>(null);
   const focusKey = focus ? `${focus}:${at ?? ""}` : undefined;
@@ -236,6 +255,10 @@ export default function MapScreen() {
       setFromSearch(
         sq !== undefined ? { query: sq, target: `${kind}:${id}` } : null,
       );
+      const inviter = kind === "experience" ? invitedByFrom(invitedBy) : null;
+      setInvite(
+        inviter ? { personId: inviter, target: `${kind}:${id}` } : null,
+      );
     }
   }
   // /map?q=<text>&at=<stamp> (submitted on the /search page) applies the
@@ -260,6 +283,9 @@ export default function MapScreen() {
     filters.setQuery(q ?? "");
     setSubmitted(q ?? "");
     requestFrame("all");
+    // «Vis alle N på kartet» opens the list at its middle, titled with the
+    // query (walk 4, 2026-12-25; Google Maps shows a search's results so).
+    if (q) setBrowseExpand((n) => n + 1);
   }
   const searchQuery =
     submitted && submitted === filters.query ? submitted : null;
@@ -280,6 +306,19 @@ export default function MapScreen() {
   // Closed (swipe, scrim) or replaced by a pin tap: a later open is not
   // from search.
   if (fromSearch && fromSearch.target !== sheetRootKey) setFromSearch(null);
+  // The same for an invite the map opened (walk 4): only while that
+  // experience is the sheet's root.
+  if (invite && invite.target !== sheetRootKey) setInvite(null);
+  useEffect(() => {
+    setMapInvite(
+      invite
+        ? {
+            experienceId: invite.target.slice("experience:".length),
+            personId: invite.personId,
+          }
+        : null,
+    );
+  }, [invite]);
   // The detail in front is where a sign-in asked for from it returns
   // (founder 2026-11-19 Q1, src/lib/signInReturn.ts).
   const sheetTop = selection.sheetStack[selection.sheetStack.length - 1];
@@ -528,8 +567,19 @@ export default function MapScreen() {
     sheetClose();
   }, [sheetClose]);
 
+  // Read by the mode pills through a ref, so their callback stays stable.
+  const sheetDepthRef = useRef(sheetDepth);
+  useEffect(() => {
+    sheetDepthRef.current = sheetDepth;
+  }, [sheetDepth]);
   const handleModeChange = useCallback(
     (m: DiscoveryMode) => {
+      // A new mode is a new set of results: an open detail goes and the
+      // browse list comes back at its peek with the new count, as Google
+      // Maps does with a category chip (walk 4, 2026-12-25: the old place
+      // stayed open over the new pins). Outside the transition, so the
+      // sheet starts down at once; back then has no sheet left to undo.
+      if (sheetDepthRef.current > 0) sheetClose();
       // A transition (0585): the pill strip shows the pick on its own first,
       // then the map, list and pins render the new mode.
       startTransition(() => {
@@ -537,7 +587,7 @@ export default function MapScreen() {
         requestFrame("few");
       });
     },
-    [setDiscoveryMode, requestFrame],
+    [setDiscoveryMode, requestFrame, sheetClose],
   );
 
   // Live with nothing on: over to Trending (M5).
@@ -922,6 +972,7 @@ export default function MapScreen() {
           onToggleSave={handleToggleSave}
           emptyMessage={discovery.emptyMessage}
           areaLabel={location.areaLabel}
+          query={searchQuery}
           weather={MOCK_WEATHER}
           hidden={selection.sheetStack.length > 0}
           expandSignal={browseExpand}

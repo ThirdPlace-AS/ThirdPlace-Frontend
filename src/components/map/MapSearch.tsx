@@ -18,7 +18,7 @@ import {
   Text,
   Pressable as UIPressable,
 } from "@/components/ui";
-import { experienceById, placeById } from "@/fixtures";
+import { experienceById, groupById, placeById } from "@/fixtures";
 import { coverForPlace, libThumb, smallImage } from "@/fixtures/images";
 import { wrapFactsLine } from "@/lib/factsLine";
 
@@ -32,6 +32,22 @@ import {
 
 // Every result row leads with the same 40 px square (icon disc or photo).
 const LEAD = { height: 40, width: 40 } as const;
+const THUMB = [LEAD, { borderRadius: 8 }] as const;
+
+/** A result's small photo, the one «Nylig sett» shows (walk 4, 2026-12-25:
+ *  the rows all led with the same glyph). Null keeps the glyph. */
+function resultThumb(r: SearchResult) {
+  if (r.kind === "place") {
+    const p = placeById(r.id);
+    return p ? libThumb(coverForPlace(p)) : null;
+  }
+  if (r.kind === "experience") {
+    const photo = experienceById(r.id)?.photos[0];
+    return photo ? smallImage(photo) : null;
+  }
+  const g = r.kind === "group" ? groupById(r.id) : undefined;
+  return g?.cover ? libThumb(g.cover) : null;
+}
 
 // Map search (Phase 12 H4c: the /search page, was a full-screen overlay).
 // Deterministic fixture search only (no network, no stored history — CB-8).
@@ -372,7 +388,7 @@ function RecentlyViewed({
               <Image
                 source={src}
                 contentFit="cover"
-                style={[LEAD, { borderRadius: 8 }]}
+                style={THUMB}
                 accessible={false}
               />
             ) : (
@@ -421,12 +437,7 @@ function ResultGroup({
           onPress={() => onPick(r)}
           contentClassName="flex-row items-center gap-3 rounded-sm py-2"
         >
-          <View
-            style={LEAD}
-            className="items-center justify-center rounded-full bg-surfaceMuted"
-          >
-            <Icon name={icon} size="md" tone="ink" />
-          </View>
+          <ResultLead result={r} icon={icon} />
           <View className="flex-1">
             <Text variant="body" {...wrap}>
               {r.title}
@@ -437,6 +448,28 @@ function ResultGroup({
           </View>
         </UIPressable>
       ))}
+    </View>
+  );
+}
+
+function ResultLead({
+  result,
+  icon,
+}: {
+  result: SearchResult;
+  icon: IconName;
+}) {
+  const src = resultThumb(result);
+  if (src)
+    return (
+      <Image source={src} contentFit="cover" style={THUMB} accessible={false} />
+    );
+  return (
+    <View
+      style={LEAD}
+      className="items-center justify-center rounded-full bg-surfaceMuted"
+    >
+      <Icon name={icon} size="md" tone="ink" />
     </View>
   );
 }

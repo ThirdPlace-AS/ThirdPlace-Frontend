@@ -56,6 +56,7 @@ import {
   useSheetChrome,
 } from "@/components/ui";
 import { SignInPrompt } from "@/components/SignInPrompt";
+import { PlaceActions } from "@/components/place/PlaceActions";
 import { placeIdOfKey, useOwnBusiness } from "@/components/place/PlacePage";
 import { PageScrollContext, scrollAnchorIn } from "@/components/pageScroll";
 import { PAGE_BAR_ROW } from "@/components/experience/ExperiencePage";
@@ -774,12 +775,17 @@ export const MapDetailSheet = memo(
                       }
                       onBack={nested ? onBack : undefined}
                       onClose={onClose}
+                      // A place's Del and Lagre are in its action row below
+                      // (walk 4, 2026-12-25); ✕ stays.
                       actions={
-                        pageInfo ? (
+                        pageInfo && top.kind !== "place" ? (
                           <ShareSave info={pageInfo} size="sm" />
                         ) : null
                       }
                     />
+                    {top.kind === "place" && pageInfo ? (
+                      <PeekPlaceActions id={top.id} />
+                    ) : null}
                   </View>
                 </Animated.View>
                 <BottomSheetScrollView
@@ -967,6 +973,19 @@ const PeekTitle = memo(function PeekTitle({
     </View>
   );
 });
+
+// A place's action row in the peek, under its name and facts (walk 4, user
+// 2026-12-25: «Peek and page», Google Maps' row under a place's name).
+function PeekPlaceActions({ id }: { id: string }) {
+  const place = placeById(id);
+  const own = useOwnBusiness(id) != null;
+  if (!place) return null;
+  return (
+    <View className="pt-2">
+      <PlaceActions place={place} own={own} />
+    </View>
+  );
+}
 
 // The reference page's top bar: back (to 60 %), small centred caption, share
 // and save. Grows in with the drag; tappable only once the page is settled.

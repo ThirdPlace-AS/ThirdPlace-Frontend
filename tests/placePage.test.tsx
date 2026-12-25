@@ -80,6 +80,14 @@ describe("PlacePage", () => {
     );
     expect(onNavigate).toHaveBeenCalledWith(`/place/${near.id}`);
   });
+
+  // Walk 4 (2026-12-25): a city space has no "us" to find.
+  it("a city space titles its location «Hvor det ligger»", () => {
+    const space = places.find((p) => p.kind === "byrom")!;
+    render(<PlacePage place={space} onNavigate={jest.fn()} />, { wrapper });
+    expect(screen.getByText("Hvor det ligger")).toBeTruthy();
+    expect(screen.queryByText("Hvor du finner oss")).toBeNull();
+  });
 });
 
 describe("place helpers", () => {

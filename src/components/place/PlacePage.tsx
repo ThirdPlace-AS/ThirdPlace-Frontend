@@ -33,6 +33,7 @@ import {
   InfoRow,
 } from "@/components/experience/ExperiencePage";
 import { MenuSection } from "@/components/place/MenuSection";
+import { PlaceActions } from "@/components/place/PlaceActions";
 import { AccountHeader } from "@/components/profile/AccountHeader";
 import { MomentsRow } from "@/components/stories/StoryRows";
 import { placeOwner } from "@/lib/stories";
@@ -423,6 +424,12 @@ export function PlacePage({
               {chipsRow(true)}
             </View>
           )}
+          {/* Veibeskrivelse, Lagre, Del under the name (walk 4, user
+              2026-12-25: «Peek and page»); the gap above stays the
+              section gap's half. */}
+          <View className="-mt-4">
+            <PlaceActions place={place} own={ownBusiness != null} />
+          </View>
 
           <Divider />
 
@@ -540,7 +547,13 @@ export function PlacePage({
 
           <Divider />
 
-          <Section size="large" title="Hvor du finner oss">
+          {/* A city space has no "us" to find (walk 4, 2026-12-25). */}
+          <Section
+            size="large"
+            title={
+              place.kind === "byrom" ? "Hvor det ligger" : "Hvor du finner oss"
+            }
+          >
             <AddressRow
               name={place.name}
               address={place.address}

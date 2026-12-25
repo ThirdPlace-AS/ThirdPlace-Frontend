@@ -94,6 +94,7 @@ export const MapBrowseSheet = memo(function MapBrowseSheet({
   isSaved,
   onToggleSave,
   areaLabel,
+  query = null,
   weather,
   hidden,
   detailPosition,
@@ -115,6 +116,9 @@ export const MapBrowseSheet = memo(function MapBrowseSheet({
    *  2026-12-25); kept so the map screen's props stay as they are. */
   emptyMessage: string;
   areaLabel: string | null;
+  /** The query submitted on Søk while the map shows it: the count line
+   *  names it («26 treff for «kaffe»», walk 4 2026-12-25). */
+  query?: string | null;
   weather: MockWeather;
   hidden: boolean;
   /** The marker detail's live position (-1 closed, 0 peek). */
@@ -299,6 +303,9 @@ export const MapBrowseSheet = memo(function MapBrowseSheet({
   // the picked area or "Min posisjon", as before.
   const city = areaFor(useOrigin().coord).municipality;
   const cityLine = areaLabel ? `${city} · ${areaLabel}` : city;
+  const countLine = query
+    ? `${items.length} treff for «${query}»`
+    : `${items.length} treff`;
   // The pill is mounted whenever the sheet is live; its own opacity hides it
   // until the sheet nears full extent.
   const showMapPill = !hidden;
@@ -380,14 +387,19 @@ export const MapBrowseSheet = memo(function MapBrowseSheet({
                 {loading ? null : (
                   <UIPressable
                     accessibilityRole="button"
-                    accessibilityLabel={`${items.length} treff`}
+                    accessibilityLabel={countLine}
                     accessibilityHint="Viser listen"
                     onPress={showList}
                     hitSlop={COUNT_SLOP}
                     feedback="dim"
                   >
-                    <Text variant="caption" weight="semibold" tone="muted">
-                      {items.length} treff
+                    <Text
+                      variant="caption"
+                      weight="semibold"
+                      tone="muted"
+                      numberOfLines={1}
+                    >
+                      {countLine}
                     </Text>
                   </UIPressable>
                 )}

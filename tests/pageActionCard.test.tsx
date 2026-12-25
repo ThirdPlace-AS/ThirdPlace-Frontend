@@ -145,4 +145,22 @@ describe("PageActionCard", () => {
     expect(node.props.importantForAccessibility).toBe("auto");
     expect(screen.getByText("Bli med")).toBeTruthy();
   });
+
+  // Walk 4 (2026-12-25): a page opened straight at the top (a pick on Søk)
+  // mounts the card there; its first render draws it shown, without waiting
+  // for the reaction or the poll.
+  it("mounted on a full-screen page it is shown from the first render", () => {
+    render(
+      <PageActionCard
+        id="e1"
+        animatedIndex={at(PAGE_SNAP)}
+        bottomPad={12}
+        compact={false}
+      />,
+      { wrapper },
+    );
+    const node = screen.getByTestId("page-action-card", all);
+    expect(StyleSheet.flatten(node.props.style).opacity).toBe(1);
+    expect(node.props.pointerEvents).toBe("box-none");
+  });
 });

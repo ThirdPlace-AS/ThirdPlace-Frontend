@@ -59,13 +59,17 @@ export function PageActionCard({
   const elev = useElevation();
   const reduce = useReducedMotion();
   const edge = useRaisedEdge();
-  // Starts hidden: the sheet opens at the peek or mid snap, and the reaction
-  // reports the real position on its first run (a remount at the top too).
-  const [atTop, setAtTop] = useState(false);
+  // Starts where the sheet is: hidden at the peek or mid snap, shown when it
+  // mounts on a page already at the top (a pick on Søk opens straight there).
+  // Walk 4 (2026-12-25): started hidden, the reaction's first run showed it
+  // through the UI thread before its view was mounted, and the card stayed
+  // invisible for 4–6 s; the first render now draws it shown.
+  const [mountedAtTop] = useState(() => atPageTop(animatedIndex.value));
+  const [atTop, setAtTop] = useState(mountedAtTop);
   // Its touch and TalkBack state follow once the sheet has stopped (0572):
   // set as a slow drag left the top, the render dropped frames. The fade
   // below still runs at once on the UI thread.
-  const atTopNow = useRef(false);
+  const atTopNow = useRef(mountedAtTop);
   const poll = useRef<ReturnType<typeof setInterval> | null>(null);
   const report = useCallback(
     (now: boolean) => {
@@ -91,7 +95,7 @@ export function PageActionCard({
     [],
   );
   // 0 hidden · 1 shown; timed, not tied to the drag.
-  const shown = useSharedValue(0);
+  const shown = useSharedValue(mountedAtTop ? 1 : 0);
   useAnimatedReaction(
     () => atPageTop(animatedIndex.value),
     (now, prev) => {
