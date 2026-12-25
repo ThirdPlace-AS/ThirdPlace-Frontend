@@ -477,3 +477,14 @@ Innstillinger → App gets an **Utseende** row (not in the PDF; the user asked f
 ## Experience page benchmarked against the Airbnb app (user 2026-11-29, 0611–0617)
 
 p6 Experience detail and p24 Bildeviser keep the PDF's content and order; sizes, spacing, loading and behaviour now follow the Airbnb Android app, measured on the same phone (user: "Use the Airbnb app on the phone"). Title 26/30 (the `display` token, so the place page, Sveip card, all reviews and the large tab headers too), description and fact rows 14 px, photo 20 dp from the edges at 0.95 and radius 24, a square meeting map, a page-title-size host name, small grey tags (the place page's too, with Verifisert as the same pill), 150 dp cards under Flere opplevelser. The join card is one row (price, time, places left, the button); who is going shows in Se deltakere and the date cards (it sat above the card since Phase 16; the user chose one row). A skeleton shows under the photo while the map's page sheet slides up; /experience and /place render in two stages so the push starts at once. The photo viewer sits on the page background with rounded, inset photos and pages one photo at a time (user: keep it; Airbnb's photo grid is not copied). 0617: once Søk covers the tabs, the map and the tab buttons leave the screen reader's tree.
+
+## Modern-apps walk 4 (2026-12-25, 1074–1079): one user decision, two founder questions
+
+### User decision: Opplevelse keeps its six categories (2026-12-25)
+
+The walk asked whether the Opplevelse wizard's six category tiles (user 2026-12-16, with drawings) should become the eight catalogue categories that Filtre's Kategori and the pin colours use. The user kept the six. Don't propose switching again.
+
+### Founder questions (asked 2026-12-25, open)
+
+- **Marketplace copy (p15–p18):** «Mine listings», «Ny listing», «Publiser listing» and the other English words stay as the PDF has them. Should they become Norwegian («annonser»)? Unchanged until the founder answers.
+- **Søk order:** results go in tiers, an interest match above a tag-word match, nearest first inside each tier. So «kaffe» lists Drøbak torg (about 30 km, a coffee-interest match) third, above nearer places whose tags only mention coffee. Keep the tiers, or rank closer results first? A change is a ranking rule, so it waits for the founder (no ranking formula is invented).
