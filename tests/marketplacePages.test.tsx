@@ -74,19 +74,37 @@ describe("marketplace pages", () => {
     expect(mockPush).toHaveBeenCalledWith(`/my-listings/${l1.id}/edit`);
   });
 
-  it("My listings opens the editor pages", () => {
+  // Business review 2026-12-25 (B-36): the card opens the listing, whose
+  // owner view pins «Rediger listing» (tested above); the row's «Rediger»
+  // link is gone.
+  it("My listings opens Ny listing and the listing page", () => {
     render(<MyListingsScreen />, { wrapper });
     fireEvent.press(screen.getByLabelText("Ny listing"));
     expect(mockPush).toHaveBeenLastCalledWith("/my-listings/new");
-    fireEvent.press(screen.getByLabelText(`Rediger ${l1.title}`));
-    expect(mockPush).toHaveBeenLastCalledWith(`/my-listings/${l1.id}/edit`);
+    fireEvent.press(screen.getByText(l1.title));
+    expect(mockPush).toHaveBeenLastCalledWith(`/marketplace/${l1.id}`);
+  });
+
+  it("the listing names its type over the title and opens its owner", () => {
+    mockParams = { id: other.id };
+    render(<ListingScreen />, { wrapper });
+    expect(screen.getByRole("header", { name: other.title })).toBeTruthy();
+    // m2 is a «Skaper» listing by a Skaper: the eyebrow and the owner's line.
+    expect(screen.getAllByText(other.type)).toHaveLength(2);
+    expect(screen.getByText(other.tags.join(" · "))).toBeTruthy();
+    // m2's owner is Maria Movik, a person with a profile.
+    fireEvent.press(screen.getByText(other.owner));
+    expect(mockPush).toHaveBeenLastCalledWith("/people/u1");
   });
 
   it("a new listing needs a 3-character title, no arrow", () => {
     render(<ListingEditorScreen />, { wrapper });
     expect(screen.getByText("Ny listing")).toBeTruthy();
+    // B-41: no error on open, it shows under the field after the press.
+    expect(screen.queryByText("Tittelen trenger minst 3 tegn.")).toBeNull();
     fireEvent.press(screen.getByText("Publiser listing"));
     expect(mockBack).not.toHaveBeenCalled();
+    expect(screen.getByText("Tittelen trenger minst 3 tegn.")).toBeTruthy();
     fireEvent.changeText(
       screen.getByPlaceholderText("F.eks. «Koselig lokale med scene»"),
       "Scene på Løkka",

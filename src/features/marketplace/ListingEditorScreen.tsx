@@ -6,6 +6,9 @@
 // Controls review 2026-12-24: a listing has its own photos from the phone
 // (item 2: it showed another listing's), a new one can be kept as a draft
 // (item 25), and Type is one choice (item 112).
+// Business review 2026-12-25 (B-40–B-42): one pinned primary, «Lagre utkast»
+// as the header's text action; the title's error shows under the field
+// after a press, as on Kontrakt; photos start from a dashed add tile.
 import { useLocalSearchParams, type Href } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
@@ -17,7 +20,9 @@ import {
   ChipGroup,
   Field,
   FormPage,
+  Icon,
   Input,
+  Pressable as UIPressable,
   Text,
 } from "@/components/ui";
 import { confirmToast } from "@/copy";
@@ -73,6 +78,9 @@ export default function ListingEditorScreen() {
       d.photos.join() !== start.photos.join(),
   );
   const short = d.title.trim().length < 3;
+  // The button always takes the press; a short title says so under the
+  // field once pressed (B-41, the Kontrakt page's pattern), not on open.
+  const [tried, setTried] = useState(false);
   const finish = (toast: ToastInput) => {
     leave.allowLeave();
     goBackOr("/my-listings" as Href);
@@ -80,43 +88,47 @@ export default function ListingEditorScreen() {
   };
   const input = { ...d, photos: ownPhotos ? d.photos : undefined };
   const publishes = isNew || draftOnly;
+  // A draft can be kept as soon as it has a name to show under Utkast
+  // (B-40: it waited for the 3 characters publishing needs).
+  const canDraft = d.title.trim().length > 0;
   return (
     <FormPage
       title={isNew ? "Ny listing" : "Rediger listing"}
-      footer={
-        <>
+      trailing={
+        publishes ? (
           <Button
-            label={publishes ? "Publiser listing" : "Lagre endringer"}
-            variant="ink"
-            disabled={short}
+            label="Lagre utkast"
+            variant="ghost"
+            size="sm"
+            fullWidth={false}
+            disabled={!canDraft}
             onPress={() => {
-              if (existing) updateListing(existing.id, input, draftOnly);
-              else createListing(input);
-              finish(
-                publishes
-                  ? confirmToast.listingPublished
-                  : confirmToast.listingSaved,
-              );
+              if (existing) updateListing(existing.id, input);
+              else createListing(input, "Utkast");
+              finish(DRAFT_SAVED);
             }}
           />
-          {publishes ? (
-            <Button
-              label="Lagre utkast"
-              variant="secondary"
-              disabled={short}
-              onPress={() => {
-                if (existing) updateListing(existing.id, input);
-                else createListing(input, "Utkast");
-                finish(DRAFT_SAVED);
-              }}
-            />
-          ) : null}
-          {short ? (
-            <Text variant="caption" tone="muted" className="text-center">
-              Tittelen trenger minst 3 tegn.
-            </Text>
-          ) : null}
-        </>
+        ) : undefined
+      }
+      footer={
+        <Button
+          label={publishes ? "Publiser listing" : "Lagre endringer"}
+          variant="ink"
+          softDisabled={short}
+          accessibilityHint={
+            short ? "Tittelen trenger minst 3 tegn" : undefined
+          }
+          onPress={() => {
+            if (short) return setTried(true);
+            if (existing) updateListing(existing.id, input, draftOnly);
+            else createListing(input);
+            finish(
+              publishes
+                ? confirmToast.listingPublished
+                : confirmToast.listingSaved,
+            );
+          }}
+        />
       }
     >
       <Text variant="caption" tone="muted">
@@ -135,6 +147,7 @@ export default function ListingEditorScreen() {
         placeholder="F.eks. «Koselig lokale med scene»"
         value={d.title}
         onChangeText={(t) => setD({ ...d, title: t })}
+        error={tried && short ? "Tittelen trenger minst 3 tegn." : undefined}
         maxLength={60}
       />
       <Input
@@ -153,10 +166,13 @@ export default function ListingEditorScreen() {
                 ? "Legg til bilder av det du tilbyr. Første bilde blir hovedbildet."
                 : "Første bilde blir hovedbildet."}
             </Text>
-            <Button
-              label="Legg til bilder fra telefonen"
-              variant="outline"
-              icon="camera-outline"
+            {/* The add tile, as the Legg til wizard's photo grid starts
+                (B-42: a plain outline button before). */}
+            <UIPressable
+              accessibilityRole="button"
+              accessibilityLabel="Legg til bilder fra telefonen"
+              press="card"
+              className="w-[31.5%]"
               onPress={() => {
                 void pickGalleryPhotos().then((r) => {
                   if (r.status === "picked")
@@ -174,7 +190,17 @@ export default function ListingEditorScreen() {
                     });
                 });
               }}
-            />
+            >
+              <View
+                className="items-center justify-center gap-1 rounded-sm border border-dashed border-line"
+                style={{ aspectRatio: 1, width: "100%" }}
+              >
+                <Icon name="camera-outline" size="lg" />
+                <Text variant="caption" weight="semibold">
+                  Fra telefonen
+                </Text>
+              </View>
+            </UIPressable>
           </Field>
           {d.photos.length > 0 ? (
             <PhotoOrder
