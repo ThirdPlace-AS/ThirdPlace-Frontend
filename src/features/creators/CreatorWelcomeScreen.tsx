@@ -32,7 +32,7 @@ const ROWS: {
   },
   {
     icon: "people-outline",
-    title: "Marketplace",
+    title: "Markedsplass",
     subtitle: "Finn samarbeid og venue-partnere",
     href: "/marketplace" as Href,
   },

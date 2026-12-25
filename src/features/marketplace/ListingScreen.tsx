@@ -69,12 +69,12 @@ export default function ListingScreen() {
   const [signIn, setSignIn] = useState(false);
   if (!listing) {
     return (
-      <Page title="Marketplace">
+      <Page title="Markedsplass">
         <EmptyState
           fill={false}
           icon="pricetags-outline"
-          title="Fant ikke listingen"
-          actionLabel="Til Marketplace"
+          title="Fant ikke annonsen"
+          actionLabel="Til Markedsplass"
           onAction={toMarketplace}
         />
       </Page>
@@ -183,7 +183,7 @@ export default function ListingScreen() {
       <StickyFooter safeBottom>
         {own ? (
           <Button
-            label="Rediger listing"
+            label="Rediger annonse"
             variant="ink"
             onPress={() =>
               router.push(`/my-listings/${listing.id}/edit` as Href)
@@ -207,7 +207,7 @@ export default function ListingScreen() {
       <SignInPrompt
         visible={signIn}
         onClose={() => setSignIn(false)}
-        action="sende forespørsler i Marketplace"
+        action="sende forespørsler i Markedsplass"
       />
     </Screen>
   );

@@ -6,7 +6,7 @@ import Screen from "@/features/marketplace/MarketplaceAnalyticsScreen";
 export default function Route() {
   return (
     <GuestPage
-      title="Marketplace-analyse"
+      title="Markedsplass-analyse"
       illustration="guestShop"
       message="Logg inn for å se analysen."
       action="se analysen"

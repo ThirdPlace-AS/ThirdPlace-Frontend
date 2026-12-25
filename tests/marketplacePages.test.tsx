@@ -75,7 +75,7 @@ describe("marketplace pages", () => {
     mockParams = { id: l1.id };
     render(<ListingScreen />, { wrapper });
     expect(screen.queryByText("Send forespørsel")).toBeNull();
-    fireEvent.press(screen.getByText("Rediger listing"));
+    fireEvent.press(screen.getByText("Rediger annonse"));
     expect(mockPush).toHaveBeenCalledWith(`/my-listings/${l1.id}/edit`);
   });
 
@@ -84,7 +84,7 @@ describe("marketplace pages", () => {
   // link is gone.
   it("My listings opens Ny listing and the listing page", () => {
     render(<MyListingsScreen />, { wrapper });
-    fireEvent.press(screen.getByLabelText("Ny listing"));
+    fireEvent.press(screen.getByLabelText("Ny annonse"));
     expect(mockPush).toHaveBeenLastCalledWith("/my-listings/new");
     fireEvent.press(screen.getByText(l1.title));
     expect(mockPush).toHaveBeenLastCalledWith(`/marketplace/${l1.id}`);
@@ -105,17 +105,17 @@ describe("marketplace pages", () => {
 
   it("a new listing needs a 3-character title, no arrow", () => {
     render(<ListingEditorScreen />, { wrapper });
-    expect(screen.getByText("Ny listing")).toBeTruthy();
+    expect(screen.getByText("Ny annonse")).toBeTruthy();
     // B-41: no error on open, it shows under the field after the press.
     expect(screen.queryByText("Tittelen trenger minst 3 tegn.")).toBeNull();
-    fireEvent.press(screen.getByText("Publiser listing"));
+    fireEvent.press(screen.getByText("Publiser annonse"));
     expect(mockBack).not.toHaveBeenCalled();
     expect(screen.getByText("Tittelen trenger minst 3 tegn.")).toBeTruthy();
     fireEvent.changeText(
       screen.getByPlaceholderText("F.eks. «Koselig lokale med scene»"),
       "Scene på Løkka",
     );
-    fireEvent.press(screen.getByText("Publiser listing"));
+    fireEvent.press(screen.getByText("Publiser annonse"));
     expect(mockBack).toHaveBeenCalledTimes(1);
     expect(screen.queryByText(/→/)).toBeNull();
   });
@@ -123,7 +123,7 @@ describe("marketplace pages", () => {
   it("editing starts from the listing", () => {
     mockParams = { id: l1.id };
     render(<ListingEditorScreen />, { wrapper });
-    expect(screen.getByText("Rediger listing")).toBeTruthy();
+    expect(screen.getByText("Rediger annonse")).toBeTruthy();
     expect(screen.getByDisplayValue(l1.title)).toBeTruthy();
   });
 });

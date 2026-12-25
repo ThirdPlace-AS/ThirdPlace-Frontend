@@ -88,7 +88,7 @@ export default function BecomeCreatorScreen() {
           }
         />
         <Button
-          label="Se Marketplace"
+          label="Se Markedsplass"
           variant="secondary"
           onPress={() => router.push("/marketplace" as Href)}
         />

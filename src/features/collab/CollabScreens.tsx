@@ -47,7 +47,7 @@ import { presentation } from "@/theme";
 // answer to the offer and the signature live in the session's deal
 // (src/lib/collabDeal.ts) and show on the offer, Samarbeid and Kontrakt; no
 // fixed "70 % / 30 %" split is stated as agreed (H-05).
-const TYPES = ["Co-hosting", "Sponsing", "Brand"];
+const TYPES = ["Samarrangement", "Sponsing", "Merkevare"];
 const HOSTING = ["Likeverdig 50/50", "Primær / sekundær"];
 const SPLITS = ["50 / 50", "60 / 40", "70 / 30"];
 
@@ -58,7 +58,7 @@ function NewCollabScreenContent() {
     partner?: string;
   }>();
   const listing = listingById(listingId ?? "") ?? listings[0];
-  const [type, setType] = useState("Co-hosting");
+  const [type, setType] = useState("Samarrangement");
   // Defaults agree with each other and with the design example (PDF p16:
   // primær/sekundær co-hosting, 70 / 30).
   const [hosting, setHosting] = useState(HOSTING[1] ?? "");
@@ -67,7 +67,7 @@ function NewCollabScreenContent() {
   // Leaving with unsaved input asks first (review 2026-11-18 H-12).
   const leave = useConfirmLeave(
     msg.trim().length > 0 ||
-      type !== "Co-hosting" ||
+      type !== "Samarrangement" ||
       hosting !== (HOSTING[1] ?? "") ||
       split !== "70 / 30",
   );
@@ -97,7 +97,7 @@ function NewCollabScreenContent() {
       <Text variant="body" tone="muted">
         Foreslå et samarbeid basert på en listing.
       </Text>
-      <Field label="Knyttet listing">
+      <Field label="Knyttet annonse">
         <Card className="gap-1" padding="compact">
           <Text variant="label">{listing?.title}</Text>
           <Text variant="caption" tone="muted">
@@ -164,14 +164,14 @@ function CollabDetailScreenContent() {
           <Party name="Maria Movik" role="Skaper · Primærvert" />
           <Party
             name="Oslo Kaffebar"
-            role="Venue · Co-vert"
+            role="Lokale · Medvert"
             icon="tp-business"
           />
         </View>
       </Section>
       <FactRows
         rows={[
-          ["Type", "Co-hosting (primær/sekundær)"],
+          ["Type", "Samarrangement (primær/sekundær)"],
           ["Opplevelse", "Jazzkveld"],
           ["Startdato", "1. august"],
           ["Betaling", "Gratis mot eksponering"],
@@ -340,7 +340,7 @@ function OfferTerms() {
   return (
     <FactRows
       rows={[
-        ["Type", "Co-hosting (primær/sekundær)"],
+        ["Type", "Samarrangement (primær/sekundær)"],
         ["Opplevelse", "Jazzkveld"],
         ["Startdato", "1. august"],
         ["Betaling", "Gratis mot eksponering"],
@@ -422,7 +422,7 @@ function CollabContractScreenContent() {
         </Text>
         <Text variant="body">Mellom Maria Movik og Oslo Kaffebar</Text>
         {[
-          "1. Samarbeidstype: Co-hosting (primær/sekundær)",
+          "1. Samarbeidstype: Samarrangement (primær/sekundær)",
           "2. Opplevelse: Jazzkveld, 1. august",
           "3. Ansvar: lokale + utstyr / innhold og promotering",
           "4. Varighet: engangshendelse",

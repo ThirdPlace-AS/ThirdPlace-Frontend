@@ -73,12 +73,12 @@ const LOCKED: [string, () => { default: ComponentType }, string][] = [
   [
     "my-listings/new",
     () => require("../app/my-listings/new"),
-    "Logg inn for å lage en listing.",
+    "Logg inn for å lage en annonse.",
   ],
   [
     "my-listings/edit",
     () => require("../app/my-listings/[id]/edit"),
-    "Logg inn for å redigere listingen.",
+    "Logg inn for å redigere annonsen.",
   ],
   [
     "my-listings/waitlist",

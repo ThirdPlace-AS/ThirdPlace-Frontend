@@ -55,7 +55,7 @@ export default function MarketplaceAnalyticsScreen() {
   // One hero figure over its chart, the rest as tiles of one style, the
   // rating among them (business review B-35, as Analyse's B-13).
   const tiles: [string, string][] = [
-    [String(s.views), "Listing-visninger"],
+    [String(s.views), "Annonsevisninger"],
     [`${formatDecimal(s.conversion)} %`, "Konverteringsrate"],
     [`${s.replyHours} t`, "Snitt svartid"],
     [String(s.started), "Samarbeid initiert"],
@@ -66,7 +66,7 @@ export default function MarketplaceAnalyticsScreen() {
 
   return (
     // Opened from Marketplace (a hub), so the title sits in the bar.
-    <Page title="Marketplace-analyse">
+    <Page title="Markedsplass-analyse">
       {/* The period switch (B-11): one of three, on a sliding thumb. */}
       <Segmented
         label="Periode"
@@ -138,7 +138,7 @@ export default function MarketplaceAnalyticsScreen() {
         ) : null}
       </View>
 
-      <Section title="Topplistinger">
+      <Section title="Toppannonser">
         <Card padding="none" className="overflow-hidden">
           {topListings(range).map(({ listing, views, requests }, i) => (
             <Fragment key={listing.id}>

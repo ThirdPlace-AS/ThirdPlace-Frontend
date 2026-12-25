@@ -2551,7 +2551,7 @@ export const CHAT_TYPE_LABEL: Record<MockChatType, string> = {
   group_swipe: "Gruppe-sveip",
   user_created: "Gruppechat",
   dm: "Direktemelding",
-  marketplace: "Marketplace-chat",
+  marketplace: "Markedsplass-chat",
 };
 export const CHAT_ACCESS_LABEL: Record<MockChatAccess, string> = {
   open: "Åpen",
@@ -3810,18 +3810,18 @@ export function personById(id: string | undefined): MockPerson | undefined {
 // or payment model in the certified contract. `terms` is a display string only;
 // nothing can be requested, signed or paid.
 export type MockListingType =
-  | "Venue"
+  | "Lokale"
   | "Skaper"
   | "Sponsing"
-  | "Co-hosting"
-  | "Brand";
+  | "Samarrangement"
+  | "Merkevare";
 
 export const LISTING_TYPES: MockListingType[] = [
-  "Venue",
+  "Lokale",
   "Skaper",
   "Sponsing",
-  "Co-hosting",
-  "Brand",
+  "Samarrangement",
+  "Merkevare",
 ];
 
 export type MockListing = {
@@ -3846,7 +3846,7 @@ export type MockListing = {
 
 export type MockWaitlistEntry = {
   name: string;
-  role: "Skaper" | "Bedrift" | "Venue";
+  role: "Skaper" | "Bedrift" | "Lokale";
   avatar: LibraryKey;
   joined: string; // MOCK display label, e.g. "Påmeldt 12. juli"
 };
@@ -3855,7 +3855,7 @@ export const listings: MockListing[] = [
   {
     id: "m1",
     title: "Intimt jazzcafé-lokale",
-    type: "Venue",
+    type: "Lokale",
     terms: "Gratis mot eksponering",
     cover: "venue-music",
     photos: ["venue-music", "venue-bar-2"],
@@ -3886,7 +3886,7 @@ export const listings: MockListing[] = [
       },
       {
         name: "Sentrum Scene",
-        role: "Venue",
+        role: "Lokale",
         avatar: "venue-bar",
         joined: "Påmeldt 15. juli",
       },
@@ -3919,7 +3919,7 @@ export const listings: MockListing[] = [
     photos: ["person-maria", "venue-music"],
     owner: "Maria Movik",
     ownerMeta: "Skaper",
-    tags: ["Co-hosting", "Jazz"],
+    tags: ["Samarrangement", "Jazz"],
     details: [
       { label: "Tilgjengelig", value: "Torsdag–lørdag" },
       { label: "Erfaring", value: "Arrangert 23 opplevelser" },
@@ -3946,8 +3946,8 @@ export const listings: MockListing[] = [
   },
   {
     id: "m4",
-    title: "Co-hosting: Kaffekurs",
-    type: "Co-hosting",
+    title: "Samarrangement: Kaffekurs",
+    type: "Samarrangement",
     terms: "",
     cover: "venue-cafe",
     photos: ["venue-cafe", "venue-cafe-2"],
@@ -3964,7 +3964,7 @@ export const listings: MockListing[] = [
   {
     id: "m5",
     title: "Brand-samarbeid: Keramikk",
-    type: "Brand",
+    type: "Merkevare",
     terms: "Etter avtale",
     cover: "venue-workshop",
     photos: ["venue-workshop", "pottery-2"],

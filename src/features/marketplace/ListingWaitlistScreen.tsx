@@ -36,8 +36,8 @@ export default function ListingWaitlistScreen() {
       <Page title="Venteliste">
         <EmptyState
           icon="pricetags-outline"
-          title="Fant ikke listingen"
-          actionLabel="Til Mine listings"
+          title="Fant ikke annonsen"
+          actionLabel="Til Mine annonser"
           onAction={() => goBackOr("/my-listings" as Href)}
         />
       </Page>
@@ -80,7 +80,7 @@ export default function ListingWaitlistScreen() {
         <EmptyState
           icon="hourglass-outline"
           title="Ingen på ventelisten"
-          message="Når listingen er full, kan andre melde seg på her."
+          message="Når annonsen er full, kan andre melde seg på her."
         />
       ) : (
         <Card padding="none" className="overflow-hidden">

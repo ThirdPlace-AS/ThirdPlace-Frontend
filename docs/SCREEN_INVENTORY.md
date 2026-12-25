@@ -28,6 +28,8 @@ These are **not** mismatches:
 
 Product answers from 2026-11-19/20 (guests, roles, business, groups, labels and more): [decisions/FOUNDER_ANSWERS_2026-11-19.md](decisions/FOUNDER_ANSWERS_2026-11-19.md). Onboarding report answers D1–D7 (2026-11-29: 18+ stays in step 2, interest-first For deg, «Valgt for deg», reminders, map hint, guest as a link): [decisions/ONBOARDING_REPORT_2026-11-29.md](decisions/ONBOARDING_REPORT_2026-11-29.md).
 
+Marketplace words (user 2026-12-26, ledger 1090; the PDF p15–p16 English is replaced): Marketplace → Markedsplass, listing → annonse (Mine annonser, Ny annonse), Venue → Lokale, Co-hosting → Samarrangement, Co-vert → Medvert, Brand → Merkevare. Routes and code names keep «marketplace» / «listing».
+
 The PDF stays the authority for layout and order. For the lines below the
 founder approved plain rewrites (ledger 0179); the app line wins over the PDF.
 Lines that state a product rule are left out or marked as an example under

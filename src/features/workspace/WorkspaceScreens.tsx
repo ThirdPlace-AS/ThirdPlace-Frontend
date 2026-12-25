@@ -131,7 +131,7 @@ function WorkspaceHubContent({ tabRoot }: { tabRoot?: boolean }) {
     },
     {
       icon: "people-outline",
-      title: "Marketplace",
+      title: "Markedsplass",
       hint: "Samarbeid med skapere og bedrifter",
       href: "/marketplace" as Href,
     },
@@ -326,7 +326,7 @@ function TodayCard() {
           {
             value: waiting,
             label: "På venteliste",
-            spoken: `${waiting} på venteliste i Mine listings`,
+            spoken: `${waiting} på venteliste i Mine annonser`,
             href: "/my-listings" as Href,
           },
         ]

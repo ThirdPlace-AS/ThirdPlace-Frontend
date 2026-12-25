@@ -68,11 +68,11 @@ const titleField = () =>
   screen.getByPlaceholderText("F.eks. «Koselig lokale med scene»");
 const created = (title: string) => listings.find((l) => l.title === title)!;
 
-describe("Ny listing", () => {
+describe("Ny annonse", () => {
   it("publishes without another listing's photos", () => {
     render(<ListingEditorScreen />, { wrapper });
     fireEvent.changeText(titleField(), "Uten bilder");
-    fireEvent.press(screen.getByText("Publiser listing"));
+    fireEvent.press(screen.getByText("Publiser annonse"));
     const l = created("Uten bilder");
     expect(listingPhotos(l)).toEqual([]);
     expect(listingCover(l)).toBeNull();
@@ -91,7 +91,7 @@ describe("Ny listing", () => {
     });
     expect(screen.getByText("Hovedbilde")).toBeTruthy();
     fireEvent.press(screen.getByLabelText("Gjør bilde 2 til hovedbilde"));
-    fireEvent.press(screen.getByText("Publiser listing"));
+    fireEvent.press(screen.getByText("Publiser annonse"));
     const l = created("Med bilder");
     expect(listingPhotos(l)).toEqual([
       { uri: "file:///b.jpg" },
@@ -111,7 +111,7 @@ describe("Ny listing", () => {
     // Publishing the draft from its editor moves it to Aktive.
     mockParams = { id: l.id };
     const editor = render(<ListingEditorScreen />, { wrapper });
-    fireEvent.press(screen.getByText("Publiser listing"));
+    fireEvent.press(screen.getByText("Publiser annonse"));
     editor.unmount();
     expect(isListingDraft(l.id)).toBe(false);
     render(<MarketplaceScreen />, { wrapper });
@@ -141,7 +141,7 @@ describe("Ny listing", () => {
   });
 });
 
-describe("Marketplace", () => {
+describe("Markedsplass", () => {
   // Business review 2026-12-25 (B-29): Filtre held only «Kun gratis», so it
   // is a «Gratis» chip after the type row; the sheet (and its «Vis N
   // resultater») is gone.
@@ -176,12 +176,12 @@ describe("Marketplace", () => {
     render(<MarketplaceScreen />, { wrapper });
     fireEvent.press(screen.getByRole("checkbox", { name: "Gratis" }));
     fireEvent.changeText(
-      screen.getByLabelText("Søk i Marketplace"),
+      screen.getByLabelText("Søk i Markedsplass"),
       "finnes ikke noe sted",
     );
-    expect(screen.getByText("Ingen listings matcher søket")).toBeTruthy();
+    expect(screen.getByText("Ingen annonser matcher søket")).toBeTruthy();
     fireEvent.press(screen.getByText("Nullstill søk"));
-    expect(screen.queryByText("Ingen listings matcher søket")).toBeNull();
+    expect(screen.queryByText("Ingen annonser matcher søket")).toBeNull();
     expect(
       screen.getByRole("checkbox", { name: "Gratis" }).props.accessibilityState
         ?.checked,
@@ -191,21 +191,21 @@ describe("Marketplace", () => {
   // B-28: Mine listings and Analyse are header icons.
   it("the header opens Mine listings and Analyse", () => {
     render(<MarketplaceScreen />, { wrapper });
-    fireEvent.press(screen.getByLabelText("Mine listings"));
+    fireEvent.press(screen.getByLabelText("Mine annonser"));
     expect(mockPush).toHaveBeenLastCalledWith("/my-listings");
     fireEvent.press(screen.getByLabelText("Analyse"));
     expect(mockPush).toHaveBeenLastCalledWith("/marketplace/analytics");
   });
 });
 
-describe("Mine listings", () => {
+describe("Mine annonser", () => {
   it("an empty tab has a «Ny listing» button", () => {
     render(<MyListingsScreen />, { wrapper });
     // B-37: an empty tab shows no «(0)».
     expect(screen.queryByText("Utkast (0)")).toBeNull();
     fireEvent.press(screen.getByText("Utkast"));
     expect(screen.getByText("Ingen utkast")).toBeTruthy();
-    fireEvent.press(screen.getByText("Ny listing"));
+    fireEvent.press(screen.getByText("Ny annonse"));
     expect(mockPush).toHaveBeenLastCalledWith("/my-listings/new");
   });
 });

@@ -67,7 +67,7 @@ export default function ListingEditorScreen() {
           about: existing.description,
           photos: listingOwnPhotoUris(existing.id),
         }
-      : { title: "", type: "Venue", about: "", photos: [] },
+      : { title: "", type: "Lokale", about: "", photos: [] },
   );
   const [d, setD] = useState<Draft>(start);
   // Leaving with unsaved input asks first (review 2026-11-18 H-12).
@@ -93,7 +93,7 @@ export default function ListingEditorScreen() {
   const canDraft = d.title.trim().length > 0;
   return (
     <FormPage
-      title={isNew ? "Ny listing" : "Rediger listing"}
+      title={isNew ? "Ny annonse" : "Rediger annonse"}
       trailing={
         publishes ? (
           <Button
@@ -112,7 +112,7 @@ export default function ListingEditorScreen() {
       }
       footer={
         <Button
-          label={publishes ? "Publiser listing" : "Lagre endringer"}
+          label={publishes ? "Publiser annonse" : "Lagre endringer"}
           variant="ink"
           softDisabled={short}
           accessibilityHint={

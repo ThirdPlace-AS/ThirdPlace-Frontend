@@ -27,9 +27,9 @@ import { ListingCard } from "./MarketplaceScreen";
 // invented social proof).
 const TABS = ["Aktive", "Utkast", "Avsluttede"] as const;
 const EMPTY_TITLE: Record<(typeof TABS)[number], string> = {
-  Aktive: "Ingen aktive listings",
+  Aktive: "Ingen aktive annonser",
   Utkast: "Ingen utkast",
-  Avsluttede: "Ingen avsluttede listings",
+  Avsluttede: "Ingen avsluttede annonser",
 };
 // The same list Marketplace-analyse counts (fixtures `myListingStates`),
 // read again when a listing is published or edited (H-04): newest first.
@@ -63,9 +63,9 @@ export default function MyListingsScreen() {
     <Screen edges={["top"]}>
       {/* Opened from Marketplace or Arbeidsflate (hubs): the bar title. */}
       <Header
-        title="Mine listings"
+        title="Mine annonser"
         trailing={
-          <IconButton icon="add" label="Ny listing" onPress={newListing} />
+          <IconButton icon="add" label="Ny annonse" onPress={newListing} />
         }
       />
       <ScrollView contentContainerClassName={pageBody.list}>
@@ -84,12 +84,12 @@ export default function MyListingsScreen() {
             title={EMPTY_TITLE[current]}
             message={
               current === "Utkast"
-                ? "Lagre en listing som utkast, så finner du den her."
+                ? "Lagre en annonse som utkast, så finner du den her."
                 : current === "Avsluttede"
-                  ? "Listings du har avsluttet, vises her."
+                  ? "Annonser du har avsluttet, vises her."
                   : "Del det du tilbyr med andre skapere og bedrifter."
             }
-            actionLabel="Ny listing"
+            actionLabel="Ny annonse"
             onAction={newListing}
           />
         ) : null}

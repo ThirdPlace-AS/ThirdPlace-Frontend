@@ -95,7 +95,7 @@ describe("Marketplace-analyse page", () => {
   it("shows the Måned figures, the chart and top listings", () => {
     render(<MarketplaceAnalyticsScreen />, { wrapper });
     const s = marketplaceStats("Måned");
-    expect(screen.getByLabelText(`Listing-visninger: ${s.views}`)).toBeTruthy();
+    expect(screen.getByLabelText(`Annonsevisninger: ${s.views}`)).toBeTruthy();
     expect(
       screen.getByLabelText(
         `Konverteringsrate: ${formatDecimal(s.conversion)} %`,
@@ -121,7 +121,7 @@ describe("Marketplace-analyse page", () => {
     render(<MarketplaceAnalyticsScreen />, { wrapper });
     fireEvent.press(screen.getByText("Uke"));
     const s = marketplaceStats("Uke");
-    expect(screen.getByLabelText(`Listing-visninger: ${s.views}`)).toBeTruthy();
+    expect(screen.getByLabelText(`Annonsevisninger: ${s.views}`)).toBeTruthy();
     expect(screen.getByText("Forespørsler per dag")).toBeTruthy();
     // The period is a segmented control (B-11).
     expect(

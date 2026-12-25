@@ -71,13 +71,13 @@ export default function MarketplaceScreen() {
   return (
     <Screen edges={["top"]}>
       <Header
-        title="Marketplace"
+        title="Markedsplass"
         size="page"
         trailing={
           <>
             <IconButton
               icon="albums-outline"
-              label="Mine listings"
+              label="Mine annonser"
               onPress={() => router.push("/my-listings" as Href)}
             />
             <IconButton
@@ -102,8 +102,8 @@ export default function MarketplaceScreen() {
             <SearchBar
               value={query}
               onChangeText={setQuery}
-              placeholder="Søk listings, samarbeid …"
-              accessibilityLabel="Søk i Marketplace"
+              placeholder="Søk annonser, samarbeid …"
+              accessibilityLabel="Søk i Markedsplass"
             />
             {/* Type lives here only, one at a time (controls review
                 2026-12-24, items 66 and 112). «Gratis» is an on/off choice
@@ -140,7 +140,7 @@ export default function MarketplaceScreen() {
           <EmptyState
             fill={false}
             icon="search-outline"
-            title="Ingen listings matcher søket"
+            title="Ingen annonser matcher søket"
             actionLabel="Nullstill søk"
             // Everything that narrows the list, Gratis too (item 10: the
             // list could stay empty after «Nullstill søk»).
