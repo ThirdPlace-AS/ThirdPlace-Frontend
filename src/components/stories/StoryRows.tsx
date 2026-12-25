@@ -143,7 +143,7 @@ export function HighlightsRow({
     // 12 under the heading, as Arrangerer below it (DESIGN_SYSTEM.md
     // "Spacing": a heading and its block).
     <View className="gap-3">
-      <Text variant="label" accessibilityRole="header" className="px-gutter">
+      <Text variant="title" accessibilityRole="header" className="px-gutter">
         Høydepunkter
       </Text>
       <ScrollView

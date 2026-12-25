@@ -155,7 +155,7 @@ export function NextPlanCard() {
   return (
     <View className="gap-2">
       <View className="flex-row items-center justify-between">
-        <Text variant="label" accessibilityRole="header">
+        <Text variant="title" accessibilityRole="header">
           Neste plan
         </Text>
         <UIPressable

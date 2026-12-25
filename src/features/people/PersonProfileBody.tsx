@@ -236,10 +236,11 @@ export function PersonProfileBody({
 
       {hosted.length > 0 ? (
         <View className="gap-3 pt-2">
-          {/* The same small section title as Høydepunkter and Neste plan
-              (design review 2026-12-19, 0885). */}
+          {/* The same section title as Høydepunkter, Neste plan and the
+              tab lists (0885; title since 1038, DESIGN_SYSTEM.md
+              "Hierarchy and page layout"). */}
           <Text
-            variant="label"
+            variant="title"
             accessibilityRole="header"
             className="px-gutter"
           >

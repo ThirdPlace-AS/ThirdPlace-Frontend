@@ -297,7 +297,9 @@ export function GroupContent({
         </View>
       </Section>
 
-      {chatVisible ? <ChatSection chat={chat} onNavigate={open} /> : null}
+      {chatVisible ? (
+        <ChatSection chat={chat} onNavigate={open} size="medium" />
+      ) : null}
 
       {actionInCard ? null : sheets}
     </View>

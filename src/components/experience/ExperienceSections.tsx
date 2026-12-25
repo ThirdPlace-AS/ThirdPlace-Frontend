@@ -865,10 +865,13 @@ function MapFullScreen({
 export function ChatSection({
   chat,
   onNavigate,
+  size = "large",
 }: {
   /** The experience's or the place's chat (none: no section). */
   chat: MockChat | undefined;
   onNavigate: (href: Href) => void;
+  /** The page's section size (the group page: "medium"). */
+  size?: "medium" | "large";
 }) {
   const joined = useJoinedChats();
   const { isGuest } = useGuestMode();
@@ -887,7 +890,7 @@ export function ChatSection({
     onNavigate(`/chat/${chat.id}` as Href);
   };
   return (
-    <Section size="large" title="Samtalen">
+    <Section size={size} title="Samtalen">
       <View className="gap-3 rounded-md border border-line p-4">
         <View className="flex-row items-center gap-3">
           <Avatar name={chat.name} icon="chatbubbles-outline" size="md" />
