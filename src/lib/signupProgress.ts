@@ -20,16 +20,17 @@ const START: SignupProgress = { onboarded: false, accountCreated: false };
 // the account. Without it the code page is a deep link with nothing to
 // confirm, and must not create an account or reset a session (whole-app
 // review 2026-12-19, onboarding/auth #7).
+// `business`: the business sign-up came before the account page, which then
+// speaks to the business (business review 2026-12-25 B-51). Cleared by any
+// other onboarding finish.
+export type SignupBusiness = { name: string; enterprise: boolean };
 const store = createStore(() => ({
   progress: START,
   email: "",
   codePending: false,
+  business: null as SignupBusiness | null,
 }));
 const selectProgress = (s: { progress: SignupProgress }) => s.progress;
-
-function set(next: SignupProgress) {
-  store.setState({ progress: next });
-}
 
 export function setSignupEmail(email: string) {
   store.setState({ email });
@@ -71,10 +72,21 @@ export function useSignupProgress(): SignupProgress {
   return useStore(store, selectProgress);
 }
 
-/** Onboarding answered; returns where to go next. */
-export function markOnboarded(): Href {
+const selectBusiness = (s: { business: SignupBusiness | null }) => s.business;
+
+/** The business whose sign-up leads to the account page, if any. */
+export function useSignupBusiness(): SignupBusiness | null {
+  return useStore(store, selectBusiness);
+}
+
+/** Onboarding answered; returns where to go next. The business sign-up
+ *  names its business; any other finish clears it. */
+export function markOnboarded(opts: { business?: SignupBusiness } = {}): Href {
   const progress = getSignupProgress();
-  set({ ...progress, onboarded: true });
+  store.setState({
+    progress: { ...progress, onboarded: true },
+    business: opts.business ?? null,
+  });
   return progress.accountCreated ? "/map" : "/register";
 }
 
@@ -115,5 +127,10 @@ export const isSignedUp = (p: SignupProgress) =>
 /** Test helper / log out: start over. */
 export function resetSignupProgress() {
   pendingApply = null;
-  store.setState({ progress: START, email: "", codePending: false });
+  store.setState({
+    progress: START,
+    email: "",
+    codePending: false,
+    business: null,
+  });
 }

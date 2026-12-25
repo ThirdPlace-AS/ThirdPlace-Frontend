@@ -12,6 +12,7 @@ import {
   Card,
   ChipGroup,
   dismissKeyboard,
+  Divider,
   FadeSwap,
   Field,
   Icon,
@@ -20,6 +21,7 @@ import {
   ListRow,
   pageBody,
   Screen,
+  SearchBar,
   StepContent,
   StepHeader,
   StickyFooter,
@@ -43,14 +45,15 @@ import {
   deferUntilAccount,
   markOnboarded,
   setSignupEmail,
+  useSignupProgress,
 } from "@/lib/signupProgress";
 import { useConfirmLeave } from "@/lib/useConfirmLeave";
 import { useStepBack } from "@/lib/useStepBack";
 
 // Business onboarding, per the design (PDF p3–p5). It continues the
-// role step with steps 2–7: Personen bak bedriften → Om bedriften → Hvor
-// ligger dere? → Kontakt og sosialt → Hva vil dere oppnå? → Se bedriften på
-// kartet. Nothing is verified, charged or put on the map (BLOCKED_CONTRACT_GAP
+// role step with steps 2–9: Personen bak bedriften → Finn stedet ditt → Om
+// bedriften → Hvor ligger dere? → Kontakt og sosialt → Hva vil dere oppnå? →
+// Stikkord → Se bedriften på kartet. Nothing is verified, charged or put on the map (BLOCKED_CONTRACT_GAP
 // — no business, claim or subscription contract). Review 2026-11-18 (#17): no
 // "Tillatelser" step (its switches asked the phone for nothing), the last
 // button says "Fortsett" (the map does not show the business), the e-mail
@@ -64,7 +67,20 @@ import { useStepBack } from "@/lib/useStepBack";
 // already knows about a place (it claims nothing). Enterprise (`kind=
 // enterprise`) names the organisation and calls this its first location;
 // more are added in Lokasjoner, which reuses the place steps (`add=1`).
-const TOTAL = 7;
+//
+// Business review 2026-12-25: «Finn stedet ditt» is its own step before «Om
+// bedriften», whose Nettside and Telefon moved to «Kontakt og sosialt»
+// (B-47); Mål and Stikkord are two steps, the goals as check rows (B-49).
+// Step 1 is the shared role step.
+const S_PERSON = 2;
+const S_FIND = 3;
+const S_ABOUT = 4;
+const S_WHERE = 5;
+const S_CONTACT = 6;
+const S_GOALS = 7;
+const S_TAGS = 8;
+const S_REVIEW = 9;
+const TOTAL = S_REVIEW;
 const CATEGORIES = [
   "Kafé",
   "Bar",
@@ -132,8 +148,10 @@ function BusinessOnboardingFlow({
   adding: boolean;
   enterprise: boolean;
 }) {
-  const first = adding ? 3 : 2;
-  const last = adding ? 4 : TOTAL;
+  const first = adding ? S_FIND : S_PERSON;
+  const last = adding ? S_WHERE : S_REVIEW;
+  // The review step's button names what comes next (B-51).
+  const { accountCreated } = useSignupProgress();
   const [step, setStep] = useState(first); // 1 = the shared role step
   // A step's keyboard closes with it (review 2026-11-18 O1: the numeric
   // keyboard from Fødselsdag stayed open on the next steps).
@@ -178,8 +196,8 @@ function BusinessOnboardingFlow({
   const birthdayRef = useRef<TextInputInstance>(null);
   const emailRef = useRef<TextInputInstance>(null);
   const aboutRef = useRef<TextInputInstance>(null);
-  const webRef = useRef<TextInputInstance>(null);
   const phoneRef = useRef<TextInputInstance>(null);
+  const contactRef = useRef<TextInputInstance>(null);
   const instaRef = useRef<TextInputInstance>(null);
   const fbRef = useRef<TextInputInstance>(null);
   const menuRef = useRef<TextInputInstance>(null);
@@ -196,7 +214,13 @@ function BusinessOnboardingFlow({
     setFilledFrom(p.name);
     setFind("");
     dismissKeyboard();
+    setStep(S_ABOUT);
   };
+  // Instagram and Facebook show their prefix in the field (B-52), so a
+  // typed or pasted «@» or facebook.com address is not doubled; the
+  // business keeps the whole handle and address.
+  const instaHandle = insta.trim() ? `@${insta.trim()}` : "";
+  const fbAddress = fb.trim() ? `facebook.com/${fb.trim()}` : "";
 
   const underage =
     birthday.length === 10 && age.status === "underage" ? true : false;
@@ -209,15 +233,15 @@ function BusinessOnboardingFlow({
       : "Skriv inn fødselsdagen din som dd.mm.åååå."; // [F]
   const mailErr = emailError(email, true);
   const missing =
-    step === 2
+    step === S_PERSON
       ? ownerErr || orgErr || birthdayErr || mailErr
-      : step === 3
+      : step === S_ABOUT
         ? name.trim().length > 1
           ? category
             ? ""
             : "Velg en kategori." // [F]
           : "Skriv inn navnet." // [F]
-        : step === 4 && area === null
+        : step === S_WHERE && area === null
           ? "Velg et område." // [F]
           : "";
   const shown = (e: string) => (tried && e ? e : undefined);
@@ -249,7 +273,7 @@ function BusinessOnboardingFlow({
       AccessibilityInfo.announceForAccessibility(missing);
       return;
     }
-    if (step === 2 && age.status === "underage") {
+    if (step === S_PERSON && age.status === "underage") {
       setBlocked(true);
       return;
     }
@@ -277,8 +301,8 @@ function BusinessOnboardingFlow({
     // after the code (or at once when the account came first).
     const ownerName = owner.trim();
     const ownerAge = age.status === "ok" ? age.age : undefined;
-    // Steps 5–6 stay with the business (controls review 2026-12-24, item
-    // 3: they were asked for, then dropped).
+    // The optional steps stay with the business (controls review
+    // 2026-12-24, item 3: they were asked for, then dropped).
     const draft = {
       name,
       category,
@@ -288,8 +312,8 @@ function BusinessOnboardingFlow({
       web,
       phone,
       contactEmail: contact,
-      instagram: insta,
-      facebook: fb,
+      instagram: instaHandle,
+      facebook: fbAddress,
       menuUrl: menu,
       goals,
       tags,
@@ -315,21 +339,33 @@ function BusinessOnboardingFlow({
     if (!hasSignInReturn()) rememberSignInReturn("/workspace");
     setSignupEmail(email.trim());
     // As the explorer branch: the account comes last (founder 2026-11-06).
-    const nextHref = markOnboarded();
+    // The account page speaks to the business (B-51).
+    const nextHref = markOnboarded({
+      business: { name: (orgName ?? name).trim(), enterprise },
+    });
     if (nextHref === "/map") startSession();
     else router.push(nextHref);
   };
-  // Steps 5–6 are optional: «Hopp over» while nothing on them is filled in
-  // (controls review 2026-12-24, item 3). It sits at the header's right and
-  // the footer keeps «Fortsett», as in the personal onboarding (user, round
-  // 30; business review 2026-12-25 B-48: the filled footer button made
-  // skipping the main action). Not on a step opened from the preview.
+  // Kontakt, Mål and Stikkord are optional: «Hopp over» while nothing on
+  // them is filled in (controls review 2026-12-24, item 3). It sits at the
+  // header's right and the footer keeps «Fortsett», as in the personal
+  // onboarding (user, round 30; business review 2026-12-25 B-48: the filled
+  // footer button made skipping the main action). Not on a step opened from
+  // the preview.
   const emptyOptional =
     !fromReview &&
-    ((step === 5 && [contact, insta, fb, menu].every((v) => !v.trim())) ||
-      (step === 6 && goals.length === 0 && tags.length === 0));
-  // Step 4 says «Fortsett» too: there is no map on it to confirm (B-50).
-  const cta = fromReview ? "Tilbake til oversikten" : "Fortsett";
+    ((step === S_CONTACT &&
+      [web, phone, contact, insta, fb, menu].every((v) => !v.trim())) ||
+      (step === S_GOALS && goals.length === 0) ||
+      (step === S_TAGS && tags.length === 0));
+  // «Hvor ligger dere?» says «Fortsett» too: there is no map on it to
+  // confirm (B-50). The preview's button says what comes next: the account
+  // (B-51), unless it exists already.
+  const cta = fromReview
+    ? "Tilbake til oversikten"
+    : step === S_REVIEW && !accountCreated
+      ? "Lag konto"
+      : "Fortsett";
   const edit = (s: number) => {
     setFromReview(true);
     setStep(s);
@@ -338,7 +374,7 @@ function BusinessOnboardingFlow({
   if (blocked) return <UnderageScreen />;
 
   const current = adding ? step - first : step - 1;
-  const total = adding ? 2 : TOTAL;
+  const total = adding ? last - first + 1 : TOTAL;
   const placeWord = enterprise || adding ? "stedet" : "bedriften";
 
   return (
@@ -372,7 +408,7 @@ function BusinessOnboardingFlow({
             keyboardShouldPersistTaps="handled"
             automaticallyAdjustKeyboardInsets
           >
-            {step === 2 ? (
+            {step === S_PERSON ? (
               <Shell
                 title="Personen bak bedriften"
                 subtitle={
@@ -439,7 +475,48 @@ function BusinessOnboardingFlow({
               </Shell>
             ) : null}
 
-            {step === 3 ? (
+            {step === S_FIND ? (
+              <Shell
+                title="Finn stedet ditt"
+                subtitle="Finnes stedet på kartet, fyller vi inn det vi vet."
+              >
+                {/* The app's one search field over the places the map
+                    knows; a pick fills in the next step (B-47). */}
+                <SearchBar
+                  placeholder="Søk etter navnet"
+                  value={find}
+                  onChangeText={setFind}
+                  autoCapitalize="words"
+                />
+                <View className="gap-2">
+                  {matches.map((p) => (
+                    <ListRow
+                      key={p.id}
+                      variant="card"
+                      title={p.name}
+                      subtitle={[p.category, p.address]
+                        .filter(Boolean)
+                        .join(" · ")}
+                      onPress={() => fillFrom(p)}
+                      accessibilityLabel={`Fyll inn fra ${p.name}`}
+                    />
+                  ))}
+                  {fold(find).length >= 2 && matches.length === 0 ? (
+                    <Text variant="caption" tone="muted">
+                      {`Fant ingen treff for «${find.trim()}».`}
+                    </Text>
+                  ) : null}
+                  <ListRow
+                    variant="card"
+                    icon="create-outline"
+                    title="Finner du den ikke? Fyll inn selv"
+                    onPress={() => setStep(S_ABOUT)}
+                  />
+                </View>
+              </Shell>
+            ) : null}
+
+            {step === S_ABOUT ? (
               <Shell
                 title={
                   adding
@@ -454,31 +531,11 @@ function BusinessOnboardingFlow({
                     : "Slik presenteres dere på kartet og i søk."
                 }
               >
-                <View className="gap-2">
-                  <Input
-                    label="Finn stedet ditt"
-                    placeholder="Søk etter navnet"
-                    value={find}
-                    onChangeText={setFind}
-                  />
-                  {matches.map((p) => (
-                    <ListRow
-                      key={p.id}
-                      variant="card"
-                      title={p.name}
-                      subtitle={[p.category, p.address]
-                        .filter(Boolean)
-                        .join(" · ")}
-                      onPress={() => fillFrom(p)}
-                      accessibilityLabel={`Fyll inn fra ${p.name}`}
-                    />
-                  ))}
+                {filledFrom ? (
                   <Text variant="caption" tone="muted">
-                    {filledFrom
-                      ? `Fylt inn fra «${filledFrom}». Se over og endre det som trengs.`
-                      : "Finnes stedet på kartet, fyller vi inn det vi vet."}
+                    {`Fylt inn fra «${filledFrom}». Se over og endre det som trengs.`}
                   </Text>
-                </View>
+                ) : null}
                 <Input
                   label={enterprise || adding ? "Stedets navn" : "Bedriftsnavn"}
                   placeholder="F.eks. Oslo Kaffebar"
@@ -505,33 +562,10 @@ function BusinessOnboardingFlow({
                   multiline
                   inputRef={aboutRef}
                 />
-                {adding ? null : (
-                  <>
-                    <Input
-                      label="Nettside"
-                      placeholder="bedrift.no"
-                      type="url"
-                      value={web}
-                      onChangeText={setWeb}
-                      inputRef={webRef}
-                      returnKeyType="next"
-                      onSubmitEditing={() => phoneRef.current?.focus()}
-                    />
-                    <Input
-                      label="Telefon"
-                      placeholder="+47 …"
-                      type="phone"
-                      value={phone}
-                      onChangeText={setPhone}
-                      inputRef={phoneRef}
-                      returnKeyType="done"
-                    />
-                  </>
-                )}
               </Shell>
             ) : null}
 
-            {step === 4 ? (
+            {step === S_WHERE ? (
               <Shell
                 title="Hvor ligger dere?"
                 subtitle="Skriv inn adressen, og velg området."
@@ -551,36 +585,67 @@ function BusinessOnboardingFlow({
               </Shell>
             ) : null}
 
-            {step === 5 ? (
+            {step === S_CONTACT ? (
               <Shell
                 title="Kontakt og sosialt"
                 subtitle="Hvordan kan kundene nå dere?"
               >
+                {/* Every way to reach the business on one step (B-47). */}
+                <Input
+                  label="Nettside"
+                  placeholder="bedrift.no"
+                  type="url"
+                  value={web}
+                  onChangeText={setWeb}
+                  returnKeyType="next"
+                  onSubmitEditing={() => phoneRef.current?.focus()}
+                />
+                <Input
+                  label="Telefon"
+                  placeholder="+47 …"
+                  type="phone"
+                  value={phone}
+                  onChangeText={setPhone}
+                  inputRef={phoneRef}
+                  returnKeyType="next"
+                  onSubmitEditing={() => contactRef.current?.focus()}
+                />
                 <Input
                   label="Kontakt-e-post"
                   placeholder="hei@bedrift.no"
                   type="email"
                   value={contact}
                   onChangeText={setContact}
+                  inputRef={contactRef}
                   returnKeyType="next"
                   onSubmitEditing={() => instaRef.current?.focus()}
                 />
+                {/* The handle's start sits in the field (B-52). */}
                 <Input
                   label="Instagram"
-                  placeholder="@bedrift"
+                  placeholder="bedrift"
                   type="handle"
+                  prefix="@"
                   value={insta}
-                  onChangeText={setInsta}
+                  onChangeText={(t) => setInsta(t.replace(/^\s*@+/, ""))}
                   inputRef={instaRef}
                   returnKeyType="next"
                   onSubmitEditing={() => fbRef.current?.focus()}
                 />
                 <Input
                   label="Facebook"
-                  placeholder="facebook.com/…"
+                  placeholder="bedrift"
                   type="url"
+                  prefix="facebook.com/"
                   value={fb}
-                  onChangeText={setFb}
+                  onChangeText={(t) =>
+                    setFb(
+                      t.replace(
+                        /^\s*(https?:\/\/)?(www\.|m\.)?facebook\.com\/+/i,
+                        "",
+                      ),
+                    )
+                  }
                   inputRef={fbRef}
                   returnKeyType="next"
                   onSubmitEditing={() => menuRef.current?.focus()}
@@ -597,22 +662,39 @@ function BusinessOnboardingFlow({
               </Shell>
             ) : null}
 
-            {step === 6 ? (
+            {step === S_GOALS ? (
               <Shell
                 title="Hva vil dere oppnå?"
                 subtitle="Velg det som passer best for dere."
               >
                 {/* Many-of, read as checkboxes (controls review 2026-12-24,
-                    item 112). */}
+                    item 112); the goals are sentences, so check rows, not
+                    wrapping chips (B-49). */}
                 <Field label="Mål">
-                  <ChipGroup
-                    multiple
-                    label="Mål"
-                    options={GOALS}
-                    value={goals}
-                    onChange={(g) => setGoals((s) => toggle(s, g))}
-                  />
+                  <View>
+                    {GOALS.map((g, i) => (
+                      <View key={g}>
+                        {i > 0 ? <Divider /> : null}
+                        <ListRow
+                          variant="sheet"
+                          title={g}
+                          selected={goals.includes(g)}
+                          selection="check"
+                          accessibilityLabel={g}
+                          onPress={() => setGoals((s) => toggle(s, g))}
+                        />
+                      </View>
+                    ))}
+                  </View>
                 </Field>
+              </Shell>
+            ) : null}
+
+            {step === S_TAGS ? (
+              <Shell
+                title="Hva kjennetegner dere?"
+                subtitle="Velg det som passer best for dere."
+              >
                 <Field label="Stikkord">
                   <ChipGroup
                     multiple
@@ -625,7 +707,7 @@ function BusinessOnboardingFlow({
               </Shell>
             ) : null}
 
-            {step === 7 ? (
+            {step === S_REVIEW ? (
               <Shell
                 title={`Se ${placeWord} på kartet`}
                 // B-53: the drawn tile shows the pin, not the whole page
@@ -648,18 +730,16 @@ function BusinessOnboardingFlow({
                     (controls review 2026-12-24, items 3 and 68). */}
                 <ReviewPart
                   title={enterprise ? "Stedet" : "Bedriften"}
-                  onEdit={() => edit(3)}
+                  onEdit={() => edit(S_ABOUT)}
                   rows={[
                     ["Navn", name.trim()],
                     ["Kategori", category ?? ""],
                     ["Beskrivelse", about.trim()],
-                    ["Nettside", web.trim()],
-                    ["Telefon", phone.trim()],
                   ]}
                 />
                 <ReviewPart
                   title="Plassering"
-                  onEdit={() => edit(4)}
+                  onEdit={() => edit(S_WHERE)}
                   rows={[
                     ["Adresse", street.trim()],
                     ["Område", area ?? ""],
@@ -667,21 +747,26 @@ function BusinessOnboardingFlow({
                 />
                 <ReviewPart
                   title="Kontakt og sosialt"
-                  onEdit={() => edit(5)}
+                  onEdit={() => edit(S_CONTACT)}
                   rows={[
+                    ["Nettside", web.trim()],
+                    ["Telefon", phone.trim()],
                     ["Kontakt-e-post", contact.trim()],
-                    ["Instagram", insta.trim()],
-                    ["Facebook", fb.trim()],
+                    ["Instagram", instaHandle],
+                    ["Facebook", fbAddress],
                     ["Meny", menu.trim()],
                   ]}
                 />
+                {/* One part per step, each with its own «Endre» (B-49). */}
                 <ReviewPart
-                  title="Mål og stikkord"
-                  onEdit={() => edit(6)}
-                  rows={[
-                    ["Mål", goals.join(", ")],
-                    ["Stikkord", tags.join(", ")],
-                  ]}
+                  title="Mål"
+                  onEdit={() => edit(S_GOALS)}
+                  rows={[["", goals.join(", ")]]}
+                />
+                <ReviewPart
+                  title="Stikkord"
+                  onEdit={() => edit(S_TAGS)}
+                  rows={[["", tags.join(", ")]]}
                 />
                 {/* What comes next, said plainly (not a row that looks
                     tappable before the account exists). */}
@@ -697,23 +782,26 @@ function BusinessOnboardingFlow({
           </ScrollView>
         </FadeSwap>
 
-        <StickyFooter>
-          {tried && missing && step !== 2 ? (
-            <Text
-              variant="caption"
-              tone="danger"
-              accessibilityLiveRegion="polite"
-              className="pb-2"
-            >
-              {missing}
-            </Text>
-          ) : null}
-          <Button
-            label={adding && step === last ? "Legg til lokasjon" : cta}
-            variant="ink"
-            onPress={next}
-          />
-        </StickyFooter>
+        {/* The search step moves on from its rows, so it has no button. */}
+        {step === S_FIND ? null : (
+          <StickyFooter>
+            {tried && missing && step !== S_PERSON ? (
+              <Text
+                variant="caption"
+                tone="danger"
+                accessibilityLiveRegion="polite"
+                className="pb-2"
+              >
+                {missing}
+              </Text>
+            ) : null}
+            <Button
+              label={adding && step === last ? "Legg til lokasjon" : cta}
+              variant="ink"
+              onPress={next}
+            />
+          </StickyFooter>
+        )}
       </KeyboardAvoider>
       <DiscardChangesSheet
         visible={leave.asking}
@@ -759,11 +847,14 @@ function ReviewPart({
           Ikke fylt ut
         </Text>
       ) : (
+        // A part with one unnamed row shows its value alone.
         filled.map(([k, v]) => (
-          <View key={k} className="gap-1">
-            <Text variant="caption" tone="muted">
-              {k}
-            </Text>
+          <View key={k || "value"} className="gap-1">
+            {k ? (
+              <Text variant="caption" tone="muted">
+                {k}
+              </Text>
+            ) : null}
             <Text variant="label" weight="regular">
               {v}
             </Text>

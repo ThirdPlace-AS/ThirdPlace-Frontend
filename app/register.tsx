@@ -39,6 +39,7 @@ import {
   markAccountCreated,
   startEmailSignup,
   takeEmailFocus,
+  useSignupBusiness,
   useSignupProgress,
 } from "@/lib/signupProgress";
 import { EMAIL_MAX, PASSWORD_MAX } from "@/features/onboarding/data/limits";
@@ -61,6 +62,15 @@ const PW_SHORT = "Passordet må ha minst 8 tegn.";
 
 export default function Register() {
   const { onboarded } = useSignupProgress();
+  // After the business sign-up the page speaks to the business, with no
+  // photo of friends (business review 2026-12-25 B-51).
+  const business = useSignupBusiness();
+  const forBusiness = onboarded && business !== null;
+  const businessTitle = business?.name.trim()
+    ? `Lag kontoen for ${business.name.trim()}` // [F]
+    : business?.enterprise
+      ? "Lag kontoen for organisasjonen" // [F]
+      : "Lag kontoen for bedriften"; // [F]
   // Opened from a guest's sign-in prompt: back returns to that spot (0582).
   useBackToSignInSpot();
   const first = useOnbDraft((s) => s.name.trim().split(/\s+/)[0] ?? "");
@@ -79,7 +89,7 @@ export default function Register() {
   const [formH, setFormH] = useState(0);
   const room = viewH - formH - 16 * 3;
   const photoH =
-    onboarded && !kb && viewH > 0 && room >= PHOTO_MIN
+    onboarded && !forBusiness && !kb && viewH > 0 && room >= PHOTO_MIN
       ? Math.min(PHOTO_MAX, room)
       : 0;
 
@@ -235,19 +245,29 @@ export default function Register() {
                 variant="display"
                 accessibilityRole="header"
                 accessibilityLabel={
-                  onboarded ? "Lag kontoen din" : "Bli med i ThirdPlace"
+                  forBusiness
+                    ? businessTitle
+                    : onboarded
+                      ? "Lag kontoen din"
+                      : "Bli med i ThirdPlace"
                 }
               >
-                {onboarded
-                  ? first
-                    ? `Nesten inne, ${first}` // [F]
-                    : "Nesten inne" // [F]
-                  : "Bli med i ThirdPlace"}
+                {forBusiness
+                  ? businessTitle
+                  : onboarded
+                    ? first
+                      ? `Nesten inne, ${first}` // [F]
+                      : "Nesten inne" // [F]
+                    : "Bli med i ThirdPlace"}
               </Text>
               <Text variant="body" tone="muted">
-                {onboarded
-                  ? "Lag en konto, så kan du bli med i grupper og chatte med folk." // [F]
-                  : "Finn folk og steder i byen din."}
+                {forBusiness
+                  ? business?.enterprise
+                    ? "Med kontoen styrer du organisasjonen i ThirdPlace." // [F]
+                    : "Med kontoen styrer du bedriften i ThirdPlace." // [F]
+                  : onboarded
+                    ? "Lag en konto, så kan du bli med i grupper og chatte med folk." // [F]
+                    : "Finn folk og steder i byen din."}
               </Text>
             </View>
             <Input

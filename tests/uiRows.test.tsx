@@ -1,5 +1,5 @@
 import { describe, expect, it, jest } from "@jest/globals";
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
 
 import {
   Avatar,
@@ -9,6 +9,7 @@ import {
   MetaRow,
   SearchBar,
 } from "@/components/ui";
+import { resetA11yPrefs, setA11yPrefs, TEXT_SCALE } from "@/lib/a11yPrefs";
 
 describe("Avatar", () => {
   it("derives initials from first and last name", () => {
@@ -64,6 +65,77 @@ describe("Input", () => {
   it("is not editable without onChangeText", () => {
     render(<Input label="Navn" />);
     expect(screen.getByLabelText("Navn").props.editable).toBe(false);
+  });
+  // Business review 2026-12-25 B-52: a muted prefix inside the field.
+  describe("prefix", () => {
+    const flat = (style: unknown) =>
+      Object.assign({}, ...([style].flat(Infinity) as object[]));
+    const edge = (label: string) => {
+      const s = flat(screen.getByLabelText(label).props.style) as {
+        borderWidth: number;
+        paddingLeft: number;
+      };
+      return s.borderWidth + s.paddingLeft;
+    };
+
+    it("shows the prefix and starts the value after it, on focus too", () => {
+      render(
+        <Input
+          label="Instagram"
+          prefix="@"
+          value="bedrift"
+          onChangeText={() => {}}
+        />,
+      );
+      // Hidden from screen readers: the label names the field.
+      expect(screen.queryByText("@")).toBeNull();
+      const prefix = screen.getByText("@", { includeHiddenElements: true });
+      expect(edge("Instagram")).toBe(17);
+      fireEvent(prefix, "layout", {
+        nativeEvent: { layout: { x: 0, y: 0, width: 12.4, height: 24 } },
+      });
+      expect(edge("Instagram")).toBe(17 + 13);
+      // The 2 pt focus border does not move the text.
+      fireEvent(screen.getByLabelText("Instagram"), "focus");
+      expect(edge("Instagram")).toBe(17 + 13);
+      expect(
+        screen.getByText("@", { includeHiddenElements: true }),
+      ).toBeTruthy();
+    });
+
+    it("is muted and grows with Større tekst", () => {
+      act(() => setA11yPrefs({ largerText: true }));
+      try {
+        render(
+          <Input
+            label="Facebook"
+            prefix="facebook.com/"
+            value=""
+            onChangeText={() => {}}
+          />,
+        );
+        const prefix = screen.getByText("facebook.com/", {
+          includeHiddenElements: true,
+        });
+        const fieldSize = (
+          flat(screen.getByLabelText("Facebook").props.style) as {
+            fontSize: number;
+          }
+        ).fontSize;
+        expect(fieldSize).toBeCloseTo(16 * TEXT_SCALE);
+        expect(
+          (flat(prefix.props.style) as { fontSize: number }).fontSize,
+        ).toBeCloseTo(fieldSize);
+        expect(prefix.props.className).toContain("text-muted");
+      } finally {
+        act(() => resetA11yPrefs());
+      }
+    });
+
+    it("leaves fields without a prefix as they were", () => {
+      render(<Input label="Navn" value="Kari" onChangeText={() => {}} />);
+      expect(edge("Navn")).toBe(17);
+    });
   });
 });
 

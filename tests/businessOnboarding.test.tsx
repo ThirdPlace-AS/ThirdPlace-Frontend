@@ -77,6 +77,16 @@ const pickArea = (name: string) => {
   fireEvent.press(screen.getByLabelText("Område, ikke valgt"));
   fireEvent.press(screen.getByLabelText(name));
 };
+// «Finn stedet ditt» is its own step; its last row goes on to the blank
+// form (business review 2026-12-25 B-47).
+const fillInMyself = () =>
+  fireEvent.press(screen.getByText("Finner du den ikke? Fyll inn selv"));
+// The goals and the tags are two optional steps (B-49).
+const skipOptionalSteps = () => {
+  next("Hopp over");
+  next("Hopp over");
+  next("Hopp over");
+};
 
 describe("business onboarding (0638)", () => {
   it("Bedrift: sets up the person's own business and lands in Arbeidsflate", () => {
@@ -85,16 +95,17 @@ describe("business onboarding (0638)", () => {
     type("Fødselsdag", "01011990");
     type("E-postadresse", "kari@bedrift.test");
     next();
+    fillInMyself();
     type("Bedriftsnavn", "Test Kafé");
     fireEvent.press(screen.getByText("Kafé"));
     next();
     pickArea("Grünerløkka");
     // Step 4 says «Fortsett» (business review 2026-12-25 B-50).
     next();
-    next("Hopp over");
-    next("Hopp over");
+    skipOptionalSteps();
     expect(screen.getByText("Se bedriften på kartet")).toBeTruthy();
-    next();
+    // The preview's button names the next step (B-51).
+    next("Lag konto");
     // Nothing is written before the account exists (review 2026-12-19 #1).
     expect(ownedBusinesses().some((b) => b.name === "Test Kafé")).toBe(false);
     expect(mockPush).toHaveBeenCalledWith("/register");
@@ -124,6 +135,7 @@ describe("business onboarding (0638)", () => {
     type("Fødselsdag", "01011985");
     type("E-postadresse", "per@byens.test");
     next();
+    fillInMyself();
     expect(screen.getByText("Det første stedet")).toBeTruthy();
     expect(
       screen.getByText(
@@ -136,9 +148,8 @@ describe("business onboarding (0638)", () => {
     pickArea("Grünerløkka");
     // Step 4 says «Fortsett» (business review 2026-12-25 B-50).
     next();
-    next("Hopp over");
-    next("Hopp over");
-    next();
+    skipOptionalSteps();
+    next("Lag konto");
     expect(organizationName()).toBeNull();
     act(() => {
       markAccountCreated();
@@ -152,16 +163,16 @@ describe("business onboarding (0638)", () => {
     type("Fødselsdag", "01011990");
     type("E-postadresse", "kari@bedrift.test");
     next();
+    fillInMyself();
     type("Bedriftsnavn", "To Ganger");
     fireEvent.press(screen.getByText("Kafé"));
     next();
     pickArea("Grünerløkka");
     // Step 4 says «Fortsett» (business review 2026-12-25 B-50).
     next();
-    next("Hopp over");
-    next("Hopp over");
-    next();
-    next();
+    skipOptionalSteps();
+    next("Lag konto");
+    next("Lag konto");
     act(() => {
       markAccountCreated();
     });
@@ -188,6 +199,8 @@ describe("business onboarding (0638)", () => {
     act(() => markNewAccount());
     mockParams = { add: "1" };
     render(<BusinessOnboarding />, { wrapper });
+    expect(screen.getByText("Finn stedet ditt")).toBeTruthy();
+    fillInMyself();
     expect(screen.getByText("Om stedet")).toBeTruthy();
     type("Stedets navn", "Andre sted");
     fireEvent.press(screen.getByText("Bar"));
@@ -201,14 +214,18 @@ describe("business onboarding (0638)", () => {
   it("«Finn stedet ditt» fills in what the map knows", () => {
     mockParams = { add: "1" };
     render(<BusinessOnboarding />, { wrapper });
-    type("Finn stedet ditt", "Oslo Kaffe");
+    type("Søk etter navnet", "Oslo Kaffe");
     fireEvent.press(screen.getAllByLabelText(/^Fyll inn fra /)[0]!);
+    // A pick goes on to the form, filled in.
+    expect(screen.getByText("Om stedet")).toBeTruthy();
     expect(screen.getByText(/^Fylt inn fra «/)).toBeTruthy();
+    expect(screen.getByLabelText("Stedets navn").props.value).not.toBe("");
   });
 
   it("the area list narrows to the search", () => {
     mockParams = { add: "1" };
     render(<BusinessOnboarding />, { wrapper });
+    fillInMyself();
     type("Stedets navn", "Et sted");
     fireEvent.press(screen.getByText("Bar"));
     next();
@@ -225,28 +242,38 @@ describe("business onboarding (0638)", () => {
     type("Fødselsdag", "01011990");
     type("E-postadresse", "kari@bedrift.test");
     next();
+    fillInMyself();
     type("Bedriftsnavn", "Med Ekstra");
     fireEvent.press(screen.getByText("Kafé"));
-    type("Nettside", "medekstra.no");
+    // Nettside and Telefon moved to «Kontakt og sosialt» (B-47).
+    expect(screen.queryByLabelText("Nettside")).toBeNull();
     next();
     pickArea("Grünerløkka");
     // Step 4 says «Fortsett» (business review 2026-12-25 B-50).
     next();
     expect(screen.getByText("Hopp over")).toBeTruthy();
+    type("Nettside", "medekstra.no");
+    // The field shows the «@» itself, so a typed one is not doubled (B-52).
     type("Instagram", "@medekstra");
+    expect(screen.getByLabelText("Instagram").props.value).toBe("medekstra");
+    next();
+    // The goals are check rows (B-49).
+    fireEvent.press(screen.getByRole("checkbox", { name: "Tiltrekke kunder" }));
     next();
     fireEvent.press(screen.getByText("Brunsj"));
     next();
     expect(screen.getByText("@medekstra")).toBeTruthy();
+    expect(screen.getByText("Tiltrekke kunder")).toBeTruthy();
     expect(screen.getByText("Brunsj")).toBeTruthy();
     expect(screen.getByText("medekstra.no")).toBeTruthy();
     // «Endre» opens the step and comes back to the preview.
     fireEvent.press(screen.getByLabelText("Endre kontakt og sosialt"));
     expect(screen.getByText("Kontakt og sosialt")).toBeTruthy();
     type("Facebook", "facebook.com/medekstra");
+    expect(screen.getByLabelText("Facebook").props.value).toBe("medekstra");
     next("Tilbake til oversikten");
     expect(screen.getByText("facebook.com/medekstra")).toBeTruthy();
-    next();
+    next("Lag konto");
     act(() => {
       markAccountCreated();
     });
@@ -255,6 +282,7 @@ describe("business onboarding (0638)", () => {
       web: "medekstra.no",
       instagram: "@medekstra",
       facebook: "facebook.com/medekstra",
+      goals: ["Tiltrekke kunder"],
       tags: ["Brunsj"],
     });
   });
@@ -262,7 +290,7 @@ describe("business onboarding (0638)", () => {
   it("«Finn stedet ditt» fills in the area too", () => {
     mockParams = { add: "1" };
     render(<BusinessOnboarding />, { wrapper });
-    type("Finn stedet ditt", "Oslo Kaffe");
+    type("Søk etter navnet", "Oslo Kaffe");
     fireEvent.press(screen.getAllByLabelText(/^Fyll inn fra /)[0]!);
     next();
     expect(screen.queryByLabelText("Område, ikke valgt")).toBeNull();
@@ -277,6 +305,7 @@ describe("business onboarding (0638)", () => {
     type("Fødselsdag", "01011990");
     type("E-postadresse", "kari@bedrift.test");
     next();
+    fillInMyself();
     type("Bedriftsnavn", "Hopp Kafé");
     fireEvent.press(screen.getByText("Kafé"));
     next();
@@ -292,6 +321,8 @@ describe("business onboarding (0638)", () => {
     next();
     expect(screen.getByText("Hva vil dere oppnå?")).toBeTruthy();
     fireEvent.press(screen.getByLabelText("Hopp over steget"));
+    expect(screen.getByText("Hva kjennetegner dere?")).toBeTruthy();
+    fireEvent.press(screen.getByLabelText("Hopp over steget"));
     expect(screen.getByText("Se bedriften på kartet")).toBeTruthy();
   });
 
@@ -302,6 +333,7 @@ describe("business onboarding (0638)", () => {
     type("Fødselsdag", "01011990");
     type("E-postadresse", "kari@bedrift.test");
     next();
+    fillInMyself();
     type("Bedriftsnavn", "Gammel Kafé");
     fireEvent.press(screen.getByText("Kafé"));
     next();
@@ -310,19 +342,68 @@ describe("business onboarding (0638)", () => {
     expect(screen.getByText("Kontakt og sosialt")).toBeTruthy();
     mockParams = { add: "1" };
     view.rerender(<BusinessOnboarding />);
-    expect(screen.getByText("Om stedet")).toBeTruthy();
-    expect(screen.getByLabelText("1 av 2")).toBeTruthy();
+    // Lokasjoner: Finn stedet ditt → Om stedet → Hvor ligger dere? (B-47).
+    expect(screen.getByText("Finn stedet ditt")).toBeTruthy();
+    expect(screen.getByLabelText("1 av 3")).toBeTruthy();
+    fillInMyself();
     expect(screen.getByLabelText("Stedets navn").props.value).toBe("");
   });
 
   it("Kategori reads as one choice (item 112)", () => {
     mockParams = { add: "1" };
     render(<BusinessOnboarding />, { wrapper });
+    fillInMyself();
     const kafe = screen.getByRole("radio", { name: "Kafé" });
     fireEvent.press(kafe);
     expect(
       screen.getByRole("radio", { name: "Kafé" }).props.accessibilityState
         ?.checked,
     ).toBe(true);
+  });
+  // Business review 2026-12-25 B-47: «Finn stedet ditt» is its own step,
+  // counted in the header, with no footer button; a search with no hits says
+  // so and the last row goes on to the form.
+  it("«Finn stedet ditt» is its own step of nine", () => {
+    render(<BusinessOnboarding />, { wrapper });
+    expect(screen.getByLabelText("2 av 9")).toBeTruthy();
+    type("Ditt navn", "Kari Eier");
+    type("Fødselsdag", "01011990");
+    type("E-postadresse", "kari@bedrift.test");
+    next();
+    expect(screen.getByText("Finn stedet ditt")).toBeTruthy();
+    expect(screen.getByLabelText("3 av 9")).toBeTruthy();
+    expect(screen.queryByText("Fortsett")).toBeNull();
+    type("Søk etter navnet", "zzqx");
+    expect(screen.getByText("Fant ingen treff for «zzqx».")).toBeTruthy();
+    fillInMyself();
+    expect(screen.getByText("Om bedriften")).toBeTruthy();
+    expect(screen.getByLabelText("4 av 9")).toBeTruthy();
+    expect(screen.getByLabelText("Bedriftsnavn").props.value).toBe("");
+  });
+
+  // B-49 and B-47: each step has its own «Endre» on the preview.
+  it("the preview's «Endre» opens Mål and Stikkord on their own steps", () => {
+    render(<BusinessOnboarding />, { wrapper });
+    type("Ditt navn", "Kari Eier");
+    type("Fødselsdag", "01011990");
+    type("E-postadresse", "kari@bedrift.test");
+    next();
+    fillInMyself();
+    type("Bedriftsnavn", "Endre Kafé");
+    fireEvent.press(screen.getByText("Kafé"));
+    next();
+    pickArea("Grünerløkka");
+    next();
+    skipOptionalSteps();
+    expect(screen.getByLabelText("9 av 9")).toBeTruthy();
+    fireEvent.press(screen.getByLabelText("Endre mål"));
+    expect(screen.getByText("Hva vil dere oppnå?")).toBeTruthy();
+    next("Tilbake til oversikten");
+    fireEvent.press(screen.getByLabelText("Endre stikkord"));
+    expect(screen.getByText("Hva kjennetegner dere?")).toBeTruthy();
+    next("Tilbake til oversikten");
+    fireEvent.press(screen.getByLabelText("Endre kontakt og sosialt"));
+    expect(screen.getByLabelText("Nettside")).toBeTruthy();
+    expect(screen.getByLabelText("Telefon")).toBeTruthy();
   });
 });

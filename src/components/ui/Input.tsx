@@ -106,6 +106,11 @@ export type InputProps = {
    *  (a long Navn no longer has to be deleted by hand; HIG review
    *  CREATE-03). Single-line fields without `trailing` only. */
   clearable?: boolean;
+  /** Muted text inside the field before the value, such as «@» or
+   *  «facebook.com/» (business review 2026-12-25 B-52). It sits where the
+   *  text starts, does not move on focus and grows with «Større tekst».
+   *  Single-line fields only. */
+  prefix?: string;
 };
 
 // Room for the built-in «Vis»/«Skjul» and for the ✕.
@@ -139,6 +144,7 @@ export function Input({
   trailing,
   trailingWidth = 72,
   clearable = false,
+  prefix,
 }: InputProps) {
   const c = useThemeColors();
   const textScale = useInAppTextScale();
@@ -195,6 +201,11 @@ export function Input({
       <Icon name="close-circle" size="md" tone="muted" />
     </Pressable>
   ) : null;
+  // The prefix is drawn over the field at the text's start (1 pt border +
+  // 16 pt padding, the same at every border width), and the value starts
+  // after its measured width.
+  const lead = prefix && !multiline ? prefix : null;
+  const [leadW, setLeadW] = useState(0);
   const endWidth = trailing
     ? trailingWidth
     : reveal
@@ -221,6 +232,7 @@ export function Input({
               fontSize: 16 * textScale,
               borderWidth: bw,
               paddingHorizontal: 16 - (bw - 1),
+              paddingLeft: 16 - (bw - 1) + (lead ? leadW : 0),
               paddingRight: end ? endWidth : 16 - (bw - 1),
               paddingVertical: (multiline ? 12 : 14) - (bw - 1),
             },
@@ -258,6 +270,23 @@ export function Input({
           accessibilityHint={error ?? helper}
           accessibilityState={{ disabled: !editable }}
         />
+        {lead ? (
+          <View
+            pointerEvents="none"
+            importantForAccessibility="no-hide-descendants"
+            accessibilityElementsHidden
+            className="absolute bottom-0 top-0 justify-center"
+            style={{ left: 17 }}
+          >
+            <Text
+              tone="muted"
+              numberOfLines={1}
+              onLayout={(e) => setLeadW(Math.ceil(e.nativeEvent.layout.width))}
+            >
+              {lead}
+            </Text>
+          </View>
+        ) : null}
         {end ? (
           <View className="absolute bottom-0 right-0 top-0 justify-center">
             {end}
