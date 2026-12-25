@@ -340,7 +340,9 @@ function TodayCard() {
   ];
   return (
     <View className="gap-3">
-      <Section title="I dag">
+      {/* «Neste» when nothing is on today and the next time stands in
+          (walk 4 2026-12-25 #40: «I dag» headed «Neste: I morgen 19.00»). */}
+      <Section title={next ? "Neste" : "I dag"}>
         {today.length === 0 && !next ? (
           <Text variant="label" weight="regular" tone="muted">
             Ingen opplevelser i dag.
@@ -363,7 +365,7 @@ function TodayCard() {
               <ListRow
                 icon="arrow-forward-circle-outline"
                 title={next.title}
-                subtitle={`Neste: ${next.when}`}
+                subtitle={next.when}
                 accessibilityLabel={`Neste: ${next.when} · ${next.title}`}
                 onPress={() => router.push(`/experience/${next.id}` as Href)}
               />
@@ -566,7 +568,13 @@ function WorkspaceCalendarContent() {
       list.sort((x, y) => x.start.getTime() - y.start.getTime());
     return m;
   }, [upcoming, today]);
-  const [day, setDay] = useState(today);
+  // Opens on today, or on the next day with a time when today has none
+  // (walk 4 2026-12-25 #36, as Mine planer's calendar).
+  const [day, setDay] = useState(() => {
+    if (byDay.has(isoDay(today))) return today;
+    const firstKey = [...byDay.keys()].sort()[0];
+    return (firstKey && byDay.get(firstKey)?.[0]?.start) || today;
+  });
   const slots = byDay.get(isoDay(day)) ?? [];
 
   return (

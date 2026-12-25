@@ -220,6 +220,8 @@ describe("account-only routes (0504)", () => {
     render(<Route />, { wrapper });
     expect(screen.getByText(note)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Logg inn" })).toBeTruthy();
+    // Both ways in on the page itself, no sheet between (walk 4 #41).
+    expect(screen.getByRole("button", { name: "Opprett konto" })).toBeTruthy();
   });
 });
 

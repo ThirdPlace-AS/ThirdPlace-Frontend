@@ -48,6 +48,8 @@ describe("Legg til, unfinished steps", () => {
     render(<AddWizard />, { wrapper });
     fireEvent.press(screen.getByText("Sted"));
     expect(screen.queryByText("Minst 3 tegn.")).toBeNull();
+    // Nothing typed yet: no reason under the button (walk 4 #19).
+    expect(screen.queryByText("Navnet trenger minst 3 tegn.")).toBeNull();
     fireEvent.press(screen.getByText("Neste"));
     // Still on the first step, with the field marked.
     expect(screen.getByText("Minst 3 tegn.")).toBeTruthy();

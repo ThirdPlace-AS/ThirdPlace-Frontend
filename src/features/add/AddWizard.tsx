@@ -332,6 +332,11 @@ export function AddWizard() {
     draft.included.length === 0 &&
     draft.steps.every((x) => !x.trim());
   const hint = advanceHint(step, draft);
+  // The first step opens without its name reason under the button (walk 4
+  // 2026-12-25 #19: «Navnet trenger minst 3 tegn.» read as an error before
+  // anything was typed): it shows once the name has been typed in or Neste
+  // was pressed. Neste stays soft-disabled and its hint is still read out.
+  const quietName = step === "about" && !nudged && draft.title.length === 0;
   const missing = nudged ? missingFields(step, draft) : NO_FIELDS;
   const dirty = JSON.stringify(draft) !== JSON.stringify(baseline);
   // «Lagre og lukk» (controls review 2026-12-24, item 63): a new listing can be
@@ -483,7 +488,7 @@ export function AddWizard() {
               the one red message (and the one read out); the footer stays
               muted (walk 2026-12-25: «Ingen bilder ennå.» and «Legg til
               minst ett bilde.» both red). */}
-          {hint ? (
+          {hint && !quietName ? (
             <FooterReason text={hint} error={nudged && missing.length === 0} />
           ) : null}
         </StickyFooter>

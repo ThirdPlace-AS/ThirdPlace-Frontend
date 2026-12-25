@@ -51,29 +51,39 @@ describe("Mine planer", () => {
     jest.useRealTimers();
   });
 
-  it("upcoming plans carry Til samtalen / Kalender / Få hjelp as buttons", () => {
+  it("upcoming plans keep Til samtalen / Kalender / Få hjelp in their ⋯ menu", () => {
     render(<PlansScreen />, { wrapper });
     const upcoming = profile.plans.filter((p) => p.state === "upcoming");
+    // One main tap per card, no row of buttons (walk 4 2026-12-25 #35).
+    expect(screen.queryByRole("button", { name: "Få hjelp" })).toBeNull();
     for (const p of upcoming) {
       const exp = experienceById(p.experienceId)!;
-      expect(
-        screen.getByRole("button", {
-          name: `Legg til ${exp.title} i kalender`,
-        }),
-      ).toBeTruthy();
+      fireEvent.press(
+        screen.getByRole("button", { name: `Flere valg for ${exp.title}` }),
+      );
+      expect(screen.getByText("Legg til i kalender")).toBeTruthy();
+      expect(screen.getByText("Få hjelp")).toBeTruthy();
+      fireEvent.press(screen.getByText("Få hjelp"));
+      act(() => {
+        jest.runOnlyPendingTimers();
+      });
+      expect(mockPush).toHaveBeenLastCalledWith({
+        pathname: "/settings/support",
+        params: { about: exp.id },
+      });
     }
-    expect(screen.getAllByRole("button", { name: "Få hjelp" }).length).toBe(
-      upcoming.length,
-    );
   });
 
   it("switches list and month with one icon beside the title", () => {
     render(<PlansScreen />, { wrapper });
     fireEvent.press(screen.getByRole("button", { name: "Vis som kalender" }));
     expect(screen.getByRole("button", { name: "Vis som liste" })).toBeTruthy();
-    // The calendar: a week strip, today's heading with ‹ ›, the tabs kept.
+    // The calendar: a week strip, a day's heading with ‹ ›, the tabs kept.
+    // Nothing is planned today, so it opens on the next day with a plan
+    // (walk 4 2026-12-25 #36).
     expect(screen.getAllByRole("tab")).toHaveLength(7);
-    expect(screen.getByRole("header", { name: /^I dag, / })).toBeTruthy();
+    expect(screen.getByRole("header", { name: /^I morgen, / })).toBeTruthy();
+    expect(screen.queryByText("Ingen planer denne dagen.")).toBeNull();
     expect(screen.getByRole("radio", { name: "Kommende" })).toBeTruthy();
     fireEvent.press(screen.getByRole("button", { name: "Vis som liste" }));
     expect(

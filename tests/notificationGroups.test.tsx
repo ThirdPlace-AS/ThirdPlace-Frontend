@@ -36,12 +36,15 @@ import {
 import { resetFollowing } from "@/lib/following";
 
 const mockPush = jest.fn();
+const mockReplace = jest.fn();
 jest.mock("expo-router", () => ({
   router: {
     push: (h: unknown) => mockPush(h),
     back: jest.fn(),
-    replace: jest.fn(),
+    replace: (h: unknown) => mockReplace(h),
     canGoBack: () => true,
+    canDismiss: () => false,
+    dismissAll: jest.fn(),
   },
   useFocusEffect: () => {},
 }));
@@ -166,8 +169,11 @@ describe("Følg tilbake", () => {
     expect(
       screen.queryByLabelText(`Følg tilbake ${follower.actorName}`),
     ).toBeNull();
+    // The guest page carries both buttons itself (walk 4, 2026-12-25): Logg
+    // inn goes straight to its page, as the sign-in sheet's button did.
+    expect(screen.getByRole("button", { name: "Opprett konto" })).toBeTruthy();
     fireEvent.press(screen.getByRole("button", { name: "Logg inn" }));
-    expect(screen.getAllByText(/Logg inn/).length).toBeGreaterThan(1);
+    expect(mockReplace).toHaveBeenCalledWith("/login");
     act(() => guest.result.current.setGuest(false));
   });
 });

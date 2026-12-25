@@ -182,6 +182,8 @@ export default function SavedScreen() {
       }),
     [savedIds],
   );
+  // The last save removed: the next save starts on Alle again.
+  if (rows.length === 0 && filter !== null) setFilter(null);
   const visible = filter ? rows.filter((r) => r.kind === filter) : rows;
 
   return (
@@ -220,21 +222,25 @@ export default function SavedScreen() {
                 }
               />
             ) : null}
-            <View
-              accessibilityRole="radiogroup"
-              className="flex-row flex-wrap gap-2"
-            >
-              {FILTERS.map((f) => (
-                <Chip
-                  key={f.label}
-                  label={f.label}
-                  size="sm"
-                  role="radio"
-                  selected={filter === f.key}
-                  onPress={() => setFilter(f.key)}
-                />
-              ))}
-            </View>
+            {/* Nothing saved, nothing to filter: the chips go with the last
+                save (walk 4 2026-12-25 #37). */}
+            {rows.length > 0 ? (
+              <View
+                accessibilityRole="radiogroup"
+                className="flex-row flex-wrap gap-2"
+              >
+                {FILTERS.map((f) => (
+                  <Chip
+                    key={f.label}
+                    label={f.label}
+                    size="sm"
+                    role="radio"
+                    selected={filter === f.key}
+                    onPress={() => setFilter(f.key)}
+                  />
+                ))}
+              </View>
+            ) : null}
           </View>
         }
         ListEmptyComponent={

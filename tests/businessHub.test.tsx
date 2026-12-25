@@ -136,16 +136,26 @@ function openFirstDayWithTimes() {
 }
 
 describe("Kalender", () => {
-  it("shows a week strip and one day at a time, today first", () => {
+  it("shows a week strip and one day at a time, from the first day with times", () => {
     render(<WorkspaceCalendar />, { wrapper });
     const days = screen.getAllByRole("tab");
     expect(days).toHaveLength(7);
-    // Today is picked; the days before it cannot be.
-    const picked = days.findIndex(
+    // It opens on today, or on the next day with a time when today has
+    // none (walk 4 2026-12-25 #36): the open day lists times.
+    expect(
+      screen.queryAllByRole("button", { name: /^Rediger / }).length,
+    ).toBeGreaterThan(0);
+    // Back to today; the days before it cannot be picked.
+    for (let i = 0; i < 14; i++) {
+      if (screen.queryByRole("header", { name: /^I dag, / })) break;
+      fireEvent.press(screen.getByRole("button", { name: "Forrige dag" }));
+    }
+    const strip = screen.getAllByRole("tab");
+    const picked = strip.findIndex(
       (d) => d.props.accessibilityState?.selected === true,
     );
-    expect(days[picked]!.props.accessibilityLabel).toMatch(/^I dag, /);
-    for (const d of days.slice(0, picked))
+    expect(strip[picked]!.props.accessibilityLabel).toMatch(/^I dag, /);
+    for (const d of strip.slice(0, picked))
       expect(d.props.accessibilityState).toMatchObject({ disabled: true });
     // ‹ cannot go before today; › steps a day on.
     expect(

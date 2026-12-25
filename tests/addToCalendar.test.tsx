@@ -1,7 +1,12 @@
 // Phase 16 (founder: build it): "Legg til i kalender" opens the phone's
 // calendar app with the experience filled in; no calendar permission.
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { AddToCalendarLink } from "@/components/AddToCalendarLink";
@@ -75,13 +80,22 @@ describe("Legg til i kalender", () => {
     expect(mockCreate).toHaveBeenCalledWith(calendarEventFor(e1, first));
   });
 
-  it("is on every upcoming plan in Mine planer", () => {
+  it("is in every upcoming plan's ⋯ menu in Mine planer", async () => {
     render(<PlansScreen />, { wrapper });
-    for (const p of profile.plans.filter((x) => x.state === "upcoming")) {
+    const upcoming = profile.plans.filter((x) => x.state === "upcoming");
+    // Each card has the menu (walk 4 2026-12-25 #35) …
+    for (const p of upcoming) {
       const exp = experienceById(p.experienceId)!;
       expect(
-        screen.getByLabelText(`Legg til ${exp.title} i kalender`),
+        screen.getByRole("button", { name: `Flere valg for ${exp.title}` }),
       ).toBeTruthy();
     }
+    // … and its «Legg til i kalender» opens the calendar app.
+    const exp = experienceById(upcoming[0]!.experienceId)!;
+    fireEvent.press(
+      screen.getByRole("button", { name: `Flere valg for ${exp.title}` }),
+    );
+    fireEvent.press(screen.getByText("Legg til i kalender"));
+    await waitFor(() => expect(mockCreate).toHaveBeenCalledTimes(1));
   });
 });
