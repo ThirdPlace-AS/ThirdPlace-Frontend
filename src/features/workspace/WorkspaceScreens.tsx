@@ -1,12 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router, type Href } from "expo-router";
-import { Fragment, useMemo, useRef, useState } from "react";
-import {
-  ScrollView,
-  View,
-  type LayoutChangeEvent,
-  type ScrollViewInstance,
-} from "react-native";
+import { Fragment, useMemo, useState } from "react";
+import { ScrollView, View } from "react-native";
 import {
   Avatar,
   Badge,
@@ -33,10 +28,23 @@ import {
 } from "@/components/ui";
 import { chartPeriodLabels, type ChartPeriod } from "@/components/ui/Chart";
 import { openAccountSheet } from "@/components/AccountSwitcher";
-import { agendaDays, byStart } from "@/features/workspace/calendarOrder";
+import { byStart } from "@/features/workspace/calendarOrder";
+import {
+  CalendarRow,
+  CalendarSheet,
+  DayHeader,
+  EmptyDay,
+  WeekStrip,
+} from "@/components/calendar/WeekCalendar";
+import { goingFor } from "@/lib/going";
 import { hubToday } from "@/features/workspace/hubToday";
-import { clock, dayLabel, isoDay, monthShort, weekdayShort } from "@/lib/dates";
-import { placeById, type MockBusiness } from "@/fixtures";
+import { clock, isoDay, startOfDay, timeRange } from "@/lib/dates";
+import {
+  placeById,
+  sessionsFor,
+  type MockBusiness,
+  type MockExperience,
+} from "@/fixtures";
 import { coverForPlace, libThumb } from "@/fixtures/images";
 import { useBusinessAccount, useOwnedBusinesses } from "@/lib/ownedBusinesses";
 
@@ -518,16 +526,21 @@ function WorkspaceAnalyticsContent() {
   );
 }
 
-// Kalender (B-14–B-17, after Airbnb's host calendar and Google Calendar's
-// schedule): a strip of the coming seven days with a dot on each day that
-// has something on, then the list grouped by day, the day's date block on
-// the left (the stub of Profil's «Neste plan»). A day chip scrolls to its
-// day. Rows open the experience; editing is the pen at the row's end; the
-// header's «+» adds one. All from the same `byStart` list (calendarOrder.ts).
-const STRIP_DAYS = 7;
-const DAY_DISC = 36;
-const DOT = 6;
-const DATE_COL = 48;
+// Kalender (B-14–B-17; restyled 2026-12-25 after the user's reference
+// shot of an events app): the week strip, the picked day with ‹ ›, and that
+// day's times on a sheet over the grey page, each with its photo, time,
+// place and seats left. Every session counts (an Arrangement runs on each
+// of its days), from `sessionsFor`. Rows open the experience; editing is
+// the pen at the row's end; the header's «+» adds one.
+type Slot = {
+  exp: MockExperience;
+  start: Date;
+  end: Date;
+  spotsLeft: number;
+  first: boolean;
+};
+
+const timesLabel = (n: number) => `${n} ${n === 1 ? "tid" : "tider"}`;
 
 function WorkspaceCalendarContent() {
   const today = useMemo(() => new Date(), []);
@@ -535,33 +548,27 @@ function WorkspaceCalendarContent() {
     () => ownExperiences().filter((e) => e.status !== "cancelled"),
     [],
   );
-  const days = useMemo(() => agendaDays(upcoming, today), [upcoming, today]);
-  const scroll = useRef<ScrollViewInstance>(null);
-  const offsets = useRef(new Map<string, number>());
-  const [picked, setPicked] = useState<string | null>(null);
-  const strip = useMemo(
-    () =>
-      Array.from(
-        { length: STRIP_DAYS },
-        (_, i) =>
-          new Date(today.getFullYear(), today.getMonth(), today.getDate() + i),
-      ),
-    [today],
-  );
-  const counts = useMemo(() => {
-    const m = new Map<string, number>();
-    for (const d of days) if (d.day) m.set(isoDay(d.day), d.items.length);
+  const byDay = useMemo(() => {
+    const from = startOfDay(today).getTime();
+    const m = new Map<string, Slot[]>();
+    for (const exp of upcoming) {
+      sessionsFor(exp, today).forEach((s, i) => {
+        if (s.start.getTime() < from) return;
+        const key = isoDay(s.start);
+        const list = m.get(key) ?? [];
+        list.push({ exp, ...s, first: i === 0 });
+        m.set(key, list);
+      });
+    }
+    for (const list of m.values())
+      list.sort((x, y) => x.start.getTime() - y.start.getTime());
     return m;
-  }, [days]);
-
-  const goTo = (key: string) => {
-    setPicked(key);
-    const y = offsets.current.get(key);
-    if (y != null) scroll.current?.scrollTo({ y: Math.max(0, y - 16) });
-  };
+  }, [upcoming, today]);
+  const [day, setDay] = useState(today);
+  const slots = byDay.get(isoDay(day)) ?? [];
 
   return (
-    <Screen edges={["top"]}>
+    <Screen edges={["top"]} tone="muted">
       <Header
         title="Kalender"
         size="page"
@@ -573,185 +580,91 @@ function WorkspaceCalendarContent() {
           />
         }
       />
-      {upcoming.length > 0 ? (
-        <View className="flex-row px-gutter pb-2">
-          {strip.map((d) => {
-            const key = isoDay(d);
-            const n = counts.get(key) ?? 0;
-            return (
-              <DayChip
-                key={key}
-                day={d}
-                today={today}
-                count={n}
-                picked={picked === key}
-                onPress={() => goTo(key)}
-              />
-            );
-          })}
-        </View>
-      ) : null}
-      <ScrollView ref={scroll} contentContainerClassName={pageBody.blocks}>
-        {upcoming.length === 0 ? (
-          // A way on from the empty list (controls review 2026-12-24,
-          // item 72): straight to the experience flow.
+      {upcoming.length === 0 ? (
+        <CalendarSheet>
+          {/* A way on from the empty list (controls review 2026-12-24,
+              item 72): straight to the experience flow. */}
           <EmptyState
-            fill={false}
             icon="calendar-outline"
             title="Ingen kommende opplevelser"
             message="Opplevelser du legger til, vises her."
             actionLabel="Legg til en opplevelse"
             onAction={addExperience}
           />
-        ) : null}
-        {days.map((group) => {
-          const key = group.day ? isoDay(group.day) : "later";
-          return (
-            <View
-              key={key}
-              className="flex-row gap-3"
-              onLayout={(e: LayoutChangeEvent) => {
-                offsets.current.set(key, e.nativeEvent.layout.y);
-              }}
-            >
-              <DateBlock day={group.day} today={today} />
-              <Card padding="none" className="flex-1 overflow-hidden">
-                {group.items.map(({ item: e, start }, i) => (
-                  <Fragment key={e.id}>
-                    {i > 0 ? <Divider /> : null}
-                    <View className="flex-row items-center pr-1">
-                      <View className="flex-1">
-                        {/* The row opens the experience's page (controls
-                            review 2026-12-24, item 72). */}
-                        <ListRow
-                          title={e.title}
-                          subtitle={`${start ? clock(start) : e.when} · ${e.capacity} plasser`}
-                          chevron={false}
-                          accessibilityLabel={`${e.title}, ${e.when}, ${e.capacity} plasser`}
-                          accessibilityHint="Åpner opplevelsen"
-                          onPress={() =>
-                            router.push(`/experience/${e.id}` as Href)
-                          }
-                        />
-                      </View>
-                      {/* Editing is an icon at the row's end, not an
-                          underlined link (B-15, X-03). */}
-                      <IconButton
-                        icon="create-outline"
-                        label={`Rediger ${e.title}`}
-                        onPress={() =>
-                          router.navigate({
-                            pathname: "/add",
-                            params: { edit: e.id, at: String(Date.now()) },
-                          })
-                        }
-                      />
-                    </View>
-                  </Fragment>
-                ))}
-              </Card>
-            </View>
-          );
-        })}
-      </ScrollView>
+        </CalendarSheet>
+      ) : (
+        <>
+          <WeekStrip
+            selected={day}
+            today={today}
+            minDay={today}
+            photoFor={(iso) => byDay.get(iso)?.[0]?.exp.photos[0]}
+            countFor={(iso) => byDay.get(iso)?.length ?? 0}
+            countLabel={timesLabel}
+            onSelect={setDay}
+          />
+          <CalendarSheet>
+            <DayHeader
+              day={day}
+              today={today}
+              minDay={today}
+              onSelect={setDay}
+            />
+            <ScrollView contentContainerClassName="pb-8">
+              {slots.length === 0 ? (
+                <EmptyDay text="Ingenting denne dagen." />
+              ) : null}
+              {slots.map((slot) => (
+                <WorkspaceSlotRow
+                  key={`${slot.exp.id}-${slot.start.getTime()}`}
+                  slot={slot}
+                />
+              ))}
+            </ScrollView>
+          </CalendarSheet>
+        </>
+      )}
     </Screen>
   );
 }
 
-const capFirst = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-const sameDay = (a: Date, b: Date) => isoDay(a) === isoDay(b);
-
-function DayChip({
-  day,
-  today,
-  count,
-  picked,
-  onPress,
-}: {
-  day: Date;
-  today: Date;
-  count: number;
-  picked: boolean;
-  onPress: () => void;
-}) {
-  const has = count > 0;
-  const isToday = sameDay(day, today);
+function WorkspaceSlotRow({ slot }: { slot: Slot }) {
+  const { exp, start, end, spotsLeft, first } = slot;
+  const place = exp.placeId ? placeById(exp.placeId)?.name : undefined;
+  const seats =
+    spotsLeft > 0 ? `${spotsLeft} plasser igjen` : "ingen ledige plasser";
+  // The faces belong to the next time: later times have no list yet.
+  const going = first ? goingFor(exp.id) : undefined;
   return (
-    <UIPressable
-      className="flex-1"
-      accessibilityRole="button"
-      accessibilityLabel={`${dayLabel(day, today)}, ${
-        has
-          ? `${count} ${count === 1 ? "opplevelse" : "opplevelser"}`
-          : "ingen opplevelser"
-      }`}
-      accessibilityState={{ selected: picked, disabled: !has }}
-      // A day with nothing on has nothing to scroll to.
-      disabled={!has}
-      dimWhenDisabled={false}
-      onPress={onPress}
-      press="control"
-      contentClassName="items-center gap-1 py-1"
-      contentStyle={ROW_TARGET}
-    >
-      <Text variant="caption" tone="muted">
-        {capFirst(weekdayShort(day).replace(/\.$/, ""))}
-      </Text>
-      {/* Each look is its own element (keyed): a class switched on a mounted
-          View drew the ink fill square on Android. */}
-      <View
-        key={picked ? "picked" : isToday ? "today" : "day"}
-        className={`items-center justify-center rounded-full ${
-          picked ? "bg-ink" : isToday ? "border border-ink" : ""
-        }`}
-        style={{ width: DAY_DISC, height: DAY_DISC }}
-      >
-        <Text
-          variant="label"
-          weight={isToday || picked ? undefined : "regular"}
-          tone={picked ? "onInk" : has ? "ink" : "muted"}
-        >
-          {String(day.getDate())}
-        </Text>
-      </View>
-      <View
-        className={has ? "rounded-full bg-ember" : ""}
-        style={{ width: DOT, height: DOT }}
-      />
-    </UIPressable>
-  );
-}
-
-// The day of a group, as on Profil's «Neste plan» stub (B-17): weekday,
-// date and month stacked, read out as one heading.
-function DateBlock({ day, today }: { day: Date | null; today: Date }) {
-  if (!day) {
-    return (
-      <View style={{ width: DATE_COL }} className="pt-3">
-        <Text variant="caption" tone="muted" accessibilityRole="header">
-          Senere
-        </Text>
-      </View>
-    );
-  }
-  return (
-    <View
-      accessible
-      accessibilityRole="header"
-      accessibilityLabel={dayLabel(day, today)}
-      style={{ width: DATE_COL }}
-      className="items-center pt-2"
-    >
-      <Text variant="caption" tone="muted">
-        {weekdayShort(day)}
-      </Text>
-      <Text variant="h1" weight="bold">
-        {String(day.getDate())}
-      </Text>
-      <Text variant="caption" tone="muted">
-        {monthShort(day)}
-      </Text>
-    </View>
+    <CalendarRow
+      photo={exp.photos[0]}
+      title={exp.title}
+      meta={[
+        { icon: "time-outline", text: timeRange(start, end) },
+        ...(place ? [{ icon: "location-outline" as const, text: place }] : []),
+        { icon: "people-outline", text: seats },
+      ]}
+      faces={going?.faces}
+      going={going?.count}
+      accessibilityLabel={`${exp.title}, ${timeRange(start, end)}${
+        place ? `, ${place}` : ""
+      }, ${seats}`}
+      onPress={() => router.push(`/experience/${exp.id}` as Href)}
+      trailing={
+        // Editing is an icon at the row's end, not an underlined link
+        // (B-15, X-03).
+        <IconButton
+          icon="create-outline"
+          label={`Rediger ${exp.title}`}
+          onPress={() =>
+            router.navigate({
+              pathname: "/add",
+              params: { edit: exp.id, at: String(Date.now()) },
+            })
+          }
+        />
+      }
+    />
   );
 }
 

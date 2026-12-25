@@ -47,18 +47,34 @@ afterEach(() => {
   resetNewAccount();
 });
 
+// Steps the day on with › until a day has times (fixture times fall within
+// the coming week, which can start in the strip's next week).
+function openFirstDayWithTimes() {
+  for (let i = 0; i < 14; i++) {
+    if (screen.queryAllByRole("button", { name: /^Rediger / }).length) return;
+    fireEvent.press(screen.getByRole("button", { name: "Neste dag" }));
+  }
+}
+
 describe("Kalender", () => {
   it("a row opens its experience", () => {
-    const first = ownExperiences().find((e) => e.status !== "cancelled");
-    expect(first).toBeDefined();
-    if (!first) return;
     render(<WorkspaceCalendar />, { wrapper });
-    fireEvent.press(
-      screen.getAllByLabelText(
-        `${first.title}, ${first.when}, ${first.capacity} plasser`,
-      )[0]!,
-    );
-    expect(mockPush).toHaveBeenCalledWith(`/experience/${first.id}`);
+    openFirstDayWithTimes();
+    const own = ownExperiences();
+    const row = screen
+      .getAllByRole("link")
+      .find((l) =>
+        own.some((e) =>
+          String(l.props.accessibilityLabel).startsWith(`${e.title}, `),
+        ),
+      );
+    expect(row).toBeDefined();
+    if (!row) return;
+    const exp = own.find((e) =>
+      String(row.props.accessibilityLabel).startsWith(`${e.title}, `),
+    )!;
+    fireEvent.press(row);
+    expect(mockPush).toHaveBeenCalledWith(`/experience/${exp.id}`);
   });
 
   it("an empty list offers «Legg til en opplevelse»", () => {

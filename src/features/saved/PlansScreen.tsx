@@ -19,14 +19,22 @@ import { AddToCalendarLink } from "@/components/AddToCalendarLink";
 import { QuickAction } from "@/components/QuickAction";
 import { CountdownChip, planCountdown } from "@/components/CountdownChip";
 import { EmptyState } from "@/components/states/StateView";
-import { MonthGrid } from "@/components/MonthGrid";
-import { isoDay } from "@/lib/dates";
+import {
+  CalendarRow,
+  CalendarSheet,
+  DayHeader,
+  EmptyDay,
+  WeekStrip,
+} from "@/components/calendar/WeekCalendar";
+import { isoDay, timeRange } from "@/lib/dates";
+import { goingFor, useShowMeAsAttendee } from "@/lib/going";
 import { myRatingLabel, saveMyRating, useMyRatings } from "@/lib/myRatings";
 import { joinChat } from "@/lib/joinedChats";
 import { JOINED_NOTE, useMyPlans, WAITLIST_NOTE } from "@/lib/myPlans";
 import {
   chatForExperience,
   experienceById,
+  placeById,
   sessionsFor,
   type MockExperience,
   type MockPlanState,
@@ -87,35 +95,34 @@ export default function PlansScreen() {
 
 function PlansContent() {
   const [tab, setTab] = useState<MockPlanState>("upcoming");
-  // Phase 18 (screen benchmark: Google Calendar, Apple Calendar): upcoming
-  // plans as a month with a dot on each day; tapping a day narrows the list.
+  // Phase 18 (screen benchmark: Google Calendar, Apple Calendar), restyled
+  // 2026-12-25 after the user's reference shot: upcoming plans as a week
+  // strip and one day at a time on a sheet (WeekCalendar).
   const [view, setView] = useState<"list" | "month">("list");
-  const [month, setMonth] = useState(() => new Date());
-  const [day, setDay] = useState<string | null>(null);
   const [now] = useState(() => new Date());
+  const [day, setDay] = useState(now);
+  const showMe = useShowMeAsAttendee();
   // The account's plans with this session's joins and published experiences
   // (J1 + A4, phone review 2026-12-15).
   const plans = useMyPlans();
-  const upcomingDays = useMemo(() => {
-    const m = new Map<string, number>();
+  // Upcoming plans by the day of their next time, earliest first.
+  const byDay = useMemo(() => {
+    const m = new Map<string, { exp: MockExperience; start: Date }[]>();
     for (const p of plans) {
       if (p.state !== "upcoming") continue;
       const exp = experienceById(p.experienceId);
       const start = exp ? nextStart(exp, now) : undefined;
-      if (!start) continue;
+      if (!exp || !start) continue;
       const key = isoDay(start);
-      m.set(key, (m.get(key) ?? 0) + 1);
+      m.set(key, [...(m.get(key) ?? []), { exp, start }]);
     }
+    for (const list of m.values())
+      list.sort((a, b) => a.start.getTime() - b.start.getTime());
     return m;
   }, [now, plans]);
   const monthView = tab === "upcoming" && view === "month";
-  const rows = plans.filter((p) => {
-    if (p.state !== tab) return false;
-    if (!monthView || day === null) return true;
-    const exp = experienceById(p.experienceId);
-    const start = exp ? nextStart(exp, now) : undefined;
-    return start ? isoDay(start) === day : false;
-  });
+  const rows = plans.filter((p) => p.state === tab);
+  const dayPlans = byDay.get(isoDay(day)) ?? [];
   // Lifecycle sheets (PDF p24–p25), per plan state.
   const [sheet, setSheet] = useState<{
     kind: "rate" | "offer";
@@ -125,8 +132,38 @@ function PlansContent() {
   // Phase 18: a sent "Hvordan var det?" stays on its plan row.
   const myRatings = useMyRatings();
 
+  const tabChips = (
+    <>
+      {/* One scrolling row (like the map chips) instead of a wrap that
+          left "Avlyst" alone on a second line. */}
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        accessibilityRole="radiogroup"
+        // -mx-gutter generates nothing for the custom token; bleed explicitly.
+        style={{ marginHorizontal: -gutterPx }}
+        contentContainerClassName="gap-2 px-gutter"
+      >
+        {TABS.map((t) => (
+          <Chip
+            key={t.key}
+            label={t.label}
+            size="sm"
+            role="radio"
+            selected={tab === t.key}
+            onPress={() => {
+              // A day picked under another tab or month narrows
+              // nothing here (review 2026-12-19, Profil #23).
+              setTab(t.key);
+            }}
+          />
+        ))}
+      </ScrollView>
+    </>
+  );
+
   return (
-    <Screen edges={["top"]}>
+    <Screen edges={["top"]} tone={monthView ? "muted" : "default"}>
       {/* List or month (Phase 18) as one icon beside the title (user
           2026-12-18, 0863), on Kommende only. */}
       <Header
@@ -139,236 +176,253 @@ function PlansContent() {
               label={view === "list" ? "Vis som kalender" : "Vis som liste"}
               onPress={() => {
                 setView((v) => (v === "list" ? "month" : "list"));
-                setDay(null);
+                setDay(now);
               }}
             />
           ) : undefined
         }
       />
-      <FlatList
-        data={rows}
-        keyExtractor={(p) => `${p.state}-${p.experienceId}`}
-        contentContainerClassName={pageBody.blocks}
-        ListHeaderComponent={
-          <View className="gap-3 pb-2">
-            {/* One scrolling row (like the map chips) instead of a wrap that
-                left "Avlyst" alone on a second line. */}
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              accessibilityRole="radiogroup"
-              // -mx-gutter generates nothing for the custom token; bleed explicitly.
-              style={{ marginHorizontal: -gutterPx }}
-              contentContainerClassName="gap-2 px-gutter"
-            >
-              {TABS.map((t) => (
-                <Chip
-                  key={t.key}
-                  label={t.label}
-                  size="sm"
-                  role="radio"
-                  selected={tab === t.key}
-                  onPress={() => {
-                    // A day picked under another tab or month narrows
-                    // nothing here (review 2026-12-19, Profil #23).
-                    setTab(t.key);
-                    setDay(null);
-                  }}
-                />
-              ))}
-            </ScrollView>
-            {monthView ? (
-              <MonthGrid
-                month={month}
-                marked={upcomingDays}
-                selected={day}
-                today={now}
-                onSelect={setDay}
-                onMonthChange={(delta) => {
-                  setDay(null);
-                  setMonth(
-                    (m) => new Date(m.getFullYear(), m.getMonth() + delta, 1),
-                  );
-                }}
-              />
-            ) : null}
-          </View>
-        }
-        ListEmptyComponent={
-          <EmptyState
-            icon="calendar-outline"
-            illustration={<Illustration name="emptyPlans" />}
-            // The title names the open tab, and the line under it shows
-            // only on Kommende: «Opplevelser du blir med på dukker opp her»
-            // under Avlyst read as if joining fills that tab.
-            title={
-              monthView && day ? "Ingen planer denne dagen" : EMPTY_TITLE[tab]
-            }
-            message={
-              tab === "upcoming" && !(monthView && day)
-                ? "Opplevelser du blir med på dukker opp her."
-                : undefined
-            }
-            actionLabel="Utforsk kartet"
-            onAction={() => router.navigate("/map")}
+      {monthView ? (
+        <>
+          <WeekStrip
+            selected={day}
+            today={now}
+            minDay={now}
+            photoFor={(iso) => byDay.get(iso)?.[0]?.exp.photos[0]}
+            countFor={(iso) => byDay.get(iso)?.length ?? 0}
+            countLabel={(n) => `${n} ${n === 1 ? "plan" : "planer"}`}
+            onSelect={setDay}
           />
-        }
-        renderItem={({ item }) => {
-          const exp = experienceById(item.experienceId);
-          if (!exp) return null;
-          // Upcoming plans count down (Phase 16): "I morgen", "Om 4 dager".
-          const countdown =
-            item.state === "upcoming" ? planCountdown(exp) : null;
-          const photo = exp.photos[0];
-          const upcoming = item.state === "upcoming";
-          return (
-            // Upcoming plans as photo cards with the countdown on the photo
-            // (user 2026-12-18, 0863: as Airbnb's Reiser and Luma); the
-            // rest as rows with a small photo.
-            <Card className="overflow-hidden" padding="none">
-              {/* The photo, title and time open the experience page; the
-                  plan actions below stay separate buttons. */}
-              <UIPressable
-                accessibilityRole="link"
-                accessibilityLabel={`${exp.title}, ${exp.when}${
-                  countdown ? `, ${countdown.toLowerCase()}` : ""
-                }`}
-                onPress={() => router.push(`/experience/${exp.id}` as Href)}
-                press="card"
-                contentClassName={
-                  upcoming ? undefined : "flex-row items-center gap-3 p-3"
-                }
-              >
-                {upcoming ? (
-                  <>
-                    <View
-                      className="bg-surfaceMuted"
-                      style={{ aspectRatio: 2 }}
-                    >
-                      {photo ? (
-                        <LoadingImage
-                          source={photo}
-                          contentFit="cover"
-                          transition={150}
-                          accessible={false}
-                          style={{ flex: 1 }}
-                        />
-                      ) : null}
-                      <View className="absolute left-3 top-3">
-                        <CountdownChip exp={exp} />
-                      </View>
-                    </View>
-                    <View className="gap-1 px-4 pt-3">
-                      <Text variant="title">{exp.title}</Text>
-                      <Text variant="caption" tone="muted">
-                        {planMeta(exp.when, item)}
-                      </Text>
-                    </View>
-                  </>
-                ) : (
-                  <>
-                    <View className="h-16 w-16 overflow-hidden rounded-sm bg-surfaceMuted">
-                      {photo ? (
-                        <LoadingImage
-                          source={photo}
-                          contentFit="cover"
-                          accessible={false}
-                          style={{ flex: 1 }}
-                        />
-                      ) : null}
-                    </View>
-                    <View className="flex-1 gap-1">
-                      <Text variant="title">{exp.title}</Text>
-                      <Text variant="caption" tone="muted">
-                        {planMeta(exp.when, item)}
-                      </Text>
-                    </View>
-                  </>
-                )}
-              </UIPressable>
-              <View
-                className={upcoming ? "px-4 pb-4 pt-3" : "px-3 pb-3"}
-                style={upcoming ? undefined : ROW_ACTIONS}
-              >
-                {item.state === "past" ? (
-                  <View className="flex-row flex-wrap items-center gap-x-6">
-                    {myRatings[exp.id] ? (
-                      <Text
-                        variant="caption"
-                        weight="medium"
-                        accessibilityLabel={`Din vurdering: ${myRatings[exp.id]!.stars} av 5 stjerner`}
-                      >
-                        Din vurdering: {myRatingLabel(myRatings[exp.id]!)}
-                      </Text>
-                    ) : (
-                      <PlanAction
-                        label="Vurder opplevelsen"
-                        onPress={() =>
-                          setSheet({
-                            kind: "rate",
-                            title: exp.title,
-                            id: exp.id,
-                          })
-                        }
-                      />
-                    )}
-                    <HelpAction id={exp.id} />
-                  </View>
-                ) : item.state === "waitlisted" ? (
-                  <PlanAction
-                    label="Se venteliste-tilbud"
-                    onPress={() =>
-                      setSheet({ kind: "offer", title: exp.title, id: exp.id })
-                    }
+          <CalendarSheet>
+            <DayHeader day={day} today={now} minDay={now} onSelect={setDay} />
+            {/* The tabs sit on the sheet, as the reference's chips do: grey
+                chips need the white under them. */}
+            <View className="px-gutter pb-2">{tabChips}</View>
+            <ScrollView contentContainerClassName="pb-8">
+              {dayPlans.length === 0 ? (
+                <EmptyDay text="Ingen planer denne dagen." />
+              ) : null}
+              {dayPlans.map(({ exp, start }) => {
+                const end = new Date(
+                  start.getTime() + exp.durationMin * 60_000,
+                );
+                const place = exp.placeId
+                  ? placeById(exp.placeId)?.name
+                  : undefined;
+                const going = goingFor(exp.id, { joined: true, showMe });
+                return (
+                  <CalendarRow
+                    key={exp.id}
+                    photo={exp.photos[0]}
+                    title={exp.title}
+                    meta={[
+                      { icon: "time-outline", text: timeRange(start, end) },
+                      ...(place
+                        ? [{ icon: "location-outline" as const, text: place }]
+                        : []),
+                    ]}
+                    faces={going.faces}
+                    going={going.count}
+                    accessibilityLabel={`${exp.title}, ${timeRange(start, end)}${
+                      place ? `, ${place}` : ""
+                    }`}
+                    onPress={() => router.push(`/experience/${exp.id}` as Href)}
                   />
-                ) : null}
-                {item.state === "cancelled" ? <HelpAction id={exp.id} /> : null}
-                {/* PDF p25 "Del regningen" is hidden: split payments are a V1
+                );
+              })}
+            </ScrollView>
+          </CalendarSheet>
+        </>
+      ) : (
+        <FlatList
+          data={rows}
+          keyExtractor={(p) => `${p.state}-${p.experienceId}`}
+          contentContainerClassName={pageBody.blocks}
+          ListHeaderComponent={<View className="gap-3 pb-2">{tabChips}</View>}
+          ListEmptyComponent={
+            <EmptyState
+              icon="calendar-outline"
+              illustration={<Illustration name="emptyPlans" />}
+              // The title names the open tab, and the line under it shows
+              // only on Kommende: «Opplevelser du blir med på dukker opp her»
+              // under Avlyst read as if joining fills that tab.
+              title={EMPTY_TITLE[tab]}
+              message={
+                tab === "upcoming"
+                  ? "Opplevelser du blir med på dukker opp her."
+                  : undefined
+              }
+              actionLabel="Utforsk kartet"
+              onAction={() => router.navigate("/map")}
+            />
+          }
+          renderItem={({ item }) => {
+            const exp = experienceById(item.experienceId);
+            if (!exp) return null;
+            // Upcoming plans count down (Phase 16): "I morgen", "Om 4 dager".
+            const countdown =
+              item.state === "upcoming" ? planCountdown(exp) : null;
+            const photo = exp.photos[0];
+            const upcoming = item.state === "upcoming";
+            return (
+              // Upcoming plans as photo cards with the countdown on the photo
+              // (user 2026-12-18, 0863: as Airbnb's Reiser and Luma); the
+              // rest as rows with a small photo.
+              <Card className="overflow-hidden" padding="none">
+                {/* The photo, title and time open the experience page; the
+                  plan actions below stay separate buttons. */}
+                <UIPressable
+                  accessibilityRole="link"
+                  accessibilityLabel={`${exp.title}, ${exp.when}${
+                    countdown ? `, ${countdown.toLowerCase()}` : ""
+                  }`}
+                  onPress={() => router.push(`/experience/${exp.id}` as Href)}
+                  press="card"
+                  contentClassName={
+                    upcoming ? undefined : "flex-row items-center gap-3 p-3"
+                  }
+                >
+                  {upcoming ? (
+                    <>
+                      <View
+                        className="bg-surfaceMuted"
+                        style={{ aspectRatio: 2 }}
+                      >
+                        {photo ? (
+                          <LoadingImage
+                            source={photo}
+                            contentFit="cover"
+                            transition={150}
+                            accessible={false}
+                            style={{ flex: 1 }}
+                          />
+                        ) : null}
+                        <View className="absolute left-3 top-3">
+                          <CountdownChip exp={exp} />
+                        </View>
+                      </View>
+                      <View className="gap-1 px-4 pt-3">
+                        <Text variant="title">{exp.title}</Text>
+                        <Text variant="caption" tone="muted">
+                          {planMeta(exp.when, item)}
+                        </Text>
+                      </View>
+                    </>
+                  ) : (
+                    <>
+                      <View className="h-16 w-16 overflow-hidden rounded-sm bg-surfaceMuted">
+                        {photo ? (
+                          <LoadingImage
+                            source={photo}
+                            contentFit="cover"
+                            accessible={false}
+                            style={{ flex: 1 }}
+                          />
+                        ) : null}
+                      </View>
+                      <View className="flex-1 gap-1">
+                        <Text variant="title">{exp.title}</Text>
+                        <Text variant="caption" tone="muted">
+                          {planMeta(exp.when, item)}
+                        </Text>
+                      </View>
+                    </>
+                  )}
+                </UIPressable>
+                <View
+                  className={upcoming ? "px-4 pb-4 pt-3" : "px-3 pb-3"}
+                  style={upcoming ? undefined : ROW_ACTIONS}
+                >
+                  {item.state === "past" ? (
+                    <View className="flex-row flex-wrap items-center gap-x-6">
+                      {myRatings[exp.id] ? (
+                        <Text
+                          variant="caption"
+                          weight="medium"
+                          accessibilityLabel={`Din vurdering: ${myRatings[exp.id]!.stars} av 5 stjerner`}
+                        >
+                          Din vurdering: {myRatingLabel(myRatings[exp.id]!)}
+                        </Text>
+                      ) : (
+                        <PlanAction
+                          label="Vurder opplevelsen"
+                          onPress={() =>
+                            setSheet({
+                              kind: "rate",
+                              title: exp.title,
+                              id: exp.id,
+                            })
+                          }
+                        />
+                      )}
+                      <HelpAction id={exp.id} />
+                    </View>
+                  ) : item.state === "waitlisted" ? (
+                    <PlanAction
+                      label="Se venteliste-tilbud"
+                      onPress={() =>
+                        setSheet({
+                          kind: "offer",
+                          title: exp.title,
+                          id: exp.id,
+                        })
+                      }
+                    />
+                  ) : null}
+                  {item.state === "cancelled" ? (
+                    <HelpAction id={exp.id} />
+                  ) : null}
+                  {/* PDF p25 "Del regningen" is hidden: split payments are a V1
                   non-goal in the spec (founder 2026-11-07, Phase 15). */}
-                {/* Approved addition (2026-11-06): a plan links to the example
+                  {/* Approved addition (2026-11-06): a plan links to the example
                   chat pinned to its experience, where one exists. A link only:
                   joining does not grant chat membership (spec §12). */}
-                {item.state === "upcoming"
-                  ? (() => {
-                      const chat = chatForExperience(exp.id);
-                      const now = new Date();
-                      const next = sessionsFor(exp, now).find(
-                        (s) => s.start.getTime() > now.getTime(),
-                      );
-                      return (
-                        // Three equal tiles, icon over a word (0863, as
-                        // Airbnb's trip card); the labels say the whole action.
-                        <View className="flex-row gap-2">
-                          {chat ? (
-                            <QuickAction
-                              icon="chatbubble-outline"
-                              label="Samtale"
-                              accessibilityLabel="Til samtalen"
-                              onPress={() => {
-                                // Choosing it joins it (J2, spec §12).
-                                joinChat(chat.id);
-                                router.push(`/chat/${chat.id}` as Href);
-                              }}
-                            />
-                          ) : null}
-                          {/* Phase 16: the plan's next time in the phone's
+                  {item.state === "upcoming"
+                    ? (() => {
+                        const chat = chatForExperience(exp.id);
+                        const now = new Date();
+                        const next = sessionsFor(exp, now).find(
+                          (s) => s.start.getTime() > now.getTime(),
+                        );
+                        return (
+                          // Three equal tiles, icon over a word (0863, as
+                          // Airbnb's trip card); the labels say the whole action.
+                          <View className="flex-row gap-2">
+                            {chat ? (
+                              <QuickAction
+                                icon="chatbubble-outline"
+                                label="Samtale"
+                                accessibilityLabel="Til samtalen"
+                                onPress={() => {
+                                  // Choosing it joins it (J2, spec §12).
+                                  joinChat(chat.id);
+                                  router.push(`/chat/${chat.id}` as Href);
+                                }}
+                              />
+                            ) : null}
+                            {/* Phase 16: the plan's next time in the phone's
                             calendar app. */}
-                          <AddToCalendarLink exp={exp} session={next} button />
-                          <QuickAction
-                            icon="help-buoy-outline"
-                            label="Hjelp"
-                            accessibilityLabel="Få hjelp"
-                            onPress={() => openHelp(exp.id)}
-                          />
-                        </View>
-                      );
-                    })()
-                  : null}
-              </View>
-            </Card>
-          );
-        }}
-      />
+                            <AddToCalendarLink
+                              exp={exp}
+                              session={next}
+                              button
+                            />
+                            <QuickAction
+                              icon="help-buoy-outline"
+                              label="Hjelp"
+                              accessibilityLabel="Få hjelp"
+                              onPress={() => openHelp(exp.id)}
+                            />
+                          </View>
+                        );
+                      })()
+                    : null}
+                </View>
+              </Card>
+            );
+          }}
+        />
+      )}
       {sheet?.kind === "rate" ? (
         <RateSheet
           title={sheet.title}

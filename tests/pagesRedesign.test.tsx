@@ -71,6 +71,10 @@ describe("Mine planer", () => {
     render(<PlansScreen />, { wrapper });
     fireEvent.press(screen.getByRole("button", { name: "Vis som kalender" }));
     expect(screen.getByRole("button", { name: "Vis som liste" })).toBeTruthy();
+    // The calendar: a week strip, today's heading with ‹ ›, the tabs kept.
+    expect(screen.getAllByRole("tab")).toHaveLength(7);
+    expect(screen.getByRole("header", { name: /^I dag, / })).toBeTruthy();
+    expect(screen.getByRole("radio", { name: "Kommende" })).toBeTruthy();
     fireEvent.press(screen.getByRole("button", { name: "Vis som liste" }));
     expect(
       screen.getByRole("button", { name: "Vis som kalender" }),

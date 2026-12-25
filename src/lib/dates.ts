@@ -50,7 +50,7 @@ function sameDay(a: Date, b: Date) {
   );
 }
 
-function addDays(d: Date, n: number) {
+export function addDays(d: Date, n: number): Date {
   const x = new Date(d);
   x.setDate(x.getDate() + n);
   return x;
@@ -92,7 +92,7 @@ export function shortSessionLabel(d: Date, now: Date): string {
   return `${day}. ${d.getDate()}. ${MONTHS_SHORT[d.getMonth()]} ${clock(d)}`;
 }
 
-function startOfDay(d: Date) {
+export function startOfDay(d: Date): Date {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate());
 }
 
@@ -114,6 +114,12 @@ export function countdownLabel(start: Date, now: Date): string | null {
 /** "2026-11-12" in local time. */
 export function isoDay(d: Date): string {
   return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
+}
+
+/** The seven days of the week around `d`, Monday first, each at midnight. */
+export function weekOf(d: Date): Date[] {
+  const monday = addDays(startOfDay(d), -((d.getDay() + 6) % 7));
+  return Array.from({ length: 7 }, (_, i) => addDays(monday, i));
 }
 
 /** "November 2026". */

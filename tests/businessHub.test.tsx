@@ -7,7 +7,6 @@ import { afterEach, describe, expect, it, jest } from "@jest/globals";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
-import { agendaDays } from "@/features/workspace/calendarOrder";
 import { hubToday } from "@/features/workspace/hubToday";
 import { ownExperiences } from "@/features/workspace/ownExperiences";
 import {
@@ -127,40 +126,49 @@ describe("Analyse", () => {
   });
 });
 
+// Steps the day on with › until a day has times (fixture times fall within
+// the coming week, which can start in the strip's next week).
+function openFirstDayWithTimes() {
+  for (let i = 0; i < 14; i++) {
+    if (screen.queryAllByRole("button", { name: /^Rediger / }).length) return;
+    fireEvent.press(screen.getByRole("button", { name: "Neste dag" }));
+  }
+}
+
 describe("Kalender", () => {
-  it("puts a day strip over the agenda, a dot-day scrolls to its group", () => {
+  it("shows a week strip and one day at a time, today first", () => {
     render(<WorkspaceCalendar />, { wrapper });
-    const today = new Date();
-    const days = agendaDays(
-      ownExperiences().filter((e) => e.status !== "cancelled"),
-      today,
+    const days = screen.getAllByRole("tab");
+    expect(days).toHaveLength(7);
+    // Today is picked; the days before it cannot be.
+    const picked = days.findIndex(
+      (d) => d.props.accessibilityState?.selected === true,
     );
-    const first = days[0];
-    expect(first?.day).toBeTruthy();
-    if (!first?.day) return;
-    // Each day group is headed by its date.
-    expect(screen.getAllByRole("header").length).toBeGreaterThan(days.length);
-    const chips = screen.getAllByRole("button", {
-      name: /, (\d+ opplevelser?|ingen opplevelser)$/,
-    });
-    expect(chips).toHaveLength(7);
-    const empty = chips.find((c) =>
-      /ingen opplevelser$/.test(c.props.accessibilityLabel as string),
-    );
-    if (empty)
-      expect(empty.props.accessibilityState).toMatchObject({ disabled: true });
+    expect(days[picked]!.props.accessibilityLabel).toMatch(/^I dag, /);
+    for (const d of days.slice(0, picked))
+      expect(d.props.accessibilityState).toMatchObject({ disabled: true });
+    // ‹ cannot go before today; › steps a day on.
+    expect(
+      screen.getByRole("button", { name: "Forrige dag" }).props
+        .accessibilityState,
+    ).toMatchObject({ disabled: true });
+    expect(screen.getByRole("header", { name: /^I dag, / })).toBeTruthy();
+    fireEvent.press(screen.getByRole("button", { name: "Neste dag" }));
+    expect(screen.getByRole("header", { name: /^I morgen, / })).toBeTruthy();
   });
 
   it("edits from the pen and adds from the header", () => {
-    const first = ownExperiences().find((e) => e.status !== "cancelled")!;
     render(<WorkspaceCalendar />, { wrapper });
     expect(screen.queryByText("Rediger")).toBeNull();
-    fireEvent.press(
-      screen.getByRole("button", { name: `Rediger ${first.title}` }),
-    );
+    openFirstDayWithTimes();
+    const pen = screen.getAllByRole("button", { name: /^Rediger / })[0]!;
+    const title = String(pen.props.accessibilityLabel).replace(/^Rediger /, "");
+    const exp = ownExperiences().find((e) => e.title === title)!;
+    expect(exp).toBeDefined();
+    fireEvent.press(pen);
     expect(mockNavigate).toHaveBeenLastCalledWith({
       pathname: "/add",
-      params: { edit: first.id, at: expect.any(String) },
+      params: { edit: exp.id, at: expect.any(String) },
     });
     fireEvent.press(
       screen.getByRole("button", { name: "Legg til opplevelse" }),
