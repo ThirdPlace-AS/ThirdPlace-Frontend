@@ -73,11 +73,10 @@ const at = (index: number) => ({ value: index }) as SharedValue<number>;
 
 // Its touch and TalkBack state follow once the sheet has stopped (0572): a
 // poll checks the position every 120 ms; two ticks let it see a still sheet.
-function card(kind: "experience" | "place", id: string, index: number) {
+function card(id: string, index: number) {
   jest.useFakeTimers();
   render(
     <PageActionCard
-      kind={kind}
       id={id}
       animatedIndex={at(index)}
       bottomPad={12}
@@ -116,35 +115,31 @@ describe("page chrome", () => {
 
 describe("PageActionCard", () => {
   it("at the peek: invisible, not touchable, not read out", () => {
-    const { node, style } = card("place", "p-klatring-r", 0);
+    const { node, style } = card("e1", 0);
     expect(style.opacity).toBe(0);
     expect(node.props.pointerEvents).toBe("none");
     expect(node.props.importantForAccessibility).toBe("no-hide-descendants");
-    expect(screen.queryByText("Samtalen")).toBeNull();
-    // The bar stays mounted so it can fade in with the drag.
-    expect(screen.getByText("Samtalen", all)).toBeTruthy();
+    // The card stays mounted (hidden) so it can fade in at the top.
+    expect(screen.queryByTestId("page-action-card")).toBeNull();
+    expect(node).toBeTruthy();
   });
 
   it("on the way up it stays hidden until the top", () => {
     // A card tied to the drag covered the page rows while it rose (0461).
-    const { node, style } = card(
-      "experience",
-      "e1",
-      (PAGE_FROM + PAGE_SNAP) / 2,
-    );
+    const { node, style } = card("e1", (PAGE_FROM + PAGE_SNAP) / 2);
     expect(style.opacity).toBe(0);
     expect(node.props.pointerEvents).toBe("none");
   });
 
   it("at the mid snap it is still hidden", () => {
-    const { node, style } = card("experience", "e1", 1);
+    const { node, style } = card("e1", 1);
     expect(style.opacity).toBe(0);
     expect(node.props.pointerEvents).toBe("none");
     expect(screen.queryByText("Bli med")).toBeNull();
   });
 
   it("on the full-screen page it shows and takes taps", () => {
-    const { node, style } = card("experience", "e1", PAGE_SNAP);
+    const { node, style } = card("e1", PAGE_SNAP);
     expect(style.opacity).toBe(1);
     expect(node.props.pointerEvents).toBe("box-none");
     expect(node.props.importantForAccessibility).toBe("auto");

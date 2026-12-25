@@ -182,14 +182,9 @@ describe("ExperiencePage", () => {
     jest.useFakeTimers();
     try {
       const onShowOnMap = jest.fn();
-      render(
-        <MeetingSection
-          exp={e1}
-          hostName="Maria Movik"
-          onShowOnMap={onShowOnMap}
-        />,
-        { wrapper },
-      );
+      render(<MeetingSection exp={e1} onShowOnMap={onShowOnMap} />, {
+        wrapper,
+      });
       fireEvent.press(screen.getByRole("button", { name: /Åpne kartet/ }));
       expect(onShowOnMap).not.toHaveBeenCalled();
       expect(screen.getByRole("button", { name: "Lukk" })).toBeTruthy();
@@ -360,7 +355,6 @@ describe("ExperiencePage sections (H4b)", () => {
       "Hvor vi møtes",
       e1.meetingPoint.name,
       e1.meetingPoint.address,
-      "Har du spørsmål?",
       "Samtalen",
       "Ting å vite",
       "Krav til deltakere",
@@ -507,37 +501,11 @@ describe("ExperiencePage sections (H4b)", () => {
     }
   });
 
-  // One way to message the host (whole-app review 2026-12-19, Detail #2,
-  // #3): «Har du spørsmål?» runs the page's handler, the chat with the host,
-  // with no sheet and no character minimum; without one the row is gone.
-  it("«Har du spørsmål?» opens the host chat, or is left out", () => {
-    const onAskHost = jest.fn();
-    render(
-      <MeetingSection
-        exp={e1}
-        hostName="Maria Movik"
-        onShowOnMap={jest.fn()}
-        onAskHost={onAskHost}
-      />,
-      { wrapper },
-    );
-    fireEvent.press(
-      screen.getByRole("button", {
-        name: "Har du spørsmål? Send melding til Maria",
-      }),
-    );
-    expect(onAskHost).toHaveBeenCalledTimes(1);
-    expect(screen.queryByText(/tegn$/)).toBeNull();
-    screen.unmount();
-
-    render(
-      <MeetingSection
-        exp={e1}
-        hostName="Maria Movik"
-        onShowOnMap={jest.fn()}
-      />,
-      { wrapper },
-    );
+  // One way to message the host (founder 2026-12-25): Om verten's button;
+  // the «Har du spørsmål?» row under Hvor vi møtes is gone.
+  it("messages the host only from Om verten", () => {
+    renderPage();
     expect(screen.queryByText("Har du spørsmål?")).toBeNull();
+    expect(screen.getAllByText(/^Send melding til /)).toHaveLength(1);
   });
 });

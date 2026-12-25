@@ -47,10 +47,7 @@ describe("directionsUrl", () => {
 describe("Veibeskrivelse", () => {
   it("on the meeting point of an experience", () => {
     const e1 = experienceById("e1")!;
-    render(
-      <MeetingSection exp={e1} hostName="Sofie Berg" onShowOnMap={jest.fn()} />,
-      { wrapper },
-    );
+    render(<MeetingSection exp={e1} onShowOnMap={jest.fn()} />, { wrapper });
     fireEvent.press(
       screen.getByLabelText(`Veibeskrivelse til ${e1.meetingPoint.name}`),
     );

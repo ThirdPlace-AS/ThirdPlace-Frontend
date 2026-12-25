@@ -240,17 +240,12 @@ export function PlacePage({
   place,
   onNavigate,
   hideGallery = false,
-  chatInCard = false,
 }: {
   place: MockPlace;
   onNavigate: (href: Href) => void;
   /** Leaves out the photo gallery (Sveip's details show the card's photo
    *  above the page). */
   hideGallery?: boolean;
-  /** The host shows the chat in its floating card the whole time (the
-   *  /place route): the page leaves out its own Samtalen so the chat shows
-   *  once (whole-app review 2026-12-19, Detail #7). */
-  chatInCard?: boolean;
 }) {
   // In the map sheet: the open shows the gallery (what the peek shows), the
   // first rows come once the sheet rests, the rest a moment later (0381).
@@ -597,14 +592,9 @@ export function PlacePage({
 
           {/* Every place has its chat here, in the map sheet too (user
           2026-11-10: "every place, business and experiances must have a chat
-          on the details modal sheet", "same as the experiances"); at full
-          screen the map sheet also keeps its floating chat card. */}
-          {chatInCard ? null : (
-            <ChatSection
-              chat={chatForPlace(place.id)}
-              onNavigate={onNavigate}
-            />
-          )}
+          on the details modal sheet", "same as the experiances"). The only
+          place it shows: the floating chat card went (founder 2026-12-25). */}
+          <ChatSection chat={chatForPlace(place.id)} onNavigate={onNavigate} />
 
           {nearby.length > 0 ? (
             <Section size="large" title="Flere steder i nærheten">

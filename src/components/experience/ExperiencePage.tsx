@@ -256,8 +256,9 @@ export function ExperiencePage({
     ready && host
       ? chats.find((c) => c.type === "dm" && c.personId === host.id)
       : undefined;
-  // One way to message the host: the host card and «Har du spørsmål?» both
-  // open the chat with them (whole-app review 2026-12-19, Detail #2).
+  // One way to message the host: Om verten's «Send melding til …» opens the
+  // chat with them (whole-app review 2026-12-19, Detail #2; the «Har du
+  // spørsmål?» row went, founder 2026-12-25).
   const messageHost =
     mine || preview
       ? undefined
@@ -560,8 +561,6 @@ export function ExperiencePage({
           >
             <MeetingSection
               exp={exp}
-              hostName={hostName}
-              onAskHost={messageHost}
               onShowOnMap={() =>
                 onNavigate(
                   `/map?focus=experience:${exp.id}&peek=1&at=${Date.now()}` as Href,
@@ -639,9 +638,10 @@ export function ExperiencePage({
                 size="xl"
                 decorative
               />
-              {/* The name as big as the page title, as on the Airbnb app's
-                  host card (phone, 2026-11-29). */}
-              <Text variant="display" weight="semibold" className="text-center">
+              {/* One step under the page title (founder 2026-12-25: the
+                  display size, as on the Airbnb app's host card, competed
+                  with the title). */}
+              <Text variant="h1" weight="semibold" className="text-center">
                 {hostName}
               </Text>
               {/* No «Vert · area» caption (layout review 2026-12-24: shown

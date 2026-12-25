@@ -609,40 +609,21 @@ export function SessionSheet({
 
 // ── Hvor vi møtes ────────────────────────────────────────────────────────
 
+// The host is messaged from Om verten only (founder 2026-12-25, controls
+// review: one way to message the host; the «Har du spørsmål?» row here is
+// gone).
 export function MeetingSection({
   exp,
-  hostName,
   onShowOnMap,
-  onAskHost,
 }: {
   exp: MockExperience;
-  hostName: string;
   onShowOnMap: () => void;
-  /** Opens the chat with the host, the same path as the host card's
-   *  «Send melding til …» (whole-app review 2026-12-19, Detail #2, #3: one
-   *  way to message the host, no 20-character minimum). Left out: no row
-   *  (your own experience, the Add preview). */
-  onAskHost?: () => void;
 }) {
   const mp = exp.meetingPoint;
   return (
     <Section size="large" title="Hvor vi møtes">
       <AddressRow name={mp.name} address={mp.address} coord={mp.coord} />
       <MeetingMap coord={mp.coord} onShowOnMap={onShowOnMap} />
-      {onAskHost ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`Har du spørsmål? Send melding til ${hostName.split(" ")[0]}`}
-          onPress={onAskHost}
-          contentClassName="flex-row items-center gap-3 rounded-full border border-line px-4 py-3"
-        >
-          <Icon name="chatbubble-outline" size="md" tone="ink" />
-          <Text variant="label" weight="medium" className="flex-1">
-            Har du spørsmål?
-          </Text>
-          <Text variant="label">Send melding</Text>
-        </Pressable>
-      ) : null}
     </Section>
   );
 }

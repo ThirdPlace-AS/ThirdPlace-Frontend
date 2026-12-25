@@ -61,10 +61,9 @@ composing hooks and components under `src/components/map/`.
   full-screen page. It fades in with the page top bar through `pageReveal`, is
   opaque and takes taps once `atPageTop` (both in `pageTarget.ts`), and tracks
   the snap itself because gorhom remounts a footer whose render callback
-  changes. An experience shows its join card (`ExperienceJoinBar`); a place its
-  chat (`PlaceChatBar`: the last message and "Bli med i samtalen" / "Åpne
-  samtalen"; guests get the sign-in prompt). Since 2026-11-10 a place's body
-  keeps its Samtalen section too, like an experience's.
+  changes. Experiences only: the join card (`ExperienceJoinBar`). A place has
+  no card since 2026-12-25 (founder: its chat shows once, in the page's
+  Samtalen section, on the map sheet and on `/place`; `PlaceChatBar` removed).
 - **Waiting sheet** (0384): the page sheet stays mounted while the map is
   focused, closed at index -1 in the portal, so a tap only animates it up
   (no mount and layout pass first). Closed, its body sits below the screen

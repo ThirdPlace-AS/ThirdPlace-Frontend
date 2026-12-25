@@ -1,6 +1,6 @@
 // The page sheet's floating action card: an experience's join card (PDF p6,
-// the reference video) or a place's chat (user 2026-11-09: "a sticky action
-// section but it should focus on the chat"). It shows only when the page is
+// the reference video). A place's chat card went (founder 2026-12-25: the
+// chat shows once, in the page's Samtalen section). It shows only when the page is
 // full screen (user 2026-11-09: "should only show when the screen is full"):
 // it fades in once the sheet is at the top snap and fades out as soon as it
 // leaves it (0461: a card tied to the drag covered the rows while the page
@@ -32,7 +32,6 @@ import {
 import { atPageTop } from "../pageTarget";
 
 import { ExperienceJoinBar } from "./ExperienceJoinBar";
-import { PlaceChatBar } from "./PlaceChatBar";
 
 /** dp the card rises while it fades in (none with reduced motion). */
 const RISE = 12;
@@ -40,14 +39,13 @@ const ENTER = Easing.bezier(...easing.enter);
 const EXIT = Easing.bezier(...easing.exit);
 
 export function PageActionCard({
-  kind,
   id,
   animatedIndex,
   bottomPad,
   compact,
   onManage,
 }: {
-  kind: "experience" | "place";
+  /** The experience the page shows. */
   id: string;
   /** The sheet's gorhom animatedIndex. */
   animatedIndex: SharedValue<number>;
@@ -133,11 +131,7 @@ export function PageActionCard({
         }`}
         style={elev.e2}
       >
-        {kind === "place" ? (
-          <PlaceChatBar placeId={id} />
-        ) : (
-          <ExperienceJoinBar id={id} onManage={onManage} />
-        )}
+        <ExperienceJoinBar id={id} onManage={onManage} />
       </View>
     </Animated.View>
   );

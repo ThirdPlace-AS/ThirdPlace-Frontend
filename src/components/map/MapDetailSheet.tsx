@@ -59,7 +59,7 @@ import { SignInPrompt } from "@/components/SignInPrompt";
 import { placeIdOfKey, useOwnBusiness } from "@/components/place/PlacePage";
 import { PageScrollContext, scrollAnchorIn } from "@/components/pageScroll";
 import { PAGE_BAR_ROW } from "@/components/experience/ExperiencePage";
-import { chatForPlace, experienceById, placeById } from "@/fixtures";
+import { experienceById, placeById } from "@/fixtures";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { useOrigin } from "@/lib/origin";
 import { factsLine } from "@/lib/factsLine";
@@ -285,8 +285,7 @@ export const MapDetailSheet = memo(
     // the handle and ✕ showed above the floating join card. The page peek is
     // at least PAGE_PEEK_MIN dp, so the top of the gallery shows.
     const compact = winH < 700;
-    // The stacked action card at large text is taller (PlaceChatBar,
-    // ExperienceJoinBar): the page leaves room so it hides nothing (HIG
+    // The stacked action card at large text is taller (ExperienceJoinBar): the page leaves room so it hides nothing (HIG
     // review PHONE-02, 0837).
     const large = useLargeText();
     const snapPoints = useMemo(
@@ -571,16 +570,9 @@ export const MapDetailSheet = memo(
 
     // A floating action card on the full-screen page (PageActionCard, top snap
     // only; user 2026-11-09): an experience's join action (PDF p6 + video, "Bli
-    // med"), a place's chat (user 2026-11-09: "a sticky action section but it
-    // should focus on the chat"; PDF p6 draws a chat bar under places too).
-    const footerKind: "experience" | "place" | null = !top
-      ? null
-      : topIsExperience
-        ? "experience"
-        : top.kind === "place" && chatForPlace(top.id)
-          ? "place"
-          : null;
-    const footerId = footerKind && top ? top.id : null;
+    // med"). A place has none since 2026-12-25 (founder: its chat shows once,
+    // in the page's Samtalen section).
+    const footerId = top && topIsExperience ? top.id : null;
 
     // "Nylig sett": a place or experience whose detail actually opened.
     const topKind = top?.kind;
@@ -613,10 +605,9 @@ export const MapDetailSheet = memo(
     // where gorhom put it there.
     const renderFooter = useCallback(
       (_props: BottomSheetFooterProps) =>
-        footerKind && footerId ? (
+        footerId ? (
           <PageFooterBox winH={winH}>
             <PageActionCard
-              kind={footerKind}
               id={footerId}
               animatedIndex={animatedIndex}
               // The portal sheet reaches the screen bottom (gesture bar).
@@ -626,15 +617,7 @@ export const MapDetailSheet = memo(
             />
           </PageFooterBox>
         ) : null,
-      [
-        winH,
-        footerKind,
-        footerId,
-        animatedIndex,
-        pageCapable,
-        insets.bottom,
-        compact,
-      ],
+      [winH, footerId, animatedIndex, pageCapable, insets.bottom, compact],
     );
 
     // Under the full-screen page the backdrop has nothing to show or catch,
