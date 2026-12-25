@@ -43,6 +43,32 @@ function icon(idle: IconName, active: IconName) {
   return Comp;
 }
 
+// Made once (user 2026-12-25, «optimize the bottom navs components»): the
+// navigator draws every icon twice (open and closed, cross-faded), and the
+// layout renders again on each keyboard, unread count or route change.
+const MapIcon = icon("map-outline", "map");
+const SwipeIcon = icon("albums-outline", "albums");
+const ChatIcon = icon("chatbubbles-outline", "chatbubbles");
+// TikTok's stacked button in our colours (founder 2026-11-08), the same open
+// or not; on Sveip's black bar it takes the dark theme's look (white face).
+const AddIcon = () => <AddTabIcon />;
+const AddIconOnBlack = () => (
+  <SchemeScope scheme="dark">
+    <AddTabIcon />
+  </SchemeScope>
+);
+// Its own component, so its hooks (guest mode, your photo, the active
+// business) stay out of the navigator's icon slot, which calls it as a plain
+// function.
+const ProfileIcon = (p: { color: ColorValue; focused: boolean }) => (
+  <ProfileTabIcon color={p.color} focused={p.focused} />
+);
+
+// The unread badge: 18 dp with a 2 dp ring in the bar's colour, so it reads
+// as a mark on the icon's corner rather than a disc over it (Instagram's).
+const BADGE = 18;
+const BADGE_RING = 2;
+
 const TAB_CENTRE = { justifyContent: "center" } as const;
 
 type TabButtonProps = BottomTabBarButtonProps & {
@@ -210,7 +236,7 @@ export default function TabsLayout() {
           // Android names a tab only from its visible label, and the labels
           // are hidden (0870): every tab names itself for TalkBack (0938).
           tabBarAccessibilityLabel: "Kart",
-          tabBarIcon: icon("map-outline", "map"),
+          tabBarIcon: MapIcon,
         }}
       />
       <Tabs.Screen
@@ -220,7 +246,7 @@ export default function TabsLayout() {
           tabBarAccessibilityLabel: "Sveip",
           // Ionicons' stacked cards, drawn like the other tabs' icons (user
           // 2026-11-26: the tilted custom glyph did not match them).
-          tabBarIcon: icon("albums-outline", "albums"),
+          tabBarIcon: SwipeIcon,
           // The page's black behind it, so it fades in from black, not from
           // the theme's background (0586).
           sceneStyle: { backgroundColor: media.black },
@@ -231,30 +257,29 @@ export default function TabsLayout() {
         options={{
           title: "Legg til",
           tabBarAccessibilityLabel: "Legg til",
-          // TikTok's stacked button in our colours (founder 2026-11-08); the
-          // same look open or not.
-          // On Sveip's black bar it takes the dark theme's look (white face).
-          tabBarIcon: () =>
-            onSwipe ? (
-              <SchemeScope scheme="dark">
-                <AddTabIcon />
-              </SchemeScope>
-            ) : (
-              <AddTabIcon />
-            ),
+          tabBarIcon: onSwipe ? AddIconOnBlack : AddIcon,
         }}
       />
       <Tabs.Screen
         name="chat"
         options={{
           title: "Chat",
-          tabBarIcon: icon("chatbubbles-outline", "chatbubbles"),
+          tabBarIcon: ChatIcon,
           tabBarBadge: unreadChats > 0 ? unreadChats : undefined,
           tabBarBadgeStyle: {
             backgroundColor: colors.emberStrong,
             color: colors.onEmber,
             fontFamily: fontFamilyFor("bold"),
             fontSize: 11 / Math.max(1, fontScale),
+            height: BADGE,
+            minWidth: BADGE,
+            borderRadius: BADGE / 2,
+            borderWidth: BADGE_RING,
+            borderColor: onSwipe ? media.black : colors.surface,
+            lineHeight: BADGE - BADGE_RING * 2,
+            paddingHorizontal: 3,
+            top: -5,
+            end: -7,
           },
           tabBarAccessibilityLabel:
             unreadChats > 0
@@ -296,7 +321,7 @@ export default function TabsLayout() {
             />
           ),
           // Your own photo (user 2026-12-18, 0870); a guest's person glyph.
-          tabBarIcon: ProfileTabIcon,
+          tabBarIcon: ProfileIcon,
         }}
       />
     </Tabs>
