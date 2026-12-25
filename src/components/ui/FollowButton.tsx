@@ -19,9 +19,11 @@ export function FollowButton({
 }: {
   following: boolean;
   onPress: () => void;
-  /** sm = list rows (36), md = a person page (40, same as Button sm; user
-   *  2026-12-18: «follow and message button need to be smaller»). */
-  size?: "sm" | "md";
+  /** xs = Varsler's rows (32 tall, at least 96 wide: user 2026-12-25, the
+   *  Instagram notifications reference), sm = list rows (36), md = a person
+   *  page (40, same as Button sm; user 2026-12-18: «follow and message
+   *  button need to be smaller»). */
+  size?: "xs" | "sm" | "md";
   /** Who is followed — makes the label specific for screen readers. */
   name?: string;
   fullWidth?: boolean;
@@ -29,11 +31,11 @@ export function FollowButton({
   followLabel?: string;
 }) {
   const reduced = useReducedMotion();
-  const height = size === "md" ? 40 : 36;
+  const height = size === "md" ? 40 : size === "xs" ? 32 : 36;
   return (
     <Pressable
       accessibilityRole="button"
-      // 36 or 40 dp tall: topped up to the 48 dp target (md since the
+      // 32, 36 or 40 dp tall: topped up to the 48 dp target (md since the
       // design review of 2026-12-19, 0885; 48 since the audit of 2026-12-24).
       hitSlop={{
         top: (touchTarget - height) / 2,
@@ -49,7 +51,7 @@ export function FollowButton({
       onPress={onPress}
       className={fullWidth ? "w-full" : undefined}
       contentClassName={followButtonClass({ size, following })}
-      contentStyle={{ height }}
+      contentStyle={size === "xs" ? { height, minWidth: 96 } : { height }}
     >
       <Animated.View
         key={following ? "on" : "off"}

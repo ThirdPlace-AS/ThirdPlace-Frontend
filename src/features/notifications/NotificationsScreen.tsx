@@ -268,11 +268,16 @@ function NotificationsContent() {
       ) : (
         <>
           {unread === 0 && !filteredEmpty ? (
-            <View className="flex-row items-center gap-3">
-              <Icon name="checkmark-circle-outline" size="md" tone="muted" />
-              <Text variant="label" weight="medium" tone="muted">
-                Du er helt oppdatert
-              </Text>
+            <View className="flex-row items-center gap-4">
+              {/* The check in a circle the size of a face (user 2026-12-25,
+                  the Instagram reference). */}
+              <View
+                className="items-center justify-center rounded-full bg-surfaceMuted"
+                style={FACE}
+              >
+                <Icon name="checkmark-circle-outline" size="lg" tone="ink" />
+              </View>
+              <Text variant="label">Du er helt oppdatert</Text>
             </View>
           ) : null}
         </>
@@ -294,13 +299,13 @@ function NotificationsContent() {
         />
       ) : null}
       {groups.map((g) => (
-        <View key={g.title} className="gap-1" testID="notification-group">
+        <View key={g.title} className="gap-2" testID="notification-group">
           {/* Section title over flat rows (0874); the title weight, not bold
               (layout review 2026-12-24). */}
           <Text variant="title" accessibilityRole="header">
             {g.title}
           </Text>
-          <View>
+          <View className="gap-1">
             {g.entries.map((entry) => {
               const n = entry.items[0];
               if (!n) return null;
@@ -438,17 +443,16 @@ function SwipeRow({
   );
 }
 
-// Two people's photos overlapping in a 44 px square, as Instagram draws a
-// row of several people (0874); a single photo sits centred in the same
-// slot so the sentences line up.
-// 52 wide (design review 2026-12-19, 0885): two 32 px faces overlap by 12 px
-// across, so the one behind shows its middle, not only a corner.
-const STACK = { width: 52, height: 44 };
-// The thumbnail of what the notice names (44 px).
-const THUMB = { width: 44, height: 44 };
+// Sizes after the user's Instagram reference (2026-12-25), on a 360 dp
+// phone: a 56 px face, or two 40 px faces overlapping corner to corner in
+// the same 56 px square (the one behind at the top left), so the sentences
+// line up; the thumbnail 40 by 56, as tall as the face.
+const FACE = { width: 56, height: 56 };
+const STACK = FACE;
+const THUMB = { width: 40, height: 56 };
 
 // The actor's photo, or two overlapping on a row of several people, as
-// Instagram draws them (0874), in one 44 px square so the words line up.
+// Instagram draws them (0874), in one 56 px square so the words line up.
 function Faces({
   n,
   second,
@@ -460,19 +464,19 @@ function Faces({
   const secondPhoto = second ? notificationActorPhoto(second) : undefined;
   return second ? (
     <View style={STACK} testID="notification-avatar-stack">
-      <View className="absolute right-0 top-0">
+      <View className="absolute left-0 top-0">
         <Avatar
           decorative
-          size="sm"
+          size="md"
           name={second.actorName}
           initials={second.actorInitials}
           source={secondPhoto}
         />
       </View>
-      <View className="absolute bottom-0 left-0 rounded-full border-2 border-background">
+      <View className="absolute bottom-0 right-0 rounded-full border-2 border-background">
         <Avatar
           decorative
-          size="sm"
+          size="md"
           name={n.actorName}
           initials={n.actorInitials}
           source={photo}
@@ -483,7 +487,7 @@ function Faces({
     <View style={STACK} className="items-center justify-center">
       <Avatar
         decorative
-        size="md"
+        size="lg"
         name={n.actorName}
         initials={n.actorInitials}
         source={photo}
@@ -513,7 +517,7 @@ function FollowersRow({
       accessibilityLabel={`Nye følgere: ${who}${unread ? ", ulest" : ""}`}
       accessibilityHint="Åpner Følgere"
       onPress={onOpen}
-      contentClassName="flex-row items-center gap-3 py-2"
+      contentClassName="flex-row items-center gap-4 py-2"
       press="card"
     >
       <Faces n={first} second={entry.items[1]} />
@@ -586,7 +590,7 @@ function NotificationRow({
           else peek.onAccessibilityAction?.(e);
         }}
         className="flex-1"
-        contentClassName="flex-row items-center gap-3 py-2"
+        contentClassName="flex-row items-center gap-4 py-2"
         press="card"
       >
         <Faces n={n} second={second} />
@@ -619,6 +623,7 @@ function NotificationRow({
       </UIPressable>
       {follow ? (
         <FollowButton
+          size="xs"
           following={follow.following}
           onPress={follow.onPress}
           name={n.actorName}
