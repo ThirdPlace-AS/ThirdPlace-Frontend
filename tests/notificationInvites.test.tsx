@@ -102,6 +102,18 @@ describe("Varsler invites", () => {
     ).toBeNull();
   });
 
+  // Emulator check 2026-12-25: on the waiting list the invite is answered too.
+  it("on the waiting list, the two buttons go as well", () => {
+    const { result } = renderHook(() =>
+      useExperienceJoin(invite.target.id, "none"),
+    );
+    act(() => result.current[1]("waitlisted"));
+    render(<NotificationsScreen />, { wrapper });
+    expect(
+      screen.queryByLabelText(`Godta invitasjonen fra ${invite.actorName}`),
+    ).toBeNull();
+  });
+
   it("Avslå takes the invite off the list; Angre brings it back", () => {
     render(<NotificationsScreen />, { wrapper });
     fireEvent.press(

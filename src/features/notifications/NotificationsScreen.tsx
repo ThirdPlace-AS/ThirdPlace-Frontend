@@ -256,7 +256,7 @@ function NotificationsContent() {
   const declineInvite = (n: MockNotification) => {
     dismiss([n.id]);
     openRow.current = null;
-    showToast({ ...INVITE_DECLINED, action: undo([n.id]) });
+    showToast({ ...confirmToast.inviteDeclined, action: undo([n.id]) });
   };
 
   // Nothing left after Filtrer: that empty state says so on its own
@@ -419,13 +419,6 @@ function NotificationsContent() {
 
 // What you have not read yet, above the time groups.
 const NEW_GROUP = "Nye";
-
-// Avslå's confirmation. BLOCKED_CONTRACT_GAP: declines the invite on this
-// phone only; nobody is told.
-const INVITE_DECLINED = {
-  title: "Invitasjonen er avslått",
-  icon: "close-circle-outline",
-} as const;
 
 /** An invite's page, with who invited you (and, for Godta, the ask to open
  *  Bli med); null for any other notice. */
@@ -695,8 +688,9 @@ function NotificationRow({
 
 // Godta (ink) and Avslå (grey) under an invite's sentence, lined up with
 // its words, as Instagram's requests; siblings of the row's tap area, never
-// inside it. Gone once you are in; on the waiting list they stay (the page
-// then offers what it offers there).
+// inside it. Gone once the invite is answered: you are in, or on the waiting
+// list (emulator check 2026-12-25: they stayed on a waitlisted experience);
+// the row still opens the page.
 function InviteActions({
   experienceId,
   actor,
@@ -712,7 +706,7 @@ function InviteActions({
     experienceId,
     experienceById(experienceId)?.status === "joined" ? "joined" : "none",
   );
-  if (state === "joined") return null;
+  if (state !== "none") return null;
   return (
     <View className="flex-row gap-2 pb-2" style={{ marginLeft: TEXT_INSET }}>
       <Button

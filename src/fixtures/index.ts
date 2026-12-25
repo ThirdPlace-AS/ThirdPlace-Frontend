@@ -4154,10 +4154,13 @@ export const MOCK_NOTIFICATIONS: MockNotification[] = [
     type: "invite",
     actorName: "Åse Kvam",
     actorInitials: "ÅK",
-    text: "inviterte deg til «Lesesirkel: nordisk krim».",
+    // Her own debate night, which the viewer is not in yet (emulator check
+    // 2026-12-25: e2, where they are on the waiting list, left Godta and
+    // Avslå nothing to answer).
+    text: "inviterte deg til «Debattkveld på Ordskiftet».",
     minutesAgo: 2880,
     read: false,
-    target: { kind: "experience", id: "e2" },
+    target: { kind: "experience", id: "e-diskusjon" },
     thumbnailTint: "#4A5A7A",
   },
   // n8 and n9 (Phase 18): two more followers this week (both in
