@@ -94,6 +94,11 @@ describe("chat pages", () => {
     render(<ChatInfoScreen />, { wrapper });
     expect(screen.queryByRole("button", { name: "Inviter" })).toBeNull();
     expect(screen.getByRole("button", { name: "Forlat" })).toBeTruthy();
+    // Its caption names only what it is; no made-up shared photos
+    // (emulator check 2026-12-25).
+    expect(screen.getByText("Direktemelding")).toBeTruthy();
+    expect(screen.queryByText(/Kun invitasjon/)).toBeNull();
+    expect(screen.queryByText("Delte bilder")).toBeNull();
   });
 
   it("members filter by name", () => {

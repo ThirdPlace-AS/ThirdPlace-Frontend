@@ -1,13 +1,13 @@
 // Chat info, Medlemmer and Inviter til chat (PDF p9–p10), pages since
 // Phase 12 H4c (/chat/[id]/info, /members, /invite): things you browse and
-// manage, not short choices. Report stays a sheet; shared photos open the
-// photo viewer. BLOCKED_CONTRACT_GAP: no membership, role, invite-link,
+// manage, not short choices. Report stays a sheet. No «Delte bilder»: a
+// message carries no photo yet (emulator check 2026-12-25: the section showed
+// four experience photos in every chat). BLOCKED_CONTRACT_GAP: no membership, role, invite-link,
 // mute, leave or report contract exists; members are fixture people with
 // display roles and actions confirm in product voice.
-import { Image } from "expo-image";
 import { router, useLocalSearchParams, type Href } from "expo-router";
 import { useState } from "react";
-import { View, type HostInstance } from "react-native";
+import { View } from "react-native";
 
 import {
   BlockSheet,
@@ -25,11 +25,8 @@ import {
   IconDisc,
   LINK_SLOP,
   ListRow,
-  measureRect,
   Page,
-  PhotoViewer,
   Pressable as UIPressable,
-  type Rect,
   Section,
   Text,
 } from "@/components/ui";
@@ -39,7 +36,6 @@ import {
   CHAT_TYPE_LABEL,
   chatById,
   experienceById,
-  experiences,
   groups,
   people,
   personById,
@@ -52,7 +48,6 @@ import { chatIcon, chatPicture, chatTitle } from "@/features/chat/chatPicture";
 import { toggleMutedChat, useIsChatMuted } from "@/lib/mutedChats";
 import { foldNb } from "@/lib/foldNb";
 import { isFollower, useFollowing, useRemovedFollowers } from "@/lib/following";
-import { smallImage } from "@/fixtures/images";
 import { leaveChat } from "@/lib/joinedChats";
 import {
   getMyProfile,
@@ -127,8 +122,6 @@ export const membersOf = (
 };
 
 // Sample photos standing in for images shared in the chat (bundled art).
-const SHARED = experiences.flatMap((e) => e.photos).slice(0, 4);
-
 /** The chat for the route's id, or a page saying it is gone. */
 function useRouteChat(): MockChat | null {
   const { id = "" } = useLocalSearchParams<{ id: string }>();
@@ -165,8 +158,6 @@ export function ChatInfoScreen() {
   const [report, setReport] = useState(false);
   const [leave, setLeave] = useState(false);
   const [block, setBlock] = useState(false);
-  const [viewer, setViewer] = useState<number | null>(null);
-  const [viewerFrom, setViewerFrom] = useState<Rect | null>(null);
   const muted = useIsChatMuted(chat?.id ?? "");
   const me = useMyProfile();
   // A guest reads the chat (BUILDING_BLOCKS: guests can read chats); the
@@ -182,7 +173,6 @@ export function ChatInfoScreen() {
   const partner =
     chat.type === "dm" && chat.personId ? personById(chat.personId) : undefined;
   // A chat started in this session has nothing shared in it yet (0470).
-  const shared = isCreatedChat(chat.id) ? [] : SHARED;
   const act = (label: string) => {
     if (label === "Inviter") router.push(`/chat/${chat.id}/invite` as Href);
     else if (label === "Rapporter") setReport(true);
@@ -231,7 +221,11 @@ export function ChatInfoScreen() {
             {title}
           </Text>
           <Text variant="caption" tone="muted" className="text-center">
-            {CHAT_TYPE_LABEL[chat.type]} · {CHAT_ACCESS_LABEL[chat.access]}
+            {/* A DM has no way in to describe (emulator check 2026-12-25:
+                «Direktemelding · Kun invitasjon»). */}
+            {chat.type === "dm"
+              ? CHAT_TYPE_LABEL.dm
+              : `${CHAT_TYPE_LABEL[chat.type]} · ${CHAT_ACCESS_LABEL[chat.access]}`}
           </Text>
         </View>
         <View className="flex-row justify-center gap-6">
@@ -296,36 +290,6 @@ export function ChatInfoScreen() {
           ))}
         </Section>
       )}
-      {shared.length > 0 ? (
-        <Section title="Delte bilder">
-          <View className="flex-row gap-2">
-            {shared.map((src, i) => (
-              <UIPressable
-                key={i}
-                accessibilityRole="imagebutton"
-                accessibilityLabel={`Delt bilde ${i + 1}`}
-                onPress={(e) =>
-                  // The photo grows out of the tapped thumbnail (0457).
-                  measureRect(
-                    e.currentTarget as unknown as HostInstance,
-                    (rect) => {
-                      setViewerFrom(rect);
-                      setViewer(i);
-                    },
-                  )
-                }
-                className="flex-1"
-              >
-                <Image
-                  source={smallImage(src)}
-                  contentFit="cover"
-                  style={{ aspectRatio: 1, width: "100%", borderRadius: 8 }}
-                />
-              </UIPressable>
-            ))}
-          </View>
-        </Section>
-      ) : null}
       {/* Rows with no gap, at the very bottom, as in every details page. */}
       <View>
         {bottom.map((a) => (
@@ -370,13 +334,6 @@ export function ChatInfoScreen() {
           }}
         />
       ) : null}
-      <PhotoViewer
-        photos={shared}
-        index={viewer}
-        onClose={() => setViewer(null)}
-        label="Delte bilder"
-        from={viewerFrom}
-      />
     </Page>
   );
 }

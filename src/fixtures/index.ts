@@ -2586,7 +2586,7 @@ export const chats: MockChat[] = [
   {
     id: "c1",
     name: "Morgenkaffe & prat",
-    last: "Sofie: Vi sees i morgen kl 09 ☕",
+    last: "Sofie: Vi sees på onsdag kl. 09.00 ☕",
     time: "18.42",
     unread: 2,
     type: "experience",
@@ -3010,7 +3010,7 @@ export const messagesByChat: Record<string, MockMessage[]> = {
       id: "m4",
       author: "Sofie",
       initials: "SO",
-      text: "Vi sees i morgen kl 09!",
+      text: "Vi sees på onsdag kl. 09.00!",
       time: "18.42",
       mine: false,
     },
