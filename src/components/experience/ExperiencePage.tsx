@@ -641,7 +641,7 @@ export function ExperiencePage({
               {/* One step under the page title (founder 2026-12-25: the
                   display size, as on the Airbnb app's host card, competed
                   with the title). */}
-              <Text variant="h1" weight="semibold" className="text-center">
+              <Text variant="h1" className="text-center">
                 {hostName}
               </Text>
               {/* No «Vert · area» caption (layout review 2026-12-24: shown

@@ -648,6 +648,7 @@ describe("design-system guard", () => {
       "app/state/[kind].tsx", // system page title
       "src/components/states/SystemState.tsx", // system page title
       "src/features/add/KindMenu.tsx", // Legg til's page title
+      "src/components/experience/ExperiencePage.tsx", // Om verten's host name (figure, one step under the display title; founder 2026-12-25)
       "src/features/add/ReviewSteps.tsx", // preview titles of the draft
       "src/features/creators/CreatorWelcomeScreen.tsx", // page title
       "src/features/marketplace/ListingScreen.tsx", // listing title

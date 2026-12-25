@@ -162,14 +162,16 @@ Paths are relative to the repo root. Size S/M/L, impact H/M/L.
 - 125 Profil tab long-press (account switch) has no hint/action for screen readers. S·L
 - 126 NotificationsScreen.tsx:315 — swipe → Slett → confirm → Angre toast (founder asked for confirm, 0561). Founder call. S·L
 
-## Needs a founder decision (not done without a yes)
+## Founder decisions (answered 2026-12-25, all built)
 
-- Hvem steppers (#17): filter by places left or remove.
-- Mid-snap scrim on the map (#42).
-- «Ny melding» to one person from Chat (#78, PDF p10).
-- Notification delete confirm (#126, 0561) and the reviews sort «Lagre» sheet (#118).
-- GDPR export wording (#111).
-- Guests can flip Personvern switches (app/privacy.tsx has no guest lock), while other privacy pages are locked.
+- Hvem steppers (#17): filter by places left; a party counts as one filter and shows a «N gjester» chip. Done 1043.
+- Mid-snap scrim on the map (#42): the map stays live at the middle snap; the scrim and its tap-to-close only at the top. Done 1044.
+- «Ny melding» to one person from Chat (#78, PDF p10): one person opens your direct chat («Skriv til …»); two or more make a group chat. Done 1045.
+- Notification delete confirm (#126, 0561): Slett deletes at once with Angre in the toast. Reviews sort (#118): applies on tap, no «Lagre». Done 1046.
+- GDPR export wording (#111): «Last ned dataene dine». Done 1042.
+- Personvern for guests: locked like the other privacy pages. Done 1042.
+- Two ways to message the host: the host card's button stays, «Har du spørsmål?» goes. Host name one step smaller (display → h1). Done 1047 (guard follow-up 1048).
+- A place's chat twice at full screen: the Samtalen section stays, the floating chat card goes (map sheet and /place). Done 1047.
 
 ## Suggested order
 
