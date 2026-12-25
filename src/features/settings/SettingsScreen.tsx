@@ -47,10 +47,10 @@ type Row = {
 // (Kontoinformasjon, Koblede kontoer, plus Preferanser: PDF p13 draws that
 // page without an entry, so it sits with the account rows) · APP (Varsler,
 // Personvern, Språk og region, Tilgjengelighet, plus Utseende: user request
-// 2026-11-24, not in the PDF) · DATA (Eksporter data, Hjelp og støtte) ·
+// 2026-11-24, not in the PDF) · DATA (Last ned dataene dine, Hjelp og støtte) ·
 // Logg ut.
 // Each row opens its PDF sub-screen (p19–p20, p28) as a page (Phase 12 H4c);
-// Eksporter data and Logg ut are short confirmations and stay sheets. Every
+// Last ned dataene dine and Logg ut are short confirmations and stay sheets. Every
 // toggle is local and persists nothing; nothing is exported, sent or deleted
 // (BLOCKED_CONTRACT_GAP — no account, session, preference or support backend).
 // Phase 18 (founder, screen benchmark): a search field at the top; the same
@@ -177,7 +177,7 @@ export default function SettingsScreen() {
       rows: [
         {
           icon: "download-outline",
-          label: "Eksporter data",
+          label: "Last ned dataene dine",
           accountOnly: true,
           onPress: gated("eksportere data", () => setExportOpen(true)),
         },

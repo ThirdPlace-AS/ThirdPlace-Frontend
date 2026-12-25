@@ -157,6 +157,11 @@ const LOCKED: [string, () => { default: ComponentType }, string][] = [
     "Logg inn for å se kontoen din.",
   ],
   [
+    "privacy",
+    () => require("../app/privacy"),
+    "Logg inn for å styre hvem som ser deg og hva du deler.",
+  ],
+  [
     "settings/blocked",
     () => require("../app/settings/blocked"),
     "Logg inn for å se hvem du har blokkert.",

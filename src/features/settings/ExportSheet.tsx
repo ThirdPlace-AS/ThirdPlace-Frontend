@@ -1,4 +1,4 @@
-// Eksporter data (PDF p28, GDPR): one sheet for Innstillinger and
+// Last ned dataene dine (PDF p28 «Eksporter data», GDPR; plain label founder 2026-12-25): one sheet for Innstillinger and
 // Personvern (they used to differ). A short choice + confirm, so it stays a
 // sheet. BLOCKED_CONTRACT_GAP: nothing is exported; it confirms in product
 // voice and states no delivery rule.
@@ -37,7 +37,7 @@ export function ExportSheet({
   const [picked, setPicked] = useState(START);
   const none = !ITEMS.some((i) => picked[i.label]);
   return (
-    <Sheet visible={visible} onClose={onClose} title="Eksporter data">
+    <Sheet visible={visible} onClose={onClose} title="Last ned dataene dine">
       <View>
         {ITEMS.map((i, n) => (
           <CheckboxRow

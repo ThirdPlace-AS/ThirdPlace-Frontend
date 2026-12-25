@@ -15,7 +15,7 @@ import { NavRow, SettingsSection } from "./settingsUi";
 // and a "Personvernsjekk" walks through them one group at a time. DATADELING
 // (p21 "Data og personvern": Del aktivitet med venner, Personalisert innhold,
 // Analytiske data; no hints, since what each one changes is not specified)
-// and DATA (Eksporter data, Slett konto; it said «GDPR: Last ned dine data» until settings audit P18) stay as drawn. The
+// and DATA (Last ned dataene dine, Slett konto; it said «GDPR: Last ned dine data» until settings audit P18, then «Eksporter data» until founder 2026-12-25) stay as drawn. The
 // switches are one in-memory store (src/lib/privacyPrefs.ts) and write
 // nothing; nothing is exported or deleted.
 // BLOCKED_CONTRACT_GAP: no consent store, visibility gate, export or deletion
@@ -61,7 +61,7 @@ export default function PrivacyScreen() {
       <SettingsSection title="Data">
         <NavRow
           icon="download-outline"
-          label="Eksporter data"
+          label="Last ned dataene dine"
           onPress={gated("administrere dataene dine", () =>
             setExportOpen(true),
           )}
