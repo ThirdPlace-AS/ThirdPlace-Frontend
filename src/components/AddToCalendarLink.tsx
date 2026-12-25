@@ -1,6 +1,6 @@
 import { showToast } from "@/components/Toast";
 import { QuickAction } from "@/components/QuickAction";
-import { LINK_SLOP, Text, Pressable } from "@/components/ui";
+import { LINK_SLOP, LINK_TARGET, Text, Pressable } from "@/components/ui";
 import type { MockExperience, MockSession } from "@/fixtures";
 import { addToCalendar, calendarEventFor } from "@/lib/addToCalendar";
 
@@ -44,6 +44,8 @@ export function AddToCalendarLink({
       accessibilityLabel={label}
       accessibilityHint={hint}
       hitSlop={LINK_SLOP}
+      feedback="dim"
+      style={LINK_TARGET}
       onPress={open}
     >
       {/* An ink link in the label weight, as «Se alle tider», no underline

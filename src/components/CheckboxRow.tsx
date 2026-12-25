@@ -1,18 +1,13 @@
 import { memo } from "react";
 import { View } from "react-native";
 
-import {
-  CheckboxMark,
-  Icon,
-  type IconName,
-  Text,
-  Pressable as UIPressable,
-} from "@/components/ui";
+import { type IconName, ListRow } from "@/components/ui";
 
-// A labelled checkbox row (used by the filter sheet's "Tid på dagen", "Språk"
-// and "Tilgjengelighetsfunksjoner" sections). Square ink box when on. Presses
-// as a full-width row, like ListRow's sheet rows (a wash, no scale).
-// Memoized so unaffected rows don't re-render when a sibling section changes.
+// A labelled checkbox row (the filter sheet's "Tid på dagen", "Språk" and
+// "Tilgjengelighetsfunksjoner" sections). The sheet's own pick row,
+// `ListRow variant="sheet" selection="check"` (design audit 2026-12-25:
+// it was a second, hand-built checkbox row beside it). Memoized so
+// unaffected rows don't re-render when a sibling section changes.
 export const CheckboxRow = memo(function CheckboxRow({
   label,
   hint,
@@ -30,31 +25,16 @@ export const CheckboxRow = memo(function CheckboxRow({
   // Draws a hairline under the row to separate dense checkbox lists.
   divider?: boolean;
 }) {
-  return (
-    <UIPressable
-      accessibilityRole="checkbox"
-      accessibilityState={{ checked }}
-      accessibilityLabel={label}
+  const row = (
+    <ListRow
+      variant="sheet"
+      title={label}
+      subtitle={hint}
+      icon={icon as IconName | undefined}
+      selected={checked}
+      selection="check"
       onPress={onToggle}
-      contentClassName={`flex-row items-center justify-between py-3 ${
-        divider ? "border-b border-line" : ""
-      }`}
-      feedback="fill"
-    >
-      <View className="flex-1 flex-row items-center gap-3 pr-3">
-        {icon ? (
-          <Icon name={icon as IconName} size="md" tone="ink" followText />
-        ) : null}
-        <View className="flex-1">
-          <Text variant="body">{label}</Text>
-          {hint ? (
-            <Text variant="caption" tone="muted">
-              {hint}
-            </Text>
-          ) : null}
-        </View>
-      </View>
-      <CheckboxMark checked={checked} />
-    </UIPressable>
+    />
   );
+  return divider ? <View className="border-b border-line">{row}</View> : row;
 });

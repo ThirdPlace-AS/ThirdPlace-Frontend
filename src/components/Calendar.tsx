@@ -7,10 +7,11 @@ import {
 } from "react-native";
 import { ICON_TARGET, Text, Pressable } from "@/components/ui";
 
-const WEEKDAYS = ["M", "T", "O", "T", "F", "L", "S"]; // Norwegian, Monday-first
-// Each day is a 44 × 44 target around its 32 px circle (HIG review, 0836:
-// the circle alone was the target).
-const DAY_ROW = { height: 44 } as const;
+// Norwegian, Monday-first: the same names as MonthGrid.
+const WEEKDAYS = ["Ma", "Ti", "On", "To", "Fr", "Lø", "Sø"];
+// Each day is a 48 dp target around its 32 px circle (HIG review, 0836:
+// the circle alone was the target; rows were 44, so targets overlapped).
+const DAY_ROW = { height: 48 } as const;
 const MONTHS = [
   "januar",
   "februar",
@@ -174,7 +175,11 @@ export function Calendar({
           <View key={`${year}-${month}`} className="gap-2 pb-4">
             {/* Month name ABOVE its grid (it sat under the grid, where it read
                 as the label of the next month). */}
-            <Text variant="body" weight="semibold" className="capitalize">
+            <Text
+              variant="label"
+              className="capitalize"
+              accessibilityRole="header"
+            >
               {MONTHS[month]} {year}
             </Text>
             <View className="flex-row flex-wrap">

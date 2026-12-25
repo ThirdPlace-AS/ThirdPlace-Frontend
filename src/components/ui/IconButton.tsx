@@ -1,6 +1,6 @@
 // IconButton (docs/design/DESIGN_SYSTEM.md §4) — the one round icon control.
 // Replaces the ad-hoc `h-9/h-10 w-9/w-10 rounded-full` buttons across screens.
-// Always ≥ 44×44 touchable (hitSlop tops up smaller visuals), always labelled,
+// Always ≥ 48×48 touchable (hitSlop tops up smaller visuals), always labelled,
 // optional badge (dot or count) for unread markers.
 import { ActivityIndicator, View } from "react-native";
 

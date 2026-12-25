@@ -1,5 +1,5 @@
 // Headers (docs/design/DESIGN_SYSTEM.md §4) — one back style everywhere
-// (an outlined round IconButton with the ← the map's page sheet uses,
+// (a plain ghost IconButton with the ← the map's page sheet uses, no circle,
 // BACK_ICON, user 2026-11-09), titles from the type scale.
 //
 //   <Header>       pushed route screens: back · title · trailing actions
