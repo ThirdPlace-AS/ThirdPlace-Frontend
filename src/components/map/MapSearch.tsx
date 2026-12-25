@@ -156,7 +156,7 @@ export function MapSearch({
                   {/* The magnifier, not a clock: there is no history yet
                       (HIG review MAP-09). */}
                   <Icon name="search-outline" size="xl" tone="muted" />
-                  <Text variant="caption" tone="muted" className="text-center">
+                  <Text variant="body" tone="muted" className="text-center">
                     Søk etter steder, opplevelser og grupper.
                   </Text>
                 </View>
@@ -282,10 +282,9 @@ function RecentSearches({
           accessibilityLabel="Tøm nylige søk"
           onPress={onClear}
           hitSlop={LINK_SLOP}
+          feedback="dim"
         >
-          <Text variant="caption" tone="muted">
-            Tøm
-          </Text>
+          <Text variant="label">Tøm</Text>
         </UIPressable>
       </View>
       {recent.map((q) => (
@@ -341,10 +340,9 @@ function RecentlyViewed({
           accessibilityLabel="Tøm nylig sett"
           onPress={onClear}
           hitSlop={LINK_SLOP}
+          feedback="dim"
         >
-          <Text variant="caption" tone="muted">
-            Tøm
-          </Text>
+          <Text variant="label">Tøm</Text>
         </UIPressable>
       </View>
       {viewed.map((v) => {

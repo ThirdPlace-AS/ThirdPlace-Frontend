@@ -15,6 +15,8 @@ import {
   Button,
   Card,
   Chip,
+  Field,
+  Header,
   Icon,
   IconButton,
   Input,
@@ -287,10 +289,14 @@ export default function GroupSwipeScreen() {
 
   return (
     <Screen>
-      <View className="min-h-target flex-row items-center justify-between px-gutter">
-        <IconButton icon={BACK_ICON} label="Tilbake" onPress={back} />
-        <View className="w-10" />
-      </View>
+      {/* A form-like utility page: the title in the bar, as FormPage draws
+          it (design audit 2026-12-25; it was a hand-built back row and a
+          display title). The lobby keeps the same bar with the session's
+          name. */}
+      <Header
+        title={phase === "setup" ? "Start gruppe-sveip" : title}
+        onBack={back}
+      />
 
       {phase === "setup" ? (
         <KeyboardAvoider>
@@ -298,15 +304,9 @@ export default function GroupSwipeScreen() {
             contentContainerClassName={pageBody.blocks}
             keyboardShouldPersistTaps="handled"
           >
-            <View className="gap-1">
-              <Text variant="display" accessibilityRole="header">
-                Start gruppe-sveip
-              </Text>
-              {/* A page title's line is body, not caption (hierarchy pass, 1037). */}
-              <Text variant="body" tone="muted">
-                Sveip sammen med venner og finn noe alle har lyst til.
-              </Text>
-            </View>
+            <Text variant="body" tone="muted">
+              Sveip sammen med venner og finn noe alle har lyst til.
+            </Text>
             <Input
               label="Navn på økten"
               clearable
@@ -315,14 +315,12 @@ export default function GroupSwipeScreen() {
               onChangeText={setName}
               maxLength={40}
             />
-            <View className="gap-2">
-              <Text variant="label">
-                Inviter venner
-                {invited.length ? ` · ${invited.length} valgt` : ""}
-              </Text>
+            <Field
+              label={`Inviter venner${invited.length ? ` · ${invited.length} valgt` : ""}`}
+            >
               {network.length === 0 ? (
                 // Nobody to invite yet (item 57): say why and where to find people.
-                <View className="items-start gap-2 rounded-md bg-surfaceMuted p-3">
+                <View className="items-start gap-2 rounded-sm bg-surfaceMuted p-3">
                   <Text variant="label" weight="regular">
                     Du kan invitere folk du følger eller som følger deg.
                   </Text>
@@ -374,7 +372,7 @@ export default function GroupSwipeScreen() {
                   );
                 })}
               </ScrollRow>
-            </View>
+            </Field>
             {fromSaved ? (
               <Card className="gap-1" padding="compact">
                 <Text variant="label">Kortstokk: Lagret ({deck.length})</Text>
@@ -384,8 +382,7 @@ export default function GroupSwipeScreen() {
               </Card>
             ) : (
               <>
-                <View className="gap-2">
-                  <Text variant="label">Filtre for gruppen</Text>
+                <Field label="Filtre for gruppen">
                   <ScrollRow>
                     {FILTERS.map((f) => (
                       <Chip
@@ -402,9 +399,8 @@ export default function GroupSwipeScreen() {
                       />
                     ))}
                   </ScrollRow>
-                </View>
-                <View className="gap-2">
-                  <Text variant="label">Tid tilgjengelig</Text>
+                </Field>
+                <Field label="Tid tilgjengelig">
                   <ScrollRow radio>
                     {TIMES.map((t) => (
                       <Chip
@@ -417,10 +413,10 @@ export default function GroupSwipeScreen() {
                       />
                     ))}
                   </ScrollRow>
-                </View>
+                </Field>
               </>
             )}
-            <View className="rounded-md bg-surfaceMuted p-3">
+            <View className="rounded-sm bg-surfaceMuted p-3">
               <Text variant="label" weight="regular">
                 Alle ser de samme kortene. Det blir match når alle sveiper til
                 høyre.
@@ -455,9 +451,6 @@ export default function GroupSwipeScreen() {
       ) : null}
       {phase === "lobby" ? (
         <ScrollView contentContainerClassName={pageBody.blocks}>
-          <Text variant="display" accessibilityRole="text">
-            {title}
-          </Text>
           {/* No «Venter på at alle blir med» (layout review 2026-12-24: shown
               once, by the rows and the count). */}
           {friends.every((f) => ready.includes(f.id)) ? (
@@ -777,8 +770,14 @@ function MemberRow({ person, ready }: { person: MockPerson; ready: boolean }) {
     <ListRow
       variant="card"
       title={person.name}
-      subtitle={ready ? "Klar ✓" : "Venter …"}
+      subtitle={ready ? "Klar" : "Venter …"}
       subtitleTone={ready ? "success" : "muted"}
+      // An Icon in place of the «✓» text glyph (design audit 2026-12-25).
+      trailing={
+        ready ? (
+          <Icon name="checkmark-circle" size="md" tone="success" />
+        ) : undefined
+      }
       leading={
         <Avatar
           name={person.name}

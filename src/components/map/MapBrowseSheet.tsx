@@ -364,7 +364,7 @@ export const MapBrowseSheet = memo(function MapBrowseSheet({
                     hitSlop={LINK_SLOP}
                     feedback="dim"
                   >
-                    <Text variant="caption" tone="muted">
+                    <Text variant="caption" weight="semibold" tone="muted">
                       {items.length} treff
                     </Text>
                   </UIPressable>

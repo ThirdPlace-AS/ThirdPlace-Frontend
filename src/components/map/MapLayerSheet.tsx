@@ -2,7 +2,7 @@ import { Image } from "expo-image";
 import { useState } from "react";
 import { View } from "react-native";
 
-import { IconButton, Pressable, Text, Sheet } from "@/components/ui";
+import { IconButton, Pressable, Section, Text, Sheet } from "@/components/ui";
 import { env } from "@/lib/env";
 
 import {
@@ -144,23 +144,18 @@ export function MapLayerSheet({
         // pixel too wide for the row, and the third wrapped.
         onLayout={(e) => setWidth(Math.floor(e.nativeEvent.layout.width))}
       >
-        <View className="gap-3">
-          <Text variant="title" accessibilityRole="header">
-            Karttype
-          </Text>
+        <Section title="Karttype">
           <TileGrid
             label="Karttype"
             tiles={typeTiles}
             tileWidth={tileWidth}
             gap={gap}
           />
-        </View>
+        </Section>
 
-        <View className="gap-3">
-          <View className="flex-row items-center gap-2">
-            <Text variant="title" accessibilityRole="header">
-              Kartstil
-            </Text>
+        <Section
+          title="Kartstil"
+          trailing={
             <IconButton
               icon="information-circle-outline"
               label={info ? "Skjul forklaringen" : "Om kartstilene og kildene"}
@@ -172,7 +167,8 @@ export function MapLayerSheet({
               className="-my-2"
               onPress={() => setInfo((v) => !v)}
             />
-          </View>
+          }
+        >
           {info ? (
             <View className="gap-1">
               <Text variant="caption" tone="muted">
@@ -194,7 +190,7 @@ export function MapLayerSheet({
             tileWidth={tileWidth}
             gap={gap}
           />
-        </View>
+        </Section>
       </View>
     </Sheet>
   );

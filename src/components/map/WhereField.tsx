@@ -7,6 +7,7 @@ import {
   ICON_SLOP,
   IconDisc,
   Pressable as UIPressable,
+  Section,
   Text,
 } from "@/components/ui";
 import { areasByRegion } from "@/fixtures";
@@ -71,18 +72,10 @@ const AreaRow = memo(function AreaRow({
       >
         {name}
       </Text>
-      {selected ? <Icon name="checkmark" size="md" tone="ember" /> : null}
+      {selected ? <Icon name="checkmark" size="md" tone="ink" /> : null}
     </UIPressable>
   );
 });
-
-function Heading({ children }: { children: string }) {
-  return (
-    <Text variant="micro" tone="muted" accessibilityRole="header">
-      {children}
-    </Text>
-  );
-}
 
 export function WhereField({
   value,
@@ -146,36 +139,30 @@ export function WhereField({
       </View>
 
       {!q && recent.length > 0 ? (
-        <View className="gap-1">
-          <Heading>Nylige steder</Heading>
-          <View>
-            {recent.map((name) => (
-              <AreaRow
-                key={`recent-${name}`}
-                name={name}
-                selected={value === name}
-                onChoose={choose}
-              />
-            ))}
-          </View>
-        </View>
+        <Section title="Nylige steder" rows>
+          {recent.map((name) => (
+            <AreaRow
+              key={`recent-${name}`}
+              name={name}
+              selected={value === name}
+              onChoose={choose}
+            />
+          ))}
+        </Section>
       ) : null}
 
       {q ? (
         matches.length > 0 ? (
-          <View className="gap-1">
-            <Heading>Foreslåtte steder</Heading>
-            <View>
-              {matches.map((a) => (
-                <AreaRow
-                  key={a.name}
-                  name={a.name}
-                  selected={value === a.name}
-                  onChoose={choose}
-                />
-              ))}
-            </View>
-          </View>
+          <Section title="Foreslåtte steder" rows>
+            {matches.map((a) => (
+              <AreaRow
+                key={a.name}
+                name={a.name}
+                selected={value === a.name}
+                onChoose={choose}
+              />
+            ))}
+          </Section>
         ) : (
           <Text
             variant="body"
@@ -188,19 +175,16 @@ export function WhereField({
         )
       ) : (
         groups.map(({ region, areas }) => (
-          <View key={region} className="gap-1">
-            <Heading>{region}</Heading>
-            <View>
-              {areas.map((a) => (
-                <AreaRow
-                  key={a.name}
-                  name={a.name}
-                  selected={value === a.name}
-                  onChoose={choose}
-                />
-              ))}
-            </View>
-          </View>
+          <Section key={region} title={region} rows>
+            {areas.map((a) => (
+              <AreaRow
+                key={a.name}
+                name={a.name}
+                selected={value === a.name}
+                onChoose={choose}
+              />
+            ))}
+          </Section>
         ))
       )}
     </View>

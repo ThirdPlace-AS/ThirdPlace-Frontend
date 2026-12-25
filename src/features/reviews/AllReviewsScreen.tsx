@@ -15,6 +15,7 @@ import {
   type ReviewSort,
 } from "@/components/reviews/reviewSort";
 import {
+  Divider,
   EmptyState,
   Header,
   Icon,
@@ -116,13 +117,17 @@ export function AllReviewsScreen({ kind }: { kind: "experience" | "place" }) {
         ListHeaderComponent={
           <View className="gap-1 pb-4 pt-4">
             {count > 0 ? (
-              <Text
-                variant="display"
+              // The star is an Icon, not a text glyph (design audit
+              // 2026-12-25), as on the place and experience pages.
+              <View
+                accessible
                 accessibilityRole="header"
                 accessibilityLabel={`${formatRating(score)} av 5`}
+                className="flex-row items-center gap-2"
               >
-                {`★ ${formatRating(score)}`}
-              </Text>
+                <Icon name="star" size="xl" tone="ink" followText />
+                <Text variant="display">{formatRating(score)}</Text>
+              </View>
             ) : (
               <Text variant="body" tone="muted">
                 Ingen vurderinger ennå
@@ -164,18 +169,16 @@ export function AllReviewsScreen({ kind }: { kind: "experience" | "place" }) {
             </View>
           </View>
         }
-        ItemSeparatorComponent={() => <View className="my-6 h-px bg-line" />}
+        ItemSeparatorComponent={ReviewSeparator}
         renderItem={({ item }) => <ReviewCard review={item} variant="list" />}
         ListEmptyComponent={
           query ? (
-            <View className="gap-2 pt-4">
-              <Text variant="body" weight="semibold">
-                Ingen treff på «{query.trim()}»
-              </Text>
-              <Text variant="label" tone="muted" weight="regular">
-                Prøv et annet ord.
-              </Text>
-            </View>
+            <EmptyState
+              icon="search-outline"
+              title={`Ingen treff på «${query.trim()}»`}
+              message="Prøv et annet ord."
+              fill={false}
+            />
           ) : undefined
         }
       />
@@ -189,6 +192,14 @@ export function AllReviewsScreen({ kind }: { kind: "experience" | "place" }) {
         }}
       />
     </Screen>
+  );
+}
+
+function ReviewSeparator() {
+  return (
+    <View className="my-6">
+      <Divider />
+    </View>
   );
 }
 

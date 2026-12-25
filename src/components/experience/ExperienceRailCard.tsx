@@ -57,7 +57,9 @@ export function ExperienceRailCard({
       {/* The title and its details read as one text block (a text pair's
           4, not the 8 between the photo and the text). */}
       <View className="gap-1">
-        <Text variant="label" numberOfLines={2}>
+        {/* A card title on a content page is `title` (design audit
+            2026-12-25; DESIGN_SYSTEM.md "Hierarchy and page layout"). */}
+        <Text variant="title" numberOfLines={2}>
           {title}
         </Text>
         {lines.map((l) => (

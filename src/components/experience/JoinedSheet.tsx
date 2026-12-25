@@ -9,7 +9,7 @@ import {
   Card,
   Icon,
   IconDisc,
-  Pressable as UIPressable,
+  ListRow,
   Sheet,
   Text,
 } from "@/components/ui";
@@ -99,21 +99,16 @@ function JoinedBody({
           </Text>
         </View>
       </Card>
-      <View className="gap-1">
+      {/* The same sheet rows as JoinedCard (design audit 2026-12-25). */}
+      <View>
         {actions.map((a) => (
-          <UIPressable
+          <ListRow
             key={a.label}
-            accessibilityRole="button"
+            variant="sheet"
+            icon={a.icon}
+            title={a.label}
             onPress={a.onPress}
-            contentClassName="flex-row items-center gap-3 rounded-sm py-3"
-          >
-            <IconDisc>
-              <Icon name={a.icon} size="md" tone="ink" />
-            </IconDisc>
-            <Text variant="body" className="flex-1">
-              {a.label}
-            </Text>
-          </UIPressable>
+          />
         ))}
       </View>
       {/* The sheet’s one button, filled: the grey one read as disabled

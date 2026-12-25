@@ -370,7 +370,7 @@ export function ExperiencePage({
             <View
               accessible
               accessibilityRole="alert"
-              className="flex-row items-center gap-3 rounded-md bg-danger/10 p-4"
+              className="flex-row items-center gap-3 rounded-sm bg-danger/10 p-4"
             >
               <Icon name="close-circle-outline" size="md" tone="danger" />
               <View className="flex-1 gap-1">

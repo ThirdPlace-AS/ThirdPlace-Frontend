@@ -1,6 +1,6 @@
 import { Linking, View } from "react-native";
 
-import { Icon, Text, Button, Sheet } from "@/components/ui";
+import { Icon, Text, Button, Section, Sheet } from "@/components/ui";
 import { CategoryArt } from "@/components/illustrations/CategoryArt";
 import { AreaChips } from "@/components/pickers/AreaChips";
 import type { MockArea } from "@/fixtures";
@@ -31,17 +31,18 @@ export function MapLocationSheet({
   const granted = status === "granted";
 
   return (
-    <Sheet visible={visible} onClose={onClose} title="Posisjon">
+    <Sheet
+      visible={visible}
+      onClose={onClose}
+      title="Posisjon"
+      // The explanation is the sheet's own description line, as in every
+      // sheet (design audit 2026-12-25); the notices below share one text
+      // role and the notice radius (sheets review 2026-12-24).
+      description="Vi bruker posisjonen din bare til å vise steder og opplevelser i nærheten. Du kan også velge et område manuelt."
+    >
       <View className="items-center">
         <CategoryArt name="location" size={96} />
       </View>
-      {/* One body line, the explanation role in every sheet; the notices
-          below share one text role and the card radius (sheets review
-          2026-12-24: caption and label, rounded-sm). */}
-      <Text variant="body" tone="muted">
-        Vi bruker posisjonen din bare til å vise steder og opplevelser i
-        nærheten. Du kan også velge et område manuelt.
-      </Text>
 
       {denied ? (
         <View className="flex-row items-start gap-2 rounded-sm border border-line bg-surfaceMuted p-3">
@@ -112,10 +113,9 @@ export function MapLocationSheet({
         />
       ) : null}
 
-      <View className="gap-2">
-        <Text variant="title">Velg område</Text>
+      <Section title="Velg område">
         <AreaChips value={selectedAreaName ?? null} onChange={onSelectArea} />
-      </View>
+      </Section>
     </Sheet>
   );
 }

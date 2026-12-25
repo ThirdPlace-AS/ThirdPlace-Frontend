@@ -9,12 +9,12 @@ import { DiscardChangesSheet } from "@/components/DiscardChangesSheet";
 import { showToast } from "@/components/Toast";
 import {
   EmptyState,
+  Field,
   FormPage,
   Header,
   Input,
   Screen,
   StarInput,
-  Text,
   Button,
 } from "@/components/ui";
 import { confirmToast } from "@/copy";
@@ -74,13 +74,14 @@ function ReviewForm({
         />
       }
     >
-      <Text variant="label">Hvor fornøyd var du?</Text>
       {/* The shared star control (controls review 2026-12-24 item 113). */}
-      <StarInput
-        value={rating}
-        onChange={setRating}
-        label="Hvor fornøyd var du?"
-      />
+      <Field label="Hvor fornøyd var du?">
+        <StarInput
+          value={rating}
+          onChange={setRating}
+          label="Hvor fornøyd var du?"
+        />
+      </Field>
       {/* The shared field (review 2026-12-19, Detail item 9): label, focus ring,
           text size and dark theme come with it. */}
       <Input

@@ -37,6 +37,7 @@ import {
   LINK_TARGET,
   Pressable,
   Screen,
+  Section,
   Text,
 } from "@/components/ui";
 import { placeById } from "@/fixtures";
@@ -313,21 +314,18 @@ export default function MenuScreen() {
               </Text>
             ) : (
               sections.map((s, i) => (
-                <View
-                  key={s.title}
-                  className="gap-4"
-                  onLayout={measureSection(i)}
-                >
-                  <Text variant="h2" accessibilityRole="header">
-                    {s.title}
-                  </Text>
-                  {s.items.map((it) => (
-                    <MenuItemRow
-                      key={it.name}
-                      item={it}
-                      onPhoto={(from) => photos.open(s.items, it, from)}
-                    />
-                  ))}
+                <View key={s.title} onLayout={measureSection(i)}>
+                  <Section title={s.title} size="medium">
+                    <View className="gap-4">
+                      {s.items.map((it) => (
+                        <MenuItemRow
+                          key={it.name}
+                          item={it}
+                          onPhoto={(from) => photos.open(s.items, it, from)}
+                        />
+                      ))}
+                    </View>
+                  </Section>
                 </View>
               ))
             )}

@@ -624,7 +624,7 @@ export function PlacePage({
                         transition={150}
                         style={{ width: 176, height: 176, borderRadius: 14 }}
                       />
-                      <Text variant="label" numberOfLines={1}>
+                      <Text variant="title" numberOfLines={1}>
                         {p.name}
                       </Text>
                       <Text variant="caption" tone="muted" numberOfLines={1}>

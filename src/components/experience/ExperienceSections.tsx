@@ -31,6 +31,7 @@ import { showToastAfterSheet } from "@/components/Toast";
 import {
   LINK_SLOP,
   Avatar,
+  Card,
   Icon,
   IconButton,
   LoadingImage,
@@ -872,7 +873,7 @@ export function ChatSection({
   };
   return (
     <Section size={size} title="Samtalen">
-      <View className="gap-3 rounded-md border border-line p-4">
+      <Card className="gap-3">
         <View className="flex-row items-center gap-3">
           <Avatar name={chat.name} icon="chatbubbles-outline" size="md" />
           <View className="flex-1">
@@ -901,7 +902,7 @@ export function ChatSection({
           variant={member ? "outline" : "ink"}
           onPress={open}
         />
-      </View>
+      </Card>
       <SignInPrompt
         visible={prompt}
         onClose={() => setPrompt(false)}
@@ -1010,7 +1011,8 @@ export function ThingsToKnowSection({ exp }: { exp: MockExperience }) {
 }
 
 /** "Ting å vite": rows, each opening a short sheet when it has more to say
- *  (experiences and places). */
+ *  (experiences and places). Its text is the page's fact rows' (InfoRow:
+ *  label medium over label muted; design audit 2026-12-25). */
 export function KnowSection({ items }: { items: Know[] }) {
   const [open, setOpen] = useState<Know | null>(null);
   return (
@@ -1027,10 +1029,15 @@ export function KnowSection({ items }: { items: Know[] }) {
           >
             <Icon name={k.icon} size="xl" tone="ink" />
             <View className="flex-1 gap-1">
-              <Text variant="body" weight="medium">
+              <Text variant="label" weight="medium">
                 {k.title}
               </Text>
-              <Text variant="body" tone="muted" numberOfLines={2}>
+              <Text
+                variant="label"
+                weight="regular"
+                tone="muted"
+                numberOfLines={2}
+              >
                 {k.summary}
               </Text>
             </View>
@@ -1045,10 +1052,10 @@ export function KnowSection({ items }: { items: Know[] }) {
           >
             <Icon name={k.icon} size="xl" tone="ink" />
             <View className="flex-1 gap-1">
-              <Text variant="body" weight="medium">
+              <Text variant="label" weight="medium">
                 {k.title}
               </Text>
-              <Text variant="body" tone="muted">
+              <Text variant="label" weight="regular" tone="muted">
                 {k.summary}
               </Text>
             </View>

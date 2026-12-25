@@ -34,7 +34,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 
-import { Icon, Text, type IconName, Button } from "@/components/ui";
+import { Icon, IconDisc, Text, type IconName, Button } from "@/components/ui";
 import { useGuestMode } from "@/components/map/hooks/useGuestMode";
 import { SignInPrompt } from "@/components/SignInPrompt";
 import { EmptyState } from "@/components/states/StateView";
@@ -1512,13 +1512,13 @@ function SwipeHint({ onDone }: { onDone: () => void }) {
           </Text>
           {rows.map((r) => (
             <View key={r.text} className="flex-row items-center gap-3">
-              <View className="h-9 w-9 items-center justify-center rounded-full bg-surfaceMuted">
+              <IconDisc size="sm">
                 <Icon
                   name={r.icon}
                   size="md"
                   tone={r.icon === "heart" ? "ember" : "ink"}
                 />
-              </View>
+              </IconDisc>
               <Text variant="body" className="flex-1">
                 {r.text}
               </Text>
