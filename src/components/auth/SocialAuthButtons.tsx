@@ -61,7 +61,7 @@ export function SocialAuthButtons({
             // The buttons' own radius, as «Logg inn» above them (HIG review
             // PHONE-18: one rectangle and three pills read as two systems).
             contentClassName="min-h-target flex-row items-center justify-center gap-2 rounded-sm border border-line bg-surface px-2 py-3"
-            press="card"
+            press="control"
           >
             <Text variant="body" weight="medium" numberOfLines={1}>
               {verb}

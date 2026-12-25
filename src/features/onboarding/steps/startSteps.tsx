@@ -33,9 +33,11 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { create } from "zustand";
 
 import { MARKER_LABEL } from "@/components/map/services/markerCategory";
+import { ErrorLine } from "@/components/auth/ErrorLine";
 import { AreaChips } from "@/components/pickers/AreaChips";
 import {
   Button,
+  ICON_SLOP,
   Icon,
   type IconName,
   Input,
@@ -362,7 +364,8 @@ function IntroPage(_: StepPageProps) {
                 accessibilityLabel={
                   phase === "play" ? "Hopp til slutten" : "Spill av på nytt" // [F]
                 }
-                hitSlop={6}
+                hitSlop={ICON_SLOP}
+                press="small"
                 className="absolute bottom-0 right-0"
               >
                 <View
@@ -613,7 +616,6 @@ const BIRTH = {
 } as const;
 
 function AgePage(_: StepPageProps) {
-  const c = useThemeColors();
   const name = useOnbDraft((s) => s.name);
   const bday = useOnbDraft((s) => s.bday);
   const patch = useOnbDraft((s) => s.patch);
@@ -866,21 +868,7 @@ function AgePage(_: StepPageProps) {
                 </Text>
               </View>
             ) : bad ? (
-              <View className="flex-row items-start gap-2">
-                <Icon
-                  name="alert-circle-outline"
-                  size="md"
-                  color={c.dangerText}
-                />
-                <Text
-                  variant="label"
-                  weight="medium"
-                  tone="danger"
-                  className="flex-1"
-                >
-                  {BD_ERR}
-                </Text>
-              </View>
+              <ErrorLine live={false}>{BD_ERR}</ErrorLine>
             ) : null}
           </View>
           {/* The rule stays until a valid adult date shows «Du er N år»;

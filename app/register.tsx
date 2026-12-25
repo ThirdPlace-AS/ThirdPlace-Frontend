@@ -13,14 +13,13 @@ import {
 import {
   BACK_ICON,
   Button,
-  Icon,
+  IconButton,
   Input,
   KeyboardAvoider,
-  LINK_SLOP,
-  LINK_TARGET,
   Screen,
   StickyFooter,
   Text,
+  TextLink,
   Pressable,
 } from "@/components/ui";
 import { SocialAuthButtons } from "@/components/auth/SocialAuthButtons";
@@ -191,15 +190,11 @@ export default function Register() {
           <View className="w-11">
             {/* Shown on every entry, not only after onboarding: iOS has no
                 system back (HIG review NAV-02, 0834). */}
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Tilbake"
+            <IconButton
+              icon={BACK_ICON}
+              label="Tilbake"
               onPress={onboarded ? back : leaveSignIn}
-              hitSlop={8}
-              className="h-target w-target items-center justify-center"
-            >
-              <Icon name={BACK_ICON} />
-            </Pressable>
+            />
           </View>
           <View className="flex-1 items-center">
             {/* The wordmark alone on the sign-in pages (user 2026-12-24). */}
@@ -319,6 +314,7 @@ export default function Register() {
                     accessibilityRole="button"
                     accessibilityLabel={show ? "Skjul passord" : "Vis passord"} // [F]
                     onPress={toggleShow}
+                    feedback="dim"
                     className="h-14 justify-center px-4"
                   >
                     <Text variant="label">
@@ -350,19 +346,11 @@ export default function Register() {
                 Allerede medlem?{" "}
               </Text>
               <Link href="/login" replace asChild>
-                <Pressable
-                  accessibilityRole="link"
-                  hitSlop={LINK_SLOP}
-                  // A 44 pt tall target of its own, not only the slop (walk
-                  // 2026-12-12 S7). A style, not min-h-target: NativeWind's height
-                  // steps use a 14 px rem (38.5 pt), and under Link asChild the
-                  // className was dropped (emulator check 0743).
-                  style={LINK_TARGET}
-                >
+                <TextLink>
                   <Text variant="label" tone="ember">
                     Logg inn
                   </Text>
-                </Pressable>
+                </TextLink>
               </Link>
             </View>
           )}

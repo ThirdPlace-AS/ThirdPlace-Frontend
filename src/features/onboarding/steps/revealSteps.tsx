@@ -5,7 +5,7 @@
 import { useMemo } from "react";
 import { ScrollView, View } from "react-native";
 
-import { Avatar, Card, Text } from "@/components/ui";
+import { Avatar, Card, Tag, Text } from "@/components/ui";
 import { useA11yPrefs } from "@/lib/a11yPrefs";
 import { useOrigin } from "@/lib/origin";
 
@@ -159,11 +159,7 @@ function ProfileCard() {
         <View className="flex-row flex-wrap items-center gap-2">
           <Text variant="label">Språk</Text>
           {a.langs.map((l) => (
-            <View key={l} className="rounded-full bg-surfaceMuted px-3 py-1">
-              <Text variant="label" weight="medium">
-                {l}
-              </Text>
-            </View>
+            <Tag key={l} label={l} />
           ))}
         </View>
       ) : null}

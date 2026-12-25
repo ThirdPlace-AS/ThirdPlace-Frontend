@@ -13,7 +13,7 @@ import {
   experienceTypeLabel,
   placeTypeLabel,
 } from "@/components/map/services/itemType";
-import { HeartToggle, Text } from "@/components/ui";
+import { HeartToggle, Section, Text } from "@/components/ui";
 import { coverForPlace, imagePreview, libThumb } from "@/fixtures/images";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { distanceMeters, formatDistance } from "@/lib/distance";
@@ -111,7 +111,7 @@ function CardRow({
           />
         </View>
         <View className="flex-1 gap-1">
-          <Text variant="body" weight="semibold" numberOfLines={2}>
+          <Text variant="title" numberOfLines={2}>
             {title}
           </Text>
           <Text variant="caption" tone="muted" numberOfLines={1}>
@@ -156,6 +156,25 @@ export function RevealStep({
   profile?: ReactNode;
 }) {
   const about = n === 36;
+  const list = (
+    <View className="gap-4">
+      {cards.map((c, i) => (
+        <Rise key={c.item.key} index={about ? i + 1 : i}>
+          <CardRow
+            card={c}
+            origin={origin}
+            saved={saved.has(c.item.key)}
+            onToggleSave={() => onToggleSave(c.item.key)}
+          />
+        </Rise>
+      ))}
+      {cards.some((c) => c.menu) ? (
+        <Text variant="caption" tone="muted">
+          {MENU_FOOTNOTE}
+        </Text>
+      ) : null}
+    </View>
+  );
   return (
     <View className="gap-6">
       <OnbTitle
@@ -169,28 +188,11 @@ export function RevealStep({
       />
       {about && profile ? <Rise index={0}>{profile}</Rise> : null}
       {cards.length ? (
-        <View className="gap-4">
-          {about ? (
-            <Text variant="title" accessibilityRole="header">
-              På språkene dine
-            </Text>
-          ) : null}
-          {cards.map((c, i) => (
-            <Rise key={c.item.key} index={about ? i + 1 : i}>
-              <CardRow
-                card={c}
-                origin={origin}
-                saved={saved.has(c.item.key)}
-                onToggleSave={() => onToggleSave(c.item.key)}
-              />
-            </Rise>
-          ))}
-          {cards.some((c) => c.menu) ? (
-            <Text variant="caption" tone="muted">
-              {MENU_FOOTNOTE}
-            </Text>
-          ) : null}
-        </View>
+        about ? (
+          <Section title="På språkene dine">{list}</Section>
+        ) : (
+          list
+        )
       ) : null}
     </View>
   );

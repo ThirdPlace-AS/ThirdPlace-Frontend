@@ -6,7 +6,7 @@
 // default layer waits faded, the prototype's .wait) and the answers. The
 // stored words are Preferanser's (src/lib/preferences.ts), so finish.ts
 // writes valid values. Decorative drawings hide at Større tekst (.mood).
-import { useRef, useState, type ReactNode } from "react";
+import { useRef, useState } from "react";
 import { View, type ScrollViewInstance } from "react-native";
 
 import { SteppedSlider } from "@/components/SteppedSlider";
@@ -31,6 +31,7 @@ import { useOnbDraft, type OnbAnswers } from "../draft";
 import { CHAPTER, type StepId } from "../flow";
 import { OnbStage } from "../motion/stage";
 import { OnbPage } from "./OnbPage";
+import { OptRow } from "./OptRow";
 import { USES, type Use } from "../data/uses";
 import type { StepDefs, StepPageProps } from "./types";
 
@@ -68,39 +69,6 @@ function Stage({
 
 /** The part's name over the title. */
 const eyebrowOf = (n: StepId) => CHAPTER[n] ?? null;
-
-/** A single-choice answer as a bordered row (the prototype's .opt). The
- *  checked row takes a 2 pt ink border; the 1 pt margin keeps its size. */
-function OptionRow({
-  label,
-  checked,
-  onPress,
-  children,
-}: {
-  label: string;
-  checked: boolean;
-  onPress: () => void;
-  children?: ReactNode;
-}) {
-  return (
-    <Pressable
-      accessibilityRole="radio"
-      accessibilityLabel={label}
-      accessibilityState={{ checked }}
-      onPress={onPress}
-      contentClassName={`min-h-14 flex-row items-center gap-4 rounded-md border bg-surface px-4 py-3 ${
-        checked ? "border-ink" : "border-line"
-      }`}
-    >
-      <View className="flex-1 gap-1">
-        <Text variant="title">{label}</Text>
-      </View>
-      {children}
-      <OnbMark checked={checked} />
-      <PickedRing on={checked} />
-    </Pressable>
-  );
-}
 
 /**
  * A stepped slider (Filtre's SteppedSlider) whose stop labels can be tapped
@@ -188,6 +156,7 @@ function UseCard({
       accessibilityLabel={`${use.title}. ${use.hint}`}
       accessibilityState={{ checked }}
       onPress={onPress}
+      press="card"
       contentClassName={`rounded-md bg-surface px-3 pb-3 pt-2 ${
         big ? "flex-row items-center gap-3 pr-12" : "gap-1"
       } border ${checked ? "border-ink" : "border-line"}`}
@@ -275,6 +244,7 @@ function BrukPage({ n }: StepPageProps) {
         accessibilityRole="button"
         accessibilityState={{ expanded: more }}
         onPress={toggleMore}
+        press="card"
         contentClassName={`${cardClass} min-h-14 flex-row items-center gap-3 px-3 py-2`}
       >
         <View className="flex-1 gap-px">
@@ -303,7 +273,8 @@ function BrukPage({ n }: StepPageProps) {
       {more
         ? USE_GROUPS.slice(1).map(([g, keys]) => (
             <View key={g} className="gap-3">
-              <Text variant="label" tone="muted">
+              {/* The prototype's muted group label, read as a heading. */}
+              <Text variant="label" tone="muted" accessibilityRole="header">
                 {g}
               </Text>
               <UseCards keys={keys} label={g} />
@@ -436,7 +407,7 @@ function TidPage({ n }: StepPageProps) {
               accessibilityLabel={`${label}. ${hint}`}
               accessibilityState={{ checked }}
               onPress={() => toggle(label)}
-              feedback="none"
+              feedback="fill"
               contentClassName={`min-h-14 flex-row items-center gap-3 py-2 pl-3 pr-4 ${
                 i > 0 ? "border-t border-line" : ""
               }`}
@@ -618,16 +589,16 @@ function ForbrukPage({ n }: StepPageProps) {
     >
       <View className="gap-3" accessibilityRole="radiogroup">
         {SPEND.map(([label, kr]) => (
-          <OptionRow
+          <OptRow
             key={label}
-            label={label}
+            title={label}
             checked={spend === label}
             onPress={() => answer({ spend: label })}
           >
             <Text variant="label" tone="muted" importantForAccessibility="no">
               {Array(kr).fill("kr").join(" ")}
             </Text>
-          </OptionRow>
+          </OptRow>
         ))}
       </View>
     </OnbPage>
@@ -661,9 +632,9 @@ function AlkoholPage({ n }: StepPageProps) {
     >
       <View className="gap-3" accessibilityRole="radiogroup">
         {ALC.map(([label]) => (
-          <OptionRow
+          <OptRow
             key={label}
-            label={label}
+            title={label}
             checked={alc === label}
             onPress={() => answer({ alc: label })}
           />

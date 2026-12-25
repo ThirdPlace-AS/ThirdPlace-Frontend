@@ -20,6 +20,7 @@ import {
   Card,
   Screen,
   StickyFooter,
+  Tag,
   Text,
   TextScaleCap,
 } from "@/components/ui";
@@ -101,10 +102,9 @@ function Row({
                   // 2026-12-13).
                   key={waits ? `${t}:w` : t}
                   ref={(v) => tagRef(tagKey(row.label, t), v)}
-                  className="rounded-full bg-surfaceMuted px-3"
-                  style={{ paddingVertical: 2, opacity: waits ? 0 : 1 }}
+                  style={{ opacity: waits ? 0 : 1 }}
                 >
-                  <Text variant="label">{t}</Text>
+                  <Tag label={t} />
                 </View>
               );
             })}
@@ -316,7 +316,7 @@ export default function DoneScreen() {
           </View>
         </ScrollView>
         {tokens.length ? <TokenFlight tokens={tokens} onLand={land} /> : null}
-        <StickyFooter safeBottom surface border={false}>
+        <StickyFooter safeBottom surface>
           <Button
             label={receipt?.hasArea ? "Utforsk byen din" : "Utforsk kartet"}
             onPress={toMap}

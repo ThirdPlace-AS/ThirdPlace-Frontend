@@ -12,15 +12,15 @@ import {
   BACK_ICON,
   Button,
   dismissKeyboard,
-  Icon,
+  IconButton,
   KeyboardAvoider,
-  LINK_SLOP,
   Screen,
   StickyFooter,
   Text,
-  Pressable,
+  TextLink,
 } from "@/components/ui";
 import { CodeInput } from "@/components/auth/CodeInput";
+import { ErrorLine } from "@/components/auth/ErrorLine";
 import { showToast } from "@/components/Toast";
 import { confirmToast } from "@/copy/confirm";
 import { isGuestMode, setGuestMode } from "@/components/map/hooks/useGuestMode";
@@ -39,8 +39,8 @@ import {
 import { useAccountContact } from "@/lib/accountContact";
 import { enableTwoFactor, twoFactorMethodOf } from "@/lib/twoFactor";
 import { maskPhone } from "@/features/settings/maskPhone";
-import { useThemeColors } from "@/theme";
 
+const START = { alignSelf: "flex-start" } as const;
 const RESEND_SECONDS = 60;
 const LEN = 6;
 const MISSING = "Skriv inn alle 6 sifrene."; // [F]
@@ -85,7 +85,6 @@ function VerifyCode() {
   const byApp = identity && twoFactorMethodOf(method) === "app";
   const smsTo = maskPhone(useAccountContact().phone);
   const navigation = useNavigation();
-  const c = useThemeColors();
   const { onboarded } = useSignupProgress();
   const sentTo = getSignupEmail();
   const [code, setCode] = useState("");
@@ -182,15 +181,11 @@ function VerifyCode() {
     <Screen edges={["top"]}>
       <KeyboardAvoider>
         <View className="flex-row items-center px-2">
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Tilbake"
+          <IconButton
+            icon={BACK_ICON}
+            label="Tilbake"
             onPress={() => goBackOr("/welcome")}
-            hitSlop={8}
-            className="h-target w-target items-center justify-center"
-          >
-            <Icon name={BACK_ICON} />
-          </Pressable>
+          />
         </View>
         {!identity && onboarded ? (
           <View className="pb-2 pt-1">
@@ -252,17 +247,12 @@ function VerifyCode() {
               </Text>
             )}
             {!identity ? (
-              <Pressable
-                accessibilityRole="link"
-                onPress={changeAddress}
-                hitSlop={LINK_SLOP}
-                className="min-h-target justify-center self-start"
-              >
+              <TextLink onPress={changeAddress} style={START}>
                 <Text variant="label" tone="ember">
                   Endre e-postadresse
                   {/* [F] */}
                 </Text>
-              </Pressable>
+              </TextLink>
             ) : null}
           </View>
           <View className="gap-2">
@@ -279,30 +269,13 @@ function VerifyCode() {
               }}
               marked={missing ? "empty" : null}
             />
-            {missing ? (
-              <View
-                className="flex-row items-start gap-2"
-                accessibilityLiveRegion="polite"
-              >
-                {/* The error text's red (salmon in dark), as the onboarding
-                    footer's line (parity audit 2026-12-13 M7). */}
-                <Icon
-                  name="alert-circle-outline"
-                  size="sm"
-                  color={c.dangerText}
-                />
-                <Text variant="caption" tone="danger" className="flex-1">
-                  {MISSING}
-                </Text>
-              </View>
-            ) : null}
+            {missing ? <ErrorLine>{MISSING}</ErrorLine> : null}
           </View>
           {mail ? (
             <Button
               label="Åpne e-post" // [F]
               icon="mail-outline"
               variant="outline"
-              rounded="full"
               onPress={() => {
                 // Where no mail app answers, the button goes.
                 void openMail().then((ok) => {
@@ -319,32 +292,27 @@ function VerifyCode() {
               className="min-h-target items-center justify-center"
               accessibilityLiveRegion="none"
             >
-              <Text variant="caption" tone="muted">
+              <Text variant="label" weight="regular" tone="muted">
                 {waitLine(left)}
               </Text>
             </View>
           ) : (
             <View className="flex-row flex-wrap items-center justify-center">
-              <Text variant="caption" tone="muted">
+              <Text variant="label" weight="regular" tone="muted">
                 Fikk du ikke koden?{" "}
               </Text>
-              <Pressable
-                accessibilityRole="button"
-                onPress={resend}
-                hitSlop={LINK_SLOP}
-                className="min-h-target justify-center"
-              >
-                <Text variant="caption" weight="semibold" tone="ember">
+              <TextLink accessibilityRole="button" onPress={resend}>
+                <Text variant="label" tone="ember">
                   Send på nytt
                 </Text>
-              </Pressable>
+              </TextLink>
             </View>
           )}
           {/* No «Mistet tilgang? Bruk en av backupkodene …» box: this page
               only turns totrinnsbekreftelse on (0847), so no backup codes
               exist yet (emulator check of the Medium pass, 0851). */}
         </ScrollView>
-        <StickyFooter safeBottom surface border={false}>
+        <StickyFooter safeBottom surface>
           <Button
             label="Bekreft"
             // The disabled look (muted label) while digits are missing; the

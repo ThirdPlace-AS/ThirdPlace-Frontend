@@ -20,7 +20,7 @@ import { AccessibilityInfo, AppState, Keyboard, View } from "react-native";
 import {
   BACK_ICON,
   Button,
-  Icon,
+  IconButton,
   KeyboardAvoider,
   Pressable,
   Screen,
@@ -28,6 +28,7 @@ import {
   Text,
   TextScaleCap,
 } from "@/components/ui";
+import { ErrorLine } from "@/components/auth/ErrorLine";
 import { setGuestMode } from "@/components/map/hooks/useGuestMode";
 import { resetTo } from "@/lib/navigation";
 import { markOnboarded } from "@/lib/signupProgress";
@@ -296,20 +297,13 @@ export default function OnboardingFlow() {
   const header = (
     <>
       <View className="flex-row items-center justify-between px-2">
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Tilbake"
-          onPress={goBack}
-          hitSlop={8}
-          className="h-target w-target items-center justify-center"
-        >
-          <Icon name={BACK_ICON} />
-        </Pressable>
+        <IconButton icon={BACK_ICON} label="Tilbake" onPress={goBack} />
         {skip && !footerSkip ? (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Hopp over spørsmålet"
             onPress={next}
+            feedback="dim"
             className="h-target justify-center px-4"
           >
             <Text variant="label">Hopp over</Text>
@@ -340,27 +334,9 @@ export default function OnboardingFlow() {
           </View>
           {cta !== null && !(def.search && kbUp) ? (
             <StickyFooter safeBottom surface>
-              {shownMsg ? (
-                <View
-                  accessibilityLiveRegion="polite"
-                  className="flex-row items-center gap-2"
-                >
-                  {/* Red like the prototype's .fmsg (audit 0685). */}
-                  <Icon
-                    name="alert-circle-outline"
-                    size="sm"
-                    color={c.dangerText}
-                  />
-                  <Text
-                    variant="label"
-                    weight="medium"
-                    tone="danger"
-                    className="flex-1"
-                  >
-                    {shownMsg}
-                  </Text>
-                </View>
-              ) : null}
+              {/* Red like the prototype's .fmsg (audit 0685); the one error
+                  line of the sign-up pages (design audit 2026-12-25). */}
+              {shownMsg ? <ErrorLine>{shownMsg}</ErrorLine> : null}
               <Button
                 label={cta}
                 variant="ink"

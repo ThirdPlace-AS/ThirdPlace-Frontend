@@ -6,13 +6,12 @@ import {
   Icon,
   Input,
   KeyboardAvoider,
-  LINK_SLOP,
   pageBody,
   Screen,
   Text,
-  Pressable,
+  TextLink,
+  TitleBlock,
 } from "@/components/ui";
-import { ScreenHeader } from "@/components/ScreenHeader";
 import { showToast } from "@/components/Toast";
 import { takeForgotEmail } from "@/features/settings/forgotEmail";
 import { emailError } from "@/lib/emailShape";
@@ -79,7 +78,9 @@ export default function ForgotPassword() {
           // The first tap on a button lands while the keyboard is open.
           keyboardShouldPersistTaps="handled"
         >
-          <ScreenHeader
+          <TitleBlock
+            // The sign-in pages' one title size (layout review 2026-12-24).
+            size="display"
             title="Glemt passord?"
             // Once sent, the box below says what happened; the ask goes.
             subtitle={
@@ -87,11 +88,11 @@ export default function ForgotPassword() {
                 ? undefined
                 : "Skriv inn e-posten din, så sender vi deg en lenke for å tilbakestille passordet."
             }
-            showBack
+            back
           />
           {sentTo ? (
             <View className="gap-4">
-              <View className="flex-row gap-3 rounded-md bg-surfaceMuted p-4">
+              <View className="flex-row gap-3 rounded-sm bg-surfaceMuted p-4">
                 <Icon name="mail-outline" size="lg" />
                 <View className="flex-1 gap-1">
                   <Text variant="body" weight="semibold">
@@ -113,7 +114,8 @@ export default function ForgotPassword() {
               {mail ? (
                 <Button
                   label="Åpne e-post"
-                  variant="ink"
+                  icon="mail-outline"
+                  variant="outline"
                   onPress={() => {
                     // Where no mail app answers, the button goes.
                     void openMail().then((ok) => {
@@ -125,16 +127,16 @@ export default function ForgotPassword() {
               {/* The wait, then «Send på nytt» (one line that switches). */}
               {left > 0 ? (
                 <View className="min-h-target items-center justify-center">
-                  <Text variant="caption" tone="muted">
+                  <Text variant="label" weight="regular" tone="muted">
                     {waitLine(left)}
                   </Text>
                 </View>
               ) : (
                 <View className="flex-row flex-wrap items-center justify-center">
-                  <Text variant="caption" tone="muted">
+                  <Text variant="label" weight="regular" tone="muted">
                     Fikk du ikke lenken?{" "}
                   </Text>
-                  <Pressable
+                  <TextLink
                     accessibilityRole="button"
                     onPress={() => {
                       setLeft(RESEND_SECONDS);
@@ -143,13 +145,11 @@ export default function ForgotPassword() {
                         icon: "mail-outline",
                       });
                     }}
-                    hitSlop={LINK_SLOP}
-                    className="min-h-target justify-center"
                   >
-                    <Text variant="caption" weight="semibold" tone="ember">
+                    <Text variant="label" tone="ember">
                       Send på nytt
                     </Text>
-                  </Pressable>
+                  </TextLink>
                 </View>
               )}
               <Button

@@ -33,7 +33,6 @@ import {
   type Interest,
 } from "@/fixtures/catalog/interests";
 import { coverForPlace, imagePreview, libThumb } from "@/fixtures/images";
-import { useFocusOnMount } from "@/hooks/useFocusOnMount";
 import { distanceLabelFor } from "@/lib/origin";
 import { media, useThemeColors } from "@/theme";
 
@@ -90,6 +89,7 @@ function KindTile({
       accessibilityState={{ checked: on }}
       accessibilityLabel={label}
       onPress={onPress}
+      press="card"
       className="flex-1"
       contentClassName={`overflow-hidden rounded-md border-2 ${on ? "border-ink" : "border-surface"}`}
     >
@@ -178,19 +178,14 @@ function StackPage() {
   const area = useOnbDraft((s) => s.area);
   const origin = useMemo(() => findOrigin(area), [area]);
   const items = useMemo(() => stackItems(kinds, origin), [kinds, origin]);
-  const focusRef = useFocusOnMount();
   return (
     <View className="flex-1 gap-6 px-4 pb-6 pt-4">
-      <View className="gap-2">
-        <Text variant="display" accessibilityRole="header" ref={focusRef}>
-          Hva liker du?
-        </Text>
-        <Text variant="body" tone="muted">
-          {
-            "Sveip til høyre på det du liker, så lærer vi smaken din å kjenne." // [F]
-          }
-        </Text>
-      </View>
+      <OnbTitle
+        title="Hva liker du?"
+        sub={
+          "Sveip til høyre på det du liker, så lærer vi smaken din å kjenne." // [F]
+        }
+      />
       {/* Inset 8 pt inside the gutters, as the prototype's .stackwrap. */}
       <View className="flex-1 px-2">
         <StackDeck items={items} origin={origin} showDist={!!area} />
@@ -291,15 +286,10 @@ function InteresserPage() {
           }
         >
           <View
-            className="gap-2 px-4 pt-4"
+            className="px-4 pt-4"
             onLayout={(e) => setTitleH(e.nativeEvent.layout.height)}
           >
-            <Text variant="display" accessibilityRole="header">
-              Lys opp byen din
-            </Text>
-            <Text variant="body" tone="muted">
-              Velg minst 5 interesser.
-            </Text>
+            <OnbTitle title="Lys opp byen din" sub="Velg minst 5 interesser." />
           </View>
           <View className="bg-background px-4 py-3">
             <SearchBar
@@ -419,7 +409,6 @@ function HerErPage() {
                     <HeartToggle
                       kind="bookmark"
                       variant="ghost"
-                      selectedTone="ink"
                       selected={on}
                       onToggle={() => onToggleSave(place.id, place.name)}
                       label={

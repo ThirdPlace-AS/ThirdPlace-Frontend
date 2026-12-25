@@ -12,8 +12,8 @@ import {
   KeyboardAvoider,
   pageBody,
   Screen,
+  TitleBlock,
 } from "@/components/ui";
-import { ScreenHeader } from "@/components/ScreenHeader";
 import { showToast } from "@/components/Toast";
 import { confirmToast } from "@/copy/confirm";
 import { resetTo } from "@/lib/navigation";
@@ -55,10 +55,12 @@ export default function ResetPassword() {
           contentContainerClassName={pageBody.sections}
           keyboardShouldPersistTaps="handled"
         >
-          <ScreenHeader
+          <TitleBlock
+            // The sign-in pages' one title size (layout review 2026-12-24).
+            size="display"
             title="Lag nytt passord"
             subtitle="Velg et sterkt passord du ikke bruker andre steder."
-            showBack
+            back
           />
           <View className="gap-4">
             <Input

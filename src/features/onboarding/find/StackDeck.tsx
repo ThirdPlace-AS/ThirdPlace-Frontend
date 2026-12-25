@@ -49,9 +49,9 @@ import {
 } from "@/components/swipe/deckLogic";
 import {
   Icon,
-  LINK_SLOP,
   Pressable,
   Text,
+  TextLink,
   type IconName,
 } from "@/components/ui";
 import { areaFor, type MockPlace } from "@/fixtures";
@@ -89,8 +89,8 @@ const WORDS_FADE = media.nameFoot;
 // Each action takes the same column, so the three sit evenly and centred
 // whatever their labels' widths; the discs share one centre line.
 const ACTION_COL = 88;
-// The prototype's discs: ~60 pt, the middle one ~48, glyphs ~28 and ~24 on
-// an opaque disc in both themes (parity audit 2026-12-13 M11).
+// The prototype's discs: ~60 pt, the middle one ~48, on an opaque disc in
+// both themes (parity audit 2026-12-13 M11); glyphs 32 and 24 from the scale.
 const DISC_XL = 60;
 const DISC_LG = 48;
 const FLY_EASE = Easing.bezier(0.3333, 0.2222, 0.6667, 0.5556);
@@ -452,13 +452,13 @@ function Disc({
           className="items-center justify-center rounded-full"
           style={{ width: d, height: d, backgroundColor: media.disc }}
         >
-          <View
-            style={
-              size === "xl" ? { transform: [{ scale: 28 / 24 }] } : undefined
-            }
-          >
-            <Icon name={icon} size="lg" tone={tone ?? "onMedia"} />
-          </View>
+          {/* Sizes from the icon scale (design audit 2026-12-25): xl on the
+              big disc, lg on the middle one, not a 28 pt rescale. */}
+          <Icon
+            name={icon}
+            size={size === "xl" ? "xl" : "lg"}
+            tone={tone ?? "onMedia"}
+          />
         </View>
       </View>
       <View accessible={false} importantForAccessibility="no-hide-descendants">
@@ -603,14 +603,9 @@ function StackEnd({
               : "Se dem igjen, eller gå videre." /* [F] */
           }
         </Text>
-        <Pressable
-          accessibilityRole="button"
-          hitSlop={LINK_SLOP}
-          onPress={onAgain}
-          className="min-h-target justify-center"
-        >
+        <TextLink accessibilityRole="button" onPress={onAgain}>
           <Text variant="label">Se kortene igjen</Text>
-        </Pressable>
+        </TextLink>
       </View>
     </View>
   );

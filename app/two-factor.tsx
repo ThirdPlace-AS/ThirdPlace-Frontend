@@ -19,6 +19,7 @@ import {
 import { showToastAfterSheet } from "@/components/Toast";
 import { confirmToast } from "@/copy/confirm";
 import { maskPhone } from "@/features/settings/maskPhone";
+import { cn } from "@/lib/utils";
 import { useAccountContact } from "@/lib/accountContact";
 import {
   disableTwoFactor,
@@ -100,7 +101,7 @@ function TwoFactorPage() {
         />
       ) : (
         <>
-          <Section title="Metode" className="pt-2">
+          <Section title="Metode">
             {/* One radio group (controls review 2026-12-24, item 124). */}
             <View
               accessibilityRole="radiogroup"
@@ -124,9 +125,11 @@ function TwoFactorPage() {
                     accessibilityLabel={`${m.label}, ${hint}`}
                     disabled={off}
                     onPress={() => setMethod(m.key)}
-                    contentClassName={`flex-row items-center gap-3 rounded-md border bg-surface p-4 ${
-                      on ? "border-ink" : "border-line"
-                    }`}
+                    contentClassName={cn(
+                      cardClass,
+                      "flex-row items-center gap-3 p-4",
+                      on && "border-ink",
+                    )}
                     press="card"
                   >
                     <Icon name={m.icon} size="md" tone="ink" />
@@ -160,7 +163,7 @@ function TwoFactorPage() {
           </Section>
 
           {method === "app" ? (
-            <Section title="QR-kode" className="pt-2">
+            <Section title="QR-kode">
               <Card className="items-center gap-2">
                 <View
                   className="items-center justify-center rounded-md bg-surfaceMuted"

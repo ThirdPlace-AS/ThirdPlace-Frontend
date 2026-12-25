@@ -54,11 +54,13 @@ import {
   PinGlyph,
   Pressable,
   SearchBar,
+  Tag,
   Text,
 } from "@/components/ui";
 
 import { BIO_MAX, SEARCH_MAX } from "../data/limits";
-import { OnbMark, PickedRing } from "./marks";
+import { OnbMark } from "./marks";
+import { OptRow } from "./OptRow";
 import { confirmToast } from "@/copy";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { useA11yPrefs, useTextScale } from "@/lib/a11yPrefs";
@@ -182,50 +184,6 @@ function Glyph({
   return <Icon name="ellipse-outline" size="md" tone={tone} />;
 }
 
-/** One answer card (.opt): radio or square check on the right; picked = ink edge. */
-function OptRow({
-  title,
-  line,
-  checked,
-  multi = false,
-  pill = false,
-  onPress,
-}: {
-  title: string;
-  line?: string;
-  checked: boolean;
-  multi?: boolean;
-  pill?: boolean;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable
-      accessibilityRole={multi ? "checkbox" : "radio"}
-      accessibilityState={{ checked }}
-      accessibilityLabel={line ? `${title}. ${line}` : title}
-      onPress={onPress}
-      press="card"
-      contentClassName={`flex-row items-center gap-4 bg-surface px-4 py-3 ${
-        pill ? "rounded-full" : "rounded-md"
-      } border ${checked ? "border-ink" : "border-line"}`}
-      contentStyle={{ minHeight: pill ? 56 : 60 }}
-    >
-      <View className={`flex-1 gap-1 ${pill ? "items-center" : ""}`}>
-        <Text variant={pill ? "body" : "title"} weight="semibold">
-          {title}
-        </Text>
-        {line ? (
-          <Text variant="label" weight="medium" tone="muted">
-            {line}
-          </Text>
-        ) : null}
-      </View>
-      <OnbMark checked={checked} square={multi} />
-      <PickedRing on={checked} pill={pill} />
-    </Pressable>
-  );
-}
-
 /** A row in a folding group (.arow): glyph, words, square check. */
 const CheckRow = memo(function CheckRow({
   label,
@@ -246,7 +204,7 @@ const CheckRow = memo(function CheckRow({
       accessibilityState={{ checked }}
       accessibilityLabel={label}
       onPress={() => onToggle(label)}
-      press="card"
+      feedback="fill"
       // The prototype's .arow: inset 10/14, a 36 pt icon tile that turns ink
       // when picked, the label bold when picked (audit 0676).
       contentClassName={`flex-row items-center gap-3 py-2 pl-3 pr-4 ${
@@ -665,19 +623,9 @@ function BioPage({ n }: StepPageProps) {
             accessibilityLabel={`Språk: ${langs.join(", ")}`}
           >
             {langs.slice(0, 4).map((l) => (
-              <View key={l} className="rounded-full bg-surfaceMuted px-3 py-1">
-                <Text variant="caption" weight="semibold">
-                  {l}
-                </Text>
-              </View>
+              <Tag key={l} label={l} />
             ))}
-            {langs.length > 4 ? (
-              <View className="rounded-full bg-surfaceMuted px-3 py-1">
-                <Text variant="caption" weight="semibold">
-                  {`+${langs.length - 4}`}
-                </Text>
-              </View>
-            ) : null}
+            {langs.length > 4 ? <Tag label={`+${langs.length - 4}`} /> : null}
           </View>
         ) : null}
         <TextInput
@@ -1274,7 +1222,7 @@ function NatRow({
       accessibilityState={{ checked }}
       accessibilityLabel={label}
       onPress={onPress}
-      press="card"
+      feedback="fill"
       contentClassName="flex-row items-center gap-3 border-b border-line pl-2 pr-1"
       contentStyle={{ minHeight: 52 }}
     >

@@ -97,7 +97,7 @@ describe("buttons and links", () => {
 
   it("the provider buttons share the buttons' radius", () => {
     render(<SocialAuthButtons verb="Logg inn med" onContinue={() => {}} />);
-    const surfaces = screen.UNSAFE_queryAllByProps({ press: "card" });
+    const surfaces = screen.UNSAFE_queryAllByProps({ press: "control" });
     expect(surfaces.length).toBeGreaterThan(0);
     for (const s of surfaces) {
       expect(s.props.contentClassName).toContain("rounded-sm");
