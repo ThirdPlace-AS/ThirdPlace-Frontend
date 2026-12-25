@@ -15,14 +15,13 @@ import {
   type ReviewSort,
 } from "@/components/reviews/reviewSort";
 import {
+  Chip,
   Divider,
   EmptyState,
   Header,
   Icon,
-  LINK_SLOP,
   IconButton,
   ListRow,
-  Pressable,
   Screen,
   SearchBar,
   Sheet,
@@ -140,19 +139,16 @@ export function AllReviewsScreen({ kind }: { kind: "experience" | "place" }) {
                   {reviewCountLabel(count)}
                 </Text>
                 {count > 1 ? (
-                  <Pressable
-                    accessibilityRole="button"
+                  // The outline Chip with its ▾ (design audit 2026-12-25:
+                  // a hand-built pill); Chip brings the 48 dp target.
+                  <Chip
+                    variant="outline"
+                    size="sm"
+                    label={REVIEW_SORT_LABEL[sort]}
+                    trailingIcon="chevron-down"
                     accessibilityLabel={`Sorter: ${REVIEW_SORT_LABEL[sort]}`}
                     onPress={() => setSortOpen(true)}
-                    // 44 pt to the touch (baseline 2026-12-20: 35).
-                    hitSlop={LINK_SLOP}
-                    contentClassName="flex-row items-center gap-1 rounded-full border border-line px-3 py-2"
-                  >
-                    <Text variant="caption" weight="semibold">
-                      {REVIEW_SORT_LABEL[sort]}
-                    </Text>
-                    <Icon name="chevron-down" size="sm" tone="ink" />
-                  </Pressable>
+                  />
                 ) : null}
               </View>
             ) : null}

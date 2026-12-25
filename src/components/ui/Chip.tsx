@@ -30,6 +30,9 @@ export type ChipProps = {
   icon?: IconName;
   /** Drawn before the label instead of an icon (an interest's pin disc). */
   leading?: ReactNode;
+  /** Drawn after the label: a ✕ on a removable chip, a ▾ on one that
+   *  opens a menu (design audit 2026-12-25). */
+  trailingIcon?: IconName;
   disabled?: boolean;
   /** "radio" when the chip is one of a single-choice group. */
   role?: "button" | "radio" | "checkbox";
@@ -50,6 +53,7 @@ export const Chip = memo(function Chip({
   size = "md",
   icon,
   leading,
+  trailingIcon,
   disabled,
   role = "button",
   testID,
@@ -78,6 +82,14 @@ export const Chip = memo(function Chip({
       >
         {label}
       </Text>
+      {trailingIcon ? (
+        <Icon
+          name={trailingIcon}
+          size="sm"
+          tone={filledOn ? "onInk" : "ink"}
+          followText
+        />
+      ) : null}
     </>
   );
   // A plain chip without an action is a label (tags, vibes, interests): no

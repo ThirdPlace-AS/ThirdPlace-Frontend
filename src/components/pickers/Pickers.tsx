@@ -232,7 +232,7 @@ export function UserSearch({
                 <Chip
                   key={p.id}
                   size="sm"
-                  icon="close"
+                  trailingIcon="close"
                   label={p.name}
                   accessibilityLabel={`Fjern ${p.name}`}
                   onPress={() => toggle(p.id)}
