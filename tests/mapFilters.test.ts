@@ -2,10 +2,13 @@ import { describe, expect, it } from "@jest/globals";
 
 import {
   activeExtraFilterCount,
+  appliedFilterChips,
+  applyExperienceFilters,
   applyFilters,
   DEFAULT_FILTERS,
+  DEFAULT_GUESTS,
 } from "@/components/map/services/mapFilters";
-import { places, placeRating } from "@/fixtures";
+import { experiences, places, placeRating } from "@/fixtures";
 
 // The exact id lists below were written for the legacy places (p1–p14);
 // Phase 19 adds catalogue places that may match too, so those lists run on
@@ -123,7 +126,7 @@ describe("applyFilters — Airbnb-style filters", () => {
     );
   });
 
-  it("demo-only axes (where/date/guests) never narrow results", () => {
+  it("where, dates and Hvem never narrow places", () => {
     const res = applyFilters(places, "", {
       ...DEFAULT_FILTERS,
       whereArea: "Frogner",
@@ -175,7 +178,7 @@ describe("activeExtraFilterCount", () => {
     );
   });
 
-  it("counts ratingSort but ignores demo-only where/guests", () => {
+  it("counts ratingSort and Hvem but ignores where", () => {
     expect(
       activeExtraFilterCount({ ...DEFAULT_FILTERS, ratingSort: "best" }),
     ).toBe(1);
@@ -184,9 +187,12 @@ describe("activeExtraFilterCount", () => {
       activeExtraFilterCount({ ...DEFAULT_FILTERS, dateStart: "2026-11-20" }),
     ).toBe(1);
     expect(
+      activeExtraFilterCount({ ...DEFAULT_FILTERS, whereArea: "Frogner" }),
+    ).toBe(0);
+    // Founder 2026-12-25 (#17): Hvem narrows experiences, so it counts.
+    expect(
       activeExtraFilterCount({
         ...DEFAULT_FILTERS,
-        whereArea: "Frogner",
         guests: {
           adults: 2,
           children: 0,
@@ -195,6 +201,45 @@ describe("activeExtraFilterCount", () => {
           pensioners: 0,
         },
       }),
-    ).toBe(0);
+    ).toBe(1);
+  });
+});
+
+describe("Hvem (founder 2026-12-25, controls review #17)", () => {
+  const party = (n: number) => ({
+    ...DEFAULT_FILTERS,
+    guests: { ...DEFAULT_GUESTS, adults: n },
+  });
+  const room = (e: { capacity: number; going: number }) => e.capacity - e.going;
+
+  it("keeps the experiences with room for everyone picked", () => {
+    const all = applyExperienceFilters(experiences, "", DEFAULT_FILTERS);
+    const four = applyExperienceFilters(experiences, "", party(4));
+    expect(four.every((e) => room(e) >= 4)).toBe(true);
+    expect(four.map((e) => e.id).sort()).toEqual(
+      all
+        .filter((e) => room(e) >= 4)
+        .map((e) => e.id)
+        .sort(),
+    );
+    expect(four.length).toBeLessThan(all.length);
+  });
+
+  it("counts every stepper as one person", () => {
+    const mixed = applyExperienceFilters(experiences, "", {
+      ...DEFAULT_FILTERS,
+      guests: { ...DEFAULT_GUESTS, adults: 1, children: 1, infants: 1 },
+    });
+    expect(mixed.map((e) => e.id)).toEqual(
+      applyExperienceFilters(experiences, "", party(3)).map((e) => e.id),
+    );
+  });
+
+  it("shows as one chip that clears every stepper", () => {
+    const one = appliedFilterChips(party(1)).find((c) => c.key === "guests");
+    expect(one?.label).toBe("1 gjest");
+    const three = appliedFilterChips(party(3)).find((c) => c.key === "guests");
+    expect(three?.label).toBe("3 gjester");
+    expect(three?.remove(party(3)).guests).toEqual(DEFAULT_GUESTS);
   });
 });

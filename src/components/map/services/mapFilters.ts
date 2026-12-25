@@ -58,7 +58,10 @@ export const DURATION_NO_CAP =
 // Rating sort for the "Vurdering" section (demo ordering, not a ranking contract).
 export type RatingSort = "best" | "most"; // høyest vurdert | flest anmeldelser
 
-// Demo-only guest counts ("Who?"). No fixture backing → never filters results.
+// "Hvem?" guest counts. Founder 2026-12-25 (controls review #17): the total
+// keeps the experiences with room for everyone (capacity minus going, the
+// same numbers as Ledige plasser); places have no spots and pass. Every
+// stepper counts as one person.
 export type GuestCounts = {
   adults: number;
   children: number;
@@ -66,6 +69,10 @@ export type GuestCounts = {
   students: number;
   pensioners: number;
 };
+/** Everyone picked in Hvem. */
+export const guestTotal = (g: GuestCounts): number =>
+  g.adults + g.children + g.infants + g.students + g.pensioners;
+
 export const DEFAULT_GUESTS: GuestCounts = {
   adults: 0,
   children: 0,
@@ -94,7 +101,7 @@ export type MapFilters = {
   dateStart: string | null;
   dateEnd: string | null;
   dateFlex: 0 | 1; // "± 1 dag" for a picked day (Airbnb's flexible dates)
-  guests: GuestCounts; // "Who?" demo guest counts — does NOT filter
+  guests: GuestCounts; // "Who?": experiences with room for the total
   maxDistanceM: number | null; // null = any distance
   priceMin: number; // NOK, inclusive
   priceMax: number; // NOK, inclusive
@@ -252,8 +259,7 @@ export function applyFilters(
 
 // Count of active filters, Opplevelsestype included (drives the filter badge;
 // nothing else on the map shows the chosen types).
-// Demo-only axes (whereArea / date range / guests) are NOT counted — they don't
-// narrow results, so they must not inflate the badge.
+// whereArea only recenters, so it is NOT counted.
 export function activeExtraFilterCount(f: MapFilters): number {
   return (
     (f.categories.length > 0 || f.interests.length > 0 ? 1 : 0) +
@@ -274,7 +280,8 @@ export function activeExtraFilterCount(f: MapFilters): number {
     (f.time !== null ? 1 : 0) +
     (f.time === null && f.dateStart !== null ? 1 : 0) +
     (f.openNowOnly ? 1 : 0) +
-    (f.hasSpots ? 1 : 0)
+    (f.hasSpots ? 1 : 0) +
+    (guestTotal(f.guests) > 0 ? 1 : 0)
   );
 }
 
@@ -396,6 +403,8 @@ export function applyExperienceFilters(
       if (!hasSessionIn(e, f)) return false;
     } else if (f.time !== null && e.day !== f.time) return false;
     if (f.hasSpots && e.capacity - e.going <= 0) return false;
+    const party = guestTotal(f.guests);
+    if (party > 0 && e.capacity - e.going < party) return false;
     if (q !== "" && !experienceMatchesQuery(e, q) && !"opplevelse".includes(q))
       return false;
     return true;
@@ -418,8 +427,8 @@ export function sortExperiences(
 // ── Applied filters as chips (Phase 18, from the screen benchmark) ──
 // Each narrowing filter, one chip per value, in the words the Filtre sheet
 // uses, with what removing it leaves. Feeds the chips row on the map and the
-// "Fjern «…»" choices when nothing matches. Demo-only axes (Hvor, dates,
-// guests) do not narrow results and get no chip.
+// "Fjern «…»" choices when nothing matches. Hvor only recenters the
+// map and gets no chip.
 export type AppliedFilterChip = {
   key: string;
   label: string;
@@ -512,6 +521,13 @@ export function appliedFilterChips(f: MapFilters): AppliedFilterChip[] {
     (k) => TIME_OF_DAY.find((t) => t.key === k)?.label ?? k,
   );
   each("types", f.types);
+  const party = guestTotal(f.guests);
+  if (party > 0)
+    out.push({
+      key: "guests",
+      label: party === 1 ? "1 gjest" : `${party} gjester`,
+      remove: (g) => ({ ...g, guests: DEFAULT_GUESTS }),
+    });
   if (f.hasSpots)
     out.push({
       key: "hasSpots",

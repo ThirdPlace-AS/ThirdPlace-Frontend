@@ -55,6 +55,7 @@ import { countResults } from "./services/mapFixtureAdapter";
 import {
   DEFAULT_FILTERS,
   DURATION_NO_CAP,
+  guestTotal as partySize,
   type MapFilters,
   PRICE_CEIL,
   PRICE_FLOOR,
@@ -747,12 +748,7 @@ function FilterBody({
     [],
   );
 
-  const guestTotal =
-    draft.guests.adults +
-    draft.guests.children +
-    draft.guests.infants +
-    draft.guests.students +
-    draft.guests.pensioners;
+  const guestTotal = partySize(draft.guests);
   const whenValue =
     draft.dateStart && draft.dateEnd
       ? `${fmtDate(draft.dateStart)} – ${fmtDate(draft.dateEnd)}`
