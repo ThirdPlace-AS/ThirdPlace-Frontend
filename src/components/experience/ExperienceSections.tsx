@@ -665,13 +665,16 @@ export function MeetingMap({
         contentStyle={{ height: h }}
       >
         {uri ? (
-          <Image
-            source={{ uri }}
-            contentFit="cover"
-            cachePolicy="memory-disk"
-            style={StyleSheet.absoluteFill}
-            accessible={false}
-          />
+          <>
+            <Image
+              source={{ uri }}
+              contentFit="cover"
+              cachePolicy="memory-disk"
+              style={StyleSheet.absoluteFill}
+              accessible={false}
+            />
+            <MapCredit />
+          </>
         ) : (
           <View style={StyleSheet.absoluteFill} className="bg-surfaceMuted" />
         )}
@@ -713,9 +716,28 @@ function useStaticMap(
   const scheme = useScheme();
   const token = env.mapboxToken;
   const style = scheme === "dark" ? "dark-v11" : "light-v11";
+  // The image's own credit box is light grey on either style (hard to read
+  // on the dark map, walk 2026-12-25): `attribution=false` drops it and
+  // `MapCredit` draws the same credit in the theme. The wordmark stays.
   return token
-    ? `https://api.mapbox.com/styles/v1/mapbox/${style}/static/${coord[0]},${coord[1]},${zoom},0/${w}x${h}@2x?access_token=${token}`
+    ? `https://api.mapbox.com/styles/v1/mapbox/${style}/static/${coord[0]},${coord[1]},${zoom},0/${w}x${h}@2x?attribution=false&access_token=${token}`
     : null;
+}
+
+/** Mapbox's text credit over a static map (its terms ask for it whenever
+ *  the image's own is turned off). */
+function MapCredit({ bottom = 8 }: { bottom?: number }) {
+  return (
+    <View
+      pointerEvents="none"
+      className="absolute right-2 rounded-xs bg-surface/90 px-1"
+      style={{ bottom }}
+    >
+      <Text variant="caption" tone="muted">
+        © Mapbox © OpenStreetMap
+      </Text>
+    </View>
+  );
 }
 
 function MapPin({ label }: { label: string }) {
@@ -797,13 +819,16 @@ function MapFullScreen({
     >
       <View className="flex-1">
         {uri ? (
-          <Image
-            source={{ uri }}
-            contentFit="cover"
-            cachePolicy="memory-disk"
-            style={StyleSheet.absoluteFill}
-            accessible={false}
-          />
+          <>
+            <Image
+              source={{ uri }}
+              contentFit="cover"
+              cachePolicy="memory-disk"
+              style={StyleSheet.absoluteFill}
+              accessible={false}
+            />
+            <MapCredit bottom={insets.bottom + 4} />
+          </>
         ) : null}
         <View
           pointerEvents="none"

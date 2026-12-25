@@ -3491,6 +3491,19 @@ export const messagesByChat: Record<string, MockMessage[]> = {
   ],
 };
 
+// A chat row's preview is its thread's last message (walk 2026-12-25: c1's
+// row said «… kl 09 ☕», the thread «… kl 09!»). A row that names who wrote
+// it keeps doing so; your own line goes without a name (a new account sees
+// it from someone else, chatMessagesFor). The catalogue's chats are built
+// the same way (catalog/build.ts).
+for (const chat of chats) {
+  const m = messagesByChat[chat.id]?.at(-1);
+  if (!m) continue;
+  const named = /^[^:]+: /.test(chat.last);
+  chat.last =
+    named && !m.mine ? `${m.author.split(" ")[0]}: ${m.text}` : m.text;
+}
+
 export function messagesForChat(chatId: string): MockMessage[] {
   return messagesByChat[chatId] ?? [];
 }

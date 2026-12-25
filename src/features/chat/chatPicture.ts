@@ -6,6 +6,7 @@
 import {
   experienceById,
   groups,
+  people,
   personById,
   placeById,
   type MockChat,
@@ -22,6 +23,24 @@ export function chatIcon(chat: MockChat): IconName | undefined {
     : chat.type === "place" || chat.type === "business"
       ? "cafe-outline"
       : undefined;
+}
+
+const authorPhotos = new Map<string, PhotoSource | undefined>();
+
+/** A message author's photo: the person the display name stands for
+ *  («Sofie» or «Sofie L.» is Sofie Lind), as chat info and the chat list
+ *  draw them (walk 2026-12-25: the thread showed «SO» instead). A name that
+ *  is nobody in `people` keeps its initials. */
+export function authorPhoto(author: string): PhotoSource | undefined {
+  if (authorPhotos.has(author)) return authorPhotos.get(author);
+  const [first, initial] = author.replace(/\./g, "").split(" ");
+  const person = people.find((p) => {
+    const [pFirst, pLast] = p.name.split(" ");
+    return pFirst === first && (!initial || (pLast ?? "").startsWith(initial));
+  });
+  const photo = person?.avatar ? libImage(person.avatar) : undefined;
+  authorPhotos.set(author, photo);
+  return photo;
 }
 
 /** The chat's own picture, when it has one. */

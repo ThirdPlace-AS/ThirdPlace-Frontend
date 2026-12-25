@@ -56,7 +56,7 @@ import { showToast } from "@/components/Toast";
 import { confirmToast } from "@/copy";
 import { joinChat, useJoinedChats } from "@/lib/joinedChats";
 import { goBackOr } from "@/lib/navigation";
-import { chatPicture } from "@/features/chat/chatPicture";
+import { authorPhoto, chatPicture } from "@/features/chat/chatPicture";
 import {
   MessageText,
   messageLinks,
@@ -75,6 +75,7 @@ import {
   type Reply,
   type ThreadMessage,
 } from "@/lib/chatThreads";
+import { useCursorColors } from "@/components/ui/Input";
 import { duration, useThemeColors } from "@/theme";
 import { fontFamilyFor } from "@/theme/fonts";
 
@@ -572,6 +573,7 @@ function Composer({
   onSend: (text: string) => void;
 }) {
   const colors = useThemeColors();
+  const cursor = useCursorColors();
   // «Større tekst» reaches the composer as it does Input (0981).
   const textScale = useInAppTextScale();
   const input = useRef<TextInputInstance>(null);
@@ -612,6 +614,7 @@ function Composer({
             fontFamily: fontFamilyFor("regular"),
             fontSize: 16 * textScale,
           }}
+          {...cursor}
           placeholder="Skriv en melding …"
           placeholderTextColor={colors.muted}
           ref={input}
@@ -884,6 +887,7 @@ const Bubble = memo(function Bubble({
                 <Avatar
                   name={message.author}
                   initials={message.initials}
+                  source={authorPhoto(message.author)}
                   size="sm"
                   decorative
                 />

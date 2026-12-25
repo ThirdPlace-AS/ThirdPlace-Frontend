@@ -10,6 +10,7 @@ import { useThemeColors } from "@/theme";
 
 import { searchFieldClass, searchShellClass } from "./base/input";
 import { Icon } from "./Icon";
+import { useCursorColors } from "./Input";
 import { ICON_SLOP, Pressable } from "./Pressable";
 import { useInAppTextScale } from "./Text";
 
@@ -61,6 +62,7 @@ export function SearchBar({
   maxLength?: number;
 }) {
   const c = useThemeColors();
+  const cursor = useCursorColors();
   const textScale = useInAppTextScale();
   const [focused, setFocused] = useState(false);
   const ring = focusRing && focused;
@@ -101,6 +103,7 @@ export function SearchBar({
           // after the leading icon, as on the map's search bar (0595).
           paddingHorizontal: 0,
         }}
+        {...cursor}
         placeholder={placeholder}
         placeholderTextColor={c.muted}
         value={value}

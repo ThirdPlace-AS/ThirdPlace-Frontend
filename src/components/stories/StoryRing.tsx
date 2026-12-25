@@ -128,12 +128,12 @@ export function StoryCircle({
       <Text
         variant="caption"
         tone={ring === "new" ? "ink" : "muted"}
-        numberOfLines={1}
-        // At larger text «Din historie» ran past the circle's width and
-        // read «Din hist…» (phone walk 2026-12-20, 1.3): the name shrinks to
-        // fit, never below three quarters, before it is cut.
-        adjustsFontSizeToFit
-        minimumFontScale={0.75}
+        // A name wider than the circle («Din historie» at larger text,
+        // phone walk 2026-12-20; a group's name) takes a second line at
+        // the same size: shrinking it to fit drew a group's name far
+        // smaller than Chat's names (walk 2026-12-25; Android ignores
+        // minimumFontScale).
+        numberOfLines={2}
         className="text-center"
         // The circle's button already says the name: TalkBack read the
         // names a second time as their own stops (walk 2026-12-24).

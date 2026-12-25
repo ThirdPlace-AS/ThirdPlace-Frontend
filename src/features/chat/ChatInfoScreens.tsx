@@ -289,10 +289,10 @@ export function ChatInfoScreen() {
             onPress={gate(GUEST_ACTION[a.label] ?? "fortsette", () =>
               act(a.label),
             )}
-            // Each tile as wide as its word, the rest shared out, so
-            // «Opphev demping» stays on one line (design audit 2026-12-25).
-            className="shrink grow"
-            contentClassName={`${cardClass} items-center gap-1 px-2 py-3`}
+            // Equal tiles (walk 2026-12-25: word-wide tiles read uneven);
+            // a long label such as «Opphev demping» takes its second line.
+            className="flex-1"
+            contentClassName={`${cardClass} items-center gap-1 px-1 py-3`}
             press="card"
           >
             {/* Forlat and Blokker take something away: red (HIG review

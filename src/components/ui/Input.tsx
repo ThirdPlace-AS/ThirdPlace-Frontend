@@ -3,6 +3,7 @@
 // shell: no backend behaviour is implied either way).
 import { useId, useState, type ReactNode, type Ref } from "react";
 import {
+  Platform,
   TextInput,
   View,
   type TextInputProps,
@@ -113,6 +114,26 @@ export type InputProps = {
   prefix?: string;
 };
 
+/** The text cursor, its handles and the selection in the theme's ink, not
+ *  the system accent (teal on the emulator, walk 2026-12-25). Android paints
+ *  `selectionColor` as the highlight behind the text, so it gets ink at a
+ *  quarter strength there; iOS tints it itself. Spread on every TextInput. */
+export function useCursorColors(): Pick<
+  TextInputProps,
+  "cursorColor" | "selectionHandleColor" | "selectionColor"
+> {
+  const { ink } = useThemeColors();
+  const highlight =
+    Platform.OS === "ios" || !/^#[0-9a-f]{6}$/i.test(ink ?? "")
+      ? ink
+      : `${ink}40`;
+  return {
+    cursorColor: ink,
+    selectionHandleColor: ink,
+    selectionColor: highlight,
+  };
+}
+
 // Room for the built-in «Vis»/«Skjul» and for the ✕.
 const REVEAL_WIDTH = 72;
 const CLEAR_WIDTH = 48;
@@ -147,6 +168,7 @@ export function Input({
   prefix,
 }: InputProps) {
   const c = useThemeColors();
+  const cursor = useCursorColors();
   const textScale = useInAppTextScale();
   // Android TalkBack reads an edit field's hint (the placeholder) before
   // its content description, so the visible label is also linked as the
@@ -239,6 +261,7 @@ export function Input({
             // The design system's 56 px field; multiline grows from 96.
             { minHeight: multiline ? 96 : 56 },
           ]}
+          {...cursor}
           placeholder={placeholder}
           placeholderTextColor={c.muted}
           value={value}

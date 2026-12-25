@@ -587,7 +587,10 @@ function NotificationRow({
           numberOfLines={3}
           className="flex-1"
         >
-          <Text variant="label">{actor}</Text> {n.text}{" "}
+          {/* A non-breaking space before «·» too: «· 8 t» never starts a
+              line, it goes with the last word (walk 2026-12-25). */}
+          <Text variant="label">{actor}</Text> {n.text}
+          {"\u00A0"}
           <Text variant="label" weight="medium" tone="muted">
             {/* Non-breaking spaces keep "· 3 d" on one line. */}
             {`· ${notificationTimeLabel(n.minutesAgo).replace(/ /g, " ")}`}

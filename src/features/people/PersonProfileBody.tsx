@@ -219,9 +219,15 @@ export function PersonProfileBody({
             <InterestsRow interests={interests} shared={shared} />
             {sharedCount > 0 ? (
               <View className="flex-row items-center gap-1">
-                {/* A ring, as the shared pins wear one (no sparkle glyphs:
-                    DESIGN_SYSTEM.md §3 Icons). */}
-                <Icon name="ellipse-outline" size="sm" tone="ink" />
+                {/* A small pin in the ink ring the shared pins wear (no
+                    sparkle glyphs: DESIGN_SYSTEM.md §3 Icons); a bare ring
+                    read as an empty radio (walk 2026-12-25). */}
+                <View
+                  className="items-center justify-center rounded-full border-2 border-ink"
+                  style={LEGEND_PIN}
+                >
+                  <View className="rounded-full bg-muted" style={LEGEND_DOT} />
+                </View>
                 <Text variant="caption" tone="muted">
                   Felles interesser
                 </Text>
@@ -427,6 +433,10 @@ function InterestsRow({
     </View>
   );
 }
+
+/** «Felles interesser»'s marker: a pin in its ink ring, small. */
+const LEGEND_PIN = { width: 16, height: 16 };
+const LEGEND_DOT = { width: 8, height: 8 };
 
 /** How long a tapped pin's name stays. */
 const NAME_MS = 2500;

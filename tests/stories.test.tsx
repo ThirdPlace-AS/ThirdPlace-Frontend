@@ -280,13 +280,15 @@ describe("profile vitals", () => {
 describe("story rows", () => {
   it("Chat's row: your circle first, then people you follow", () => {
     render(<ChatStoryRow />, { wrapper });
-    // At larger text the name shrinks to fit the circle's width before it
-    // is cut (phone walk 2026-12-20: «Din hist…» at 1.3).
+    // At larger text the name takes a second line rather than being cut
+    // (phone walk 2026-12-20: «Din hist…» at 1.3), at the same size as
+    // every other circle's name (walk 2026-12-25: shrunk to fit, a group's
+    // name drew far smaller).
     const mine = screen.getByText("Din historie", {
       includeHiddenElements: true,
     });
-    expect(mine.props.adjustsFontSizeToFit).toBe(true);
-    expect(mine.props.minimumFontScale).toBe(0.75);
+    expect(mine.props.numberOfLines).toBe(2);
+    expect(mine.props.adjustsFontSizeToFit).toBeFalsy();
     // The circle's button says the name; the caption is not a second stop
     // for a screen reader (TalkBack walk 2026-12-24).
     expect(screen.queryByText("Din historie")).toBeNull();

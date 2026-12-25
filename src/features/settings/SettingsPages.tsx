@@ -741,6 +741,14 @@ export function HelpScreen() {
   );
 }
 
+/** «Blokkert 10. juli» wraps as one piece, never «10. / juli» (walk
+ *  2026-12-25): non-breaking spaces inside the last part of the line. */
+function glueDate(detail: string): string {
+  const parts = detail.split(" · ");
+  const last = parts.pop() ?? "";
+  return [...parts, last.replace(/ /g, "\u00A0")].join(" · ");
+}
+
 // Blokkerte brukere (PDF p21): the shared block list (src/lib/blocked.ts),
 // so a Blokker elsewhere shows up here. Avblokkér / Angre flip the row.
 export function BlockedUsersScreen() {
@@ -764,7 +772,7 @@ export function BlockedUsersScreen() {
             <View key={b.key} className="border-b border-line">
               <ListRow
                 title={b.name}
-                subtitle={b.blocked ? b.detail : "Ikke blokkert"}
+                subtitle={b.blocked ? glueDate(b.detail) : "Ikke blokkert"}
                 trailing={
                   <Button
                     size="sm"
