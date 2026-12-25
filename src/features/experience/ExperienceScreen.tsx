@@ -46,6 +46,12 @@ import {
 } from "@/components/ui";
 import { experienceById, type MockExperience } from "@/fixtures";
 import { PageTopBar } from "@/features/entity/PageTopBar";
+import {
+  ACCEPT_INVITE_PARAM,
+  INVITED_BY_PARAM,
+  acceptsInvite,
+  invitedByFrom,
+} from "@/lib/inviteParam";
 import { goBackOr } from "@/lib/navigation";
 import { useElevation, useRaisedEdge } from "@/theme";
 
@@ -54,7 +60,15 @@ import { useElevation, useRaisedEdge } from "@/theme";
 const JOIN_CARD = 110;
 
 export default function ExperienceScreen() {
-  const { id = "" } = useLocalSearchParams<{ id: string }>();
+  const {
+    id = "",
+    [INVITED_BY_PARAM]: invitedBy,
+    [ACCEPT_INVITE_PARAM]: accept,
+  } = useLocalSearchParams<{
+    id: string;
+    [INVITED_BY_PARAM]?: string;
+    [ACCEPT_INVITE_PARAM]?: string;
+  }>();
   const exp = experienceById(id);
   if (!exp) {
     return (
@@ -70,16 +84,28 @@ export default function ExperienceScreen() {
       </Screen>
     );
   }
-  return <ExperiencePageBody exp={exp} />;
+  return (
+    <ExperiencePageBody
+      exp={exp}
+      invitedBy={invitedByFrom(invitedBy)}
+      acceptInvite={acceptsInvite(accept)}
+    />
+  );
 }
 
 export function ExperiencePageBody({
   exp,
   onBack,
+  invitedBy,
+  acceptInvite = false,
 }: {
   exp: MockExperience;
   /** Set where the page is open in place (Sveip's details). */
   onBack?: () => void;
+  /** Who invited the viewer (a Varsler invite's param). */
+  invitedBy?: string | null;
+  /** Godta on a Varsler invite: answer it on arrival (ExperienceJoinBar). */
+  acceptInvite?: boolean;
 }) {
   const elev = useElevation();
   const insets = useSafeAreaInsets();
@@ -124,6 +150,7 @@ export function ExperiencePageBody({
             <View ref={boxRef}>
               <ExperiencePage
                 exp={exp}
+                invitedBy={invitedBy}
                 onOpen={(t) => setSub([t])}
                 onNavigate={(href: Href) => router.push(href)}
               />
@@ -148,6 +175,7 @@ export function ExperiencePageBody({
           <ExperienceJoinBar
             id={exp.id}
             onManage={() => setSub([{ kind: "host", id: exp.id }])}
+            acceptInvite={acceptInvite}
           />
         </View>
       </View>

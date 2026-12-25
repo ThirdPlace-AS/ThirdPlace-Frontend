@@ -34,8 +34,14 @@
 // reader still hears «ulest»), Instagram's sections (I dag, I går, Siste 7
 // dager, Siste 30 dager, Tidligere), and a place that is the actor shows its
 // own photo in the circle, with no second copy on the right.
+// Walk 4 (user 2026-12-25, Instagram's requests): an invite row has «Godta»
+// and «Avslå» under its sentence. Godta opens the experience page with who
+// invited you and asks it to open its own Bli med (nothing is joined from
+// here); Avslå takes the invite off the list, with Angre in the toast. The
+// row itself opens the page with who invited you; once you are in, the two
+// buttons go.
 // BLOCKED_CONTRACT_GAP: no push, inbox or notification feed exists.
-import { router } from "expo-router";
+import { router, type Href } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { View } from "react-native";
 import { type SwipeableMethods } from "react-native-gesture-handler/ReanimatedSwipeable";
@@ -54,6 +60,7 @@ import { SwipeActionsRow } from "@/features/chat/SwipeActions";
 import { EmptyState } from "@/components/states/StateView";
 import {
   Avatar,
+  Button,
   FollowButton,
   Icon,
   IconButton,
@@ -63,8 +70,10 @@ import {
   Text,
   Pressable as UIPressable,
 } from "@/components/ui";
+import { useExperienceJoin } from "@/components/map/hooks/useExperienceJoin";
 import {
   NOTIFICATION_GROUPS,
+  experienceById,
   notificationGroup,
   notificationTimeLabel,
   type MockNotification,
@@ -76,6 +85,7 @@ import {
   type NotificationEntry,
 } from "@/lib/collapseNotifications";
 import { notificationHref } from "@/lib/entityRoutes";
+import { ACCEPT_INVITE_PARAM, INVITED_BY_PARAM } from "@/lib/inviteParam";
 import {
   isFollower,
   removeFollower,
@@ -232,8 +242,21 @@ function NotificationsContent() {
     router.push(
       entry.items.length > 1 && first.type === "follow"
         ? "/profile/followers"
-        : notificationHref(first.target),
+        : (inviteHref(first) ?? notificationHref(first.target)),
     );
+  };
+  // Godta: the page with who invited you, asked to open its Bli med.
+  const acceptInvite = (n: MockNotification) => {
+    const href = inviteHref(n, true);
+    if (!href) return;
+    markRead(n.id);
+    router.push(href);
+  };
+  // Avslå: off the list at once, Angre in the toast (as Slett).
+  const declineInvite = (n: MockNotification) => {
+    dismiss([n.id]);
+    openRow.current = null;
+    showToast({ ...INVITE_DECLINED, action: undo([n.id]) });
   };
 
   // Nothing left after Filtrer: that empty state says so on its own
@@ -315,6 +338,8 @@ function NotificationsContent() {
                   isFollower(n.target.id)
                     ? n.target.id
                     : null;
+                const invite =
+                  entry.items.length === 1 && inviteHref(n) ? n : null;
                 return (
                   <SwipeRow
                     key={entry.key}
@@ -338,6 +363,14 @@ function NotificationsContent() {
                                 isGuest
                                   ? setSignIn(true)
                                   : toggleFollow(person),
+                            }
+                          : undefined
+                      }
+                      invite={
+                        invite
+                          ? {
+                              onAccept: () => acceptInvite(invite),
+                              onDecline: () => declineInvite(invite),
                             }
                           : undefined
                       }
@@ -386,6 +419,26 @@ function NotificationsContent() {
 
 // What you have not read yet, above the time groups.
 const NEW_GROUP = "Nye";
+
+// Avslå's confirmation. BLOCKED_CONTRACT_GAP: declines the invite on this
+// phone only; nobody is told.
+const INVITE_DECLINED = {
+  title: "Invitasjonen er avslått",
+  icon: "close-circle-outline",
+} as const;
+
+/** An invite's page, with who invited you (and, for Godta, the ask to open
+ *  Bli med); null for any other notice. */
+function inviteHref(n: MockNotification, accept = false): Href | null {
+  if (n.type !== "invite" || n.target.kind !== "experience") return null;
+  const by = notificationPerson(n)?.id;
+  const params = [
+    ...(by ? [`${INVITED_BY_PARAM}=${encodeURIComponent(by)}`] : []),
+    ...(accept ? [`${ACCEPT_INVITE_PARAM}=1`] : []),
+  ];
+  const base = `/experience/${n.target.id}`;
+  return (params.length ? `${base}?${params.join("&")}` : base) as Href;
+}
 
 // A row that swipes left to show «…» and Slett (0561), in the same tiles as
 // the Chat tab's rows (design audit 2026-12-25). Screen readers get the same
@@ -436,6 +489,8 @@ function SwipeRow({
 const FACE = { width: 56, height: 56 };
 const STACK = FACE;
 const THUMB = { width: 40, height: 56 };
+// Where a row's words start: the face and the row's 16 gap (gap-4).
+const TEXT_INSET = FACE.width + 16;
 
 // The actor's photo, or two overlapping on a row of several people, as
 // Instagram draws them (0874), in one 56 px square so the words line up.
@@ -529,6 +584,7 @@ function NotificationRow({
   onMore,
   onDelete,
   follow,
+  invite,
 }: {
   n: MockNotification;
   /** The next person on a collapsed row; their photo sits behind. */
@@ -543,6 +599,8 @@ function NotificationRow({
   /** Slett, for a screen reader (the swipe shows it to the eye). */
   onDelete?: () => void;
   follow?: { following: boolean; onPress: () => void };
+  /** An invite's Godta and Avslå, under the sentence. */
+  invite?: { onAccept: () => void; onDecline: () => void };
 }) {
   const thumb: PhotoSource | undefined = follow
     ? undefined
@@ -559,7 +617,7 @@ function NotificationRow({
     ...(onMore ? [{ name: "more", label: "Flere valg" }] : []),
     ...(onDelete ? [{ name: "delete", label: "Slett" }] : []),
   ];
-  return (
+  const row = (
     <View className="flex-row items-center gap-3">
       <UIPressable
         accessibilityRole="button"
@@ -620,6 +678,59 @@ function NotificationRow({
           followLabel="Følg tilbake"
         />
       ) : null}
+    </View>
+  );
+  if (!invite || n.target.kind !== "experience") return row;
+  return (
+    <View>
+      {row}
+      <InviteActions
+        experienceId={n.target.id}
+        actor={n.actorName}
+        {...invite}
+      />
+    </View>
+  );
+}
+
+// Godta (ink) and Avslå (grey) under an invite's sentence, lined up with
+// its words, as Instagram's requests; siblings of the row's tap area, never
+// inside it. Gone once you are in; on the waiting list they stay (the page
+// then offers what it offers there).
+function InviteActions({
+  experienceId,
+  actor,
+  onAccept,
+  onDecline,
+}: {
+  experienceId: string;
+  actor: string;
+  onAccept: () => void;
+  onDecline: () => void;
+}) {
+  const [state] = useExperienceJoin(
+    experienceId,
+    experienceById(experienceId)?.status === "joined" ? "joined" : "none",
+  );
+  if (state === "joined") return null;
+  return (
+    <View className="flex-row gap-2 pb-2" style={{ marginLeft: TEXT_INSET }}>
+      <Button
+        label="Godta"
+        size="sm"
+        variant="ink"
+        fullWidth={false}
+        accessibilityLabel={`Godta invitasjonen fra ${actor}`}
+        onPress={onAccept}
+      />
+      <Button
+        label="Avslå"
+        size="sm"
+        variant="secondary"
+        fullWidth={false}
+        accessibilityLabel={`Avslå invitasjonen fra ${actor}`}
+        onPress={onDecline}
+      />
     </View>
   );
 }

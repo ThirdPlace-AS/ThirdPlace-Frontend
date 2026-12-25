@@ -64,14 +64,17 @@ import {
   chatForExperience,
   chats,
   groupById,
+  personById,
   placeById,
   ratingOf,
   reviewsForExperience,
   type MockExperience,
+  type MockPerson,
 } from "@/fixtures";
 import { isHostedByMe, useCreatedVersion } from "@/fixtures/created";
 import { libImage } from "@/fixtures/images";
 import { formatRating, membersLabel, reviewCountLabel } from "@/lib/format";
+import { useMapInvitedBy } from "@/lib/inviteParam";
 import { useElevation, useRaisedEdge } from "@/theme";
 
 import { useExperienceJoin } from "../map/hooks/useExperienceJoin";
@@ -112,6 +115,10 @@ export type ExperiencePageProps = {
   /** Leaves out the photo gallery (Sveip's details show the card's photo
    *  above the page). */
   hideGallery?: boolean;
+  /** Who invited the viewer (a person id, from a Varsler invite's
+   *  `invitedBy` param): «<Name> inviterte deg» at the top of the body.
+   *  The map's page sheet leaves it out and reads the map's open invite. */
+  invitedBy?: string | null;
   /** Legg til's last step (review PR-07, 0525): the page as others will see
    *  it, built from the draft. Nothing that acts is shown (join, chat,
    *  reviews, report, other experiences); each part has «Endre», which goes
@@ -123,6 +130,26 @@ export type ExperiencePageProps = {
     afterTitle?: ReactNode;
   };
 };
+
+/** «<Name> inviterte deg» over the title of an experience opened from a
+ *  Varsler invite (walk 4, user 2026-12-25: «Invite Godta/Avslå»). */
+function InvitedBy({ person }: { person: MockPerson }) {
+  return (
+    <View
+      accessible
+      accessibilityLabel={`${person.name} inviterte deg`}
+      className="flex-row items-center justify-center gap-2"
+    >
+      <Avatar
+        name={person.name}
+        source={libImage(person.avatar)}
+        size="sm"
+        decorative
+      />
+      <Text variant="label">{`${person.name} inviterte deg`}</Text>
+    </View>
+  );
+}
 
 /** The parts of an experience the Add wizard edits, one step each. */
 export type ExperiencePart =
@@ -194,8 +221,13 @@ export function ExperiencePage({
   onNavigate,
   hideGallery = false,
   preview,
+  invitedBy,
 }: ExperiencePageProps) {
   const elev = useElevation();
+  const mapInviter = useMapInvitedBy(exp.id);
+  const inviter = preview
+    ? undefined
+    : personById(invitedBy ?? mapInviter ?? undefined);
   // In the map sheet: the open shows the gallery (what the peek shows), the
   // first rows come once the sheet rests, the rest a moment later (0381).
   const first = useSheetStageFirst();
@@ -291,6 +323,8 @@ export function ExperiencePage({
             ]}
           />
         ) : null}
+
+        {first && inviter ? <InvitedBy person={inviter} /> : null}
 
         {/* Title block, centred as in the reference: the 26 px title, the
             description and rating line at Airbnb's smaller sizes, 12 apart

@@ -1,5 +1,5 @@
 import { router, type Href } from "expo-router";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 
 import {
@@ -41,9 +41,13 @@ import { useGuestMode } from "../hooks/useGuestMode";
 export function ExperienceJoinBar({
   id,
   onManage,
+  acceptInvite = false,
 }: {
   id: string;
   onManage?: () => void;
+  /** Godta on a Varsler invite (walk 4, 2026-12-25): answer it once on
+   *  arrival, as a press on the primary button would. */
+  acceptInvite?: boolean;
 }) {
   const experience = experienceById(id);
   const [user, setUser] = useExperienceJoin(
@@ -64,6 +68,32 @@ export function ExperienceJoinBar({
   const [confirm, setConfirm] = useState<
     "leave" | "leaveWaitlist" | "waitlist" | "pay" | "joined" | null
   >(null);
+  // Godta: once, after the page has arrived (a sheet opened during the push
+  // waits behind it). Only from no answer yet; a host, a cancelled date or a
+  // viewer already in or on the waiting list sees the page as it is. A guest
+  // never gets here (Varsler is locked), but would get the sign-in prompt.
+  const accepted = useRef(false);
+  const latest = useRef({ experience, user, isGuest, session, setUser });
+  useEffect(() => {
+    latest.current = { experience, user, isGuest, session, setUser };
+  });
+  useEffect(() => {
+    if (!acceptInvite || accepted.current) return;
+    accepted.current = true;
+    const timer = setTimeout(() => {
+      const now = latest.current;
+      const exp = now.experience;
+      if (!exp || now.user !== "none" || isHostedByMe(id)) return;
+      if (exp.status === "cancelled") return;
+      if (now.isGuest) return setPromptOpen(true);
+      if (seatsAt(exp, now.session, false).left <= 0)
+        return setConfirm("waitlist");
+      if (exp.priceNok) return setConfirm("pay");
+      setConfirm("joined");
+      setTimeout(() => now.setUser("joined"), presentation.enter);
+    }, presentation.enter + 200);
+    return () => clearTimeout(timer);
+  }, [acceptInvite, id]);
   if (!experience) return null;
 
   const gated = (run: () => void) => () =>
@@ -77,6 +107,10 @@ export function ExperienceJoinBar({
     setConfirm("joined");
     setTimeout(() => setUser("joined"), presentation.enter);
   };
+  // The date and time stay one unit on the card (walk 4, 2026-12-25: «søn.
+  // 27. / des. 18.00» broke inside the date): non-breaking spaces, and the
+  // line shrinks a little rather than wrap. The spoken label keeps `when`.
+  const whenShown = when.replace(/ /g, "\u00A0");
   // Places left at the picked time (the viewer's own seat counts once joined).
   const { left } = seatsAt(experience, session, user === "joined");
   const hosting = isHostedByMe(id);
@@ -164,20 +198,34 @@ export function ExperienceJoinBar({
               hitSlop={LINK_SLOP}
               className="self-start"
             >
-              <Text variant="caption" weight="semibold" numberOfLines={2}>
+              {/* Waitlisted: «Venteliste ·» may take a line of its own,
+                  the date and time stay together on the next. */}
+              <Text
+                variant="caption"
+                weight="semibold"
+                numberOfLines={user === "waitlisted" ? 2 : 1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.85}
+              >
                 {/* Joined: the date only; «Du er med» above and the
                     ink «Til samtalen» say you are in, the a11y label
                     still does (phone walk 2026-12-24: it wrapped). */}
-                {user === "joined"
-                  ? when
-                  : user === "waitlisted"
-                    ? `Venteliste · ${when}`
-                    : when}
+                {user === "waitlisted"
+                  ? `Venteliste · ${whenShown}`
+                  : whenShown}
               </Text>
             </UIPressable>
           ) : (
-            <Text variant="caption" tone="muted" numberOfLines={2}>
-              {when}
+            // A cancelled time keeps its date whole; with no session the
+            // listing's own text may run long and wraps as before.
+            <Text
+              variant="caption"
+              tone="muted"
+              numberOfLines={2}
+              adjustsFontSizeToFit={session !== undefined}
+              minimumFontScale={0.85}
+            >
+              {session ? whenShown : when}
             </Text>
           )}
           {user === "none" ? (

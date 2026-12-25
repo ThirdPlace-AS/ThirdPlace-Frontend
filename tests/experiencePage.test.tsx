@@ -48,6 +48,7 @@ import {
   experienceById,
   experiences,
   experiencesHostedBy,
+  people,
   placeById,
   ratingOf,
   reviewsForExperience,
@@ -146,6 +147,15 @@ describe("ExperiencePage", () => {
     expect(new Set(chips.map((c) => c.toLowerCase())).size).toBe(chips.length);
   });
 
+  it("an invite names who sent it at the top (walk 4, 2026-12-25)", () => {
+    const friend = people[0]!;
+    renderPage({ invitedBy: friend.id });
+    expect(screen.getByLabelText(`${friend.name} inviterte deg`)).toBeTruthy();
+    screen.unmount();
+    renderPage();
+    expect(screen.queryByText(/inviterte deg/)).toBeNull();
+  });
+
   it("opens sub-views and pages", () => {
     const onOpen = jest.fn();
     const onNavigate = jest.fn();
@@ -236,6 +246,34 @@ describe("ExperiencePage", () => {
       expect(screen.getByLabelText(/Du er påmeldt/)).toBeTruthy();
     } finally {
       act(() => resetExperienceJoins());
+      jest.useRealTimers();
+    }
+  });
+
+  // Walk 4 (user 2026-12-25): Godta on a Varsler invite answers it on
+  // arrival, as a press on Bli med would; once, and only after the page is up.
+  it("an accepted invite opens «Du er med» once the page has arrived", () => {
+    jest.useFakeTimers();
+    try {
+      render(<ExperienceJoinBar id="e1" acceptInvite />, { wrapper });
+      expect(screen.queryByText("Du er med")).toBeNull();
+      act(() => jest.advanceTimersByTime(1000));
+      expect(screen.getByText("Du er med")).toBeTruthy();
+      act(() => jest.advanceTimersByTime(400));
+      expect(screen.getByLabelText(/Du er påmeldt/)).toBeTruthy();
+    } finally {
+      act(() => resetExperienceJoins());
+      jest.useRealTimers();
+    }
+  });
+
+  it("without the invite param the page answers nothing by itself", () => {
+    jest.useFakeTimers();
+    try {
+      render(<ExperienceJoinBar id="e1" />, { wrapper });
+      act(() => jest.advanceTimersByTime(1000));
+      expect(screen.queryByText("Du er med")).toBeNull();
+    } finally {
       jest.useRealTimers();
     }
   });
