@@ -22,7 +22,7 @@ import { useThemeColors } from "@/theme";
 // renderBackdrop stays one function (a new one remounted the backdrop).
 
 export type BackdropState = {
-  /** Catches taps (and closes the sheet) only at rest above the peek. */
+  /** Catches taps (and closes the sheet) only at rest at the top snap. */
   touchable: boolean;
   /** Screen-reader props: "Lukk" over the map, silent under the page. */
   a11y: {
@@ -50,12 +50,14 @@ function RestingBackdropComponent({
   const silent = a11y.accessible === false;
   const { close } = useBottomSheet();
   const c = useThemeColors();
-  // Same fade as gorhom's backdrop: clear at the peek, full at the middle.
+  // Clear up to the middle snap, so the map stays live there like Google
+  // and Apple Maps (founder 2026-12-25, controls review #42); it dims only
+  // on the way to the top snap.
   const fade = useAnimatedStyle(() => ({
     opacity: interpolate(
       animatedIndex.value,
-      [-1, 0, 1],
-      [0, 0, OPACITY],
+      [-1, 0, 1, 2],
+      [0, 0, 0, OPACITY],
       Extrapolation.CLAMP,
     ),
   }));

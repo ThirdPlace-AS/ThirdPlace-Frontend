@@ -126,7 +126,8 @@ const BACKDROP_SILENT = {
 
 // Google-Maps-style expandable detail sheet (@gorhom/bottom-sheet) with three
 // snaps — peek, mid, full. Marker taps open it at the peek; the user drags up
-// for more or pulls down to dismiss. Above the peek a backdrop dims the map.
+// for more or pulls down to dismiss. The map stays live at the peek and the
+// middle snap (founder 2026-12-25, #42); a backdrop dims it towards the top.
 // Drilling in (reviews, attendees, …) swaps content on the in-sheet stack.
 //
 // Experiences (Phase 11 G5, the founder's reference video) and places of
@@ -491,15 +492,16 @@ export const MapDetailSheet = memo(
     // first rows mount once the sheet has come to rest at a snap (onChange),
     // or after STAGE_FALLBACK_MS should no snap event come; the rest a
     // moment later. Pushed views render everything (the sheet is open).
-    // The backdrop catches taps only at rest above the peek (0577): set here,
-    // when the sheet has stopped, never mid-drag.
+    // The backdrop catches taps only at rest at the top snap (0577; the
+    // middle snap leaves the map live since 2026-12-25): set here, when the
+    // sheet has stopped, never mid-drag.
     const [backdropTouchable, setBackdropTouchable] = useState(false);
     const lastSnap = useRef(-1);
     const handleSnap = useCallback(
       (i: number) => {
         if (pageCapable && lastSnap.current === 2 && i === 1) onCollapse?.();
         lastSnap.current = i;
-        setBackdropTouchable(i >= 1);
+        setBackdropTouchable(i >= 2);
         if (i >= 0) {
           setSettledKey(rootKeyRef.current);
           resting.current = true;
