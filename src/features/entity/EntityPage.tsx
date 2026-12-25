@@ -14,11 +14,16 @@ import { routeFor } from "@/lib/entityRoutes";
 import { goBackOr } from "@/lib/navigation";
 import { useElevation, useRaisedEdge } from "@/theme";
 
+// A content page's body (DESIGN_SYSTEM.md "Hierarchy and page layout"):
+// 24 at the sides, as the place and experience pages.
+const CONTENT_BODY = "grow px-6 pb-12 pt-4";
+
 export function EntityPage({
   title,
   missing,
   trailing,
   footer,
+  content = false,
   children,
 }: {
   /** The page's one action as a floating card at the bottom, as on an
@@ -29,6 +34,10 @@ export function EntityPage({
   trailing?: ReactNode;
   /** Shown instead of the content when the id is unknown. */
   missing?: string;
+  /** A content page (community, enterprise): 24 at the sides and the
+   *  children's own 32 between sections; the group page keeps the
+   *  utility body. */
+  content?: boolean;
   /** Render prop: the page content, given a push that routes whole entities
    *  and opens everything else in the page's sheet. */
   children: (push: PushFn) => ReactNode;
@@ -57,7 +66,7 @@ export function EntityPage({
         />
       ) : (
         <ScrollView
-          contentContainerClassName={pageBody.blocks}
+          contentContainerClassName={content ? CONTENT_BODY : pageBody.blocks}
           // The last section ends 24 above the floating card.
           contentContainerStyle={
             withFooter ? { paddingBottom: footerH + 24 } : undefined

@@ -16,13 +16,13 @@ import { DiscardChangesSheet } from "@/components/DiscardChangesSheet";
 import { UserSearch } from "@/components/pickers/Pickers";
 import { showToast } from "@/components/Toast";
 import {
-  FormPage,
-  Icon,
-  Pressable as UIPressable,
-  Text,
   Button,
+  Chip,
   ChipGroup,
+  Field,
+  FormPage,
   Input,
+  Text,
 } from "@/components/ui";
 import { confirmToast } from "@/copy";
 import { CHAT_ACCESS_LABEL, type MockChatAccess } from "@/fixtures";
@@ -31,9 +31,6 @@ import { touchChat } from "@/lib/chatThreads";
 import { goBackOr } from "@/lib/navigation";
 import { useConfirmLeave } from "@/lib/useConfirmLeave";
 
-// A member chip is about 36 pt tall; 4 pt above and below make 44 (HIG
-// review CREATE-06), and wrapped rows sit 8 pt apart, so the areas only meet.
-const MEMBER_SLOP = { top: 4, bottom: 4 } as const;
 // What is missing, said under the button and on the field (HIG review
 // CREATE-07), as the Legg til wizard does.
 const NAME_HINT = "Gi chatten et navn.";
@@ -99,49 +96,36 @@ export default function NewChatScreen() {
         </View>
       }
     >
-      <View className="gap-2">
-        <Text variant="label">Medlemmer</Text>
-        {members.length ? (
-          // One chip per member; a tap takes a wrong pick out again (HIG
-          // review CREATE-06, 0846: the plain "Anna, Per" line could not).
-          <View className="flex-row flex-wrap gap-2">
-            {members.map((m) => (
-              <UIPressable
-                key={m.id}
-                accessibilityRole="button"
-                accessibilityLabel={`Fjern ${m.name}`}
-                hitSlop={MEMBER_SLOP}
-                onPress={() =>
-                  setMembers((list) => list.filter((x) => x.id !== m.id))
-                }
-                contentClassName="flex-row items-center gap-2 rounded-full border border-edge bg-surfaceMuted px-3 py-2"
-              >
-                <Text variant="caption" weight="semibold">
-                  {m.name}
-                </Text>
-                <Icon name="close" size="sm" tone="muted" />
-              </UIPressable>
-            ))}
-          </View>
-        ) : null}
-        <UIPressable
-          accessibilityRole="button"
-          onPress={() => setSearch(true)}
-          className="self-start"
-          contentClassName="flex-row items-center gap-2 rounded-full border border-line bg-surface px-3 py-2"
-          press="card"
-        >
-          <Icon name="person-add-outline" size="sm" tone="ink" />
-          <Text variant="label" weight="medium">
-            Legg til
-          </Text>
-        </UIPressable>
+      <Field label="Medlemmer">
+        {/* One chip per member; a tap takes a wrong pick out again (HIG
+            review CREATE-06, 0846: the plain "Anna, Per" line could not).
+            «Legg til» ends the row, as Rediger profil's «+ Legg til». */}
+        <View className="flex-row flex-wrap gap-2">
+          {members.map((m) => (
+            <Chip
+              key={m.id}
+              label={m.name}
+              variant="outline"
+              icon="close"
+              accessibilityLabel={`Fjern ${m.name}`}
+              onPress={() =>
+                setMembers((list) => list.filter((x) => x.id !== m.id))
+              }
+            />
+          ))}
+          <Chip
+            label="Legg til"
+            variant="outline"
+            icon="person-add-outline"
+            onPress={() => setSearch(true)}
+          />
+        </View>
         {direct ? (
           <Text variant="caption" tone="muted">
             Én person blir en direkte melding. Legg til flere for en gruppechat.
           </Text>
         ) : null}
-      </View>
+      </Field>
       {direct ? null : (
         <>
           <Input

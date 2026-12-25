@@ -118,7 +118,7 @@ function YouRow({
       accessibilityRole="button"
       accessibilityLabel={`${name}, deg`}
       onPress={onPress}
-      press="card"
+      feedback="fill"
       contentClassName="min-h-target flex-row items-center gap-3 py-1"
     >
       <Avatar name={name} source={avatar} size="md" decorative />

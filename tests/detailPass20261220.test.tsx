@@ -77,11 +77,13 @@ describe("group page", () => {
 });
 
 describe("community and enterprise pages", () => {
-  it("name the kind in the bar, one name heading, and offer Del", () => {
+  it("an empty bar, one name heading, and offer Del", () => {
     const c = communities[0]!;
     mockParams = { id: c.id };
     render(<CommunityScreen />, { wrapper });
-    expect(screen.getByText("Fellesskap")).toBeTruthy();
+    // Design audit 2026-12-25: an empty bar as on the enterprise page; the
+    // kind is in the account line.
+    expect(screen.queryByText("Fellesskap")).toBeNull();
     // The story bubble in Historier keeps its caption; one heading names it.
     expect(screen.getAllByRole("header", { name: c.name })).toHaveLength(1);
     expect(screen.getByLabelText("Del")).toBeTruthy();

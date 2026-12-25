@@ -11,6 +11,8 @@ import {
   LINK_SLOP,
   ListRow,
   Pressable as UIPressable,
+  ProgressBar,
+  Section,
   Text,
 } from "@/components/ui";
 import { experienceById, placeById, sessionsFor } from "@/fixtures";
@@ -93,17 +95,13 @@ function StepsCard({
               {done} av {total}
             </Text>
           </View>
-          <View
-            accessibilityRole="progressbar"
-            accessibilityLabel={title}
-            accessibilityValue={{ min: 0, max: total, now: done }}
-            className="h-1 overflow-hidden rounded-full bg-surfaceMuted"
-          >
-            <View
-              className="h-full rounded-full bg-ink"
-              style={{ width: `${(done / total) * 100}%` }}
-            />
-          </View>
+          {/* The figures are beside it and in the row's label. */}
+          <ProgressBar
+            tone="ink"
+            inset={0}
+            fill={total > 0 ? done / total : 0}
+            decorative
+          />
         </View>
         <Icon
           name={open ? "chevron-up" : "chevron-down"}
@@ -112,7 +110,7 @@ function StepsCard({
         />
       </UIPressable>
       {open ? (
-        <View className="border-t border-line px-2 pb-1">
+        <View className="border-t border-line pb-1">
           {rows.map((r) => (
             <ListRow
               key={r.key}
@@ -153,21 +151,19 @@ export function NextPlanCard() {
     .filter(Boolean)
     .join(", ");
   return (
-    <View className="gap-2">
-      <View className="flex-row items-center justify-between">
-        <Text variant="title" accessibilityRole="header">
-          Neste plan
-        </Text>
+    <Section
+      title="Neste plan"
+      trailing={
         <UIPressable
           accessibilityRole="link"
           hitSlop={LINK_SLOP}
+          feedback="dim"
           onPress={() => router.push("/plans")}
         >
-          <Text variant="label" tone="ember">
-            Alle planer
-          </Text>
+          <Text variant="label">Alle planer</Text>
         </UIPressable>
-      </View>
+      }
+    >
       {/* A ticket (user 2026-12-19: «the other ticket style option»): the
           day on a stub at the left, a perforated edge with a notch top and
           bottom, then the title, time and place, the countdown and the
@@ -199,7 +195,7 @@ export function NextPlanCard() {
           </View>
         </View>
       </UIPressable>
-    </View>
+    </Section>
   );
 }
 

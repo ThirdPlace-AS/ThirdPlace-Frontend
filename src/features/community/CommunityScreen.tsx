@@ -66,9 +66,11 @@ export default function CommunityScreen() {
 
   return (
     <EntityPage
-      // The name is in the account header just below (review 2026-12-19,
-      // Detail #16); the bar says what kind of page it is and offers Del.
-      title="Fellesskap"
+      // An empty bar, as Enterprise's and the photo-led pages: the name is
+      // in the account header just below (review 2026-12-19, Detail #16)
+      // and «Fellesskap» in its kind line (design audit 2026-12-25).
+      title=""
+      content
       trailing={
         com ? (
           <ShareButton
@@ -80,7 +82,7 @@ export default function CommunityScreen() {
     >
       {() =>
         com ? (
-          <View className="gap-6">
+          <View className="gap-8">
             <Gallery
               photos={[
                 libImage(com.cover),

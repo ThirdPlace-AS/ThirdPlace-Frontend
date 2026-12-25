@@ -55,6 +55,7 @@ export default function EnterpriseScreen() {
       // account header just below (Detail #16), and the role word «Enterprise»
       // in its line (business review 2026-12-25, B-44).
       title=""
+      content
       trailing={
         ent ? (
           <ShareButton
@@ -66,7 +67,7 @@ export default function EnterpriseScreen() {
     >
       {() =>
         ent ? (
-          <View className="gap-6">
+          <View className="gap-8">
             {places.length > 0 ? (
               <Gallery
                 photos={places.map((p) => libImage(coverForPlace(p)))}

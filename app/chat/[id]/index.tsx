@@ -389,7 +389,7 @@ export default function ChatThreadScreen() {
           accessibilityRole="link"
           accessibilityLabel={`Festet: ${pinned.title}. Åpne opplevelsen`}
           onPress={() => router.push(`/experience/${pinned.id}` as Href)}
-          press="card"
+          feedback="fill"
           contentClassName="flex-row items-center gap-2 border-b border-line px-gutter py-3"
         >
           {/* layout review 2026-12-24: the pin says «Festet» (the a11y label
@@ -487,11 +487,10 @@ export default function ChatThreadScreen() {
             onScrollBeginDrag={() => setMenuFor(null)}
             keyboardShouldPersistTaps="handled"
             ListEmptyComponent={
-              <View className="flex-1 items-center justify-center py-10">
-                <Text variant="caption" tone="muted" className="text-center">
-                  Ingen meldinger ennå.
-                </Text>
-              </View>
+              <EmptyState
+                icon="chatbubbles-outline"
+                title="Ingen meldinger ennå"
+              />
             }
             renderItem={renderItem}
             ListFooterComponent={
@@ -1061,7 +1060,7 @@ function BarAction({
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
-      press="small"
+      feedback="fill"
       contentClassName="min-h-target flex-row items-center gap-3 px-4"
     >
       <Icon name={icon} size="md" tone={tone} />

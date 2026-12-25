@@ -5,11 +5,7 @@
 // it larger with the chat's actions (ChatPeek, user 2026-11-26; "Vis bilde"
 // for screen readers). The same quick actions sit behind a swipe to the
 // left (ChatSwipe; HIG review CREATE-19), for people who do not hold.
-import { useRef, type ReactNode } from "react";
 import { Pressable, View, type HostInstance } from "react-native";
-import ReanimatedSwipeable, {
-  type SwipeableMethods,
-} from "react-native-gesture-handler/ReanimatedSwipeable";
 
 import {
   useTitleWrap,
@@ -19,7 +15,6 @@ import {
   Pressable as UIPressable,
   type Rect,
   Text,
-  type IconName,
 } from "@/components/ui";
 import type { MockChat } from "@/fixtures";
 import { unreadOf, useChatReads } from "@/lib/chatReads";
@@ -27,6 +22,7 @@ import { chatDraft } from "@/lib/chatDrafts";
 import { useIsChatMuted } from "@/lib/mutedChats";
 
 import { chatIcon, chatPicture } from "./chatPicture";
+import { SwipeActionsRow, type SwipeAction } from "./SwipeActions";
 
 export { chatIcon };
 
@@ -79,7 +75,9 @@ export function ChatRow({
         if (name === "longpress") onLongPress?.();
         else if (name === "picture") onPicturePress?.(null);
       }}
-      press="card"
+      // A full-width row: the ink wash, not a scale (design audit
+      // 2026-12-25).
+      feedback="fill"
       // A flat row with a 56 dp picture, as Instagram's, WhatsApp's and
       // Messenger's inboxes (user 2026-12-25, «optimize the hierarchy and
       // layout»): the picture and the bold unread name carry the row, no card
@@ -160,68 +158,8 @@ export function ChatRow({
   );
 }
 
-const ACTION_W = 72;
+export type { SwipeAction };
 
-export type SwipeAction = {
-  /** What a screen reader says ("Fest øverst"). */
-  label: string;
-  /** The word under the icon ("Fest"). */
-  short: string;
-  icon: IconName;
-  onPress: () => void;
-};
-
-/** A chat row with its quick actions behind a swipe to the left, as in the
- *  notifications list. One row open at a time through `onOpen`. */
-export function ChatSwipe({
-  actions,
-  onOpen,
-  children,
-}: {
-  actions: readonly SwipeAction[];
-  onOpen: (row: SwipeableMethods) => void;
-  children: ReactNode;
-}) {
-  const ref = useRef<SwipeableMethods>(null);
-  return (
-    <ReanimatedSwipeable
-      ref={ref}
-      friction={1.5}
-      rightThreshold={ACTION_W / 2}
-      overshootRight={false}
-      onSwipeableWillOpen={() => {
-        if (ref.current) onOpen(ref.current);
-      }}
-      renderRightActions={() => (
-        // Behind the row and the same as its "Flere valg" action, so a
-        // screen reader does not meet them twice.
-        <View
-          className="flex-row gap-2 pl-2"
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-        >
-          {actions.map((a) => (
-            <Pressable
-              key={a.label}
-              accessibilityRole="button"
-              accessibilityLabel={a.label}
-              onPress={() => {
-                ref.current?.close();
-                a.onPress();
-              }}
-              className="items-center justify-center gap-1 rounded-md bg-surfaceMuted"
-              style={{ width: ACTION_W }}
-            >
-              <Icon name={a.icon} size="md" tone="ink" />
-              <Text variant="caption" weight="semibold" numberOfLines={1}>
-                {a.short}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
-      )}
-    >
-      {children}
-    </ReanimatedSwipeable>
-  );
-}
+/** A chat row with its quick actions behind a swipe to the left, in the
+ *  same tiles as the notifications list (SwipeActionsRow). */
+export const ChatSwipe = SwipeActionsRow;

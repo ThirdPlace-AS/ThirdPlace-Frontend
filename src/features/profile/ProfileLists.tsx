@@ -6,9 +6,13 @@ import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { MiniPin } from "@/components/map/MiniPin";
 import { Stars } from "@/components/reviews/ReviewCard";
 import {
+  Badge,
+  cardClass,
+  EmptyState,
   Icon,
   type IconName,
   Pressable as UIPressable,
+  Section,
   Text,
 } from "@/components/ui";
 import { tagIcon } from "@/components/swipe/SwipeCard";
@@ -17,6 +21,7 @@ import { type PublicExperience } from "@/features/people/PersonProfileBody";
 import { HOSTING_NOTE, useMyPlans } from "@/lib/myPlans";
 import { useViewer } from "@/lib/newAccount";
 import { clock, dayLabel, monthShort } from "@/lib/dates";
+import { cn } from "@/lib/utils";
 import { whenLabel } from "@/lib/whenLabel";
 import { coverForPlace, libThumb } from "@/fixtures/images";
 import { gutterPx } from "@/theme";
@@ -36,18 +41,10 @@ function experienceIcon(tags: readonly string[]): IconName {
   return pick ? tagIcon(pick) : "tp-experience";
 }
 
-// A new account has nothing here yet (0637): one plain line says so.
-function EmptyLine({ text }: { text: string }) {
-  return (
-    <Text
-      variant="label"
-      weight="medium"
-      tone="muted"
-      className="px-gutter py-4 text-center"
-    >
-      {text}
-    </Text>
-  );
+// A new account has nothing here yet (0637): the empty state says so, sized
+// to its content under the profile's tabs.
+function EmptyLine({ icon, text }: { icon: IconName; text: string }) {
+  return <EmptyState fill={false} icon={icon} title={text} />;
 }
 
 // Each tab laid out for what it holds (user 2026-12-19: «Make each profile
@@ -63,20 +60,6 @@ function nextStart(expId: string, now: Date): Date | undefined {
     ? sessionsFor(exp, now).find((x) => x.start.getTime() > now.getTime())
         ?.start
     : undefined;
-}
-
-// A small heading inside a tab.
-function TabHeading({ children }: { children: string }) {
-  return (
-    <Text
-      // A section of a tab root: title under the profile's h1 (1037).
-      variant="title"
-      accessibilityRole="header"
-      className="px-gutter pb-2 pt-4"
-    >
-      {children}
-    </Text>
-  );
 }
 
 type Memory = {
@@ -118,7 +101,10 @@ export function ActivityList() {
   const ahead = upcoming.filter((p) => p.experienceId !== next?.experienceId);
   if (activity.length === 0 && upcoming.length === 0)
     return (
-      <EmptyLine text="Opplevelser du blir med på eller arrangerer, vises her." />
+      <EmptyLine
+        icon="tp-experience"
+        text="Opplevelser du blir med på eller arrangerer, vises her."
+      />
     );
   const now = new Date();
   const tickets: Ticket[] = ahead.flatMap((p) => {
@@ -156,21 +142,23 @@ export function ActivityList() {
   });
   return (
     <View testID="profile-activity">
+      {/* Sections of a tab root: title under the profile's h1 (1037). */}
       {tickets.length > 0 ? (
-        <>
-          <TabHeading>Kommende</TabHeading>
-          <View className="gap-3 px-gutter">
+        <Section title="Kommende" className="px-gutter pt-4">
+          <View className="gap-3">
             {tickets.map((t) => (
               <TicketRow key={t.key} ticket={t} now={now} />
             ))}
           </View>
-        </>
+        </Section>
       ) : null}
       {memories.length > 0 ? (
-        <>
-          <TabHeading>Tidligere</TabHeading>
-          <MemoryWall items={memories} />
-        </>
+        <Section title="Tidligere" className="px-gutter pt-4">
+          {/* The wall runs edge to edge under the heading. */}
+          <View style={{ marginHorizontal: -gutterPx }}>
+            <MemoryWall items={memories} />
+          </View>
+        </Section>
       ) : null}
     </View>
   );
@@ -199,11 +187,7 @@ function TicketRow({ ticket: t, now }: { ticket: Ticket; now: Date }) {
           {t.line}
         </Text>
         <View className="flex-row pt-1">
-          <View className="rounded-full bg-background px-2 py-1">
-            <Text variant="caption" weight="semibold">
-              {t.role}
-            </Text>
-          </View>
+          <Badge kind="status" label={t.role} />
         </View>
       </View>
     </UIPressable>
@@ -297,7 +281,12 @@ export function HostingList({
 }) {
   const w = useCardWidth();
   if (hosted.length === 0)
-    return <EmptyLine text="Opplevelser du arrangerer, vises her." />;
+    return (
+      <EmptyLine
+        icon="flag-outline"
+        text="Opplevelser du arrangerer, vises her."
+      />
+    );
   const now = new Date();
   return (
     <View
@@ -349,7 +338,7 @@ export function HostingList({
               ) : null}
             </View>
             <View className="gap-1">
-              <Text variant="label" numberOfLines={2}>
+              <Text variant="title" numberOfLines={2}>
                 {h.title}
               </Text>
               <Text variant="caption" tone="muted" numberOfLines={1}>
@@ -370,7 +359,12 @@ export function PlacesList() {
   const { visited } = useViewer();
   const w = useCardWidth();
   if (visited.length === 0)
-    return <EmptyLine text="Steder du har vært på, vises her." />;
+    return (
+      <EmptyLine
+        icon="location-outline"
+        text="Steder du har vært på, vises her."
+      />
+    );
   return (
     <View
       testID="profile-places"
@@ -404,7 +398,7 @@ export function PlacesList() {
                   </View>
                 </View>
                 <View className="gap-1">
-                  <Text variant="label" numberOfLines={1}>
+                  <Text variant="title" numberOfLines={1}>
                     {place.name}
                   </Text>
                   <Text variant="caption" tone="muted" numberOfLines={1}>
@@ -425,7 +419,9 @@ export function PlacesList() {
 export function ReviewsList() {
   const { reviews } = useViewer();
   if (reviews.length === 0)
-    return <EmptyLine text="Anmeldelsene dine vises her." />;
+    return (
+      <EmptyLine icon="star-outline" text="Anmeldelsene dine vises her." />
+    );
   return (
     <View testID="profile-reviews" className="gap-4 px-gutter pt-4">
       {reviews.flatMap((r) => {
@@ -440,7 +436,10 @@ export function ReviewsList() {
                   router.push(`/place/${place.id}/reviews` as Href)
                 }
                 press="card"
-                contentClassName="overflow-hidden rounded-md bg-surfaceMuted"
+                contentClassName={cn(
+                  cardClass,
+                  "overflow-hidden bg-surfaceMuted",
+                )}
               >
                 <View style={styles.reviewPhoto}>
                   <Image

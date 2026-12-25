@@ -103,11 +103,8 @@ export function AccountHeader({
           {badge ? <View className="flex-row">{badge}</View> : null}
         </View>
       </View>
-      {about ? (
-        <Text variant="label" weight="regular" tone="muted">
-          {about}
-        </Text>
-      ) : null}
+      {/* body ink, as a person's bio (design audit 2026-12-25). */}
+      {about ? <Text variant="body">{about}</Text> : null}
       {children}
     </View>
   );

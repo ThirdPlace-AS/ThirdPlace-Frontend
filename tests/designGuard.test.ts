@@ -430,7 +430,7 @@ describe("design-system guard", () => {
       "src/components/swipe/PhotoCarousel.tsx", // invisible left/right tap halves
       "src/components/SteppedSlider.tsx", // invisible tap zones on the track
       "src/features/chat/ChatRow.tsx", // swipe row and the actions behind it
-      "src/features/notifications/NotificationsScreen.tsx", // actions behind a swipe row
+      "src/features/chat/SwipeActions.tsx", // actions behind a swipe row (chats, Varsler)
       "src/features/chat/ChatPeek.tsx", // the scrim that closes the peek
       "src/features/system/CrashScreen.tsx", // renders with no app providers
     ]);
@@ -672,6 +672,10 @@ describe("design-system guard", () => {
       "src/components/map/MapDetailSheet.tsx", // the map's page sheet
       "src/features/experience/ExperienceScreen.tsx",
       "src/features/place/PlaceScreen.tsx",
+      "src/features/entity/EntityPage.tsx", // its content variant
+      "src/features/community/CommunityScreen.tsx",
+      "src/features/enterprise/EnterpriseScreen.tsx",
+      "src/features/marketplace/ListingScreen.tsx", // a listing
       // Full-bleed pages with their own centred column:
       "src/components/GuestPage.tsx",
       "src/components/WhatsNewSheet.tsx",

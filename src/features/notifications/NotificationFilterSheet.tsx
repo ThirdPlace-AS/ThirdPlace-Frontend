@@ -8,7 +8,7 @@ import { useState } from "react";
 import { View } from "react-native";
 
 import { CheckboxRow } from "@/components/CheckboxRow";
-import { Button, Sheet, SheetActions, Text } from "@/components/ui";
+import { Button, Section, Sheet, SheetActions } from "@/components/ui";
 import type { NotificationType } from "@/fixtures";
 
 import {
@@ -45,10 +45,7 @@ export function NotificationFilterSheet({
     <Sheet visible onClose={onClose} title="Filtrer">
       {(close) => (
         <View className="gap-6">
-          <View>
-            <Text variant="title" accessibilityRole="header">
-              Kategorier
-            </Text>
+          <Section title="Kategorier" rows>
             {NOTIFICATION_CATEGORIES.map((c) => (
               <CheckboxRow
                 key={c.type}
@@ -57,11 +54,8 @@ export function NotificationFilterSheet({
                 onToggle={() => toggleType(c.type)}
               />
             ))}
-          </View>
-          <View>
-            <Text variant="title" accessibilityRole="header">
-              Kontotyper
-            </Text>
+          </Section>
+          <Section title="Kontotyper" rows>
             <CheckboxRow
               label="Personer du følger"
               checked={draft.onlyFollowing}
@@ -76,7 +70,7 @@ export function NotificationFilterSheet({
                 setDraft((d) => ({ ...d, onlyVerified: !d.onlyVerified }))
               }
             />
-          </View>
+          </Section>
           <Button
             label="Merk alle lest"
             icon="checkmark-done-outline"

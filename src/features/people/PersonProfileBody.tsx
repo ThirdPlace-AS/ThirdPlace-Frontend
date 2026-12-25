@@ -18,6 +18,7 @@ import {
   isPinGlyph,
   PinGlyph,
   Pressable,
+  Section,
   Tag,
   Text,
 } from "@/components/ui";
@@ -235,39 +236,35 @@ export function PersonProfileBody({
       {highlights}
 
       {hosted.length > 0 ? (
-        <View className="gap-3 pt-2">
+        <View className="px-gutter pt-2">
           {/* The same section title as Høydepunkter, Neste plan and the
               tab lists (0885; title since 1038, DESIGN_SYSTEM.md
-              "Hierarchy and page layout"). */}
-          <Text
-            variant="title"
-            accessibilityRole="header"
-            className="px-gutter"
-          >
-            Arrangerer
-          </Text>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            snapToInterval={RAIL_CARD_STEP}
-            decelerationRate="fast"
-            // Plain style: className on the scroll content was dropped on a
-            // cold start; the gutter keeps the first card in line.
-            contentContainerStyle={{ gap: 12, paddingHorizontal: gutterPx }}
-          >
-            {hosted.map((h) => (
-              <ExperienceRailCard
-                key={h.id}
-                title={h.title}
-                photo={h.photo}
-                lines={[h.when]}
-                label={`${h.title}, ${h.when}`}
-                onPress={
-                  onOpenExperience ? () => onOpenExperience(h.id) : undefined
-                }
-              />
-            ))}
-          </ScrollView>
+              "Hierarchy and page layout"); the rail bleeds to the edges. */}
+          <Section title="Arrangerer">
+            <ScrollView
+              horizontal
+              style={{ marginHorizontal: -gutterPx }}
+              showsHorizontalScrollIndicator={false}
+              snapToInterval={RAIL_CARD_STEP}
+              decelerationRate="fast"
+              // Plain style: className on the scroll content was dropped on a
+              // cold start; the gutter keeps the first card in line.
+              contentContainerStyle={{ gap: 12, paddingHorizontal: gutterPx }}
+            >
+              {hosted.map((h) => (
+                <ExperienceRailCard
+                  key={h.id}
+                  title={h.title}
+                  photo={h.photo}
+                  lines={[h.when]}
+                  label={`${h.title}, ${h.when}`}
+                  onPress={
+                    onOpenExperience ? () => onOpenExperience(h.id) : undefined
+                  }
+                />
+              ))}
+            </ScrollView>
+          </Section>
         </View>
       ) : null}
     </View>

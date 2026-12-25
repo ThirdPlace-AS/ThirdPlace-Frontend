@@ -2,7 +2,7 @@ import { router, type Href } from "expo-router";
 import { useMemo } from "react";
 import { ScrollView, View } from "react-native";
 
-import { Divider, Section, Text } from "@/components/ui";
+import { Divider, Section } from "@/components/ui";
 import { libThumb } from "@/fixtures/images";
 import { useFollowing } from "@/lib/following";
 import { useMyGroupIds } from "@/lib/groupMembership";
@@ -48,6 +48,7 @@ export function openComposer(as?: string) {
 }
 
 const ROW = { gap: 4, paddingHorizontal: gutterPx - 4 } as const;
+const EDGE = { marginHorizontal: -gutterPx } as const;
 
 function firstName(name: string) {
   return name.split(" ")[0] ?? name;
@@ -142,28 +143,29 @@ export function HighlightsRow({
   return (
     // 12 under the heading, as Arrangerer below it (DESIGN_SYSTEM.md
     // "Spacing": a heading and its block).
-    <View className="gap-3">
-      <Text variant="title" accessibilityRole="header" className="px-gutter">
-        Høydepunkter
-      </Text>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={ROW}
-      >
-        {list.map((h) => (
-          <StoryCircle
-            key={h.id}
-            name={h.title}
-            source={storyThumb(storiesOfHighlight(state, h.id)[0])}
-            ring="seen"
-            label={h.title}
-            onPress={
-              preview ? () => {} : () => openStories(`highlight:${h.id}`)
-            }
-          />
-        ))}
-      </ScrollView>
+    // The rail bleeds to the screen edges under the gutter.
+    <View className="px-gutter">
+      <Section title="Høydepunkter">
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={EDGE}
+          contentContainerStyle={ROW}
+        >
+          {list.map((h) => (
+            <StoryCircle
+              key={h.id}
+              name={h.title}
+              source={storyThumb(storiesOfHighlight(state, h.id)[0])}
+              ring="seen"
+              label={h.title}
+              onPress={
+                preview ? () => {} : () => openStories(`highlight:${h.id}`)
+              }
+            />
+          ))}
+        </ScrollView>
+      </Section>
     </View>
   );
 }

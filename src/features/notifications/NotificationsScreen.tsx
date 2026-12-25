@@ -37,10 +37,8 @@
 // BLOCKED_CONTRACT_GAP: no push, inbox or notification feed exists.
 import { router } from "expo-router";
 import { useCallback, useRef, useState } from "react";
-import { Pressable, View } from "react-native";
-import ReanimatedSwipeable, {
-  type SwipeableMethods,
-} from "react-native-gesture-handler/ReanimatedSwipeable";
+import { View } from "react-native";
+import { type SwipeableMethods } from "react-native-gesture-handler/ReanimatedSwipeable";
 
 import {
   BlockSheet,
@@ -52,6 +50,7 @@ import { confirmToast, followerRemovedToast } from "@/copy";
 
 import { useGuestMode } from "@/components/map/hooks/useGuestMode";
 import { SignInPrompt } from "@/components/SignInPrompt";
+import { SwipeActionsRow } from "@/features/chat/SwipeActions";
 import { EmptyState } from "@/components/states/StateView";
 import {
   Avatar,
@@ -60,6 +59,7 @@ import {
   IconButton,
   LoadingImage,
   Page,
+  Section,
   Text,
   Pressable as UIPressable,
 } from "@/components/ui";
@@ -258,7 +258,6 @@ function NotificationsContent() {
     >
       {items.length === 0 ? (
         <EmptyState
-          fill={false}
           icon="notifications-outline"
           title="Ingen varsler ennå"
           message="Varsler om opplevelser, venner og chat vises her."
@@ -299,54 +298,55 @@ function NotificationsContent() {
         />
       ) : null}
       {groups.map((g) => (
-        <View key={g.title} className="gap-2" testID="notification-group">
-          {/* Section title over flat rows (0874); the title weight, not bold
-              (layout review 2026-12-24). */}
-          <Text variant="title" accessibilityRole="header">
-            {g.title}
-          </Text>
-          <View className="gap-1">
-            {g.entries.map((entry) => {
-              const n = entry.items[0];
-              if (!n) return null;
-              // Follow back on a row of one new follower, while they still
-              // follow you (none after Fjern følger, user 2026-11-27).
-              const person =
-                entry.items.length === 1 &&
-                n.type === "follow" &&
-                n.target.kind === "person" &&
-                isFollower(n.target.id)
-                  ? n.target.id
-                  : null;
-              return (
-                <SwipeRow
-                  key={entry.key}
-                  onOpen={onRowOpen}
-                  onMore={() => setMenuFor(entry)}
-                  onDelete={() => remove(entry)}
-                >
-                  <NotificationRow
-                    n={n}
-                    second={entry.items[1]}
-                    actor={entryActor(entry)}
-                    isRead={entry.items.every((x) => readIds.has(x.id))}
-                    onOpen={() => open(entry)}
+        <View key={g.title} testID="notification-group">
+          {/* Section title over flat rows (0874); 8 under the title as the
+              Instagram reference (1049). */}
+          <Section title={g.title} className="gap-2">
+            <View className="gap-1">
+              {g.entries.map((entry) => {
+                const n = entry.items[0];
+                if (!n) return null;
+                // Follow back on a row of one new follower, while they still
+                // follow you (none after Fjern følger, user 2026-11-27).
+                const person =
+                  entry.items.length === 1 &&
+                  n.type === "follow" &&
+                  n.target.kind === "person" &&
+                  isFollower(n.target.id)
+                    ? n.target.id
+                    : null;
+                return (
+                  <SwipeRow
+                    key={entry.key}
+                    onOpen={onRowOpen}
                     onMore={() => setMenuFor(entry)}
                     onDelete={() => remove(entry)}
-                    follow={
-                      person
-                        ? {
-                            following: following.has(person),
-                            onPress: () =>
-                              isGuest ? setSignIn(true) : toggleFollow(person),
-                          }
-                        : undefined
-                    }
-                  />
-                </SwipeRow>
-              );
-            })}
-          </View>
+                  >
+                    <NotificationRow
+                      n={n}
+                      second={entry.items[1]}
+                      actor={entryActor(entry)}
+                      isRead={entry.items.every((x) => readIds.has(x.id))}
+                      onOpen={() => open(entry)}
+                      onMore={() => setMenuFor(entry)}
+                      onDelete={() => remove(entry)}
+                      follow={
+                        person
+                          ? {
+                              following: following.has(person),
+                              onPress: () =>
+                                isGuest
+                                  ? setSignIn(true)
+                                  : toggleFollow(person),
+                            }
+                          : undefined
+                      }
+                    />
+                  </SwipeRow>
+                );
+              })}
+            </View>
+          </Section>
         </View>
       ))}
       <SignInPrompt
@@ -387,13 +387,10 @@ function NotificationsContent() {
 // What you have not read yet, above the time groups.
 const NEW_GROUP = "Nye";
 
-// Width of each swipe action («…» and Slett).
-const ACTION_W = 72;
-
-// A row that swipes left to show «…» and Slett (0561). Screen readers get
-// the same two as accessibility actions on the row's own button
-// (NotificationRow), not on this wrapper, which TalkBack never focuses
-// (controls review 2026-12-24, item 11).
+// A row that swipes left to show «…» and Slett (0561), in the same tiles as
+// the Chat tab's rows (design audit 2026-12-25). Screen readers get the same
+// two as accessibility actions on the row's own button (NotificationRow),
+// not on the tiles (controls review 2026-12-24, item 11).
 function SwipeRow({
   children,
   onOpen,
@@ -405,41 +402,29 @@ function SwipeRow({
   onMore: () => void;
   onDelete: () => void;
 }) {
-  const ref = useRef<SwipeableMethods>(null);
   return (
-    <ReanimatedSwipeable
-      ref={ref}
-      friction={1.5}
-      rightThreshold={ACTION_W / 2}
-      overshootRight={false}
-      onSwipeableWillOpen={() => {
-        if (ref.current) onOpen(ref.current);
-      }}
-      renderRightActions={() => (
-        <View className="flex-row">
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Flere valg"
-            onPress={onMore}
-            className="items-center justify-center bg-surfaceMuted"
-            style={{ width: ACTION_W }}
-          >
-            <Icon name="ellipsis-horizontal" size="md" tone="ink" />
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Slett"
-            onPress={onDelete}
-            className="items-center justify-center bg-danger"
-            style={{ width: ACTION_W }}
-          >
-            <Icon name="trash-outline" size="md" tone="onMedia" />
-          </Pressable>
-        </View>
-      )}
+    <SwipeActionsRow
+      onOpen={onOpen}
+      actions={[
+        {
+          label: "Flere valg",
+          short: "Mer",
+          icon: "ellipsis-horizontal",
+          onPress: onMore,
+          // The menu closes the row when it is done.
+          keepOpen: true,
+        },
+        {
+          label: "Slett",
+          short: "Slett",
+          icon: "trash-outline",
+          onPress: onDelete,
+          danger: true,
+        },
+      ]}
     >
-      <View className="bg-background">{children}</View>
-    </ReanimatedSwipeable>
+      {children}
+    </SwipeActionsRow>
   );
 }
 
@@ -518,7 +503,7 @@ function FollowersRow({
       accessibilityHint="Åpner Følgere"
       onPress={onOpen}
       contentClassName="flex-row items-center gap-4 py-2"
-      press="card"
+      feedback="fill"
     >
       <Faces n={first} second={entry.items[1]} />
       <View className="flex-1">
@@ -591,7 +576,8 @@ function NotificationRow({
         }}
         className="flex-1"
         contentClassName="flex-row items-center gap-4 py-2"
-        press="card"
+        // A full-width row: the ink wash (design audit 2026-12-25).
+        feedback="fill"
       >
         <Faces n={n} second={second} />
         <Text

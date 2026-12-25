@@ -8,8 +8,7 @@ import {
   Header,
   IconButton,
   Screen,
-  Avatar,
-  Pressable as UIPressable,
+  Section,
   Text,
   Button,
   Chip,
@@ -24,10 +23,9 @@ import { people, type MockPerson } from "@/fixtures";
 import { AREAS } from "@/fixtures/catalog/areas";
 import { distanceFromOrigin, useOrigin } from "@/lib/origin";
 import { useMyProfile } from "@/lib/myProfile";
-import { libImage } from "@/fixtures/images";
 import { toggleFollow as toggleFollowing, useFollowing } from "@/lib/following";
 
-import { peekProps } from "./profilePeek";
+import { PersonListRow } from "./PersonListRow";
 
 // People discovery. BLOCKED_CONTRACT_GAP: no person entity, social
 // graph, or follow backend. Following is local demo state (reset on reload) and a
@@ -183,8 +181,7 @@ export default function PeopleScreen() {
       >
         {/* Heading as a section title; the sheet's gap-4 parts the section
             from the buttons (sheets review 2026-12-24). */}
-        <View className="gap-3">
-          <Text variant="title">Interesser</Text>
+        <Section title="Interesser">
           <View className="flex-row flex-wrap gap-2">
             {allTags.map((t) => (
               <Chip
@@ -199,7 +196,7 @@ export default function PeopleScreen() {
               />
             ))}
           </View>
-        </View>
+        </Section>
         <SheetActions>
           <Button
             label={`Vis ${list.length} personer`}
@@ -224,6 +221,8 @@ export default function PeopleScreen() {
   );
 }
 
+// A flat row, as Følgere and Venner (design audit 2026-12-25): the Følg
+// button sits beside the pressable part, never inside it.
 function PersonRow({
   person,
   following,
@@ -235,40 +234,18 @@ function PersonRow({
   onPress: () => void;
   onFollow: () => void;
 }) {
-  // Row is a View (not a Pressable) so the Følg button is a SIBLING, never a
-  // nested Pressable — nested pressables are invalid DOM in the CI web bundle.
   return (
-    <View className="flex-row items-center gap-3 rounded-md bg-surface px-3 py-3">
-      <UIPressable
-        accessibilityRole="button"
-        accessibilityLabel={`${person.name}, ${person.area}`}
-        onPress={onPress}
-        // Hold to peek at the profile (2026-12-19).
-        {...peekProps(person.id)}
-        press="card"
-        className="flex-1"
-        contentClassName="flex-row items-center gap-3"
-      >
-        <Avatar
+    <PersonListRow
+      person={person}
+      line={person.area}
+      onPress={onPress}
+      action={
+        <FollowButton
+          following={following}
+          onPress={onFollow}
           name={person.name}
-          source={libImage(person.avatar)}
-          size="lg"
-          decorative
         />
-        <View className="flex-1">
-          <Text variant="body" weight="semibold" numberOfLines={1}>
-            {person.name}
-          </Text>
-          <Text variant="caption" tone="muted" numberOfLines={1}>
-            {person.area}
-          </Text>
-        </View>
-      </UIPressable>
-      <FollowButton
-        following={following}
-        onPress={onFollow}
-        name={person.name}
-      />
-    </View>
+      }
+    />
   );
 }

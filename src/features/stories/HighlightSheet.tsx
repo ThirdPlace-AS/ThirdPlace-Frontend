@@ -7,9 +7,9 @@ import {
   Icon,
   IconDisc,
   Input,
-  Pressable,
+  ListRow,
   Sheet,
-  Text,
+  SheetActions,
 } from "@/components/ui";
 import { confirmToast } from "@/copy/confirm";
 import {
@@ -46,33 +46,47 @@ export function HighlightSheet({
       {(close) => (
         <View className="gap-4">
           {mine.length > 0 ? (
-            <View className="gap-1">
+            <View>
               {mine.map((h) => {
-                const has = h.storyIds.includes(storyId);
+                const disc = (
+                  <IconDisc>
+                    <Icon name="bookmark-outline" size="md" />
+                  </IconDisc>
+                );
+                // Already in this highlight: the row stays, with its tick,
+                // and does nothing.
+                if (h.storyIds.includes(storyId))
+                  return (
+                    <View
+                      key={h.id}
+                      accessible
+                      accessibilityLabel={`${h.title}, festet`}
+                      accessibilityState={{ disabled: true }}
+                    >
+                      <ListRow
+                        variant="sheet"
+                        title={h.title}
+                        leading={disc}
+                        trailing={
+                          <Icon name="checkmark" size="md" tone="muted" />
+                        }
+                      />
+                    </View>
+                  );
                 return (
-                  <Pressable
+                  <ListRow
                     key={h.id}
-                    accessibilityRole="button"
-                    accessibilityState={{ disabled: has }}
-                    accessibilityLabel={has ? `${h.title}, festet` : h.title}
-                    disabled={has}
+                    variant="sheet"
+                    title={h.title}
+                    leading={disc}
+                    chevron={false}
+                    accessibilityLabel={h.title}
                     onPress={() => {
                       pinToHighlight(storyId, { highlightId: h.id });
                       close();
                       showToastAfterSheet(confirmToast.storyPinned);
                     }}
-                    contentClassName="min-h-target flex-row items-center gap-3 rounded-sm py-2"
-                  >
-                    <IconDisc>
-                      <Icon name="bookmark-outline" size="md" />
-                    </IconDisc>
-                    <Text variant="body" className="flex-1">
-                      {h.title}
-                    </Text>
-                    {has ? (
-                      <Icon name="checkmark" size="md" tone="muted" />
-                    ) : null}
-                  </Pressable>
+                  />
                 );
               })}
             </View>
@@ -85,15 +99,17 @@ export function HighlightSheet({
             maxLength={24}
             returnKeyType="done"
           />
-          <Button
-            label="Fest"
-            disabled={!name}
-            onPress={() => {
-              pinToHighlight(storyId, { title: name });
-              close();
-              showToastAfterSheet(confirmToast.storyPinned);
-            }}
-          />
+          <SheetActions>
+            <Button
+              label="Fest"
+              disabled={!name}
+              onPress={() => {
+                pinToHighlight(storyId, { title: name });
+                close();
+                showToastAfterSheet(confirmToast.storyPinned);
+              }}
+            />
+          </SheetActions>
         </View>
       )}
     </Sheet>

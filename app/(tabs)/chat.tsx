@@ -18,15 +18,13 @@ import {
   Divider,
   useLargeText,
   Header,
-  Icon,
   IconButton,
+  ListRow,
   Screen,
   SearchBar,
   SortableList,
   type Rect,
-  Pressable as UIPressable,
   Section,
-  Text,
   EmptyState,
 } from "@/components/ui";
 import type { ItemAction } from "@/components/actions/ActionSheets";
@@ -330,18 +328,14 @@ function ChatContent() {
           ) : null}
 
           {archived.length > 0 && !q && !flat ? (
-            <UIPressable
-              accessibilityRole="button"
-              hitSlop={{ top: 5, bottom: 5, left: 8, right: 8 }}
+            // A row like the chats above it, no side padding of its own
+            // inside the page's gutter (design audit 2026-12-25).
+            <ListRow
+              variant="sheet"
+              icon="archive-outline"
+              title={`Arkiverte chatter (${archived.length})`}
               onPress={() => router.push("/chat/archived" as Href)}
-              contentClassName="flex-row items-center gap-3 px-1 py-2"
-            >
-              <Icon name="archive-outline" size="md" tone="muted" />
-              <Text variant="caption" tone="muted" className="flex-1">
-                Arkiverte chatter ({archived.length})
-              </Text>
-              <Icon name="chevron-forward" size="sm" tone="muted" />
-            </UIPressable>
+            />
           ) : null}
         </View>
       </ScrollView>

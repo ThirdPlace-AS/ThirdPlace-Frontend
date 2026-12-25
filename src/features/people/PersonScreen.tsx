@@ -18,6 +18,7 @@ import { BlockSheet, ReportSheet } from "@/components/actions/ActionSheets";
 import { SignInPrompt } from "@/components/SignInPrompt";
 import { useGuestMode } from "@/components/map/hooks/useGuestMode";
 import {
+  Badge,
   EmptyState,
   FollowButton,
   BACK_ICON,
@@ -209,9 +210,7 @@ export default function PersonScreen() {
           actions={
             blocked ? (
               <View className="flex-1 gap-2">
-                <Text variant="label" tone="muted">
-                  Blokkert
-                </Text>
+                <Badge kind="status" label="Blokkert" />
                 <Button
                   label="Opphev blokkering"
                   variant="secondary"

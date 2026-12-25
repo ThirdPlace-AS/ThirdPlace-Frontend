@@ -16,10 +16,12 @@ import {
   Avatar,
   Chip,
   ChipGroup,
+  Field,
   FormPage,
   Icon,
   IconButton,
   Pressable,
+  Section,
   SortableChips,
   Text,
   moveActions,
@@ -202,22 +204,17 @@ export default function EditProfileScreen() {
         autoComplete="name"
         autoCapitalize="words"
       />
-      <View className="gap-1">
-        <Input
-          label="Bio"
-          value={bio}
-          onChangeText={(t) => setBio(t.slice(0, BIO_MAX))}
-          maxLength={BIO_MAX}
-          multiline
-        />
-        {/* The same cap and count as the onboarding's Om deg (0870). */}
-        <Text variant="caption" tone="muted" className="self-end">
-          {`${bio.length}/${BIO_MAX}`}
-        </Text>
-      </View>
+      {/* The same cap and count as the onboarding's Om deg (0870). */}
+      <Input
+        label="Bio"
+        value={bio}
+        onChangeText={(t) => setBio(t.slice(0, BIO_MAX))}
+        maxLength={BIO_MAX}
+        multiline
+        helper={`${bio.length}/${BIO_MAX}`}
+      />
 
-      <View className="gap-2">
-        <Text variant="label">Interesser</Text>
+      <Field label="Interesser">
         {/* Drag to reorder (P9): hold a chip and drag; a tap removes it,
             which its ✕ now shows (controls review 2026-12-24, item 89). */}
         <SortableChips
@@ -252,7 +249,7 @@ export default function EditProfileScreen() {
           }
           onReorder={moveInterest}
         />
-      </View>
+      </Field>
 
       <PickerField
         label="Språk"
@@ -261,8 +258,7 @@ export default function EditProfileScreen() {
         onPress={() => setLangOpen(true)}
       />
 
-      <View className="gap-2">
-        <Text variant="label">Kjønn</Text>
+      <Field label="Kjønn">
         {/* As Preferanser's rows: a second tap clears the answer. */}
         <ChipGroup
           label="Kjønn"
@@ -270,7 +266,7 @@ export default function EditProfileScreen() {
           value={gender}
           onChange={(g) => setGender((cur) => (cur === g ? null : g))}
         />
-      </View>
+      </Field>
 
       <PickerField
         label="Nasjonalitet"
@@ -288,10 +284,7 @@ export default function EditProfileScreen() {
       {/* Usernames on other networks (0870): a text field per network with
           its logo, typed as a username (no capitals or autocorrect); a
           pasted profile link is cut to the username when saved. */}
-      <View className="gap-3">
-        <Text variant="title" accessibilityRole="header">
-          Sosiale medier
-        </Text>
+      <Section title="Sosiale medier">
         {SOCIAL_NETWORKS.map((n) => (
           <View key={n.key} className="flex-row items-end gap-3">
             <View className="h-14 w-11 items-center justify-center">
@@ -309,7 +302,7 @@ export default function EditProfileScreen() {
             </View>
           </View>
         ))}
-      </View>
+      </Section>
 
       {/* Whether the age shows with the name (founder 2026-12-07). The whole
           row toggles, as Innstillinger' switch rows do; the Switch stays the
@@ -493,6 +486,7 @@ export default function EditProfileScreen() {
         visible={previewOpen}
         onClose={() => setPreviewOpen(false)}
         title="Forhåndsvisning"
+        description="Slik ser andre profilen din."
         fullHeight
       >
         <ScrollView
@@ -503,9 +497,6 @@ export default function EditProfileScreen() {
           contentContainerClassName="gap-4 pb-12 pt-2"
           showsVerticalScrollIndicator={false}
         >
-          <Text variant="caption" tone="muted" className="px-gutter">
-            Slik ser andre profilen din.
-          </Text>
           <PersonProfileBody
             name={publicName({
               name: name.trim() || me.name,

@@ -19,9 +19,7 @@ import { showToast, showToastAfterSheet } from "@/components/Toast";
 import { useGuestGate } from "@/components/useGuestGate";
 import {
   cardClass,
-  Avatar,
   Button,
-  Card,
   EmptyState,
   Icon,
   LINK_SLOP,
@@ -52,20 +50,16 @@ import { interestById } from "@/fixtures/catalog/interests";
 import { toggleMutedChat, useIsChatMuted } from "@/lib/mutedChats";
 import { foldNb } from "@/lib/foldNb";
 import { isFollower, useFollowing, useRemovedFollowers } from "@/lib/following";
-import { libImage, smallImage } from "@/fixtures/images";
+import { smallImage } from "@/fixtures/images";
 import { leaveChat } from "@/lib/joinedChats";
 import {
   getMyProfile,
-  photoSource,
   useMyProfile,
   type MyProfile,
   type ProfilePhoto,
 } from "@/lib/myProfile";
 import { createdChatMemberIds, isCreatedChat } from "@/fixtures/created";
-import {
-  openPersonPeek,
-  PEEK_ACTION_LABEL,
-} from "@/features/people/profilePeek";
+import { PersonListRow } from "@/features/people/PersonListRow";
 import { whenLabel } from "@/lib/whenLabel";
 
 const ROLES = ["Vert · Admin", "Deltar", "Venn", "Kun i chatten"];
@@ -143,7 +137,6 @@ function Missing({ title }: { title: string }) {
   return (
     <Page title={title}>
       <EmptyState
-        fill={false}
         icon="chatbubbles-outline"
         title="Samtalen finnes ikke"
         actionLabel="Til chattene"
@@ -215,21 +208,10 @@ export function ChatInfoScreen() {
         ) : null}
       </View>
       {partner ? (
-        <ListRow
-          variant="card"
-          // layout review 2026-12-24: no «Se profil» beside the chevron.
-          title={partner.name}
+        // A flat person row, as Følgere and Venner (design audit 2026-12-25).
+        <PersonListRow
+          person={partner}
           onPress={() => router.push(`/people/${partner.id}` as Href)}
-          onLongPress={() => openPersonPeek(partner.id, { haptic: false })}
-          longPressLabel={PEEK_ACTION_LABEL}
-          leading={
-            <Avatar
-              name={partner.name}
-              source={libImage(partner.avatar)}
-              size="md"
-              decorative
-            />
-          }
         />
       ) : (
         <Section
@@ -239,6 +221,7 @@ export function ChatInfoScreen() {
               accessibilityRole="button"
               onPress={() => router.push(`/chat/${chat.id}/members` as Href)}
               hitSlop={LINK_SLOP}
+              feedback="dim"
             >
               <Text variant="label">{`Se alle (${members.length})`}</Text>
             </UIPressable>
@@ -389,7 +372,7 @@ export function ChatMembersScreen() {
         <MemberRow key={m.person.id} {...m} />
       ))}
       {list.length === 0 ? (
-        <Text variant="label" tone="muted" weight="regular">
+        <Text variant="body" tone="muted" className="py-6 text-center">
           Ingen treff på «{q.trim()}».
         </Text>
       ) : null}
@@ -430,39 +413,30 @@ export function ChatInviteScreen() {
       />
       <Section title={needle ? "Treff" : "Foreslåtte"}>
         {list.length === 0 ? (
-          <Text variant="label" tone="muted" weight="regular">
+          <Text variant="body" tone="muted" className="py-6 text-center">
             {needle ? `Ingen treff på «${q.trim()}».` : "Ingen forslag nå."}
           </Text>
         ) : null}
         {list.map((p) => {
           const invited = done.includes(p.id);
           return (
-            <Card
+            <PersonListRow
               key={p.id}
-              className="flex-row items-center gap-3"
-              padding="compact"
-            >
-              <Avatar
-                name={p.name}
-                source={libImage(p.avatar)}
-                size="md"
-                decorative
-              />
-              <Text variant="body" weight="semibold" className="flex-1">
-                {p.name}
-              </Text>
-              <Button
-                label={invited ? "Invitert" : "Inviter"}
-                accessibilityLabel={`${invited ? "Invitert" : "Inviter"} ${p.name}`}
-                variant={invited ? "secondary" : "ink"}
-                size="sm"
-                fullWidth={false}
-                disabled={invited}
-                onPress={() =>
-                  setDone((d) => (d.includes(p.id) ? d : [...d, p.id]))
-                }
-              />
-            </Card>
+              person={p}
+              action={
+                <Button
+                  label={invited ? "Invitert" : "Inviter"}
+                  accessibilityLabel={`${invited ? "Invitert" : "Inviter"} ${p.name}`}
+                  variant={invited ? "secondary" : "ink"}
+                  size="sm"
+                  fullWidth={false}
+                  disabled={invited}
+                  onPress={() =>
+                    setDone((d) => (d.includes(p.id) ? d : [...d, p.id]))
+                  }
+                />
+              }
+            />
           );
         })}
       </Section>
@@ -475,29 +449,14 @@ const SUGGESTED = 4;
 
 // A member opens their page (HIG review CREATE-22); «me» is your own page
 // as others see it.
+// A flat row, as Følgere and Venner (design audit 2026-12-25); hold to
+// peek at the profile (2026-12-19). You have no peek.
 function MemberRow({ person, role }: Member) {
   return (
-    <ListRow
-      variant="card"
-      title={person.name}
-      subtitle={role}
+    <PersonListRow
+      person={person}
+      line={role}
       onPress={() => router.push(`/people/${person.id}` as Href)}
-      // Hold to peek at the profile (2026-12-19); ListRow gives the tick.
-      // You (and anyone without a page) have no peek.
-      onLongPress={
-        personById(person.id)
-          ? () => openPersonPeek(person.id, { haptic: false })
-          : undefined
-      }
-      longPressLabel={PEEK_ACTION_LABEL}
-      leading={
-        <Avatar
-          name={person.name}
-          source={photoSource(person.avatar)}
-          size="md"
-          decorative
-        />
-      }
     />
   );
 }

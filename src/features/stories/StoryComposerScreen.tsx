@@ -1,6 +1,6 @@
 import { Image } from "expo-image";
 import { useLocalSearchParams } from "expo-router";
-import { useRef, useState } from "react";
+import { Fragment, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 
 import { DiscardChangesSheet } from "@/components/DiscardChangesSheet";
@@ -10,11 +10,13 @@ import {
   Avatar,
   Button,
   Card,
+  Divider,
+  Field,
   FormPage,
   Icon,
   Input,
+  ListRow,
   Pressable,
-  RadioMark,
   Text,
 } from "@/components/ui";
 import { confirmToast } from "@/copy/confirm";
@@ -301,37 +303,28 @@ function PostAs({
   onPick: (ownerId: string) => void;
 }) {
   return (
-    <View className="gap-2" accessibilityRole="radiogroup">
-      <Text variant="label">Del som</Text>
-      <Card className="overflow-hidden" padding="none">
-        {accounts.map((a, i) => {
-          const on = a.ownerId === value;
-          return (
-            <Pressable
-              key={a.ownerId}
-              accessibilityRole="radio"
-              accessibilityState={{ checked: on }}
-              accessibilityLabel={`${a.name}, ${a.kind}`}
+    <Field label="Del som">
+      <Card
+        accessibilityRole="radiogroup"
+        className="overflow-hidden"
+        padding="none"
+      >
+        {accounts.map((a, i) => (
+          <Fragment key={a.ownerId}>
+            {i > 0 ? <Divider inset={16} /> : null}
+            <ListRow
+              title={a.name}
+              subtitle={a.kind}
+              leading={
+                <Avatar name={a.name} source={a.photo} size="sm" decorative />
+              }
+              selected={a.ownerId === value}
+              selection="radio"
               onPress={() => onPick(a.ownerId)}
-              feedback="fill"
-              contentClassName={`min-h-14 flex-row items-center gap-3 px-3 py-2 ${
-                i > 0 ? "border-t border-line" : ""
-              }`}
-            >
-              <Avatar name={a.name} source={a.photo} size="sm" decorative />
-              <View className="flex-1">
-                <Text variant="label" numberOfLines={1}>
-                  {a.name}
-                </Text>
-                <Text variant="caption" tone="muted">
-                  {a.kind}
-                </Text>
-              </View>
-              <RadioMark checked={on} />
-            </Pressable>
-          );
-        })}
+            />
+          </Fragment>
+        ))}
       </Card>
-    </View>
+    </Field>
   );
 }
