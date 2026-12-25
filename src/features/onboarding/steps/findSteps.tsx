@@ -409,6 +409,8 @@ function HerErPage() {
                     <HeartToggle
                       kind="bookmark"
                       variant="ghost"
+                      // Ink, as the approved prototype v69 draws it (0705).
+                      selectedTone="ink"
                       selected={on}
                       onToggle={() => onToggleSave(place.id, place.name)}
                       label={
