@@ -11,6 +11,7 @@ import { View, type ScrollViewInstance } from "react-native";
 
 import { SteppedSlider } from "@/components/SteppedSlider";
 import {
+  cardClass,
   Icon,
   PinGlyph,
   Pressable,
@@ -274,7 +275,7 @@ function BrukPage({ n }: StepPageProps) {
         accessibilityRole="button"
         accessibilityState={{ expanded: more }}
         onPress={toggleMore}
-        contentClassName="min-h-14 flex-row items-center gap-3 rounded-md border border-line bg-surface px-3 py-2"
+        contentClassName={`${cardClass} min-h-14 flex-row items-center gap-3 px-3 py-2`}
       >
         <View className="flex-1 gap-px">
           <Text variant="body" weight="semibold">

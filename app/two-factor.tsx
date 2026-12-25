@@ -4,6 +4,7 @@ import { router, type Href } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
 import {
+  cardClass,
   Button,
   Card,
   Icon,
@@ -146,7 +147,7 @@ function TwoFactorPage() {
               <UIPressable
                 accessibilityRole="button"
                 onPress={() => router.push("/settings/account" as Href)}
-                contentClassName="flex-row items-center gap-3 rounded-md border border-line bg-surface p-4"
+                contentClassName={`${cardClass} flex-row items-center gap-3 p-4`}
                 press="card"
               >
                 <Icon name="add-circle-outline" size="md" tone="ink" />

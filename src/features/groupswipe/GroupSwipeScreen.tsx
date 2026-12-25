@@ -299,8 +299,11 @@ export default function GroupSwipeScreen() {
             keyboardShouldPersistTaps="handled"
           >
             <View className="gap-1">
-              <Text variant="display">Start gruppe-sveip</Text>
-              <Text variant="caption" tone="muted">
+              <Text variant="display" accessibilityRole="header">
+                Start gruppe-sveip
+              </Text>
+              {/* A page title's line is body, not caption (hierarchy pass, 1037). */}
+              <Text variant="body" tone="muted">
                 Sveip sammen med venner og finn noe alle har lyst til.
               </Text>
             </View>

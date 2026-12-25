@@ -39,6 +39,7 @@ import {
   Sheet,
   SheetActions,
   StatusBarStyle,
+  Section,
   Text,
   type IconName,
   Button,
@@ -73,11 +74,11 @@ export function ItinerarySection({ exp }: { exp: MockExperience }) {
   const steps = exp.itinerary;
   if (steps.length === 0) return null;
   return (
-    <View className="gap-4">
-      <Text variant="h1" accessibilityRole="header">
-        {/* An Arrangement shows its steps as the program (Phase 19). */}
-        {exp.format === "event" ? "Program" : "Hva dere skal gjøre"}
-      </Text>
+    <Section
+      size="large"
+      // An Arrangement shows its steps as the program (Phase 19).
+      title={exp.format === "event" ? "Program" : "Hva dere skal gjøre"}
+    >
       <View>
         {steps.map((s, i) => (
           <Pressable
@@ -128,7 +129,7 @@ export function ItinerarySection({ exp }: { exp: MockExperience }) {
         onClose={() => setOpen(null)}
         title={exp.format === "event" ? "Program" : "Hva dere skal gjøre"}
       />
-    </View>
+    </Section>
   );
 }
 
@@ -368,20 +369,18 @@ export function AvailabilitySection({ exp }: { exp: MockExperience }) {
   const going = useGoing(exp.id);
   if (sessions.length === 0) return null;
   return (
-    <View className="gap-3">
-      <View className="gap-1">
-        <Text variant="h1" accessibilityRole="header">
-          Ledige tider
-        </Text>
-        {/* No duration (layout review 2026-12-24: shown once, in its row). */}
-        <Text variant="caption" tone="muted">
-          {exp.format === "event"
-            ? (exp.days ?? 1) > 1
-              ? `${exp.days} dager`
-              : "Én dag"
-            : exp.repeat}
-        </Text>
-      </View>
+    <Section
+      size="large"
+      title="Ledige tider"
+      // No duration (layout review 2026-12-24: shown once, in its row).
+      subtitle={
+        exp.format === "event"
+          ? (exp.days ?? 1) > 1
+            ? `${exp.days} dager`
+            : "Én dag"
+          : exp.repeat
+      }
+    >
       <RailScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -460,7 +459,7 @@ export function AvailabilitySection({ exp }: { exp: MockExperience }) {
         initial={sheetAt}
         onClose={() => setSheetAt(null)}
       />
-    </View>
+    </Section>
   );
 }
 
@@ -627,10 +626,7 @@ export function MeetingSection({
 }) {
   const mp = exp.meetingPoint;
   return (
-    <View className="gap-3">
-      <Text variant="h1" accessibilityRole="header">
-        Hvor vi møtes
-      </Text>
+    <Section size="large" title="Hvor vi møtes">
       <AddressRow name={mp.name} address={mp.address} coord={mp.coord} />
       <MeetingMap coord={mp.coord} onShowOnMap={onShowOnMap} />
       {onAskHost ? (
@@ -647,7 +643,7 @@ export function MeetingSection({
           <Text variant="label">Send melding</Text>
         </Pressable>
       ) : null}
-    </View>
+    </Section>
   );
 }
 
@@ -891,10 +887,7 @@ export function ChatSection({
     onNavigate(`/chat/${chat.id}` as Href);
   };
   return (
-    <View className="gap-3">
-      <Text variant="h1" accessibilityRole="header">
-        Samtalen
-      </Text>
+    <Section size="large" title="Samtalen">
       <View className="gap-3 rounded-md border border-line p-4">
         <View className="flex-row items-center gap-3">
           <Avatar name={chat.name} icon="chatbubbles-outline" size="md" />
@@ -930,7 +923,7 @@ export function ChatSection({
         onClose={() => setPrompt(false)}
         action="bli med i samtalen"
       />
-    </View>
+    </Section>
   );
 }
 
@@ -1037,10 +1030,7 @@ export function ThingsToKnowSection({ exp }: { exp: MockExperience }) {
 export function KnowSection({ items }: { items: Know[] }) {
   const [open, setOpen] = useState<Know | null>(null);
   return (
-    <View>
-      <Text variant="h1" accessibilityRole="header">
-        Ting å vite
-      </Text>
+    <Section size="large" title="Ting å vite" rows>
       {items.map((k) =>
         k.more ? (
           <Pressable
@@ -1097,6 +1087,6 @@ export function KnowSection({ items }: { items: Know[] }) {
           ))}
         </View>
       </Sheet>
-    </View>
+    </Section>
   );
 }

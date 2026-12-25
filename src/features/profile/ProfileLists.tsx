@@ -69,7 +69,8 @@ function nextStart(expId: string, now: Date): Date | undefined {
 function TabHeading({ children }: { children: string }) {
   return (
     <Text
-      variant="label"
+      // A section of a tab root: title under the profile's h1 (1037).
+      variant="title"
       accessibilityRole="header"
       className="px-gutter pb-2 pt-4"
     >

@@ -44,6 +44,7 @@ import {
   Divider,
   Icon,
   LoadingImage,
+  Section,
   Text,
   Pressable as UIPressable,
   LINK_SLOP,
@@ -541,10 +542,7 @@ export function PlacePage({
 
           <Divider />
 
-          <View className="gap-3">
-            <Text variant="h1" accessibilityRole="header">
-              Hvor du finner oss
-            </Text>
+          <Section size="large" title="Hvor du finner oss">
             <AddressRow
               name={place.name}
               address={place.address}
@@ -559,42 +557,42 @@ export function PlacePage({
                 )
               }
             />
-          </View>
+          </Section>
 
           {happening.length > 0 ? (
-            <View className="gap-1">
-              <Text variant="h1" accessibilityRole="header" className="mb-2">
-                Hva skjer her
-              </Text>
-              {happening.map((e) => (
-                <InfoRow
-                  key={e.id}
-                  icon={
-                    e.format === "event" ? "calendar-outline" : "tp-experience"
-                  }
-                  title={e.title}
-                  subtitle={`${experienceTypeLabel(e)} · ${whenLabel(e)}`}
-                  onPress={() => onNavigate(`/experience/${e.id}` as Href)}
-                />
-              ))}
-            </View>
+            <Section size="large" title="Hva skjer her">
+              <View className="gap-1">
+                {happening.map((e) => (
+                  <InfoRow
+                    key={e.id}
+                    icon={
+                      e.format === "event"
+                        ? "calendar-outline"
+                        : "tp-experience"
+                    }
+                    title={e.title}
+                    subtitle={`${experienceTypeLabel(e)} · ${whenLabel(e)}`}
+                    onPress={() => onNavigate(`/experience/${e.id}` as Href)}
+                  />
+                ))}
+              </View>
+            </Section>
           ) : null}
 
           {meetingHere.length > 0 ? (
-            <View className="gap-1">
-              <Text variant="h1" accessibilityRole="header" className="mb-2">
-                Grupper som møtes her
-              </Text>
-              {meetingHere.map((g) => (
-                <InfoRow
-                  key={g.id}
-                  icon="people-outline"
-                  title={g.name}
-                  subtitle={`Gruppe · ${membersLabel(g.memberCount)}`}
-                  onPress={() => onNavigate(`/group/${g.id}` as Href)}
-                />
-              ))}
-            </View>
+            <Section size="large" title="Grupper som møtes her">
+              <View className="gap-1">
+                {meetingHere.map((g) => (
+                  <InfoRow
+                    key={g.id}
+                    icon="people-outline"
+                    title={g.name}
+                    subtitle={`Gruppe · ${membersLabel(g.memberCount)}`}
+                    onPress={() => onNavigate(`/group/${g.id}` as Href)}
+                  />
+                ))}
+              </View>
+            </Section>
           ) : null}
 
           {/* Every place has its chat here, in the map sheet too (user
@@ -609,10 +607,7 @@ export function PlacePage({
           )}
 
           {nearby.length > 0 ? (
-            <View className="gap-3">
-              <Text variant="h1" accessibilityRole="header">
-                Flere steder i nærheten
-              </Text>
+            <Section size="large" title="Flere steder i nærheten">
               <RailScrollView
                 horizontal
                 showsHorizontalScrollIndicator={false}
@@ -651,7 +646,7 @@ export function PlacePage({
                   );
                 })}
               </RailScrollView>
-            </View>
+            </Section>
           ) : null}
 
           <Divider />

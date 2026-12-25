@@ -17,7 +17,7 @@ import { Gallery } from "@/components/map/Gallery";
 import { AccountHeader } from "@/components/profile/AccountHeader";
 import { ShareButton } from "@/features/entity/ShareButton";
 import { MomentsRow } from "@/components/stories/StoryRows";
-import { Card, Divider, ListRow, LoadingImage, Text } from "@/components/ui";
+import { Card, Divider, ListRow, LoadingImage, Section } from "@/components/ui";
 import {
   PLACE_KIND_LABEL,
   areaLabel,
@@ -91,10 +91,7 @@ export default function EnterpriseScreen() {
             ) : null}
 
             {places.length > 0 ? (
-              <View className="gap-3">
-                <Text variant="h1" accessibilityRole="header">
-                  Steder
-                </Text>
+              <Section size="large" title="Steder">
                 {/* One grouped list, each place with its photo (B-45). */}
                 <Card padding="none" className="overflow-hidden">
                   {places.map((p: MockPlace, i) => (
@@ -118,7 +115,7 @@ export default function EnterpriseScreen() {
                     </Fragment>
                   ))}
                 </Card>
-              </View>
+              </Section>
             ) : null}
           </View>
         ) : null

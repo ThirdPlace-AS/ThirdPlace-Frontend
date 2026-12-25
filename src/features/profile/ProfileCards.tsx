@@ -86,7 +86,7 @@ function StepsCard({
       >
         <View className="flex-1 gap-2">
           <View className="flex-row items-center justify-between gap-2">
-            <Text variant="label" accessibilityRole="header">
+            <Text variant="title" accessibilityRole="header">
               {title}
             </Text>
             <Text variant="caption" tone="muted">

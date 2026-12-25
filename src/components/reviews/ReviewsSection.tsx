@@ -10,7 +10,14 @@ import { View } from "react-native";
 // 2026-11-26).
 import { ScrollView as RailScrollView } from "react-native-gesture-handler";
 
-import { Button, LINK_SLOP, Pressable, Sheet, Text } from "@/components/ui";
+import {
+  Button,
+  LINK_SLOP,
+  Pressable,
+  Sheet,
+  Section,
+  Text,
+} from "@/components/ui";
 import { ratingOf } from "@/fixtures";
 import { formatRating, reviewCountLabel } from "@/lib/format";
 
@@ -45,14 +52,11 @@ export function ReviewsSection({
   const [infoOpen, setInfoOpen] = useState(false);
   const newest = sortReviews(reviews, "newest");
   return (
-    <View className="gap-4">
-      <Text
-        variant="h1"
-        accessibilityRole="header"
-        accessibilityLabel={ratingTitleSpoken(reviews)}
-      >
-        {ratingTitle(reviews)}
-      </Text>
+    <Section
+      size="large"
+      title={ratingTitle(reviews)}
+      accessibilityLabel={ratingTitleSpoken(reviews)}
+    >
       {newest.length > 0 ? (
         <RailScrollView
           horizontal
@@ -99,7 +103,7 @@ export function ReviewsSection({
         </Text>
       </Pressable>
       <RatingsInfoSheet visible={infoOpen} onClose={() => setInfoOpen(false)} />
-    </View>
+    </Section>
   );
 }
 

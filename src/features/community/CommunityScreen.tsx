@@ -15,7 +15,7 @@ import { Gallery } from "@/components/map/Gallery";
 import { AccountHeader } from "@/components/profile/AccountHeader";
 import { ShareButton } from "@/features/entity/ShareButton";
 import { MomentsRow } from "@/components/stories/StoryRows";
-import { Card, Divider, ListRow, LoadingImage, Text } from "@/components/ui";
+import { Card, Divider, ListRow, LoadingImage, Section } from "@/components/ui";
 import {
   PLACE_KIND_LABEL,
   areaLabel,
@@ -104,10 +104,7 @@ export default function CommunityScreen() {
             />
 
             {groupsOf.length > 0 ? (
-              <View className="gap-3">
-                <Text variant="h1" accessibilityRole="header">
-                  Grupper
-                </Text>
+              <Section size="large" title="Grupper">
                 {/* One grouped list, each group with its photo, as the
                     Enterprise page's places (fix-all 2026-12-25). */}
                 <Card padding="none" className="overflow-hidden">
@@ -132,14 +129,11 @@ export default function CommunityScreen() {
                     );
                   })}
                 </Card>
-              </View>
+              </Section>
             ) : null}
 
             {places.length > 0 ? (
-              <View className="gap-3">
-                <Text variant="h1" accessibilityRole="header">
-                  Møtes på
-                </Text>
+              <Section size="large" title="Møtes på">
                 <Card padding="none" className="overflow-hidden">
                   {places.map((p: MockPlace, i) => (
                     <Fragment key={p.id}>
@@ -155,7 +149,7 @@ export default function CommunityScreen() {
                     </Fragment>
                   ))}
                 </Card>
-              </View>
+              </Section>
             ) : null}
           </View>
         ) : null

@@ -830,7 +830,7 @@ function ReviewPart({
   return (
     <Card className="gap-2">
       <View className="flex-row items-center justify-between gap-3">
-        <Text variant="label" accessibilityRole="header">
+        <Text variant="title" accessibilityRole="header">
           {title}
         </Text>
         <Button

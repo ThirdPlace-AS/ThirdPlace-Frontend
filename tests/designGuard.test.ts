@@ -637,4 +637,88 @@ describe("design-system guard", () => {
     }
     expect(hits).toEqual([]);
   });
+
+  // Hierarchy pass 2026-12-25 (1037, DESIGN_SYSTEM.md "Hierarchy and page
+  // layout"): section headings go through <Section> (`size="large"` = h1 on
+  // content pages), so a loose h1 is a page title or a figure, in these files.
+  it("h1 only as a page title or figure; section headings through <Section>", () => {
+    const H1_OK = new Set([
+      "src/components/ui/Header.tsx", // hub / tab-root large title
+      "src/components/ui/Section.tsx", // content-page section heading
+      "app/state/[kind].tsx", // system page title
+      "src/components/states/SystemState.tsx", // system page title
+      "src/features/add/KindMenu.tsx", // Legg til's page title
+      "src/features/add/ReviewSteps.tsx", // preview titles of the draft
+      "src/features/creators/CreatorWelcomeScreen.tsx", // page title
+      "src/features/marketplace/ListingScreen.tsx", // listing title
+      "src/features/onboarding/UnderageScreen.tsx", // page title
+      "src/features/onboarding/steps/startSteps.tsx", // onboarding title
+      "src/features/people/InviteScreen.tsx", // the invite code (figure)
+      "src/features/profile/ProfileCards.tsx", // a calendar date (figure)
+      "src/features/workspace/WorkspaceScreens.tsx", // a stat value (figure)
+    ]);
+    const hits = scan(
+      (line) => /variant=("h1"|\{[^}]*"h1")/.test(line),
+      (f) => !H1_OK.has(f) && !f.startsWith("app/_sandbox/"),
+    );
+    expect(fmt(hits)).toEqual([]);
+  });
+
+  it("content-page rhythm (px-6 sides, gap-8 sections) only on content pages", () => {
+    const CONTENT = new Set([
+      "src/components/experience/ExperiencePage.tsx",
+      "src/components/place/PlacePage.tsx",
+      "src/components/map/MapDetailSheet.tsx", // the map's page sheet
+      "src/features/experience/ExperienceScreen.tsx",
+      "src/features/place/PlaceScreen.tsx",
+      // Full-bleed pages with their own centred column:
+      "src/components/GuestPage.tsx",
+      "src/components/WhatsNewSheet.tsx",
+      "app/index.tsx",
+      "src/features/add/ReviewSteps.tsx",
+      "src/features/people/PersonPeek.tsx",
+      "src/features/stories/StoryViewerScreen.tsx",
+    ]);
+    const hits = scan(
+      (line) => /(^|[\s"'`{])(px-6|gap-8)\b/.test(line),
+      (f) => !inUi(f) && !CONTENT.has(f) && !f.startsWith("app/_sandbox/"),
+    );
+    expect(fmt(hits)).toEqual([]);
+  });
+
+  it("siblings are spaced by the parent's gap: positive mt/mb/my only where optical", () => {
+    const OPTICAL = new Set([
+      "app/(auth)/welcome.tsx", // the tagline above the buttons
+      "app/chat/[id]/index.tsx", // a quoted reply above its message
+      "src/components/calendar/WeekCalendar.tsx", // the sheet below the strip
+      "src/components/experience/ExperiencePage.tsx", // hero tags
+      "src/components/experience/ExperienceSections.tsx", // card nudges
+      "src/components/map/content/ReviewsContent.tsx", // review dividers
+      "src/components/place/PlacePage.tsx", // tap-box compensation
+      "src/features/add/ReviewSteps.tsx", // preview tags
+      "src/features/reviews/AllReviewsScreen.tsx", // review dividers
+      "src/features/sandbox/CatalogScreen.tsx", // dev-only
+      // Onboarding keeps its approved layout (rounds 1–42):
+      "src/features/onboarding/DoneScreen.tsx",
+      "src/features/onboarding/find/StackDeck.tsx",
+      "src/features/onboarding/steps/profileSteps.tsx",
+      "src/features/onboarding/steps/startSteps.tsx",
+    ]);
+    const hits = scan(
+      (line) => /(^|[\s"'`{])(mt|mb|my)-[0-9]+\b/.test(line),
+      (f) => !inUi(f) && !OPTICAL.has(f) && !f.startsWith("app/_sandbox/"),
+    );
+    expect(fmt(hits)).toEqual([]);
+  });
+
+  it("a pressable card's shell is cardClass, not the classes typed out", () => {
+    const hits = scan(
+      (line) =>
+        /contentClassName="[^"]*\brounded-md\b[^"]*\bborder-line\b[^"]*\bbg-surface\b(?!Muted)/.test(
+          line,
+        ) && /\bborder\b/.test(line),
+      (f) => !inUi(f) && !f.startsWith("app/_sandbox/"),
+    );
+    expect(fmt(hits)).toEqual([]);
+  });
 });

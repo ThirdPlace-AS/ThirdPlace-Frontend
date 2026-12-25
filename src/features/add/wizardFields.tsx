@@ -2,6 +2,7 @@ import { type ReactNode, useMemo, useState } from "react";
 import { ScrollView, View } from "react-native";
 
 import {
+  cardClass,
   Card,
   Chip,
   Field,
@@ -84,7 +85,7 @@ export function AreaField({
         accessibilityHint="Åpner Velg område"
         onPress={() => setOpen(true)}
         press="card"
-        contentClassName="flex-row items-center gap-3 rounded-md border border-line bg-surface px-4 py-3"
+        contentClassName={`${cardClass} flex-row items-center gap-3 px-4 py-3`}
       >
         <Icon name="map-outline" size="md" tone="muted" />
         <Text variant="body" tone={area ? "ink" : "muted"} className="flex-1">
@@ -270,7 +271,7 @@ export function InterestField({
         accessibilityHint="Åpner Velg interesse"
         onPress={() => setOpen(true)}
         press="card"
-        contentClassName="flex-row items-center gap-3 rounded-md border border-line bg-surface px-4 py-3"
+        contentClassName={`${cardClass} flex-row items-center gap-3 px-4 py-3`}
       >
         <Icon name="heart-outline" size="md" tone="muted" />
         <Text variant="body" tone={value ? "ink" : "muted"} className="flex-1">
@@ -435,7 +436,7 @@ function WhenDate({
       accessibilityHint="Åpner kalenderen"
       onPress={() => setOpen(true)}
       press="card"
-      contentClassName="flex-row items-center gap-3 rounded-md border border-line bg-surface p-4"
+      contentClassName={`${cardClass} flex-row items-center gap-3 p-4`}
     >
       <Icon name="calendar-outline" size="md" tone="ink" />
       <Text variant="body" weight="semibold" className="flex-1">

@@ -167,7 +167,7 @@ function State({
         <View className="h-20 w-20 items-center justify-center rounded-full bg-surfaceMuted">
           <Icon name={icon} size="2xl" tone="ink" />
         </View>
-        <Text variant="h1" className="text-center">
+        <Text variant="h1" className="text-center" accessibilityRole="header">
           {title}
         </Text>
         <Text variant="body" tone="muted" className="px-4 text-center">

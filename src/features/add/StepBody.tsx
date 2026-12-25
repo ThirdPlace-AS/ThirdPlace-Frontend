@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { View, type TextInputInstance } from "react-native";
 
 import {
+  cardClass,
   Field,
   Icon,
   type IconName,
@@ -446,7 +447,7 @@ export function StepBody({
                       : "Søk etter et sted"
                   }
                   onPress={() => setPicker(true)}
-                  contentClassName="flex-row items-center gap-2 rounded-md border border-line bg-surface p-4"
+                  contentClassName={`${cardClass} flex-row items-center gap-2 p-4`}
                   press="card"
                 >
                   <Icon name="search" size="sm" tone="muted" />

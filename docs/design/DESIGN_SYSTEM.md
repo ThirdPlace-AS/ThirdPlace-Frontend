@@ -107,7 +107,7 @@ Roles — use these, not a value picked by eye:
 | Between sections of a page                              | `gap-6` (`Screen` scroll)                                                                                                 | 24           |
 | Between blocks in a section, sheet body                 | `gap-4`                                                                                                                   | 16           |
 | Between rows of a list block                            | `gap-3`                                                                                                                   | 12           |
-| A heading and its block                                 | `Section` (`gap-3`; `rows` = `gap-0` when the rows carry their own `py-3`)                                                | 12           |
+| A heading and its block                                 | `Section` (`gap-3`; `rows` = `gap-0` when the rows carry their own `py-3`; `size="large"` on content pages)               | 12           |
 | A field label and its control                           | `Field` (`gap-2`)                                                                                                         | 8            |
 | Between items (chips, buttons in a row, icon and label) | `gap-2`                                                                                                                   | 8            |
 | A text pair (title and its sub-line)                    | `gap-1`                                                                                                                   | 4            |
@@ -119,6 +119,29 @@ Roles — use these, not a value picked by eye:
 A heading sits closer to its own block than to the block above (24 between sections, 12 under a heading), so it reads as that block's heading: wrap a titled block in `Section` and a labelled control in `Field` (`src/components/ui/Section.tsx`, 0429) instead of leaving headings loose in the page's gap.
 
 Centre a lone state (empty, error, success) both ways in the space it has (`StateView`; page bodies `grow`, so an `EmptyState` fills the height left); a page's content otherwise starts at the top and runs full width inside the gutter.
+
+### Hierarchy and page layout
+
+Two page templates, each with one heading ladder (design pass 2026-12-25, 1037). A section heading is **one step below** its page's title and never larger (a title in a bar above a hairline may equal it: Filtre's `h2` sections under the sheet's `h2` bar, the Airbnb filter pattern). A heading is never smaller than the text it heads.
+
+| Template         | Used by                                                                                            | Sides             | Between sections   | Page title                                                                                                               | Section heading                        | Inside a section                         |
+| ---------------- | -------------------------------------------------------------------------------------------------- | ----------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------ | -------------------------------------- | ---------------------------------------- |
+| **Utility page** | settings, forms, lists, workspace, hubs, tab roots, sheets                                         | `px-gutter` (16)  | `gap-6` (24)       | `h2` in the bar (`Page`, `FormPage`); `h1` large for a hub or tab root (`Header size="page"` / `"large"`, `RouteHeader`) | `Section` → `title` (16/600)           | `label` group labels, `title` row titles |
+| **Content page** | the place and experience pages (route and map sheet), community, enterprise, a listing, story rows | `px-6` (24, 0555) | `gap-8` (32, 0555) | `display` hero under the photo (26/700)                                                                                  | `Section size="large"` → `h1` (22/600) | `title` card and row titles              |
+
+- **The group page** names itself in the bar (`h2`) over a gallery: its sections are `Section size="medium"` (`h2`), level with the bar title.
+- **One page title.** A screen has exactly one: the bar's `h2`, a hub's large `h1` or a content page's `display` hero. Auth and onboarding pages lead with `display` (`TitleBlock size="display"`, `StepContent`).
+- **Headings only through `Section`.** A titled block is `<Section title>` (12 under the heading; `rows` when its rows carry their own `py-3`). Don't put a loose `Text` heading in a page's gap or give it `mb-*`.
+- **Sheets** follow the utility ladder: the sheet title is `h2` (`Sheet`), its sections `title`.
+- **Muted text is never a heading.** The one exception is a grouped list's label above its rows (`SettingsSection`, `label` muted), the iOS/Android settings pattern: it names the group, the rows carry the content.
+- **Numbers as figures** (a stat tile's value, a calendar date, an invite code) may take `h1`/`display` without being headings; give them no `accessibilityRole="header"`.
+
+Layout rules that go with the ladder:
+
+- **Spacing between siblings is the parent's `gap`, not a child's margin.** Margins are for optical nudges and bleeds only (`-mx-gutter` for an edge-to-edge rail, a `-mt-*` that tucks a badge, the sheet grabber). The guard keeps positive `mt-*`/`mb-*`/`my-*` to an allowlist.
+- **A card is `<Card>`.** Don't rebuild `rounded-md bg-surface border border-line p-4` by hand; a pressable card is `UIPressable press="card"` with `contentClassName={cardClass}`.
+- **Page bottoms** are `pb-12` (48), `pb-28` over a tab bar or FAB, or the floating card's measured height + 24 on content pages.
+- `gap-8` and `px-6` belong to content pages; the guard allows them only there.
 
 ### Radius
 

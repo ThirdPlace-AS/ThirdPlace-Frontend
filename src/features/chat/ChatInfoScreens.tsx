@@ -18,6 +18,7 @@ import { SearchField } from "@/components/pickers/Pickers";
 import { showToast, showToastAfterSheet } from "@/components/Toast";
 import { useGuestGate } from "@/components/useGuestGate";
 import {
+  cardClass,
   Avatar,
   Button,
   Card,
@@ -304,7 +305,7 @@ export function ChatInfoScreen() {
               act(a.label),
             )}
             className="flex-1"
-            contentClassName="items-center gap-1 rounded-md border border-line bg-surface py-3"
+            contentClassName={`${cardClass} items-center gap-1 py-3`}
             press="card"
           >
             {/* Forlat and Blokker take something away: red (HIG review

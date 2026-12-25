@@ -43,6 +43,7 @@ import {
   Avatar,
   Icon,
   PhotoViewer,
+  Section,
   Text,
   Pressable as UIPressable,
   Skeleton,
@@ -509,14 +510,11 @@ export function ExperiencePage({
             {preview && exp.itinerary.length === 0 ? (
               // Se over with no programme (phone check of 0807: an empty
               // gap above «Endre programmet», now «Endre stegene»): say it is not there yet.
-              <View className="gap-1">
-                <Text variant="h1" accessibilityRole="header">
-                  Hva dere skal gjøre
-                </Text>
+              <Section size="large" title="Hva dere skal gjøre">
                 <Text variant="body" tone="muted">
                   Ikke lagt til ennå.
                 </Text>
-              </View>
+              </Section>
             ) : (
               <ItinerarySection exp={exp} />
             )}
@@ -580,10 +578,7 @@ export function ExperiencePage({
           )}
 
           {more.length > 0 ? (
-            <View className="gap-3">
-              <Text variant="h1" accessibilityRole="header">
-                Flere opplevelser i området
-              </Text>
+            <Section size="large" title="Flere opplevelser i området">
               <RailScrollView
                 horizontal
                 showsHorizontalScrollIndicator={false}
@@ -617,15 +612,12 @@ export function ExperiencePage({
                   />
                 ))}
               </RailScrollView>
-            </View>
+            </Section>
           ) : null}
 
           {/* Om verten: a centred card, then the bio and the message button, as
           in the reference. */}
-          <View className="gap-4">
-            <Text variant="h1" accessibilityRole="header">
-              Om verten
-            </Text>
+          <Section size="large" title="Om verten">
             <UIPressable
               accessibilityRole="button"
               accessibilityLabel={
@@ -663,7 +655,7 @@ export function ExperiencePage({
                 onPress={messageHost}
               />
             )}
-          </View>
+          </Section>
 
           <Divider />
 

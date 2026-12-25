@@ -36,6 +36,7 @@ import {
   LINK_SLOP,
   ListRow,
   Pressable,
+  Section,
   Text,
 } from "@/components/ui";
 import type { GoingFace } from "@/lib/going";
@@ -225,10 +226,7 @@ export function GroupContent({
 
       <NextMeeting groupId={group.id} />
 
-      <View className="gap-3">
-        <Text variant="h1" accessibilityRole="header">
-          Om gruppen
-        </Text>
+      <Section size="medium" title="Om gruppen">
         <AboutText text={group.about} />
         {topics.length > 0 ? (
           <View className="flex-row flex-wrap gap-2">
@@ -248,20 +246,18 @@ export function GroupContent({
             onPress={() => open(`/community/${c.id}` as Href)}
           />
         ))}
-      </View>
+      </Section>
 
       {/* The group's own stories (2026-12-19: groups post stories too). */}
       <MomentsRow
+        size="medium"
         ownerId={groupOwner(group.id)}
         title="Historier"
         divider={false}
       />
 
       {home ? (
-        <View className="gap-3">
-          <Text variant="h1" accessibilityRole="header">
-            Møtes på
-          </Text>
+        <Section size="medium" title="Møtes på">
           <ListRow
             variant="card"
             icon="location-outline"
@@ -269,22 +265,16 @@ export function GroupContent({
             subtitle={`${PLACE_KIND_LABEL[home.kind]} · ${areaLabel(home.coord)}`}
             onPress={() => open(`/place/${home.id}` as Href)}
           />
-        </View>
+        </Section>
       ) : null}
 
       {group.rules ? (
-        <View className="gap-3">
-          <Text variant="h1" accessibilityRole="header">
-            Regler
-          </Text>
+        <Section size="medium" title="Regler">
           <Text variant="body">{group.rules}</Text>
-        </View>
+        </Section>
       ) : null}
 
-      <View className="gap-3">
-        <Text variant="h1" accessibilityRole="header">
-          Medlemmer
-        </Text>
+      <Section size="medium" title="Medlemmer">
         <View
           className="flex-row flex-wrap items-center gap-2"
           accessible
@@ -305,7 +295,7 @@ export function GroupContent({
             </Text>
           ) : null}
         </View>
-      </View>
+      </Section>
 
       {chatVisible ? <ChatSection chat={chat} onNavigate={open} /> : null}
 
@@ -346,10 +336,7 @@ function NextMeeting({ groupId }: { groupId: string }) {
   const next = nextMeeting(groupId, now);
   if (!next) return null;
   return (
-    <View className="gap-3">
-      <Text variant="h1" accessibilityRole="header">
-        Neste møte
-      </Text>
+    <Section size="medium" title="Neste møte">
       <ListRow
         variant="card"
         icon="calendar-outline"
@@ -357,6 +344,6 @@ function NextMeeting({ groupId }: { groupId: string }) {
         subtitle={`${shortSessionLabel(next.start, now)} · ${next.where}`}
         onPress={() => router.push(`/experience/${next.id}` as Href)}
       />
-    </View>
+    </Section>
   );
 }

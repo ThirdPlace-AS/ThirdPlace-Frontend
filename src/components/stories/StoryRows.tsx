@@ -2,7 +2,7 @@ import { router, type Href } from "expo-router";
 import { useMemo } from "react";
 import { ScrollView, View } from "react-native";
 
-import { Divider, Text } from "@/components/ui";
+import { Divider, Section, Text } from "@/components/ui";
 import { libThumb } from "@/fixtures/images";
 import { useFollowing } from "@/lib/following";
 import { useMyGroupIds } from "@/lib/groupMembership";
@@ -179,6 +179,7 @@ export function MomentsRow({
   ownerId,
   title = "Øyeblikk herfra",
   divider = true,
+  size = "large",
 }: {
   tag?: StoryTag;
   /** The page's own stories (`placeOwner` / `groupOwner`). */
@@ -186,6 +187,8 @@ export function MomentsRow({
   title?: string;
   /** A line above, as the place and experience pages' sections. */
   divider?: boolean;
+  /** The page's section size (the group page: "medium"). */
+  size?: "medium" | "large";
 }) {
   const state = useStoriesState();
   const me = useMyProfile();
@@ -203,10 +206,7 @@ export function MomentsRow({
   return (
     <>
       {divider ? <Divider /> : null}
-      <View className="gap-3">
-        <Text variant="h1" accessibilityRole="header">
-          {title}
-        </Text>
+      <Section size={size} title={title}>
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
@@ -257,7 +257,7 @@ export function MomentsRow({
             );
           })}
         </ScrollView>
-      </View>
+      </Section>
     </>
   );
 }

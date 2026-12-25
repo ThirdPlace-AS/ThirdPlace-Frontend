@@ -4,6 +4,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { FlatList, View } from "react-native";
 
 import {
+  cardClass,
   Card,
   Chip,
   Divider,
@@ -226,7 +227,7 @@ export function ListingCard({
       <UIPressable
         accessibilityRole="button"
         onPress={onPress}
-        contentClassName="flex-row gap-3 rounded-md border border-line bg-surface p-3"
+        contentClassName={`${cardClass} flex-row gap-3 p-3`}
         press="card"
       >
         {body}

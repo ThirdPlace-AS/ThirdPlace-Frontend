@@ -17,6 +17,7 @@ import {
 import { DiscardChangesSheet } from "@/components/DiscardChangesSheet";
 import { showToast, showToastAfterSheet } from "@/components/Toast";
 import {
+  cardClass,
   Button,
   Card,
   Chip,
@@ -462,7 +463,7 @@ export function LinkedAccountsScreen() {
         accessibilityLabel={`${me.name}, Utforsker`}
         accessibilityState={{ selected: !bizActive }}
         onPress={switchToPersonal}
-        contentClassName="flex-row items-center gap-3 rounded-md border border-line bg-surface p-3"
+        contentClassName={`${cardClass} flex-row items-center gap-3 p-3`}
         press="card"
       >
         <Icon name="person-circle-outline" size="md" tone="ink" />
@@ -493,7 +494,7 @@ export function LinkedAccountsScreen() {
             switchToBusiness(biz.id);
             router.push("/workspace" as Href);
           }}
-          contentClassName="flex-row items-center gap-3 rounded-md border border-line bg-surface p-3"
+          contentClassName={`${cardClass} flex-row items-center gap-3 p-3`}
           press="card"
         >
           <Icon name="tp-business" size="md" tone="ink" />

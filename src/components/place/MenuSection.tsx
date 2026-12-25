@@ -19,6 +19,7 @@ import {
   PhotoViewer,
   Pressable,
   type Rect,
+  Section,
   Text,
 } from "@/components/ui";
 import type { MockPlace } from "@/fixtures";
@@ -289,10 +290,7 @@ export function MenuSection({
     .slice(0, MENU_PREVIEW_ITEMS);
 
   return (
-    <View className="gap-3">
-      <Text variant="h1" accessibilityRole="header">
-        Meny
-      </Text>
+    <Section size="large" title="Meny">
       {!menu || !offering ? (
         <Text variant="body" tone="muted">
           {NO_MENU_TEXT}
@@ -330,6 +328,6 @@ export function MenuSection({
           </View>
         </>
       )}
-    </View>
+    </Section>
   );
 }
