@@ -106,7 +106,7 @@ function ToastCard({
     >
       <Pressable
         accessibilityRole="alert"
-        accessibilityLabel={`${t.title}. ${t.body ?? ""}`}
+        accessibilityLabel={t.body ? `${t.title}. ${t.body}` : t.title}
         accessibilityHint="Trykk for å lukke"
         onPress={onClose}
         press="card"

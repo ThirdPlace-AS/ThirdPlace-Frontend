@@ -111,7 +111,8 @@ export const Segmented = memo(function Segmented({
           >
             <Text
               variant="label"
-              weight={on ? "semibold" : "medium"}
+              // label is 600 by default: the pick keeps it, the rest read lighter.
+              weight={on ? undefined : "medium"}
               tone={on ? "ink" : "muted"}
               className="text-center"
               numberOfLines={2}

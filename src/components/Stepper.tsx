@@ -2,6 +2,8 @@ import { View } from "react-native";
 
 import { IconButton, Text } from "@/components/ui";
 
+const TABULAR = { fontVariant: ["tabular-nums" as const] };
+
 // A labelled − value + counter row (used by the filter sheet's "Who?" guests).
 // Clamps to [min, max]. Demo-only where used (no backend).
 export function Stepper({
@@ -49,7 +51,15 @@ export function Stepper({
           disabled={atMin}
           onPress={dec}
         />
-        <Text variant="body" className="w-6 text-center">
+        {/* Read out when it changes, so a − or + press is answered for a
+            screen reader too; even-width digits so the buttons stay put. */}
+        <Text
+          variant="body"
+          className="min-w-6 text-center"
+          style={TABULAR}
+          accessibilityLabel={`${value} ${label}`}
+          accessibilityLiveRegion="polite"
+        >
           {value}
         </Text>
         <IconButton

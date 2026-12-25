@@ -38,7 +38,6 @@ export function GoingLine({
       {part === "all" ? faces : null}
       <Text
         variant="label"
-        weight={onMedia ? undefined : "semibold"}
         tone={onMedia ? "onMedia" : "ink"}
         numberOfLines={1}
         className="flex-1"

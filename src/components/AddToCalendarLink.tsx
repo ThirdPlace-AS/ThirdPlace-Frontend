@@ -9,13 +9,10 @@ import { addToCalendar, calendarEventFor } from "@/lib/addToCalendar";
 export function AddToCalendarLink({
   exp,
   session,
-  tone = "ink",
   button = false,
 }: {
   exp: Pick<MockExperience, "id" | "title" | "about" | "meetingPoint">;
   session: Pick<MockSession, "start" | "end"> | undefined;
-  /** "ember" in plan rows, where the other actions are pink. */
-  tone?: "ink" | "ember";
   /** A «Kalender» tile, icon over the word (Mine planer's cards, 0863). */
   button?: boolean;
 }) {
@@ -49,11 +46,9 @@ export function AddToCalendarLink({
       hitSlop={LINK_SLOP}
       onPress={open}
     >
-      <Text
-        variant="label"
-        tone={tone}
-        className={tone === "ink" ? "underline" : "pt-1"}
-      >
+      {/* An ink underlined link, as «Se alle tider» (the pink plan-row
+          variant went when Mine planer moved to tiles, 0863). */}
+      <Text variant="label" className="underline">
         Legg til i kalender
       </Text>
     </Pressable>

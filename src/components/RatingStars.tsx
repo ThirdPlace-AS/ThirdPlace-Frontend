@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { View } from "react-native";
 
+import { formatThreshold } from "@/lib/format";
 import { useThemeColors } from "@/theme";
 
 // Renders `value` as a 5-star row (full / half / outline). Display-only; the
@@ -19,9 +20,11 @@ export function RatingStars({
   const colors = useThemeColors();
   const tint = color ?? colors.ember;
   return (
+    // A Norwegian number («4,5 av 5 stjerner», not 4.5). Not made accessible
+    // itself: the filter chip around it carries its own label.
     <View
       className="flex-row"
-      accessibilityLabel={`${value} av ${max} stjerner`}
+      accessibilityLabel={`${formatThreshold(value)} av ${max} stjerner`}
     >
       {Array.from({ length: max }, (_, i) => {
         const filled = i + 1 <= value;

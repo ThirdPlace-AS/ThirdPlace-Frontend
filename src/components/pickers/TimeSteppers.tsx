@@ -12,6 +12,7 @@ import { Card, IconButton, Text } from "@/components/ui";
 // 07:00 took eleven taps), as the system's steppers do.
 
 const STEP = 15;
+const TABULAR = { fontVariant: ["tabular-nums" as const] };
 
 /** A hold starts repeating after this long. */
 export const HOLD_DELAY_MS = 400;
@@ -120,9 +121,7 @@ export function TimeSteppers({
         onLess={() => onChange(formatClock(t - 60))}
         onMore={() => onChange(formatClock(t + 60))}
       />
-      <Text variant="title" weight="bold">
-        :
-      </Text>
+      <Text variant="display">:</Text>
       <Column
         value={String(minute).padStart(2, "0")}
         less="15 minutter tidligere"
@@ -158,7 +157,9 @@ function Column({
         size="sm"
         {...up}
       />
-      <Text variant="title" weight="bold" className="w-12 text-center">
+      {/* The time is the point of the control: display size, as a time
+          picker shows it, with even-width digits so 11 and 18 sit alike. */}
+      <Text variant="display" className="min-w-12 text-center" style={TABULAR}>
         {value}
       </Text>
       <IconButton

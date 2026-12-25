@@ -1,7 +1,13 @@
-import { View } from "react-native";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 
-import { Button, Card, Icon, type IconName, Text } from "@/components/ui";
+import {
+  Button,
+  Card,
+  Icon,
+  IconDisc,
+  type IconName,
+  Text,
+} from "@/components/ui";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { useElevation, motion } from "@/theme";
 
@@ -32,9 +38,9 @@ export function HintBanner({
         padding="compact"
         style={elev.card}
       >
-        <View className="h-9 w-9 items-center justify-center rounded-full bg-surfaceMuted">
+        <IconDisc>
           <Icon name={icon} size="md" tone="ink" />
-        </View>
+        </IconDisc>
         <Text variant="label" weight="regular" className="flex-1">
           {text}
         </Text>

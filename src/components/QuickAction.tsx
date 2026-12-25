@@ -28,7 +28,7 @@ export function QuickAction({
         onPress={onPress}
         contentClassName="min-h-target items-center justify-center gap-1 rounded-sm bg-surfaceMuted px-2 py-2"
       >
-        <Icon name={icon} size="md" />
+        <Icon name={icon} size="md" followText />
         <Text variant="caption" weight="semibold" className="text-center">
           {label}
         </Text>
