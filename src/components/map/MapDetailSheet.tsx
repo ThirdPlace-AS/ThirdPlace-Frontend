@@ -784,7 +784,7 @@ export const MapDetailSheet = memo(
                       }
                     />
                     {top.kind === "place" && pageInfo ? (
-                      <PeekPlaceActions id={top.id} />
+                      <PeekPlaceActions id={top.id} position={animatedIndex} />
                     ) : null}
                   </View>
                 </Animated.View>
@@ -975,17 +975,52 @@ const PeekTitle = memo(function PeekTitle({
 });
 
 // A place's action row in the peek, under its name and facts (walk 4, user
-// 2026-12-25: «Peek and page», Google Maps' row under a place's name).
-function PeekPlaceActions({ id }: { id: string }) {
+// 2026-12-25: «Peek and page», Google Maps' row under a place's name). It
+// hands off with the name (PEEK_HANDOFF): from the middle snap up the page's
+// own row under its name takes over, so one row shows at each snap (emulator
+// check 2026-12-25: at the middle it sat above the photo, a second row under
+// the name). Opacity only: the header keeps one height (0572); faded out it
+// takes no taps and is out of the screen reader's way.
+const PeekPlaceActions = memo(function PeekPlaceActions({
+  id,
+  position,
+}: {
+  id: string;
+  position: SharedValue<number>;
+}) {
   const place = placeById(id);
   const own = useOwnBusiness(id) != null;
+  const [live, setLive] = useState(true);
+  const half = (PEEK_HANDOFF[0] + PEEK_HANDOFF[1]) / 2;
+  useAnimatedReaction(
+    () => position.value < half,
+    (now, prev) => {
+      if (now !== prev) runOnJS(setLive)(now);
+    },
+    [half],
+  );
+  const style = useAnimatedStyle(() => ({
+    opacity: interpolate(
+      position.value,
+      PEEK_HANDOFF,
+      [1, 0],
+      Extrapolation.CLAMP,
+    ),
+  }));
   if (!place) return null;
   return (
-    <View className="pt-2">
-      <PlaceActions place={place} own={own} />
-    </View>
+    <Animated.View
+      style={style}
+      pointerEvents={live ? "auto" : "none"}
+      importantForAccessibility={live ? "auto" : "no-hide-descendants"}
+      accessibilityElementsHidden={!live}
+    >
+      <View className="pt-2">
+        <PlaceActions place={place} own={own} />
+      </View>
+    </Animated.View>
   );
-}
+});
 
 // The reference page's top bar: back (to 60 %), small centred caption, share
 // and save. Grows in with the drag; tappable only once the page is settled.

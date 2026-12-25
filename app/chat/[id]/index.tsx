@@ -54,7 +54,7 @@ import { haptics } from "@/lib/haptics";
 import { canCopy, copyText } from "@/lib/clipboard";
 import { showToast } from "@/components/Toast";
 import { confirmToast } from "@/copy";
-import { joinChat, useJoinedChats } from "@/lib/joinedChats";
+import { isMember, joinChat, useJoinedChats } from "@/lib/joinedChats";
 import { goBackOr } from "@/lib/navigation";
 import {
   authorPhoto,
@@ -241,23 +241,26 @@ export default function ChatThreadScreen() {
     if (menuFor !== null) setMenuFor(null);
     else setReplyTo(null);
   });
+  const joinedChats = useJoinedChats();
   const send = useCallback(
     (text: string) => {
       if (!chatId) return;
       // Writing in a chat is taking part: it joins the Chat list (J2, phone
-      // review 2026-12-15), as an explicit step of its own (spec §12).
-      joinChat(chatId);
+      // review 2026-12-15), as an explicit step of its own (spec §12). Only
+      // a chat the viewer is not in yet: a member writing in their own DM or
+      // group got «Du ble med i samtalen» (emulator check 2026-12-25).
+      if (!chat || !isMember(chat, joinedChats)) joinChat(chatId);
       sendMessage(chatId, text, replyTo ?? undefined);
       setReplyTo(null);
       setMenuFor(null);
       sentCount.current += 1;
     },
-    [chatId, replyTo],
+    [chatId, chat, joinedChats, replyTo],
   );
   // Joined in this session (C2): a quiet «Du ble med i samtalen» where the
   // viewer came in, after what was written before them, above what they
   // write. Fixture members get no line.
-  const joinedHere = useJoinedChats().has(id ?? "");
+  const joinedHere = joinedChats.has(id ?? "");
   const firstSentId = thread.sent[0]?.id;
   // In a group the sender's name tops their run of messages and their face
   // sits by its last one; a direct message shows neither, there is only one

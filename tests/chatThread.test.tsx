@@ -14,6 +14,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import ChatThreadScreen from "../app/chat/[id]/index";
 import { messagesForChat } from "@/fixtures";
 import { chatDraft, resetChatDrafts } from "@/lib/chatDrafts";
+import { resetJoinedChats } from "@/lib/joinedChats";
 import {
   markChatRead,
   resetChatReads,
@@ -46,6 +47,7 @@ beforeEach(() => {
   resetThreads();
   resetChatReads();
   resetChatDrafts();
+  resetJoinedChats();
 });
 
 describe("thread store", () => {
@@ -98,6 +100,17 @@ describe("thread screen", () => {
     fireEvent.press(screen.getByLabelText("Send"));
     expect(screen.queryByText(`Svarer ${first.author}`)).toBeNull();
     expect(screen.getByText("Gleder meg!")).toBeTruthy();
+  });
+
+  // Emulator check 2026-12-25: writing in a chat the viewer is already in
+  // said «Du ble med i samtalen»; only a chat they were not in joins.
+  it("a member writing in their own chat gets no joined line", async () => {
+    render(<ChatThreadScreen />, { wrapper });
+    await act(async () => {});
+    fireEvent.changeText(screen.getByLabelText("Melding"), "Hei igjen");
+    fireEvent.press(screen.getByLabelText("Send"));
+    expect(screen.getByText("Hei igjen")).toBeTruthy();
+    expect(screen.queryByText("Du ble med i samtalen")).toBeNull();
   });
 
   // Speed pass (0352): typing used to re-render the whole thread, every bubble

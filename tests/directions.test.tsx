@@ -71,7 +71,7 @@ describe("Veibeskrivelse", () => {
     render(<PlaceContent id="p1" />, { wrapper });
     const inSheet = screen.getAllByLabelText(`Veibeskrivelse til ${p1.name}`);
     expect(inSheet.length).toBeGreaterThan(0);
-    fireEvent.press(inSheet[0]);
+    fireEvent.press(inSheet[0]!);
     expect(openURL).toHaveBeenCalledTimes(3);
   });
 });
