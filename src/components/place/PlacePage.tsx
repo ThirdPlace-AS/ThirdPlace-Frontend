@@ -336,7 +336,7 @@ export function PlacePage({
         <Text variant="caption" tone="muted">
           ·
         </Text>
-        <Text variant="caption" weight="semibold" className="underline">
+        <Text variant="caption" weight="semibold">
           {reviewCountLabel(count)}
         </Text>
       </UIPressable>

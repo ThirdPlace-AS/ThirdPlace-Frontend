@@ -1,8 +1,8 @@
 // "Vurderinger" section of an experience or place page (Phase 12 H4a), laid
 // out like the founder's reference video: "★ 4,7 · 3 vurderinger" as the
 // section title, a horizontal rail of review cards with hairline dividers, a
-// grey "Vis alle vurderinger" button and the underlined "Slik fungerer
-// vurderinger" link. Count and score are derived from the list shown.
+// grey "Vis alle vurderinger" button and the "Slik fungerer vurderinger"
+// link (no underline since 2026-12-25). Count and score are derived from the list shown.
 import { useState } from "react";
 import { View } from "react-native";
 // Rails in the map page sheet scroll with Gesture Handler: its pan gesture
@@ -94,7 +94,7 @@ export function ReviewsSection({
         hitSlop={LINK_SLOP}
         className="self-center"
       >
-        <Text variant="caption" tone="muted" className="underline">
+        <Text variant="caption" tone="muted" weight="semibold">
           Slik fungerer vurderinger
         </Text>
       </Pressable>

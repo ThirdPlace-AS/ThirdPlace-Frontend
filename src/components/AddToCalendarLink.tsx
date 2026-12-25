@@ -46,11 +46,9 @@ export function AddToCalendarLink({
       hitSlop={LINK_SLOP}
       onPress={open}
     >
-      {/* An ink underlined link, as «Se alle tider» (the pink plan-row
-          variant went when Mine planer moved to tiles, 0863). */}
-      <Text variant="label" className="underline">
-        Legg til i kalender
-      </Text>
+      {/* An ink link in the label weight, as «Se alle tider», no underline
+          (user 2026-12-25; the pink plan-row variant went in 0863). */}
+      <Text variant="label">Legg til i kalender</Text>
     </Pressable>
   );
 }

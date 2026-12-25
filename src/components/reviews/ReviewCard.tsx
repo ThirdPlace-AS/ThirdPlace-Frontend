@@ -131,9 +131,7 @@ export function ReviewCard({
           hitSlop={LINK_SLOP}
           className="self-start"
         >
-          <Text variant="label" className="underline">
-            Vis mer
-          </Text>
+          <Text variant="label">Vis mer</Text>
         </Pressable>
       ) : null}
     </View>

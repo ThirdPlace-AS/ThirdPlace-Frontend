@@ -441,9 +441,7 @@ function WhenDate({
       <Text variant="body" weight="semibold" className="flex-1">
         {formatDate(value)}
       </Text>
-      <Text variant="label" className="underline">
-        Endre
-      </Text>
+      <Text variant="label">Endre</Text>
     </UIPressable>
   );
 }

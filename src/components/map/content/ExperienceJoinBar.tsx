@@ -164,12 +164,7 @@ export function ExperienceJoinBar({
               hitSlop={LINK_SLOP}
               className="self-start"
             >
-              <Text
-                variant="caption"
-                weight="semibold"
-                className="underline"
-                numberOfLines={2}
-              >
+              <Text variant="caption" weight="semibold" numberOfLines={2}>
                 {/* Joined: the date only; «Du er med» above and the
                     ink «Til samtalen» say you are in, the a11y label
                     still does (phone walk 2026-12-24: it wrapped). */}

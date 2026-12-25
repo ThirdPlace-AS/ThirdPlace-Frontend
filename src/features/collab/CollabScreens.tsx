@@ -335,7 +335,7 @@ function CollabOfferScreenContent() {
           onPress={() => setCounter(true)}
           hitSlop={LINK_SLOP}
         >
-          <Text variant="label" className="text-center underline">
+          <Text variant="label" className="text-center">
             Send mottilbud
           </Text>
         </UIPressable>

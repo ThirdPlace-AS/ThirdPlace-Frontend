@@ -492,7 +492,7 @@ function nameFit(name: string, room: number) {
 }
 
 /** The end of the stack: every card fanned out on a grey panel with its kind,
- *  name and mark (skipped ones dimmed, no mark), and an underlined way back
+ *  name and mark (skipped ones dimmed, no mark), and a text-link way back
  *  to the top (prototype v69; audit 2026-12-09 a20). */
 function StackEnd({
   items,
@@ -609,9 +609,7 @@ function StackEnd({
           onPress={onAgain}
           className="min-h-target justify-center"
         >
-          <Text variant="label" className="underline">
-            Se kortene igjen
-          </Text>
+          <Text variant="label">Se kortene igjen</Text>
         </Pressable>
       </View>
     </View>

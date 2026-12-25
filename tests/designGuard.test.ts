@@ -152,6 +152,19 @@ describe("design-system guard", () => {
     expect(fmt(hits)).toEqual([]);
   });
 
+  // User 2026-12-25 («remove unnecessary underlines everywhere»): a link
+  // reads by its weight or colour and its press, as in modern apps; only a
+  // web address inside a chat message stays underlined.
+  it("no underlined text outside message links", () => {
+    const hits = scan(
+      (line) =>
+        /[cC]lassName=.*\bunderline\b/.test(line) ||
+        /textDecorationLine/.test(line),
+      (f) => f !== "src/features/chat/messageLinks.tsx",
+    );
+    expect(fmt(hits)).toEqual([]);
+  });
+
   it("no raw Modal outside the Sheet/Overlay engine", () => {
     const hits = scan(
       (line) =>

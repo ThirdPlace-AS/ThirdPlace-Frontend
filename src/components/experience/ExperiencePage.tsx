@@ -326,7 +326,7 @@ export function ExperiencePage({
                 <Text variant="caption" tone="muted">
                   ·
                 </Text>
-                <Text variant="caption" weight="semibold" className="underline">
+                <Text variant="caption" weight="semibold">
                   {reviewCountLabel(count)}
                 </Text>
               </UIPressable>
@@ -904,9 +904,7 @@ export function InfoRow({
         ) : null}
       </View>
       {onPress && action ? (
-        <Text variant="label" className="underline">
-          {action}
-        </Text>
+        <Text variant="label">{action}</Text>
       ) : onPress ? (
         <Icon name="chevron-forward" size="md" tone="muted" />
       ) : null}
@@ -964,7 +962,7 @@ export function FooterLink({
         variant="label"
         weight={quiet ? "regular" : "semibold"}
         tone={quiet ? "muted" : undefined}
-        className="flex-1 underline"
+        className="flex-1"
       >
         {label}
       </Text>
@@ -972,7 +970,7 @@ export function FooterLink({
   );
 }
 
-// The Add preview's «Endre» links (review PR-07, 0525): underlined words at
+// The Add preview's «Endre» links (review PR-07, 0525): label-weight words at
 // the end of a part, each going back to the step that holds it.
 export function EditLinks({
   links,
@@ -990,9 +988,7 @@ export function EditLinks({
           style={LINK_TARGET}
           onPress={l.onPress}
         >
-          <Text variant="label" className="underline">
-            {`Endre ${l.label}`}
-          </Text>
+          <Text variant="label">{`Endre ${l.label}`}</Text>
         </UIPressable>
       ))}
     </View>

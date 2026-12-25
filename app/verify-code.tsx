@@ -258,7 +258,7 @@ function VerifyCode() {
                 hitSlop={LINK_SLOP}
                 className="min-h-target justify-center self-start"
               >
-                <Text variant="label" tone="ember" className="underline">
+                <Text variant="label" tone="ember">
                   Endre e-postadresse
                   {/* [F] */}
                 </Text>

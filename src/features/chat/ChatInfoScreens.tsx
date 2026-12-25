@@ -239,9 +239,7 @@ export function ChatInfoScreen() {
               onPress={() => router.push(`/chat/${chat.id}/members` as Href)}
               hitSlop={LINK_SLOP}
             >
-              <Text variant="label" className="underline">
-                {`Se alle (${members.length})`}
-              </Text>
+              <Text variant="label">{`Se alle (${members.length})`}</Text>
             </UIPressable>
           }
         >

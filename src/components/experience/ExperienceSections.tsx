@@ -443,9 +443,7 @@ export function AvailabilitySection({ exp }: { exp: MockExperience }) {
           hitSlop={LINK_SLOP}
           className="self-start"
         >
-          <Text variant="label" className="underline">
-            Se alle tider
-          </Text>
+          <Text variant="label">Se alle tider</Text>
         </Pressable>
         {/* Phase 16: the chosen time (or the next one) in the phone's
             calendar app. */}
@@ -646,9 +644,7 @@ export function MeetingSection({
           <Text variant="label" weight="medium" className="flex-1">
             Har du spørsmål?
           </Text>
-          <Text variant="label" className="underline">
-            Send melding
-          </Text>
+          <Text variant="label">Send melding</Text>
         </Pressable>
       ) : null}
     </View>

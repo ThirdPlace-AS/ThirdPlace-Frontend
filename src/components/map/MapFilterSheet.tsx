@@ -396,7 +396,7 @@ function ChipGroup({
           onPress={() => setExpanded((e) => !e)}
           contentClassName="flex-row items-center gap-1 py-3"
         >
-          <Text variant="body" weight="semibold" className="underline">
+          <Text variant="body" weight="semibold">
             {expanded ? "Vis mindre" : "Vis mer"}
           </Text>
           <Icon
@@ -1331,7 +1331,7 @@ function FilterBody({
               onPress={() => setLangExpanded((e) => !e)}
               contentClassName="flex-row items-center gap-1 py-3"
             >
-              <Text variant="body" weight="semibold" className="underline">
+              <Text variant="body" weight="semibold">
                 {langExpanded ? "Vis mindre" : "Vis mer"}
               </Text>
               <Icon
@@ -1515,7 +1515,7 @@ function FilterBody({
             hitSlop={LINK_SLOP}
             contentClassName="py-3"
           >
-            <Text variant="body" weight="semibold" className="underline">
+            <Text variant="body" weight="semibold">
               {hasDate ? "Nullstill" : "Hopp over"}
             </Text>
           </UIPressable>
@@ -1550,7 +1550,6 @@ function FilterBody({
               variant="body"
               weight="semibold"
               tone={canClear ? "ink" : "muted"}
-              className={canClear ? "underline" : undefined}
             >
               Fjern alt
             </Text>
