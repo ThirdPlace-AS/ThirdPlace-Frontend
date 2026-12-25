@@ -130,8 +130,10 @@ export const REVEAL_BOX = {
  * with its border, its top `top` down) sits a little below the point and the
  * name right under the image (Mapbox keeps a name off its own icon's box,
  * transparent edges included); the cards behind are turned ±`tilt` degrees,
- * `spread` to each side and `lift` higher. The selected card gets an ember
- * ring `ringWidth` wide, `ringGap` outside it. Drawn by
+ * `spread` to each side and `lift` higher. On the selected card the white
+ * border turns ember: a frame `ringWidth` wide laid over the border, so it
+ * reaches `ringWidth - border` past it (user 2026-12-25: the ring outside a
+ * white gap read clunky against the fanned cards). Drawn by
  * scripts/build-map-cards.js; an experience with no card keeps the round pin.
  */
 export const EXP_CARD = {
@@ -144,9 +146,12 @@ export const EXP_CARD = {
   tilt: 9,
   spread: 7,
   lift: 6,
-  ringGap: 1.5,
-  ringWidth: 3,
+  ringWidth: 3.5,
 } as const;
+
+/** The selected card (and its pin) is drawn this much larger, as Google Maps
+ *  and Airbnb lift the pin you picked. */
+export const SELECTED_SCALE = 1.15;
 
 /** An experience card's size across PIN_ZOOMS: half size across Akershus,
  *  full from zoom 11 (as the round pins grow). */
@@ -158,6 +163,10 @@ const EXP_TITLE_TOP = EXP_CARD.height / 2 + 5;
 
 /** The same in ems of the 13 dp title (Mapbox's text offset). */
 export const EXP_TITLE_OFFSET = EXP_TITLE_TOP / 13;
+
+/** The selected card's name, under its larger image. */
+export const EXP_SELECTED_TITLE_OFFSET =
+  ((EXP_CARD.height / 2) * SELECTED_SCALE + 5) / 13;
 
 /** The room an experience card takes (services/pinReveal.ts): half its
  *  image's width, its top above the anchor, and where its name starts. */

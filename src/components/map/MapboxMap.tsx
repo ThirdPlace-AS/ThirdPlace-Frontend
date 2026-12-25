@@ -40,6 +40,7 @@ import { motion, palette } from "@/theme";
 import { basemapPlaceholder, type MapStylePeriod } from "./mapStyles";
 import {
   EXP_CARD_SIZE,
+  EXP_SELECTED_TITLE_OFFSET,
   EXP_TITLE_OFFSET,
   markerPaint,
   PIN_DOT,
@@ -49,6 +50,7 @@ import {
   PIN_GLYPH,
   PIN_SIZE,
   PIN_TITLE_OFFSET,
+  SELECTED_SCALE,
   PIN_DETAIL_ZOOMS,
   PIN_ZOOMS,
   pinPaint,
@@ -220,15 +222,16 @@ const CARD_IMAGES = mapCardImages();
 // A card's size across PIN_ZOOMS (a layout value, so no transition).
 const CARD_SIZE = byZoom(EXP_CARD_SIZE);
 // The selected layers draw a card or a round pin's glyph: a card follows the
-// zoom, a glyph stays at 1.
+// zoom, lifted to SELECTED_SCALE (user 2026-12-25); a glyph stays at 1 (its
+// pin has the ember ring).
 const SELECTED_ICON_SIZE = [
   "interpolate",
   ["linear"],
   ["zoom"],
   PIN_ZOOMS[0],
-  ["case", HAS_CARD, EXP_CARD_SIZE[0], 1],
+  ["case", HAS_CARD, EXP_CARD_SIZE[0] * SELECTED_SCALE, 1],
   PIN_ZOOMS[1],
-  ["case", HAS_CARD, EXP_CARD_SIZE[1], 1],
+  ["case", HAS_CARD, EXP_CARD_SIZE[1] * SELECTED_SCALE, 1],
 ] as unknown as number;
 // A card's name starts under the front card, a pin's under its ring. Every
 // name has the same size and weight (user 2026-12-24).
@@ -239,6 +242,15 @@ const TITLE_OFFSET = [
   ["literal", [0, PIN_TITLE_OFFSET]],
 ] as unknown as [number, number];
 const TITLE_FONT = ["Open Sans Regular", "Arial Unicode MS Regular"];
+// The selected pin's name is bold and sits under its larger card, as Google
+// Maps marks the place you picked (user 2026-12-25).
+const SELECTED_TITLE_OFFSET = [
+  "case",
+  HAS_CARD,
+  ["literal", [0, EXP_SELECTED_TITLE_OFFSET]],
+  ["literal", [0, PIN_TITLE_OFFSET]],
+] as unknown as [number, number];
+const SELECTED_TITLE_FONT = ["Open Sans Bold", "Arial Unicode MS Bold"];
 // The cards: the front card's photo framed in white with two cards fanned
 // behind (scripts/build-map-cards.js). Self-lit like the pins. They claim
 // their room, so names stay off them; the nearer card draws on top.
@@ -400,6 +412,8 @@ export const MapboxMap = memo(function MapboxMap({
     icon: createRef(),
     cardRing: createRef(),
     title: createRef(),
+    baseTitle: createRef(),
+    titleFilter: { current: NO_PIN },
   }));
   // The latest callbacks and values, for handlers that stay the same between
   // renders.
@@ -1241,6 +1255,11 @@ type SelectedLayers = {
   icon: RefObject<SymbolLayer | null>;
   cardRing: RefObject<SymbolLayer | null>;
   title: RefObject<SymbolLayer | null>;
+  /** Every pin's own name: it leaves the selected pin out, whose bold name
+   *  draws in `title` (two names on one pin otherwise). */
+  baseTitle: RefObject<SymbolLayer | null>;
+  /** The names' filter as last rendered, less the selection. */
+  titleFilter: { current: Filter };
 };
 
 // Sets the selected layers' filter on the native side, without a render
@@ -1255,6 +1274,14 @@ function setSelectedFilter(layers: SelectedLayers, filter: Filter): void {
     layers.title,
   ])
     layer.current?.setNativeProps?.({ filter });
+  layers.baseTitle.current?.setNativeProps?.({
+    filter: withoutSelected(layers.titleFilter.current, filter),
+  });
+}
+
+/** `base` less the pin `selected` draws. */
+function withoutSelected(base: Filter, selected: Filter): Filter {
+  return ["all", base, ["!", selected]];
 }
 
 // The pins: one source with its layers. Renders when the pins, their paint,
@@ -1477,6 +1504,12 @@ const PinsSource = memo(function PinsSource({
     () => selectionFilter(selectedMarkerId),
     [selectedMarkerId],
   );
+  // The press sets the names' filter natively too; it starts from these.
+  selectedLayers.titleFilter.current = filters.titles;
+  const titleFilter = useMemo(
+    () => withoutSelected(filters.titles, isSelected),
+    [filters.titles, isSelected],
+  );
   // The main pins at full size: built from the paint only, so a fade never
   // rebuilds them.
   const full = useMemo(() => pinBodyStyles(paint, 1, NO_TRANSITION), [paint]);
@@ -1549,8 +1582,8 @@ const PinsSource = memo(function PinsSource({
         textHaloBlur: 0,
         textEmissiveStrength: 1,
         textAnchor: "top",
-        textFont: TITLE_FONT,
-        textOffset: TITLE_OFFSET,
+        textFont: SELECTED_TITLE_FONT,
+        textOffset: SELECTED_TITLE_OFFSET,
         textAllowOverlap: true,
         textIgnorePlacement: true,
       },
@@ -1610,8 +1643,9 @@ const PinsSource = memo(function PinsSource({
         style={moving.points}
       />
       <SymbolLayer
+        ref={selectedLayers.baseTitle}
         id="point-title"
-        filter={filters.titles}
+        filter={titleFilter}
         // Titles fade in as the pins reach full size.
         minZoomLevel={PIN_DETAIL_ZOOMS[0]}
         style={styles.title}
@@ -1660,8 +1694,8 @@ const PinsSource = memo(function PinsSource({
   );
 });
 
-// The selected card's ember ring, over the card (round pins have their
-// own ring).
+// The selected card's ember frame over its white border (round pins have
+// their own ring).
 const CARD_RING_STYLE: SymbolStyle = {
   iconImage: MAP_CARD_RING_NAME,
   iconSize: SELECTED_ICON_SIZE,

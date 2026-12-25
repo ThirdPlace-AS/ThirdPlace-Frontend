@@ -3,7 +3,7 @@
 Each card is the experience's cover photo as a small rounded card with a white
 border and a soft shadow, with two of its photos fanned behind it (user
 2026-12-24, after a picture of an events map; no count). One more image, the
-selection ring, outlines the front card in ember. Sizes come from the job file
+selection frame, turns the front card's white border ember (user 2026-12-25). Sizes come from the job file
 (pinStyle.ts EXP_CARD, in dp) and are drawn at `scale` px per dp, four times
 larger first so the turned edges come out smooth.
 
@@ -75,10 +75,12 @@ def compose(item, c, k):
 
 
 def ring(c, k, color):
-    """The ring reaches below the card image, so its own image is taller by
-    the same amount at both ends and stays centred on the same point."""
-    gap, stroke = c["ringGap"] * k, c["ringWidth"] * k
-    out = gap + stroke
+    """An ember frame laid over the front card's white border, reaching a
+    little past it. Where it reaches below the card image, its own image is
+    taller by the same amount at both ends and stays centred on the same
+    point."""
+    stroke = c["ringWidth"] * k
+    out = stroke - c["border"] * k
     extra = max(0, (c["top"] + c["card"]) * k + out + k - c["height"] * k)
     extra = int(-(-extra // SS) * SS)  # whole px after the downscale
     W, H = int(c["width"] * k), int(c["height"] * k + 2 * extra)
