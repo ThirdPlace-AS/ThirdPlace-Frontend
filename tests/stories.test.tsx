@@ -15,6 +15,7 @@ import {
 import EnterpriseScreen from "@/features/enterprise/EnterpriseScreen";
 import StoryComposerScreen from "@/features/stories/StoryComposerScreen";
 import StoryViewerScreen from "@/features/stories/StoryViewerScreen";
+import { StoryCircle } from "@/components/stories/StoryRing";
 import { people } from "@/fixtures";
 import { createGroup, resetCreated } from "@/fixtures/created";
 import { accountLogo } from "@/fixtures/images";
@@ -278,6 +279,24 @@ describe("profile vitals", () => {
 });
 
 describe("story rows", () => {
+  it("a name of one word wider than the circle ends in «…» on one line", () => {
+    // It broke mid-word on a second line (emulator check 2026-12-25:
+    // «Morgenkaff / e-gjengen»).
+    render(
+      <StoryCircle
+        name="Morgenkaffe-gjengen"
+        ring="new"
+        label="Morgenkaffe-gjengen"
+        onPress={() => {}}
+      />,
+      { wrapper },
+    );
+    const long = screen.getByText("Morgenkaffe-gjengen", {
+      includeHiddenElements: true,
+    });
+    expect(long.props.numberOfLines).toBe(1);
+  });
+
   it("Chat's row: your circle first, then people you follow", () => {
     render(<ChatStoryRow />, { wrapper });
     // At larger text the name takes a second line rather than being cut

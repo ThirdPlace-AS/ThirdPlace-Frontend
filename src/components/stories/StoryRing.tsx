@@ -14,6 +14,10 @@ const GAP = 3;
 // and Snapchat draw it): the brand gradient while one is not seen yet, a
 // thin grey line once all are seen, nothing without a live story. The
 // inner gap is the page's background, so the ring reads on any photo.
+// Longer than about a circle's width at caption size: such a word gets one
+// line with «…» rather than a mid-word break.
+const LONG_WORD = /\S{12,}/;
+
 export function StoryRing({
   ring,
   size,
@@ -132,8 +136,12 @@ export function StoryCircle({
         // phone walk 2026-12-20; a group's name) takes a second line at
         // the same size: shrinking it to fit drew a group's name far
         // smaller than Chat's names (walk 2026-12-25; Android ignores
-        // minimumFontScale).
-        numberOfLines={2}
+        // minimumFontScale). A single word too long for the circle
+        // («Morgenkaffe-gjengen») would break mid-word on a second line, so
+        // it stays on one line and ends in «…», as Instagram's row does
+        // (emulator check 2026-12-25).
+        numberOfLines={LONG_WORD.test(label) ? 1 : 2}
+        ellipsizeMode="tail"
         className="text-center"
         // The circle's button already says the name: TalkBack read the
         // names a second time as their own stops (walk 2026-12-24).
