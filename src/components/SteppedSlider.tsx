@@ -20,7 +20,7 @@ import Animated, {
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { haptics } from "@/lib/haptics";
 
-import { motion, useThemeColors, useElevation } from "@/theme";
+import { motion, useScheme, useThemeColors, useElevation } from "@/theme";
 import { Text } from "@/components/ui";
 
 import { dragIntent } from "./sliderGesture";
@@ -64,6 +64,7 @@ export function SteppedSlider({
 }) {
   const elev = useElevation();
   const colors = useThemeColors();
+  const dark = useScheme() === "dark";
   const [trackW, setTrackW] = useState(0);
   const trackWRef = useRef(0);
   // Where the touch went down on the track, and whether it has become a drag.
@@ -264,9 +265,12 @@ export function SteppedSlider({
               width: THUMB,
               height: THUMB,
               borderRadius: THUMB / 2,
-              backgroundColor: colors.surface,
+              backgroundColor: colors.surfaceRaised,
               borderWidth: unset ? 2 : 1,
-              borderColor: colors.line,
+              // Dark has no shadow to lift the thumb: its ring is the
+              // control edge (≥ 3:1 on the sheet); light keeps the hairline
+              // (design audit 2026-12-25).
+              borderColor: dark ? colors.edge : colors.line,
               ...(unset ? null : elev.card),
               opacity: unset ? 0 : 1,
             },

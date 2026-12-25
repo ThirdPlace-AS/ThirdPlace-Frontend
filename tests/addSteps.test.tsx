@@ -198,7 +198,7 @@ describe("Legg til, an experience step by step", () => {
 // 2026-12-24 #71, with «Gjør til hovedbilde» and «Fjern» per row), the
 // first being the main one.
 describe("Legg til, photo order (0796)", () => {
-  it("moves a photo up to become the main photo", () => {
+  it("moves a photo up to become the main photo", async () => {
     render(<AddWizard />, { wrapper });
     fireEvent.press(screen.getByText("Gruppe"));
     fireEvent.changeText(
@@ -206,7 +206,8 @@ describe("Legg til, photo order (0796)", () => {
       "Løpegjengen",
     );
     fireEvent.press(screen.getByText("Neste"));
-    fireEvent.press(screen.getAllByRole("checkbox")[0]!);
+    // The interests mount the frame after the step's title (walk 3).
+    fireEvent.press((await screen.findAllByRole("checkbox"))[0]!);
     fireEvent.press(screen.getByText("Neste"));
     fireEvent.press(screen.getByLabelText("Område, ikke valgt"));
     fireEvent.press(screen.getByLabelText("Grünerløkka"));

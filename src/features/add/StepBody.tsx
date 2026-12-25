@@ -18,7 +18,6 @@ import { showToast } from "@/components/Toast";
 import { nextQuarter, TimeSteppers } from "@/components/pickers/TimeSteppers";
 import { SteppedSlider } from "@/components/SteppedSlider";
 import { useIsNewAccount } from "@/lib/newAccount";
-import { InterestPicker } from "@/components/pickers/InterestPicker";
 import { PlacePicker } from "@/components/pickers/Pickers";
 import {
   ACCESSIBILITY_OPTIONS,
@@ -89,6 +88,7 @@ import {
   PhotoOrder,
   QuickDate,
   SelectRow,
+  StepInterestPicker,
   Unit,
   whenSummary,
   WherePreview,
@@ -350,7 +350,7 @@ export function StepBody({
           subtitle="Velg én eller flere interesser."
         >
           <FieldAnchor field="interests">
-            <InterestPicker
+            <StepInterestPicker
               value={draft.interests}
               onToggle={(i) => patch({ interests: toggle(draft.interests, i) })}
             />

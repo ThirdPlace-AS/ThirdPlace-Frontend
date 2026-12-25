@@ -1,5 +1,6 @@
 // FollowButton (docs/design/DESIGN_SYSTEM.md §5) — "Følg" (ink) morphs to
 // "Følger" (quiet muted), both with Button's 8 px corner (2026-12-19). The label cross-fades to confirm the tap. Following is local demo state wherever it is used.
+import { useState } from "react";
 import Animated, { FadeIn } from "react-native-reanimated";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 
@@ -31,6 +32,17 @@ export function FollowButton({
   followLabel?: string;
 }) {
   const reduced = useReducedMotion();
+  // The cross-fade confirms a tap, so it plays only once the state has
+  // changed. On first mount there is nothing to confirm, and a label fading
+  // in as the list mounts during the page's push could stay at its first
+  // frame, invisible (walk 3 2026-12-25: Oppdag folk's first five buttons
+  // drew blank once).
+  const [shown, setShown] = useState(following);
+  const [changed, setChanged] = useState(false);
+  if (following !== shown) {
+    setShown(following);
+    setChanged(true);
+  }
   const height = size === "md" ? 40 : size === "xs" ? 32 : 36;
   return (
     <Pressable
@@ -55,7 +67,9 @@ export function FollowButton({
     >
       <Animated.View
         key={following ? "on" : "off"}
-        entering={reduced ? undefined : FadeIn.duration(duration.fast)}
+        entering={
+          reduced || !changed ? undefined : FadeIn.duration(duration.fast)
+        }
       >
         {/* Button's label weight, so Følg reads like Melding beside it
             (sheets review 2026-12-24: 600 against 500). */}

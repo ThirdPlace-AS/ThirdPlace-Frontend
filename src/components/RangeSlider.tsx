@@ -18,7 +18,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 
-import { motion, useThemeColors, useElevation } from "@/theme";
+import { motion, useScheme, useThemeColors, useElevation } from "@/theme";
 
 import { dragIntent } from "./sliderGesture";
 
@@ -137,11 +137,15 @@ function RangeSliderBody({
 }) {
   const colors = useThemeColors();
   const elev = useElevation();
+  const dark = useScheme() === "dark";
   const thumbBase = {
     ...thumbShape,
     ...elev.card,
     backgroundColor: colors.surfaceRaised,
-    borderColor: colors.line,
+    // Dark has no shadow to lift the thumb: its ring is the control edge
+    // (≥ 3:1 on the sheet); light keeps the hairline and the shadow (design
+    // audit 2026-12-25).
+    borderColor: dark ? colors.edge : colors.line,
   };
   const [trackW, setTrackW] = useState(0);
   const trackWRef = useRef(0);

@@ -1,4 +1,4 @@
-import { type ReactNode, useMemo, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { ScrollView, View } from "react-native";
 
 import {
@@ -9,15 +9,18 @@ import {
   Icon,
   IconButton,
   type IconName,
+  Loader,
   LoadingImage,
   Pressable as UIPressable,
   RadioMark,
   SearchBar,
   Sheet,
+  Skeleton,
   SortableList,
   StepContent,
   Text,
 } from "@/components/ui";
+import { useLoadPhase } from "@/hooks/useLoadPhase";
 import { myGroups } from "@/lib/groupMembership";
 import { PinPreview } from "@/components/map/PinPreview";
 import { AreaChips } from "@/components/pickers/AreaChips";
@@ -213,6 +216,55 @@ export function FullStep({
     </StepContent>
   );
 }
+
+// The Gruppe step's interests (design audit 2026-12-25, walk 3): the step's
+// title and a skeleton paint at once and the picker's 84 chips mount on the
+// frame after, so the page no longer stays blank for seconds on first entry
+// while they render. The skeleton's pulse runs on the UI thread, so it keeps
+// moving while the chips mount; past 2 s the loader takes its place (the
+// loading rule, useLoadPhase).
+export function StepInterestPicker({
+  value,
+  onToggle,
+}: {
+  value: readonly string[];
+  onToggle: (label: string) => void;
+}) {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    // Two frames: the first commits the title and skeleton, the second runs
+    // after they have painted.
+    let second = 0;
+    const first = requestAnimationFrame(() => {
+      second = requestAnimationFrame(() => setReady(true));
+    });
+    return () => {
+      cancelAnimationFrame(first);
+      cancelAnimationFrame(second);
+    };
+  }, []);
+  const phase = useLoadPhase(!ready);
+  if (ready) return <InterestPicker value={value} onToggle={onToggle} />;
+  if (phase === "loader") return <Loader label="Laster interesser" />;
+  return (
+    <View
+      accessible
+      accessibilityLabel="Laster interesser"
+      accessibilityState={{ busy: true }}
+      className="gap-4"
+    >
+      <Skeleton height={48} rounded="full" />
+      <Skeleton height={16} width="30%" />
+      <View className="flex-row flex-wrap gap-2">
+        {SKELETON_CHIPS.map((w, i) => (
+          <Skeleton key={i} height={40} width={w} rounded="full" />
+        ))}
+      </View>
+    </View>
+  );
+}
+// Chip-like widths for the skeleton rows (the interests' labels vary).
+const SKELETON_CHIPS = [72, 64, 84, 96, 92, 104, 88, 56, 68, 80, 112, 76];
 
 // The group an experience belongs to (user 2026-12-17: the page's Gruppe
 // row). Only the viewer's own groups, and only when there is one; the same

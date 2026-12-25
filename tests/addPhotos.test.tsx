@@ -45,7 +45,8 @@ describe("the photo step", () => {
       "Sjakkvenner",
     );
     fireEvent.press(screen.getByText("Neste"));
-    fireEvent.press(screen.getAllByRole("checkbox")[0]!);
+    // The interests mount the frame after the step's title (walk 3).
+    fireEvent.press((await screen.findAllByRole("checkbox"))[0]!);
     fireEvent.press(screen.getByText("Neste"));
     fireEvent.press(screen.getByLabelText("Område, ikke valgt"));
     fireEvent.press(screen.getByLabelText("Grünerløkka"));
