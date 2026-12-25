@@ -47,6 +47,7 @@ import {
   Text,
   TextScaleCap,
   useInAppTextScale,
+  useCursorColors,
 } from "@/components/ui";
 import { interestById } from "@/fixtures/catalog/interests";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
@@ -616,6 +617,8 @@ const BIRTH = {
 } as const;
 
 function AgePage(_: StepPageProps) {
+  // Ink caret and selection, as every field (walk 3 2026-12-25).
+  const cursor = useCursorColors();
   const name = useOnbDraft((s) => s.name);
   const bday = useOnbDraft((s) => s.bday);
   const patch = useOnbDraft((s) => s.patch);
@@ -802,6 +805,7 @@ function AgePage(_: StepPageProps) {
                     {label}
                   </Text>
                   <TextInput
+                    {...cursor}
                     ref={(r) => {
                       refs.current[k] = r;
                     }}

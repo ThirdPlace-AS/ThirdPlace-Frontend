@@ -56,6 +56,7 @@ import {
   SearchBar,
   Tag,
   Text,
+  useCursorColors,
 } from "@/components/ui";
 
 import { BIO_MAX, SEARCH_MAX } from "../data/limits";
@@ -571,6 +572,8 @@ function ProfileHead() {
 }
 
 function BioPage({ n }: StepPageProps) {
+  // Ink caret and selection, as every field (walk 3 2026-12-25).
+  const cursor = useCursorColors();
   const { bio, langs } = useAnswers();
   const answer = useAnswer();
   const c = useThemeColors();
@@ -629,6 +632,7 @@ function BioPage({ n }: StepPageProps) {
           </View>
         ) : null}
         <TextInput
+          {...cursor}
           ref={input}
           className="border-t border-line px-4 pb-1 pt-3"
           style={{

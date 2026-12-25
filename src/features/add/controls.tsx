@@ -40,6 +40,7 @@ import {
   Text,
   type IconName,
   type PinGlyphName,
+  useCursorColors,
 } from "@/components/ui";
 import {
   CategoryArt,
@@ -260,6 +261,8 @@ export function CountStepper({
   error?: string;
   max?: number;
 }) {
+  // Ink caret and selection, as every field (walk 3 2026-12-25).
+  const cursor = useCursorColors();
   const doneBarId = useId();
   const doneBar = needsDoneBar("number-pad");
   const n = value ? Number(value) : 0;
@@ -301,6 +304,7 @@ export function CountStepper({
               </View>
             )}
             <TextInput
+              {...cursor}
               accessibilityLabel={label}
               value={value}
               onChangeText={(t) => onChange(t.replace(/\D/g, "").slice(0, 4))}

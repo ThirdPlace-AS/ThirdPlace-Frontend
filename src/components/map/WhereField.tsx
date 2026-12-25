@@ -9,6 +9,7 @@ import {
   Pressable as UIPressable,
   Section,
   Text,
+  useCursorColors,
 } from "@/components/ui";
 import { areasByRegion } from "@/fixtures";
 import { useTextScale } from "@/lib/a11yPrefs";
@@ -84,6 +85,8 @@ export function WhereField({
   value: string | null;
   onSelect: (area: string | null) => void;
 }) {
+  // Ink caret and selection, as every field (walk 3 2026-12-25).
+  const cursor = useCursorColors();
   const colors = useThemeColors();
   const scale = useTextScale();
   const [text, setText] = useState("");
@@ -105,6 +108,7 @@ export function WhereField({
       <View className="min-h-14 flex-row items-center gap-3 rounded-md border border-edge bg-surface px-4">
         <Icon name="search" size="md" tone="muted" />
         <TextInput
+          {...cursor}
           value={text}
           onChangeText={setText}
           placeholder="Søk etter område eller kommune"

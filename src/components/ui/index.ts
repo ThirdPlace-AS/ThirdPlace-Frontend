@@ -65,7 +65,12 @@ export { Field, Section } from "./Section";
 export { ScrollRow } from "./ScrollRow";
 export { FadeSwap } from "./FadeSwap";
 export { Avatar, initialsOf, type AvatarSize } from "./Avatar";
-export { Input, type InputProps, type InputType } from "./Input";
+export {
+  Input,
+  useCursorColors,
+  type InputProps,
+  type InputType,
+} from "./Input";
 export { ListRow, MetaRow, type ListRowVariant } from "./ListRow";
 export { SearchBar } from "./SearchBar";
 export { Overlay, type OverlayEnter } from "./Overlay";
