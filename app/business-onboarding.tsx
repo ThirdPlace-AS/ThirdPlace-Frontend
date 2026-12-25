@@ -41,6 +41,7 @@ import { updateMyProfile } from "@/lib/myProfile";
 import { hasSignInReturn, rememberSignInReturn } from "@/lib/signInReturn";
 import { startSession } from "@/lib/startSession";
 import { emailError } from "@/lib/emailShape";
+import { foldNb } from "@/lib/foldNb";
 import {
   deferUntilAccount,
   markOnboarded,
@@ -111,7 +112,19 @@ const TAGS = [
 const toggle = (l: string[], v: string) =>
   l.includes(v) ? l.filter((x) => x !== v) : [...l, v];
 
-const fold = (s: string) => s.trim().toLocaleLowerCase("nb");
+// The app's one search fold (accents off, ø → o …), so «Bokcafe» finds
+// Grünerløkka Bokcafé (phone walk 2026-12-25).
+const fold = (s: string) => foldNb(s.trim());
+
+/** The picker's category for a place's own one: the same word, or the
+ *  last part of a compound («Vinbar» → Bar). */
+function categoryFor(placeCategory: string): string | undefined {
+  const own = fold(placeCategory);
+  return (
+    CATEGORIES.find((c) => fold(c) === own) ??
+    CATEGORIES.find((c) => own.endsWith(fold(c)))
+  );
+}
 
 /** Places the map knows whose name contains the search (businesses and
  *  organisations, not city spaces), at most four. */
@@ -209,7 +222,7 @@ function BusinessOnboardingFlow({
     // The place's area comes with it (controls review 2026-12-24, item 67:
     // the autofill left Område empty).
     setArea(areaFor(p.coord).name);
-    const cat = CATEGORIES.find((c) => fold(c) === fold(p.category));
+    const cat = categoryFor(p.category);
     if (cat) setCategory(cat);
     setFilledFrom(p.name);
     setFind("");

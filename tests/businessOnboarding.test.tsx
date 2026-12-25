@@ -222,6 +222,24 @@ describe("business onboarding (0638)", () => {
     expect(screen.getByLabelText("Stedets navn").props.value).not.toBe("");
   });
 
+  it("the search ignores accents and a compound category finds its word", () => {
+    mockParams = { add: "1" };
+    render(<BusinessOnboarding />, { wrapper });
+    // «Bokcafe» typed without the accent still finds Grünerløkka Bokcafé
+    // (phone walk 2026-12-25).
+    type("Søk etter navnet", "Bokcafe");
+    expect(
+      screen.getByLabelText("Fyll inn fra Grünerløkka Bokcafé"),
+    ).toBeTruthy();
+    // A vinbar picks Bar, so Fortsett goes on without a category error.
+    type("Søk etter navnet", "Kork");
+    fireEvent.press(screen.getByLabelText("Fyll inn fra Kork & Kanne Vinbar"));
+    expect(screen.getByText("Om stedet")).toBeTruthy();
+    next();
+    expect(screen.queryByText("Velg en kategori.")).toBeNull();
+    expect(screen.queryByText("Om stedet")).toBeNull();
+  });
+
   it("the area list narrows to the search", () => {
     mockParams = { add: "1" };
     render(<BusinessOnboarding />, { wrapper });
