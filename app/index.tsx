@@ -4,6 +4,7 @@ import { View } from "react-native";
 
 import { StatusBarStyle } from "@/components/ui/StatusBarStyle";
 import { LogoMark, LogoWordmark } from "@/components/Logo";
+import { hasSession } from "@/components/map/hooks/useGuestMode";
 import { useThemeColors } from "@/theme";
 import { Text } from "@/components/ui";
 import { showToast } from "@/components/Toast";
@@ -17,9 +18,11 @@ import { preloadWelcomePhoto, WELCOME_PHOTO_WAIT_MS } from "@/lib/welcomePhoto";
 // The pink is emberStrong, the token for pink fills that carry text (ember
 // #FF385C is for text-less fills only; 0466), and the logo and tagline are
 // white (the logo's "ember" surface: its i-dot turns white on pink, 0650).
-// There is no session check (no backend; the root layout already waits for
-// the fonts): it hands over once the root navigator is ready (navigating
-// earlier throws) and Welcome's photo is decoded, at most
+// There is no stored session (no backend; the root layout already waits for
+// the fonts). It hands over once the root navigator is ready (navigating
+// earlier throws), to the map when a sign-in earlier in this run is still
+// live (hasSession: Back closed the app and Android reopened it in the same
+// process), else to Welcome once its photo is decoded, at most
 // WELCOME_PHOTO_WAIT_MS (0648), so Welcome never shows its dark backdrop
 // before the photo.
 //
@@ -62,6 +65,10 @@ export default function Splash() {
   useEffect(() => {
     if (!navKey || !photoReady || resume === undefined) return;
     const frame = requestAnimationFrame(() => {
+      if (resume === null && hasSession()) {
+        router.replace("/map");
+        return;
+      }
       if (resume === null) {
         startSplashHandoff();
         router.replace("/welcome");

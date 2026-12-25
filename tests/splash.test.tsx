@@ -12,6 +12,10 @@ import { inflateSync } from "zlib";
 
 import Splash from "../app/index";
 import appJson from "../app.json";
+import {
+  resetGuestModeForTests,
+  setGuestMode,
+} from "@/components/map/hooks/useGuestMode";
 import * as Toast from "@/components/Toast";
 import {
   DRAFT_KEY,
@@ -127,6 +131,45 @@ describe("Splash", () => {
     expect(mockReplace).toHaveBeenCalledWith("/welcome");
     endSplashHandoff();
     jest.useRealTimers();
+  });
+
+  // Emulator check 2026-12-25: Back closed the app, Android reopened it in the
+  // same process, and Welcome showed over a session still signed in.
+  it("reopened in a run that is still signed in, it goes to the map", async () => {
+    jest.useFakeTimers();
+    mockReplace.mockClear();
+    mockNavKey = "root";
+    jest
+      .spyOn(welcomePhoto, "preloadWelcomePhoto")
+      .mockReturnValue(Promise.resolve());
+    setGuestMode(false);
+    try {
+      render(<Splash />);
+      await act(async () => {
+        jest.advanceTimersByTime(50);
+      });
+      await act(async () => {
+        jest.advanceTimersByTime(50);
+      });
+      expect(mockReplace).toHaveBeenCalledWith("/map");
+      expect(mockReplace).not.toHaveBeenCalledWith("/welcome");
+      expect(isSplashHandoff()).toBe(false);
+      // Signed out since: Welcome again.
+      mockReplace.mockClear();
+      setGuestMode(true);
+      render(<Splash />);
+      await act(async () => {
+        jest.advanceTimersByTime(50);
+      });
+      await act(async () => {
+        jest.advanceTimersByTime(50);
+      });
+      expect(mockReplace).toHaveBeenCalledWith("/welcome");
+    } finally {
+      endSplashHandoff();
+      resetGuestModeForTests();
+      jest.useRealTimers();
+    }
   });
 
   // 0672 (A1): a draft left halfway reopens where it was left, with a toast;

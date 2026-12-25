@@ -25,6 +25,14 @@ export function isGuestMode(): boolean {
   return store.getState().guest;
 }
 
+/** Signed in during this run and not signed out since: the splash goes to
+ *  the map instead of Welcome when Android reopens the app in a live process
+ *  (Back closed it; emulator check 2026-12-25: Welcome showed over a live
+ *  session). A cold start has no session, so it still shows Welcome. */
+export function hasSession(): boolean {
+  return signedIn && !store.getState().guest;
+}
+
 /** For code outside React (signOut): a signed-out app is a guest. */
 export function setGuestMode(next: boolean) {
   write(next);
