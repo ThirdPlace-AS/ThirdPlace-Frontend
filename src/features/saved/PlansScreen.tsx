@@ -4,11 +4,11 @@ import { FlatList, ScrollView, View } from "react-native";
 
 import { RateSheet, SpotOfferSheet } from "@/components/actions/ActionSheets";
 import {
+  Button,
   Card,
   Chip,
   Header,
   IconButton,
-  LINK_SLOP,
   LoadingImage,
   pageBody,
   Pressable as UIPressable,
@@ -198,7 +198,7 @@ function PlansContent() {
             {/* The tabs sit on the sheet, as the reference's chips do: grey
                 chips need the white under them. */}
             <View className="px-gutter pb-2">{tabChips}</View>
-            <ScrollView contentContainerClassName="pb-8">
+            <ScrollView contentContainerClassName="grow pb-8">
               {dayPlans.length === 0 ? (
                 <EmptyDay text="Ingen planer denne dagen." />
               ) : null}
@@ -334,7 +334,7 @@ function PlansContent() {
                   style={upcoming ? undefined : ROW_ACTIONS}
                 >
                   {item.state === "past" ? (
-                    <View className="flex-row flex-wrap items-center gap-x-6">
+                    <View className="flex-row flex-wrap items-center gap-2">
                       {myRatings[exp.id] ? (
                         <Text
                           variant="caption"
@@ -437,9 +437,12 @@ function PlansContent() {
   );
 }
 
-/** A row's links start under its text: the 56 px photo, 12 gap, 12 padding. */
+/** A row's actions start under its text: the 56 px photo, 12 gap, 12 padding. */
 const ROW_ACTIONS = { paddingLeft: 80 };
 
+// A card's own actions are small secondary buttons, not pink text links
+// (design audit 2026-12-25; DESIGN_SYSTEM §4 «No underlined links inside
+// rows or cards»).
 function PlanAction({
   label,
   onPress,
@@ -448,15 +451,13 @@ function PlanAction({
   onPress: () => void;
 }) {
   return (
-    <UIPressable
-      accessibilityRole="button"
+    <Button
+      label={label}
+      variant="secondary"
+      size="sm"
+      fullWidth={false}
       onPress={onPress}
-      hitSlop={LINK_SLOP}
-    >
-      <Text variant="label" tone="ember" className="pt-1">
-        {label}
-      </Text>
-    </UIPressable>
+    />
   );
 }
 

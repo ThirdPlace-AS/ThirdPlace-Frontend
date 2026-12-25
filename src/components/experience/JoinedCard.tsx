@@ -2,7 +2,7 @@ import { useState } from "react";
 import { View } from "react-native";
 
 import { LeaveSheet } from "@/components/actions/ActionSheets";
-import { Button, Card, Icon, IconDisc, ListRow, Text } from "@/components/ui";
+import { Card, Divider, Icon, IconDisc, ListRow, Text } from "@/components/ui";
 import type { MockExperience } from "@/fixtures";
 
 import { useExperienceJoin } from "../map/hooks/useExperienceJoin";
@@ -48,10 +48,15 @@ export function JoinedCard({ experience }: { experience: MockExperience }) {
           />
         ))}
       </View>
-      <Button
-        label="Forlat"
-        variant="ghost"
-        size="sm"
+      {/* The way out is a destructive row, last and apart (design audit
+          2026-12-25: a centred ink «Forlat» had no danger tone). */}
+      <Divider />
+      <ListRow
+        variant="sheet"
+        icon="exit-outline"
+        title="Forlat"
+        danger
+        chevron={false}
         onPress={() => setLeaving(true)}
       />
       {leaving ? (

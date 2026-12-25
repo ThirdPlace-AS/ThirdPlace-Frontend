@@ -39,9 +39,12 @@ import type { PhotoSource } from "@/fixtures/photoSource";
 // The list's padding and gaps as a style (review of the speed pass: no
 // className on an animated component); the values the classes
 // "gap-4 px-gutter pb-12 flex-grow" resolve to (true px since 0427).
+// pageBody.blocks' 16 on top, as Mine planer (design audit 2026-12-25: the
+// chips nearly touched the title).
 const LIST_CONTENT = {
   gap: 16,
   paddingHorizontal: gutterPx,
+  paddingTop: 16,
   paddingBottom: 48,
   flexGrow: 1,
 };

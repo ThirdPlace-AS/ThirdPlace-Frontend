@@ -10,6 +10,7 @@ import { View } from "react-native";
 
 import { FaceStack } from "@/components/FaceStack";
 import {
+  EmptyState,
   Icon,
   IconButton,
   type IconName,
@@ -267,13 +268,9 @@ export function CalendarRow({
 }
 
 /** What an empty day says, in the sheet. */
+// The day's empty state is the shared EmptyState (icon in its disc; design
+// audit 2026-12-25: a bare icon). It fills a scroll area whose content
+// `grow`s, centred both ways.
 export function EmptyDay({ text }: { text: string }) {
-  return (
-    <View className="items-center gap-2 px-gutter py-12">
-      <Icon name="calendar-clear-outline" size="xl" tone="muted" />
-      <Text variant="body" tone="muted" className="text-center">
-        {text}
-      </Text>
-    </View>
-  );
+  return <EmptyState icon="calendar-clear-outline" title={text} />;
 }

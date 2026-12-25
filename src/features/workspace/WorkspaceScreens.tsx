@@ -610,7 +610,7 @@ function WorkspaceCalendarContent() {
               minDay={today}
               onSelect={setDay}
             />
-            <ScrollView contentContainerClassName="pb-8">
+            <ScrollView contentContainerClassName="grow pb-8">
               {slots.length === 0 ? (
                 <EmptyDay text="Ingenting denne dagen." />
               ) : null}

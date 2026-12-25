@@ -11,7 +11,6 @@ import { useCallback, useState } from "react";
 import { View, type HostInstance } from "react-native";
 
 import {
-  Badge,
   Button,
   Chip,
   LoadingImage,
@@ -20,6 +19,7 @@ import {
   Pressable,
   type Rect,
   Section,
+  Tag,
   Text,
 } from "@/components/ui";
 import type { MockPlace } from "@/fixtures";
@@ -265,7 +265,9 @@ function MenuItemText({
       {!compact && item.labels ? (
         <View className="flex-row flex-wrap gap-2">
           {item.labels.map((l) => (
-            <Badge key={l} kind="status" label={l} />
+            // A fact label, as the place page's facts (design audit
+            // 2026-12-25: bordered pills).
+            <Tag key={l} label={l} />
           ))}
         </View>
       ) : null}

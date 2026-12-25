@@ -531,6 +531,7 @@ export function SessionSheet({
         {marked.size > 1 ? (
           <MonthGrid
             bare
+            disablePast
             month={month}
             marked={marked}
             // The picked time’s day is filled while no day narrows the
@@ -598,7 +599,6 @@ export function SessionSheet({
           <Button
             label="Velg"
             variant="ink"
-            rounded="full"
             disabled={!picked}
             onPress={() => picked && onPick(picked.id)}
           />
@@ -897,9 +897,10 @@ export function ChatSection({
         ) : null}
         <Button
           label={member ? "Åpne samtalen" : "Bli med i samtalen"}
-          // Outlined once joined: a grey fill on the white card read as
-          // disabled (HIG review PHONE-23).
-          variant={member ? "outline" : "ink"}
+          // Outlined, joined or not: the page's floating card holds its one
+          // primary («Bli med»; design audit 2026-12-25), and a grey fill on
+          // the white card read as disabled (HIG review PHONE-23).
+          variant="outline"
           onPress={open}
         />
       </Card>

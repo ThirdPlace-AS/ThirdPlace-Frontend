@@ -160,6 +160,14 @@ const BACKDROP_SILENT = {
 
 const NO_STACK: SheetTarget[] = [];
 
+// The rating travels with the fact before it (the distance), so a wrap never
+// leaves «★ 4,7» alone on the second line (design audit 2026-12-25).
+function glueRating(facts: readonly string[]): string[] {
+  const last = facts.at(-1);
+  if (facts.length < 2 || !last?.startsWith("★")) return [...facts];
+  return [...facts.slice(0, -2), `${facts.at(-2)} · ${last}`];
+}
+
 export type MapDetailSheetHandle = {
   /** Page → mid snap (Android back at the top snap). */
   collapse: () => void;
@@ -937,7 +945,7 @@ const PeekTitle = memo(function PeekTitle({
               numberOfLines={2}
               className="flex-1"
             >
-              {factsLine(summary.facts)}
+              {factsLine(glueRating(summary.facts))}
             </Text>
           </View>
         </View>

@@ -97,6 +97,11 @@ describe("place helpers", () => {
   it("things to know come from the listing", () => {
     const k = placeThingsToKnow(p1);
     expect(k[0]!.title).toBe("Tilgjengelighet");
-    expect(k.at(-1)!.summary).toBe(p1.source);
+    // The row's title says «Kilde», so its line leaves the prefix out.
+    const source = k.at(-1)!.summary;
+    expect(source).not.toMatch(/^Kilde/i);
+    expect(source.toLowerCase()).toBe(
+      p1.source.replace(/^Kilde:\s*/i, "").toLowerCase(),
+    );
   });
 });

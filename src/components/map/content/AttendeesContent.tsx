@@ -17,6 +17,21 @@ import { presentation } from "@/theme/motion";
 
 import { useExperienceJoin } from "../hooks/useExperienceJoin";
 
+/** «Morgenkaffe & prat · 6 skal»: the line that explains the list. A
+ *  `<Sheet>` shows it as its description (DetailContentRouter's
+ *  `useDetailDescription`); the map's own sheet, which has none, above the
+ *  rows. Null for no experience. */
+export function useAttendeesSummary(id: string | null): string | null {
+  const exp = id ? experienceById(id) : undefined;
+  const [user] = useExperienceJoin(
+    id ?? "",
+    exp?.status === "joined" ? "joined" : "none",
+  );
+  if (!id || !exp) return null;
+  const total = attendeesForExperience(id).length + (user === "joined" ? 1 : 0);
+  return `${exp.title} · ${goingLabel(total)}`;
+}
+
 // Who is going. Phase 16 (founder 2026-11-07, opt-in per person): the public
 // list names the host and the people who chose "Vis meg som deltaker", then
 // counts the rest ("og 3 andre"); "N skal" counts everyone. The host's own
@@ -46,6 +61,7 @@ export function AttendeesContent({
   // A row with a profile behind it opens it (controls review 2026-12-24,
   // item 49: the list was inert). Inside a Sheet, the sheet closes first.
   const closeSheet = useSheetClose();
+  const summary = useAttendeesSummary(id);
   const openProfile = (personId: string) => {
     const go = () => router.push(`/people/${personId}` as Href);
     if (closeSheet) {
@@ -56,9 +72,12 @@ export function AttendeesContent({
 
   return (
     <View className="gap-3">
-      {exp ? (
-        <Text variant="caption" tone="muted">
-          {exp.title} · {goingLabel(total)}
+      {/* Inside a <Sheet> the line is its description (design audit
+          2026-12-25: a caption here); the map's sheet has no description,
+          so it sits here in the same body muted style. */}
+      {summary && !closeSheet ? (
+        <Text variant="body" tone="muted">
+          {summary}
         </Text>
       ) : null}
       {/* Every row 44 pt tall, linked or not (sheets review 2026-12-24:

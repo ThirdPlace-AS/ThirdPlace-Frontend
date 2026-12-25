@@ -12,6 +12,7 @@ import {
   Icon,
   BACK_ICON,
   IconButton,
+  KeyboardAvoider,
   pageBody,
   type IconName,
   Text,
@@ -141,119 +142,121 @@ export function MapSearch({
           />
         </View>
 
-        <ScrollView
-          className="flex-1"
-          contentContainerClassName={pageBody.sections}
-          keyboardShouldPersistTaps="handled"
-          // Scrolling the results puts the keyboard away so the last rows
-          // show (HIG review MAP-06, 0838).
-          keyboardDismissMode="on-drag"
-        >
-          {!hasQuery ? (
-            <>
-              {recent.length === 0 && viewed.length === 0 ? (
-                <View className="items-center gap-2 pt-10">
-                  {/* The magnifier, not a clock: there is no history yet
-                      (HIG review MAP-09). */}
-                  <Icon name="search-outline" size="xl" tone="muted" />
-                  <Text variant="body" tone="muted" className="text-center">
-                    Søk etter steder, opplevelser og grupper.
-                  </Text>
-                </View>
-              ) : null}
-              <RecentSearches
-                recent={recent}
-                onPick={submit}
-                onRemove={remove}
-                onClear={clear}
+        {/* The scroll area ends at the keyboard, so the empty state below
+            centres in the space that shows (design audit 2026-12-25). */}
+        <KeyboardAvoider>
+          <ScrollView
+            className="flex-1"
+            contentContainerClassName={pageBody.sections}
+            keyboardShouldPersistTaps="handled"
+            // Scrolling the results puts the keyboard away so the last rows
+            // show (HIG review MAP-06, 0838).
+            keyboardDismissMode="on-drag"
+          >
+            {!hasQuery ? (
+              <>
+                {recent.length === 0 && viewed.length === 0 ? (
+                  // The magnifier, not a clock: there is no history yet (HIG
+                  // review MAP-09). The shared EmptyState, centred in the
+                  // page (design audit 2026-12-25: a bare icon at the top).
+                  <EmptyState
+                    icon="search-outline"
+                    title="Søk etter steder, opplevelser og grupper."
+                  />
+                ) : null}
+                <RecentSearches
+                  recent={recent}
+                  onPick={submit}
+                  onRemove={remove}
+                  onClear={clear}
+                />
+                <RecentlyViewed
+                  viewed={viewed}
+                  onClear={clearViewed}
+                  onPick={(v) => {
+                    onSelect(
+                      {
+                        kind: v.kind,
+                        id: v.id,
+                        title: v.title,
+                        subtitle: "",
+                      },
+                      query,
+                    );
+                  }}
+                />
+              </>
+            ) : results.total === 0 ? (
+              <EmptyState
+                icon="search"
+                title="Ingen treff"
+                message="Prøv et annet søkeord."
               />
-              <RecentlyViewed
-                viewed={viewed}
-                onClear={clearViewed}
-                onPick={(v) => {
-                  onSelect(
-                    {
-                      kind: v.kind,
-                      id: v.id,
-                      title: v.title,
-                      subtitle: "",
-                    },
-                    query,
-                  );
-                }}
-              />
-            </>
-          ) : results.total === 0 ? (
-            <EmptyState
-              fill={false}
-              icon="search"
-              title="Ingen treff"
-              message="Prøv et annet søkeord."
-            />
-          ) : (
-            <>
-              {/* More matches than the rows show (a type search: "park",
+            ) : (
+              <>
+                {/* More matches than the rows show (a type search: "park",
                   "festival"): the submit lists them all on the map. */}
-              {results.onMap >
-              results.places.length + results.experiences.length ? (
-                <UIPressable
-                  accessibilityRole="button"
-                  accessibilityLabel={`Vis alle ${results.onMap} på kartet`}
-                  onPress={() => submit(query)}
-                  contentClassName="flex-row items-center gap-3 rounded-sm py-2"
-                >
-                  <View
-                    style={LEAD}
-                    className="items-center justify-center rounded-full bg-surfaceMuted"
+                {results.onMap >
+                results.places.length + results.experiences.length ? (
+                  <UIPressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`Vis alle ${results.onMap} på kartet`}
+                    onPress={() => submit(query)}
+                    contentClassName="flex-row items-center gap-3 rounded-sm py-2"
                   >
-                    <Icon name="map-outline" size="md" tone="ink" />
-                  </View>
-                  <Text variant="body" weight="semibold" className="flex-1">
-                    {`Vis alle ${results.onMap} på kartet`}
-                  </Text>
-                  <Icon name="chevron-forward" size="md" tone="muted" />
-                </UIPressable>
-              ) : null}
-              <ResultGroup
-                title="På kartet"
-                icon="location-outline"
-                items={results.places}
-                onPick={pick}
-              />
-              <ResultGroup
-                title="Opplevelser"
-                icon="tp-experience"
-                items={results.experiences}
-                onPick={pick}
-              />
-              <ResultGroup
-                title="Grupper"
-                icon="people-outline"
-                items={results.groups}
-                onPick={pick}
-              />
-              {results.groupsTotal > results.groups.length ? (
-                <UIPressable
-                  accessibilityRole="button"
-                  accessibilityLabel={`Vis alle ${results.groupsTotal} grupper`}
-                  onPress={() => setAllGroupsFor(query)}
-                  contentClassName="flex-row items-center gap-3 rounded-sm py-2"
-                >
-                  <View
-                    style={LEAD}
-                    className="items-center justify-center rounded-full bg-surfaceMuted"
+                    <View
+                      style={LEAD}
+                      className="items-center justify-center rounded-full bg-surfaceMuted"
+                    >
+                      <Icon name="map-outline" size="md" tone="ink" />
+                    </View>
+                    <Text variant="body" weight="semibold" className="flex-1">
+                      {`Vis alle ${results.onMap} på kartet`}
+                    </Text>
+                    <Icon name="chevron-forward" size="md" tone="muted" />
+                  </UIPressable>
+                ) : null}
+                <ResultGroup
+                  title="På kartet"
+                  icon="location-outline"
+                  items={results.places}
+                  onPick={pick}
+                />
+                <ResultGroup
+                  title="Opplevelser"
+                  icon="tp-experience"
+                  items={results.experiences}
+                  onPick={pick}
+                />
+                <ResultGroup
+                  title="Grupper"
+                  icon="people-outline"
+                  items={results.groups}
+                  onPick={pick}
+                />
+                {results.groupsTotal > results.groups.length ? (
+                  <UIPressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`Vis alle ${results.groupsTotal} grupper`}
+                    onPress={() => setAllGroupsFor(query)}
+                    contentClassName="flex-row items-center gap-3 rounded-sm py-2"
                   >
-                    <Icon name="people-outline" size="md" tone="ink" />
-                  </View>
-                  <Text variant="body" weight="semibold" className="flex-1">
-                    {`Vis alle ${results.groupsTotal} grupper`}
-                  </Text>
-                  <Icon name="chevron-down" size="md" tone="muted" />
-                </UIPressable>
-              ) : null}
-            </>
-          )}
-        </ScrollView>
+                    <View
+                      style={LEAD}
+                      className="items-center justify-center rounded-full bg-surfaceMuted"
+                    >
+                      <Icon name="people-outline" size="md" tone="ink" />
+                    </View>
+                    <Text variant="body" weight="semibold" className="flex-1">
+                      {`Vis alle ${results.groupsTotal} grupper`}
+                    </Text>
+                    <Icon name="chevron-down" size="md" tone="muted" />
+                  </UIPressable>
+                ) : null}
+              </>
+            )}
+          </ScrollView>
+        </KeyboardAvoider>
       </View>
     </View>
   );
@@ -296,9 +299,14 @@ function RecentSearches({
             className="flex-1"
             contentClassName="flex-row items-center gap-3"
           >
-            {/* The other rows' leading box, so the text edges line up. */}
-            <View style={LEAD} className="items-center justify-center">
-              <Icon name="time-outline" size="md" tone="muted" />
+            {/* The other rows' leading box, filled like the result rows' disc
+                so the left edges line up too (design audit 2026-12-25: the
+                bare clock sat indented beside the thumbnails). */}
+            <View
+              style={LEAD}
+              className="items-center justify-center rounded-full bg-surfaceMuted"
+            >
+              <Icon name="time-outline" size="md" tone="ink" />
             </View>
             <Text variant="body">{q}</Text>
           </UIPressable>

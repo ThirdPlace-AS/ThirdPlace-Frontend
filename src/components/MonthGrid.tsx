@@ -27,6 +27,7 @@ export function MonthGrid({
   today = new Date(),
   countLabel = planCount,
   bare = false,
+  disablePast = false,
 }: {
   /** Any date in the month to show. */
   month: Date;
@@ -40,6 +41,10 @@ export function MonthGrid({
   countLabel?: (n: number) => string;
   /** No card around it (inside a sheet, which is already a card). */
   bare?: boolean;
+  /** Days before today can't be picked and look it: muted, struck through
+   *  and faded, as Filtre's Når calendar draws them (design audit
+   *  2026-12-25). */
+  disablePast?: boolean;
 }) {
   const todayIso = isoDay(today);
   const Shell = bare ? BareShell : CardShell;
@@ -82,6 +87,7 @@ export function MonthGrid({
             const iso = isoDay(d);
             const count = marked.get(iso) ?? 0;
             const isSel = selected === iso;
+            const past = disablePast && iso < todayIso;
             const label = `${dayMonthLabel(d)}${
               count > 0 ? `, ${countLabel(count)}` : ""
             }`;
@@ -90,7 +96,8 @@ export function MonthGrid({
                 key={j}
                 accessibilityRole="button"
                 accessibilityLabel={label}
-                accessibilityState={{ selected: isSel }}
+                accessibilityState={{ selected: isSel, disabled: past }}
+                disabled={past}
                 onPress={() => onSelect(isSel ? null : iso)}
                 className="flex-1 items-center"
                 // The 44 pt target, no taller: six weeks pushed a sheet's
@@ -107,7 +114,16 @@ export function MonthGrid({
                     weight={
                       count > 0 || iso === todayIso ? "semibold" : "regular"
                     }
-                    tone={isSel ? "onInk" : iso === todayIso ? "ember" : "ink"}
+                    tone={
+                      isSel
+                        ? "onInk"
+                        : iso === todayIso
+                          ? "ember"
+                          : past
+                            ? "muted"
+                            : "ink"
+                    }
+                    className={past ? "line-through opacity-50" : undefined}
                   >
                     {d.getDate()}
                   </Text>

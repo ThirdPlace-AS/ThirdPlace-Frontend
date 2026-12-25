@@ -2,7 +2,10 @@ import { memo } from "react";
 
 import { experienceById, groupById, placeById } from "@/fixtures";
 
-import { AttendeesContent } from "./content/AttendeesContent";
+import {
+  AttendeesContent,
+  useAttendeesSummary,
+} from "./content/AttendeesContent";
 import { CheckinContent } from "./content/CheckinContent";
 import { ExperienceContent } from "./content/ExperienceContent";
 import { GroupContent } from "./content/GroupContent";
@@ -34,6 +37,17 @@ export function titleFor(t: SheetTarget): string {
     case "checkin":
       return "Innsjekk";
   }
+}
+
+/** The `<Sheet description>` for a sub-view, where it has one: the
+ *  attendee list's «Tittel · N skal» (design audit 2026-12-25). A hook, as
+ *  the count follows your own join. */
+export function useDetailDescription(
+  t: SheetTarget | undefined,
+): string | undefined {
+  const attendees = t?.kind === "attendees" || t?.kind === "guests";
+  const summary = useAttendeesSummary(attendees && t ? t.id : null);
+  return attendees ? (summary ?? undefined) : undefined;
 }
 
 // Memoised (speed pass 0345): a page body is the heaviest thing in the

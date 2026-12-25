@@ -226,12 +226,15 @@ export function placeThingsToKnow(p: MockPlace): Know[] {
           : []),
       ],
     });
+  // The fixture line starts «Kilde: …»; the row's title already says it.
+  const bare = p.source.replace(/^Kilde:\s*/i, "");
+  const source = bare.charAt(0).toUpperCase() + bare.slice(1);
   items.push({
     key: "kilde",
     icon: "shield-checkmark-outline",
     title: "Kilde",
-    summary: p.source,
-    detail: [{ icon: "information-circle-outline", text: p.source }],
+    summary: source,
+    detail: [{ icon: "information-circle-outline", text: source }],
   });
   return items;
 }
@@ -627,11 +630,23 @@ export function PlacePage({
                       <Text variant="title" numberOfLines={1}>
                         {p.name}
                       </Text>
-                      <Text variant="caption" tone="muted" numberOfLines={1}>
-                        {`${p.category} · ${distanceLabelFor(p.coord, origin)}${
-                          r.count ? ` · ★ ${formatRating(r.score)}` : ""
-                        }`}
-                      </Text>
+                      {/* The rating keeps its place; the category gives way
+                          (design audit 2026-12-25: «★ 4..» was cut). */}
+                      <View className="flex-row items-center gap-1">
+                        <Text
+                          variant="caption"
+                          tone="muted"
+                          numberOfLines={1}
+                          className="shrink"
+                        >
+                          {`${p.category} · ${distanceLabelFor(p.coord, origin)}`}
+                        </Text>
+                        {r.count ? (
+                          <Text variant="caption" tone="muted">
+                            {`· ★ ${formatRating(r.score)}`}
+                          </Text>
+                        ) : null}
+                      </View>
                     </UIPressable>
                   );
                 })}

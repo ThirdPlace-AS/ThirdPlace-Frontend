@@ -30,7 +30,11 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ExperiencePage } from "@/components/experience/ExperiencePage";
 import { experienceCaption } from "@/components/experience/experienceMeta";
 import { ExperienceJoinBar } from "@/components/map/content/ExperienceJoinBar";
-import { DetailContent, titleFor } from "@/components/map/DetailContentRouter";
+import {
+  DetailContent,
+  titleFor,
+  useDetailDescription,
+} from "@/components/map/DetailContentRouter";
 import type { SheetTarget } from "@/components/map/sheetTypes";
 import { markerId } from "@/components/map/types/mapPresentation";
 import {
@@ -95,6 +99,7 @@ export function ExperiencePageBody({
   const [sub, setSub] = useState<SheetTarget[]>([]);
   const [cardH, setCardH] = useState(JOIN_CARD);
   const top = sub[sub.length - 1];
+  const topDescription = useDetailDescription(top);
   return (
     <View className="flex-1 bg-background">
       <StatusBarStyle style="auto" />
@@ -151,6 +156,7 @@ export function ExperiencePageBody({
           visible
           onClose={() => setSub([])}
           title={titleFor(top)}
+          description={topDescription}
           onBack={
             sub.length > 1 ? () => setSub((s) => s.slice(0, -1)) : undefined
           }

@@ -88,7 +88,6 @@ export const MapBrowseSheet = memo(function MapBrowseSheet({
   onSelect,
   isSaved,
   onToggleSave,
-  emptyMessage,
   areaLabel,
   weather,
   hidden,
@@ -107,6 +106,8 @@ export const MapBrowseSheet = memo(function MapBrowseSheet({
   onSelect: (item: DiscoveryItem) => void;
   isSaved: (markerId: string) => boolean;
   onToggleSave: (item: DiscoveryItem) => void;
+  /** Unused since the map's card is the one empty state (design audit
+   *  2026-12-25); kept so the map screen's props stay as they are. */
   emptyMessage: string;
   areaLabel: string | null;
   weather: MockWeather;
@@ -157,7 +158,9 @@ export const MapBrowseSheet = memo(function MapBrowseSheet({
     [],
   );
   // «N treff» in the peek pulls the list up to the middle (item 36).
-  const showList = useCallback(() => sheetRef.current?.snapToIndex(1), []);
+  const showList = useCallback(() => {
+    if (items.length > 0) sheetRef.current?.snapToIndex(1);
+  }, [items.length]);
 
   // A new list (mode, filters, search: `listKey`) starts at its top
   // (controls review 2026-12-24 item 37): the old offset left the first results
@@ -244,6 +247,15 @@ export const MapBrowseSheet = memo(function MapBrowseSheet({
     if (expandSignal > 0 && !hidden) sheetRef.current?.snapToIndex(1);
   }, [expandSignal, hidden]);
 
+  // No results: the map's floating card (MapEmptyCard / the error card) is
+  // the one empty state (design audit 2026-12-25: the list's own line
+  // showed under it while the pulled-up sheet hid the card). The sheet
+  // lowers to its peek and stays there until there is a list to pull up.
+  const empty = !loading && items.length === 0;
+  useEffect(() => {
+    if (empty) sheetRef.current?.snapToIndex(0);
+  }, [empty]);
+
   // Parent callbacks are read through refs so the card callbacks stay stable;
   // with memoized cards, a map re-render only re-renders cards whose
   // selected/saved state actually changed.
@@ -309,6 +321,8 @@ export const MapBrowseSheet = memo(function MapBrowseSheet({
           // point. gorhom's default overdrag rubber-bands ~60px past the peek on
           // an active down-drag; disabling it clamps the gesture at index 0.
           enableOverDrag={false}
+          enableContentPanningGesture={!empty}
+          enableHandlePanningGesture={!empty}
           {...chrome}
           {...sheetA11yChrome}
         >
@@ -412,17 +426,8 @@ export const MapBrowseSheet = memo(function MapBrowseSheet({
                     label="Laster steder"
                   />
                 )
-              ) : (
-                // The empty-result line every sheet uses (body muted; sheets
-                // review 2026-12-24: it was a caption). Not StateView: that
-                // needs a title, and there is only this line.
-                <View className="items-center gap-3 py-12">
-                  <Icon name="compass-outline" size="xl" tone="muted" />
-                  <Text variant="body" tone="muted" className="text-center">
-                    {emptyMessage}
-                  </Text>
-                </View>
-              )
+              ) : // The map's floating card says it (see `empty` above).
+              undefined
             }
             renderItem={renderItem}
             initialNumToRender={4}

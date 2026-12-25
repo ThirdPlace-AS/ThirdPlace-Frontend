@@ -1310,7 +1310,9 @@ function FilterBody({
             {visibleLangs.map((l, i) => (
               <CheckboxRow
                 key={l}
-                label={l}
+                // Capitalised for display, as the profile's Språk picker;
+                // the stored value stays as it is (design audit 2026-12-25).
+                label={l.charAt(0).toUpperCase() + l.slice(1)}
                 divider={i < visibleLangs.length - 1}
                 checked={draft.languages.includes(l)}
                 onToggle={() =>
@@ -1521,7 +1523,6 @@ function FilterBody({
             <Button
               label="Neste"
               variant="ink"
-              rounded="full"
               onPress={() => setOpenSection("who")}
             />
           </View>
@@ -1554,7 +1555,6 @@ function FilterBody({
             <Button
               label={footerLabel}
               variant="ink"
-              rounded="full"
               disabled={resultCount === 0}
               onPress={() => {
                 onApply(draft);
