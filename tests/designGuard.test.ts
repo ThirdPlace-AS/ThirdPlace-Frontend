@@ -560,6 +560,13 @@ describe("design-system guard", () => {
     // under NativeWind's 14 px rem; a pressable sized for a target uses
     // h-target / min-h-target (48 px) or a style.
     const REM_TRAP = /\b(min-)?h-1[0-2]\b/;
+    // Two text links stacked with no gap split LINK_SLOP between them, or the
+    // lower one's slop wins the upper one's taps (map check 2026-12-25: the
+    // peek's «N treff» took most taps on «Oslo ⌄»). Each named here keeps
+    // LINK_SLOP on every side but the one facing its neighbour.
+    const SPLIT_SLOP: Record<string, RegExp> = {
+      "src/components/map/MapBrowseSheet.tsx": /^\{(AREA_SLOP|COUNT_SLOP)\}$/,
+    };
     const hits: string[] = [];
     for (const file of SOURCES.filter(
       (f) => f.endsWith(".tsx") && !f.startsWith("app/_sandbox/"),
@@ -624,7 +631,11 @@ describe("design-system guard", () => {
             const sized =
               !!attr("style") || !!attr("contentStyle") || SIZED.test(classes);
             const slop = attr("hitSlop")?.initializer?.getText(sf) ?? "";
-            if (!sized && !/^\{(LINK_SLOP|ICON_SLOP)\}$/.test(slop)) {
+            if (
+              !sized &&
+              !/^\{(LINK_SLOP|ICON_SLOP)\}$/.test(slop) &&
+              !SPLIT_SLOP[file]?.test(slop)
+            ) {
               const line =
                 sf.getLineAndCharacterOfPosition(open.getStart(sf)).line + 1;
               hits.push(`${file}:${line}  hitSlop=${slop || "none"}`);
