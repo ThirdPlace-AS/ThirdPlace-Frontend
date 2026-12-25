@@ -769,6 +769,7 @@ export default function MapScreen() {
               className="mx-1"
               // A guest has no notices of their own (IJ2).
               badge={isGuest ? 0 : unreadNotifs}
+              badgeOn="surface"
               onPress={() => router.push("/notifications" as Href)}
             />
           </View>

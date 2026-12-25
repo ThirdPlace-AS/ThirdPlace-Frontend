@@ -64,6 +64,10 @@ export type IconButtonProps = {
   tone?: IconTone;
   /** `true` = dot, number = count (99+ capped). */
   badge?: boolean | number;
+  /** What the button sits on, so the badge's ring takes that colour and
+   *  reads as a cut-out (dark mode showed a lighter halo on the page
+   *  background, phone check 2026-12-25). Default the page background. */
+  badgeOn?: "background" | "surface";
   selected?: boolean;
   /** Glyph pops when this turns true (like/save — see HeartToggle). */
   pop?: boolean;
@@ -80,6 +84,12 @@ export type IconButtonProps = {
   testID?: string;
 };
 
+// Literal classes so NativeWind generates both.
+const BADGE_RING = {
+  background: "border-background",
+  surface: "border-surface",
+} as const;
+
 export function IconButton({
   icon,
   label,
@@ -91,6 +101,7 @@ export function IconButton({
   size = "md",
   tone,
   badge,
+  badgeOn = "background",
   selected,
   pop,
   busy,
@@ -160,7 +171,7 @@ export function IconButton({
       {showBadge ? (
         <View
           pointerEvents="none"
-          className={`absolute items-center justify-center rounded-full border-2 border-surface ${
+          className={`absolute items-center justify-center rounded-full border-2 ${BADGE_RING[badgeOn]} ${
             count !== null
               ? "-right-1 -top-1 bg-emberStrong px-1"
               : "right-1 top-1 bg-ember"
