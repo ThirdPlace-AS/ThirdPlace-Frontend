@@ -164,8 +164,9 @@ function WorkspaceHubContent({ tabRoot }: { tabRoot?: boolean }) {
         <Card padding="none" className="overflow-hidden">
           {pages.map((p, i) => (
             <Fragment key={p.title}>
-              {/* Hairlines start at the text, past the row's icon. */}
-              {i > 0 ? <Divider inset={48} /> : null}
+              {/* Hairlines run the card's full width, as in Innstillinger
+                  (design audit 2026-12-25). */}
+              {i > 0 ? <Divider /> : null}
               <ListRow
                 icon={p.icon}
                 title={p.title}
@@ -348,7 +349,7 @@ function TodayCard() {
           <Card padding="none" className="overflow-hidden">
             {today.map(({ exp, start }, i) => (
               <Fragment key={exp.id}>
-                {i > 0 ? <Divider inset={48} /> : null}
+                {i > 0 ? <Divider /> : null}
                 <ListRow
                   icon="time-outline"
                   title={exp.title}
@@ -699,7 +700,7 @@ function WorkspaceLocationsContent() {
         <Card padding="none" className="overflow-hidden">
           {owned.map((b, i) => (
             <Fragment key={b.id}>
-              {i > 0 ? <Divider inset={16} /> : null}
+              {i > 0 ? <Divider /> : null}
               <LocationRow business={b} />
             </Fragment>
           ))}

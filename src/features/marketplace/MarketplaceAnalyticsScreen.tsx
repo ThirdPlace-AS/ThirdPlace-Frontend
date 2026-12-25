@@ -142,7 +142,7 @@ export default function MarketplaceAnalyticsScreen() {
         <Card padding="none" className="overflow-hidden">
           {topListings(range).map(({ listing, views, requests }, i) => (
             <Fragment key={listing.id}>
-              {i > 0 ? <Divider inset={16} /> : null}
+              {i > 0 ? <Divider /> : null}
               <ListRow
                 title={listing.title}
                 subtitle={`${views} visn. · ${requests} foresp.`}

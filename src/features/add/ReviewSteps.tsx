@@ -17,7 +17,6 @@ import {
   EditLinks,
   ExperiencePage,
   type ExperiencePart,
-  HeroGallery,
 } from "@/components/experience/ExperiencePage";
 import { Gallery } from "@/components/map/Gallery";
 import { useFocusOnMount } from "@/hooks/useFocusOnMount";
@@ -88,50 +87,75 @@ function SummaryReview({
   const isGroup = draft.kind === "group";
   const photos = draft.photos.map((i) => draftPhoto(draft, i));
   const area = areaNameLabel(draft.area ?? "");
-  // One title on every flow's last step (critique 2026-12-16), and each
-  // review shaped like the page others will open.
+  const tags = isGroup
+    ? draft.interests
+    : [draft.category ?? "", area, ...draft.features].filter(Boolean);
+  // One title on every flow's last step (critique 2026-12-16). A place has
+  // no public page until it is approved and a group's page puts its name in
+  // the bar, so both reviews are one summary, laid out the same way (design
+  // audit 2026-12-25: the place centred its title over a left-aligned
+  // Sesong, the group put its title above the photo, and the place's photo
+  // sat 4 px outside the text's edge): the photo, then left-aligned blocks
+  // on the page's edge, each with its «Endre» links straight under it.
   return (
     <Shell
       title="Se over"
       subtitle={`Slik ser andre ${isGroup ? "gruppen" : "stedet"}. Trykk Endre for å rette noe.`}
     >
-      {isGroup ? (
-        <>
-          {/* The group page: its name in the header, the gallery, the
-              description, the interests and who is in it. */}
-          <View className="gap-3">
-            <Text variant="h1" accessibilityRole="header">
-              {draft.title}
-            </Text>
-            {photos.length > 0 ? (
-              <Gallery photos={photos} height={200} label={draft.title} />
-            ) : null}
-            <EditLinks
-              links={[{ label: "bildene", onPress: () => onEdit("photos") }]}
-            />
-            {draft.summary ? (
-              <Text variant="body" tone="muted">
-                {draft.summary}
-              </Text>
-            ) : null}
-            {draft.interests.length > 0 ? (
-              <View className="flex-row flex-wrap gap-2">
-                {draft.interests.map((t) => (
-                  <Tag key={t} label={t} />
-                ))}
-              </View>
-            ) : null}
-            <Text variant="caption" tone="muted">
-              {`${membersLabel(1)} · ${area}`}
+      {photos.length > 0 ? (
+        <Gallery photos={photos} height={200} label={draft.title} />
+      ) : null}
+      <EditLinks
+        links={[{ label: "bildene", onPress: () => onEdit("photos") }]}
+      />
+      <View className="gap-3">
+        {/* layout review 2026-12-24: h1, under the step title's weight. */}
+        <Text variant="h1" accessibilityRole="header">
+          {draft.title}
+        </Text>
+        {draft.summary ? (
+          <Text variant="body" tone="muted">
+            {draft.summary}
+          </Text>
+        ) : null}
+        {/* What was picked under Detaljer is among a place's tags (phone
+            sweep 2026-11-26), in its own order. */}
+        {tags.length > 0 ? (
+          <View className="flex-row flex-wrap gap-2">
+            {tags.map((c, i) => (
+              <Tag key={`${i}-${c}`} label={c} />
+            ))}
+          </View>
+        ) : null}
+        {isGroup ? (
+          <Text variant="caption" tone="muted">
+            {`${membersLabel(1)} · ${area}`}
+          </Text>
+        ) : draft.street.trim() ? (
+          <View className="flex-row items-center gap-2">
+            <Icon name="location" size="sm" tone="ink" />
+            <Text variant="label" weight="medium" className="flex-1">
+              {placeLine(draft)}
             </Text>
           </View>
-          <EditLinks
-            links={[
-              { label: "teksten", onPress: () => onEdit("about") },
-              { label: "interessene", onPress: () => onEdit("topic") },
-              { label: "området", onPress: () => onEdit("where") },
-            ]}
-          />
+        ) : null}
+      </View>
+      <EditLinks
+        links={
+          isGroup
+            ? [
+                { label: "teksten", onPress: () => onEdit("about") },
+                { label: "interessene", onPress: () => onEdit("topic") },
+                { label: "området", onPress: () => onEdit("where") },
+              ]
+            : [
+                { label: "teksten", onPress: () => onEdit("about") },
+                { label: "området", onPress: () => onEdit("where") },
+              ]
+        }
+      />
+      {isGroup ? (
+        <>
           {/* Hvem kan bli med is chosen here, on Se over (critique
               2026-12-16): it was a step of its own. */}
           <Field label="Hvem kan bli med?">
@@ -163,62 +187,19 @@ function SummaryReview({
             </Section>
           ) : null}
         </>
-      ) : (
+      ) : draft.season ? (
         <>
-          {/* The place page: the gallery, then its centred title block
-              with small grey tags. What was picked under Detaljer is
-              among the tags (phone sweep 2026-11-26), in its own order. */}
-          {photos.length > 0 ? (
-            <HeroGallery title={draft.title} photos={photos} />
-          ) : null}
-          <EditLinks
-            links={[{ label: "bildene", onPress: () => onEdit("photos") }]}
-          />
-          <View className="items-center gap-3 px-2">
-            {/* layout review 2026-12-24: h1, under the step title's weight. */}
-            <Text
-              variant="h1"
-              className="text-center"
-              accessibilityRole="header"
-            >
-              {draft.title}
-            </Text>
-            {draft.summary ? (
-              <Text variant="body" tone="muted" className="text-center">
-                {draft.summary}
-              </Text>
-            ) : null}
-            <View className="mt-1 flex-row flex-wrap justify-center gap-2">
-              {[draft.category ?? "", area, ...draft.features]
-                .filter(Boolean)
-                .map((c, i) => (
-                  <Tag key={`${i}-${c}`} label={c} />
-                ))}
-            </View>
-          </View>
-          {draft.street.trim() ? (
-            <View className="flex-row items-center gap-2">
-              <Icon name="location" size="sm" tone="ink" />
-              <Text variant="label" weight="medium" className="flex-1">
-                {placeLine(draft)}
-              </Text>
-            </View>
-          ) : null}
-          <EditLinks
-            links={[
-              { label: "teksten", onPress: () => onEdit("about") },
-              { label: "området", onPress: () => onEdit("where") },
-            ]}
-          />
-          {draft.season ? (
-            <Text variant="caption" tone="muted">
-              {`Sesong: ${draft.season}`}
-            </Text>
-          ) : null}
+          <Text variant="caption" tone="muted">
+            {`Sesong: ${draft.season}`}
+          </Text>
           <EditLinks
             links={[{ label: "detaljene", onPress: () => onEdit("details") }]}
           />
         </>
+      ) : (
+        <EditLinks
+          links={[{ label: "detaljene", onPress: () => onEdit("details") }]}
+        />
       )}
     </Shell>
   );

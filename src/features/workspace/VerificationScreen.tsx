@@ -153,7 +153,7 @@ function VerificationBody({
           <Card padding="none" className="overflow-hidden">
             {docs.map((d, i) => (
               <Fragment key={d.name}>
-                {i > 0 ? <Divider inset={16} /> : null}
+                {i > 0 ? <Divider /> : null}
                 <ListRow
                   icon="document-outline"
                   title={d.name}

@@ -850,6 +850,10 @@ function ReviewPart({
           accessibilityRole="button"
           accessibilityLabel={`Endre ${title.toLocaleLowerCase("nb")}`}
           onPress={onEdit}
+          // The link keeps its 48 dp box, tucked into the card's padding:
+          // at full height it pushed the title 12 below the card's top
+          // padding (design audit 2026-12-25).
+          className="-my-3"
         >
           <Text variant="label">Endre</Text>
         </TextLink>

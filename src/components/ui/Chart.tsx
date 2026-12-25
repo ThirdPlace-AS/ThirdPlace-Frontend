@@ -23,9 +23,11 @@ const PAD = 12; // p-3
 const BAR_RADIUS = 4; // radius xs
 // The row of period names under the bars (one caption line).
 const LABEL_H = 20;
-// gifted-charts' adjustToWidth with no initial spacing gives each bar a
-// section of width / n and draws the bar over its first 60 %: a label is
-// centred on the bar, not on the section.
+// Each bar gets a section of width / n and fills the middle 60 % of it, so
+// the outer bars sit as far from the card's edges as from each other and a
+// period name is centred on its section (design audit 2026-12-25: with
+// gifted-charts' adjustToWidth the bars started at the left edge and left
+// 40 % of a section empty on the right).
 const BAR_SHARE = 0.6;
 // The legend swatch beside "Nåværende periode" (HIG review ACCOUNT-16, 0856:
 // the dark last bar differed by colour alone, with nothing naming it).
@@ -36,7 +38,9 @@ export type ChartProps = {
   values: readonly number[];
   /** What the chart shows, read as one label (e.g. "Visninger: stolpediagram"). */
   accessibilityLabel: string;
-  /** Height of the card, padding (and the label row) included. */
+  /** Height of the card, padding (and the label row) included. The card
+   *  grows to fit what gifted-charts draws around the bars, so the period
+   *  names always keep the card's bottom padding. */
   height?: number;
   /** Draw the last bar in ink (the current period). Default true. */
   highlightLast?: boolean;
@@ -135,6 +139,9 @@ export const Chart = memo(function Chart({
       highlightLast && i === values.length - 1 ? colors.ink : colors.edge,
   }));
   const section = values.length > 0 ? width / values.length : 0;
+  const barWidth = section * BAR_SHARE;
+  const spacing = section - barWidth;
+  const chartHeight = height - PAD * 2 - (named ? LABEL_H : 0);
 
   return (
     <View className="gap-2">
@@ -146,18 +153,21 @@ export const Chart = memo(function Chart({
           text: chartSummary(values, highlightLast, named ? labels : undefined),
         }}
         onLayout={onLayout}
-        className={`overflow-hidden p-3 ${cardClass}`}
-        style={{ height }}
+        // No fixed height (design audit 2026-12-25): gifted-charts draws a
+        // little above and below its `height`, which pushed the period names
+        // onto the card's bottom border; the card now sizes to its content.
+        className={`gap-2 overflow-hidden p-3 ${cardClass}`}
       >
         {width > 0 ? (
           <BarChart
             data={data}
             maxValue={100}
-            height={height - PAD * 2 - (named ? LABEL_H : 0)}
+            height={chartHeight}
             parentWidth={width}
-            adjustToWidth
-            initialSpacing={0}
-            endSpacing={0}
+            barWidth={barWidth}
+            spacing={spacing}
+            initialSpacing={spacing / 2}
+            endSpacing={spacing / 2}
             hideAxesAndRules
             hideYAxisText
             yAxisLabelWidth={0}
@@ -168,7 +178,9 @@ export const Chart = memo(function Chart({
             barBorderTopRightRadius={BAR_RADIUS}
             isAnimated={!reduced}
           />
-        ) : null}
+        ) : (
+          <View style={{ height: chartHeight }} />
+        )}
         {named && width > 0 ? (
           <View
             testID="chart-labels"
@@ -190,7 +202,7 @@ export const Chart = memo(function Chart({
                     position: "absolute",
                     bottom: 0,
                     width: section,
-                    left: (i + BAR_SHARE / 2) * section - section / 2,
+                    left: i * section,
                   }}
                 >
                   {name}

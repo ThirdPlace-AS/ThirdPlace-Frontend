@@ -478,8 +478,14 @@ export function AddWizard() {
             onPress={next}
           />
           {/* Why it waits, under the button: muted, then danger after a
-              press (design audit 2026-12-25: one footer reason pattern). */}
-          {hint ? <FooterReason text={hint} error={nudged} /> : null}
+              press (design audit 2026-12-25: one footer reason pattern).
+              When the press flags a question, that question's own line is
+              the one red message (and the one read out); the footer stays
+              muted (walk 2026-12-25: «Ingen bilder ennå.» and «Legg til
+              minst ett bilde.» both red). */}
+          {hint ? (
+            <FooterReason text={hint} error={nudged && missing.length === 0} />
+          ) : null}
         </StickyFooter>
       </KeyboardAvoider>
       <DiscardChangesSheet

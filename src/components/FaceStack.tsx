@@ -9,6 +9,11 @@ import { MAX_FACES, type GoingFace } from "@/lib/going";
 const MORE = { minWidth: 24, height: 24, paddingHorizontal: 4 };
 /** A face with no photo: the xs avatar's 24 px circle. */
 const FACE = { width: 24, height: 24 };
+// How far a circle tucks under the one before it. Over a face with no photo
+// it tucks in half as far, so that face's two initials stay whole: at 8 the
+// next ring cut the second letter («KN», design audit 2026-12-25).
+const OVERLAP = 8;
+const OVERLAP_INITIALS = 4;
 
 /** Overlapping faces of people going who chose to be shown (Phase 16). A
  *  ring in the surface colour (white over photos) keeps them apart. With a
@@ -32,6 +37,12 @@ export function FaceStack({
   const ring = `rounded-full border-2 ${
     onMedia ? "border-onMedia" : "border-surface"
   }`;
+  const tuck = (i: number) =>
+    i === 0
+      ? 0
+      : photoSource(shown[i - 1]?.avatar)
+        ? -OVERLAP
+        : -OVERLAP_INITIALS;
   return (
     <View
       accessible={false}
@@ -42,7 +53,7 @@ export function FaceStack({
         <View
           key={f.key}
           className={ring}
-          style={{ marginLeft: i === 0 ? 0 : -8, zIndex: i }}
+          style={{ marginLeft: tuck(i), zIndex: i }}
         >
           {photoSource(f.avatar) ? (
             <Avatar
@@ -74,7 +85,7 @@ export function FaceStack({
         <View
           className={ring}
           style={{
-            marginLeft: shown.length === 0 ? 0 : -8,
+            marginLeft: tuck(shown.length),
             zIndex: shown.length,
           }}
         >

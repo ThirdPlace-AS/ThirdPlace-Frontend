@@ -48,7 +48,7 @@ export function PayoutsScreen() {
           subtitle="Utbetalingsmetode"
           trailing={<Badge kind="status" label="Ikke tilgjengelig ennå" />}
         />
-        <Divider inset={16} />
+        <Divider />
         <ListRow
           icon="cash-outline"
           title="NOK · norske kroner"
@@ -175,7 +175,7 @@ export function SubmissionsScreen() {
               const place = s.existingPlaceId;
               return (
                 <Fragment key={`${i}-${s.name}`}>
-                  {i > 0 ? <Divider inset={16} /> : null}
+                  {i > 0 ? <Divider /> : null}
                   <ListRow
                     leading={<SubThumb photo={s.photos?.[0]} />}
                     title={s.name}
@@ -184,17 +184,22 @@ export function SubmissionsScreen() {
                     titleLines={2}
                     subtitle={subLine(s)}
                     trailing={
-                      <Badge
-                        kind="status"
-                        label={s.status}
-                        tone={
-                          s.status === "Godkjent"
-                            ? "success"
-                            : s.status === "Avvist"
-                              ? "danger"
-                              : "warning"
-                        }
-                      />
+                      // In a View so the badge centres on the row, as on
+                      // the rows without a reason line (design audit
+                      // 2026-12-25: Avvist's sat at the top of its row).
+                      <View>
+                        <Badge
+                          kind="status"
+                          label={s.status}
+                          tone={
+                            s.status === "Godkjent"
+                              ? "success"
+                              : s.status === "Avvist"
+                                ? "danger"
+                                : "warning"
+                          }
+                        />
+                      </View>
                     }
                     onPress={
                       place

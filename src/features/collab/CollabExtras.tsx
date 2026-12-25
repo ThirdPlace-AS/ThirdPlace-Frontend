@@ -177,7 +177,10 @@ export function CollabHistoryScreen() {
               <TextLink
                 accessibilityRole="button"
                 onPress={() => setRate(c.id)}
-                className="self-start"
+                // The link keeps its 48 dp box, tucked into the card's
+                // padding so the card ends as close under it as under
+                // «Vurdert» (design audit 2026-12-25).
+                className="-my-3 self-start"
               >
                 <Text variant="label" tone="ember">
                   Vurder samarbeid

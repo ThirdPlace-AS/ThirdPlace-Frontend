@@ -26,10 +26,6 @@ import { listingById } from "@/fixtures";
 import { libImage } from "@/fixtures/images";
 import { goBackOr } from "@/lib/navigation";
 
-// Rank (32) + gap (12) + avatar (40) + gap (12) past the row's 16 inset: the
-// hairlines start under the names.
-const ROW_INSET = 16 + 32 + 12 + 40 + 12;
-
 export default function ListingWaitlistScreen() {
   const { id = "" } = useLocalSearchParams<{ id: string }>();
   const listing = listingById(id);
@@ -90,7 +86,7 @@ export default function ListingWaitlistScreen() {
         <Card padding="none" className="overflow-hidden">
           {waitlist.map((w, i) => (
             <Fragment key={w.name}>
-              {i > 0 ? <Divider inset={ROW_INSET} /> : null}
+              {i > 0 ? <Divider /> : null}
               <ListRow
                 leading={
                   <View className="flex-row items-center gap-3">
