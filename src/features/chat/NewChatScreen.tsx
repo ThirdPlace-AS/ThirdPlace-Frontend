@@ -3,7 +3,13 @@
 // people picker stays a sheet. "Opprett chat" puts the chat at the top of
 // the list (createChat, in memory) and confirms in product voice
 // (BLOCKED_CONTRACT_GAP: no chat creation contract).
+// One person picked is a direct message (founder 2026-12-25, controls review
+// #78): Medlemmer comes first, like a message app's «Til», and with exactly
+// one person Navn and Type step aside (a DM has neither; what was typed
+// stays for when a second person joins) and the button opens the thread
+// with them, the one they already have if there is one (directChatFor).
 import { useState } from "react";
+import { router, type Href } from "expo-router";
 import { View } from "react-native";
 
 import { DiscardChangesSheet } from "@/components/DiscardChangesSheet";
@@ -20,7 +26,7 @@ import {
 } from "@/components/ui";
 import { confirmToast } from "@/copy";
 import { CHAT_ACCESS_LABEL, type MockChatAccess } from "@/fixtures";
-import { createChat } from "@/fixtures/created";
+import { createChat, directChatFor } from "@/fixtures/created";
 import { touchChat } from "@/lib/chatThreads";
 import { goBackOr } from "@/lib/navigation";
 import { useConfirmLeave } from "@/lib/useConfirmLeave";
@@ -33,13 +39,16 @@ const MEMBER_SLOP = { top: 4, bottom: 4 } as const;
 const NAME_HINT = "Gi chatten et navn.";
 const ACCESS_OPTIONS = Object.keys(CHAT_ACCESS_LABEL) as MockChatAccess[];
 
+const firstName = (full: string) => full.trim().split(/\s+/)[0] ?? full;
+
 export default function NewChatScreen() {
   const [name, setName] = useState("");
   const [access, setAccess] = useState<MockChatAccess>("open");
   const [members, setMembers] = useState<{ id: string; name: string }[]>([]);
   const [search, setSearch] = useState(false);
   const [tried, setTried] = useState(false);
-  const missing = name.trim().length === 0;
+  const direct = members.length === 1 ? members[0]! : null;
+  const missing = !direct && name.trim().length === 0;
   // A name, another type or a member is input worth asking about before it
   // goes (HIG review CREATE-05, 0846; back, Android back and the iOS swipe).
   const leave = useConfirmLeave(
@@ -51,11 +60,22 @@ export default function NewChatScreen() {
       footer={
         <View className="gap-2">
           <Button
-            label="Opprett chat"
+            label={
+              direct ? `Skriv til ${firstName(direct.name)}` : "Opprett chat"
+            }
             variant="ink"
             softDisabled={missing}
             accessibilityHint={missing ? NAME_HINT : undefined}
             onPress={() => {
+              if (direct) {
+                const id = directChatFor(direct);
+                touchChat(id);
+                leave.allowLeave();
+                // The finished form gives way to the thread, so back from
+                // it goes to the chat list, not to this form.
+                router.replace(`/chat/${id}` as Href);
+                return;
+              }
               if (missing) {
                 setTried(true);
                 return;
@@ -79,32 +99,6 @@ export default function NewChatScreen() {
         </View>
       }
     >
-      <Input
-        label="Navn"
-        clearable
-        placeholder="F.eks. «Løpegjengen på Løkka»"
-        value={name}
-        onChangeText={setName}
-        maxLength={50}
-        error={tried && missing ? NAME_HINT : undefined}
-      />
-      <View className="gap-2">
-        <Text variant="label" importantForAccessibility="no">
-          Type
-        </Text>
-        {/* One of three: a radio group (controls review 2026-12-24 item 112). */}
-        <ChipGroup
-          label="Type"
-          options={ACCESS_OPTIONS.map((a) => CHAT_ACCESS_LABEL[a])}
-          value={CHAT_ACCESS_LABEL[access]}
-          onChange={(label) => {
-            const next = ACCESS_OPTIONS.find(
-              (a) => CHAT_ACCESS_LABEL[a] === label,
-            );
-            if (next) setAccess(next);
-          }}
-        />
-      </View>
       <View className="gap-2">
         <Text variant="label">Medlemmer</Text>
         {members.length ? (
@@ -142,7 +136,42 @@ export default function NewChatScreen() {
             Legg til
           </Text>
         </UIPressable>
+        {direct ? (
+          <Text variant="caption" tone="muted">
+            Én person blir en direkte melding. Legg til flere for en gruppechat.
+          </Text>
+        ) : null}
       </View>
+      {direct ? null : (
+        <>
+          <Input
+            label="Navn"
+            clearable
+            placeholder="F.eks. «Løpegjengen på Løkka»"
+            value={name}
+            onChangeText={setName}
+            maxLength={50}
+            error={tried && missing ? NAME_HINT : undefined}
+          />
+          <View className="gap-2">
+            <Text variant="label" importantForAccessibility="no">
+              Type
+            </Text>
+            {/* One of three: a radio group (controls review 2026-12-24 item 112). */}
+            <ChipGroup
+              label="Type"
+              options={ACCESS_OPTIONS.map((a) => CHAT_ACCESS_LABEL[a])}
+              value={CHAT_ACCESS_LABEL[access]}
+              onChange={(label) => {
+                const next = ACCESS_OPTIONS.find(
+                  (a) => CHAT_ACCESS_LABEL[a] === label,
+                );
+                if (next) setAccess(next);
+              }}
+            />
+          </View>
+        </>
+      )}
       {search ? (
         <UserSearch
           initial={members.map((m) => m.id)}
