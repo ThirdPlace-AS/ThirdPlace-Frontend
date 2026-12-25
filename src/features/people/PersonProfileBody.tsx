@@ -197,7 +197,9 @@ export function PersonProfileBody({
         </View>
 
         <View className="gap-1">
-          <Text variant="h2" weight="bold" accessibilityRole="header">
+          {/* The same name size as an account's header (AccountHeader):
+              display, on the type scale (fix-all 2026-12-25). */}
+          <Text variant="display" accessibilityRole="header">
             {name}
           </Text>
           <MetaLine vitals={lineVitals} />

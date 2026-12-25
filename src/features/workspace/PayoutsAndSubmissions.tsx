@@ -181,6 +181,9 @@ export function SubmissionsScreen() {
                   <ListRow
                     leading={<SubThumb photo={s.photos?.[0]} />}
                     title={s.name}
+                    // A long place name wraps to a second line instead of
+                    // being cut beside the status (fix-all 2026-12-25).
+                    titleLines={2}
                     subtitle={subLine(s)}
                     trailing={
                       <Badge

@@ -1,5 +1,6 @@
 // Design-system primitives (docs/design/DESIGN_SYSTEM.md §4).
 export { Badge, type BadgeTone } from "./Badge";
+export { Tag, type TagTone } from "./Tag";
 export {
   Button,
   type ButtonProps,

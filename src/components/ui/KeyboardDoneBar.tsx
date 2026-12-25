@@ -38,7 +38,9 @@ export function KeyboardDoneBar({ nativeID }: { nativeID: string }) {
           style={LINK_TARGET}
           contentClassName="px-2"
         >
-          <Text variant="body" weight="semibold" tone="ember">
+          {/* Ink, as every edit link (DESIGN_SYSTEM.md: pink is for the
+              brand's fills, not a keyboard's done key; fix-all 2026-12-25). */}
+          <Text variant="body" weight="semibold" tone="ink">
             Ferdig
           </Text>
         </Pressable>

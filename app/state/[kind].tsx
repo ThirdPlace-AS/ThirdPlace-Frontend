@@ -51,12 +51,14 @@ export default function SystemStateRoute() {
         action={{ label: "Til kartet", onPress: () => resetTo("/map") }}
       />
     );
+  // The crash screen's line (fix-all 2026-12-25): what happened, with no
+  // «Prøv igjen» that repeats a button or promises a time.
   if (kind === "error")
     return (
       <SystemState
         art="error"
         title="Noe gikk galt"
-        body="Prøv igjen om litt."
+        body="Det oppsto en uventet feil i appen."
         action={{ label: "Til kartet", onPress: () => resetTo("/map") }}
       />
     );

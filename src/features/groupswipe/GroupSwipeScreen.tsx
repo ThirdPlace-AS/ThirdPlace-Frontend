@@ -28,6 +28,7 @@ import {
   SheetActions,
   StatusBarStyle,
   StickyFooter,
+  Tag,
   Text,
 } from "@/components/ui";
 import { showToast } from "@/components/Toast";
@@ -471,14 +472,7 @@ export default function GroupSwipeScreen() {
               </Text>
               <View className="flex-row flex-wrap gap-2">
                 {[...filters, ...(time ? [time] : [])].map((f) => (
-                  <View
-                    key={f}
-                    className="rounded-full bg-surfaceMuted px-3 py-1"
-                  >
-                    <Text variant="caption" weight="medium">
-                      {f}
-                    </Text>
-                  </View>
+                  <Tag key={f} label={f} />
                 ))}
               </View>
             </Card>

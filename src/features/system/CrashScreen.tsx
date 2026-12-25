@@ -44,6 +44,9 @@ export function CrashScreen({ retry }: ErrorBoundaryProps) {
       >
         Noe gikk galt
       </Text>
+      {/* Not «Prøv igjen om litt.» over a «Prøv igjen» button (fix-all
+          2026-12-25): the line says what happened, the button what to do;
+          the same line as app/state's error page. No promise of when. */}
       <Text
         style={{
           fontFamily: fontFamilyFor("regular"),
@@ -54,7 +57,7 @@ export function CrashScreen({ retry }: ErrorBoundaryProps) {
           marginBottom: 12,
         }}
       >
-        Prøv igjen om litt.
+        Det oppsto en uventet feil i appen.
       </Text>
       <CrashButton
         label="Prøv igjen"

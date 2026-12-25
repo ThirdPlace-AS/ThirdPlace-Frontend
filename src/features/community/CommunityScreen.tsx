@@ -8,13 +8,14 @@
 // (`communities` in src/fixtures); nothing here claims a rule about what a
 // community is or may do, and there is no join: no membership contract.
 import { router, useLocalSearchParams, type Href } from "expo-router";
+import { Fragment } from "react";
 import { View } from "react-native";
 
 import { Gallery } from "@/components/map/Gallery";
 import { AccountHeader } from "@/components/profile/AccountHeader";
 import { ShareButton } from "@/features/entity/ShareButton";
 import { MomentsRow } from "@/components/stories/StoryRows";
-import { ListRow, Text } from "@/components/ui";
+import { Card, Divider, ListRow, LoadingImage, Text } from "@/components/ui";
 import {
   PLACE_KIND_LABEL,
   areaLabel,
@@ -24,10 +25,32 @@ import {
   type MockGroup,
   type MockPlace,
 } from "@/fixtures";
-import { accountLogo, libImage } from "@/fixtures/images";
+import {
+  accountLogo,
+  coverForPlace,
+  libImage,
+  libThumb,
+} from "@/fixtures/images";
+import type { PhotoSource } from "@/fixtures/photoSource";
 import { EntityPage } from "@/features/entity/EntityPage";
 import { membersLabel } from "@/lib/format";
 import { communityOwner } from "@/lib/stories";
+
+const THUMB = { width: "100%", height: "100%" } as const;
+
+/** A row's photo, the 48 pt square the Enterprise page's places show. */
+function RowThumb({ source }: { source: PhotoSource }) {
+  return (
+    <View className="h-12 w-12 overflow-hidden rounded-sm bg-surfaceMuted">
+      <LoadingImage
+        source={source}
+        contentFit="cover"
+        accessible={false}
+        style={THUMB}
+      />
+    </View>
+  );
+}
 
 export default function CommunityScreen() {
   const { id = "" } = useLocalSearchParams<{ id: string }>();
@@ -85,25 +108,30 @@ export default function CommunityScreen() {
                 <Text variant="h1" accessibilityRole="header">
                   Grupper
                 </Text>
-                {groupsOf.map((g: MockGroup) => {
-                  const home = g.homePlaceId
-                    ? placeById(g.homePlaceId)
-                    : undefined;
-                  return (
-                    <ListRow
-                      key={g.id}
-                      variant="card"
-                      icon="people-outline"
-                      title={g.name}
-                      subtitle={
-                        home
-                          ? `${membersLabel(g.memberCount)} · ${home.name}`
-                          : membersLabel(g.memberCount)
-                      }
-                      onPress={() => router.push(`/group/${g.id}` as Href)}
-                    />
-                  );
-                })}
+                {/* One grouped list, each group with its photo, as the
+                    Enterprise page's places (fix-all 2026-12-25). */}
+                <Card padding="none" className="overflow-hidden">
+                  {groupsOf.map((g: MockGroup, i) => {
+                    const home = g.homePlaceId
+                      ? placeById(g.homePlaceId)
+                      : undefined;
+                    return (
+                      <Fragment key={g.id}>
+                        {i > 0 ? <Divider inset={16} /> : null}
+                        <ListRow
+                          leading={<RowThumb source={libThumb(g.cover)} />}
+                          title={g.name}
+                          subtitle={
+                            home
+                              ? `${membersLabel(g.memberCount)} · ${home.name}`
+                              : membersLabel(g.memberCount)
+                          }
+                          onPress={() => router.push(`/group/${g.id}` as Href)}
+                        />
+                      </Fragment>
+                    );
+                  })}
+                </Card>
               </View>
             ) : null}
 
@@ -112,16 +140,21 @@ export default function CommunityScreen() {
                 <Text variant="h1" accessibilityRole="header">
                   Møtes på
                 </Text>
-                {places.map((p: MockPlace) => (
-                  <ListRow
-                    key={p.id}
-                    variant="card"
-                    icon="location-outline"
-                    title={p.name}
-                    subtitle={`${PLACE_KIND_LABEL[p.kind]} · ${areaLabel(p.coord)}`}
-                    onPress={() => router.push(`/place/${p.id}` as Href)}
-                  />
-                ))}
+                <Card padding="none" className="overflow-hidden">
+                  {places.map((p: MockPlace, i) => (
+                    <Fragment key={p.id}>
+                      {i > 0 ? <Divider inset={16} /> : null}
+                      <ListRow
+                        leading={
+                          <RowThumb source={libThumb(coverForPlace(p))} />
+                        }
+                        title={p.name}
+                        subtitle={`${PLACE_KIND_LABEL[p.kind]} · ${areaLabel(p.coord)}`}
+                        onPress={() => router.push(`/place/${p.id}` as Href)}
+                      />
+                    </Fragment>
+                  ))}
+                </Card>
               </View>
             ) : null}
           </View>

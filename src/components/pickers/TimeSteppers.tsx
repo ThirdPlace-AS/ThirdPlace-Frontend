@@ -121,7 +121,9 @@ export function TimeSteppers({
         onLess={() => onChange(formatClock(t - 60))}
         onMore={() => onChange(formatClock(t + 60))}
       />
-      <Text variant="display">:</Text>
+      {/* Times keep the full stop on screen (DESIGN_SYSTEM.md Numbers:
+          «kl. 12.00»); the value stays "HH:MM". */}
+      <Text variant="display">.</Text>
       <Column
         value={String(minute).padStart(2, "0")}
         less="15 minutter tidligere"

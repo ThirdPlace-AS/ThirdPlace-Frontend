@@ -2,7 +2,7 @@ import { router, type Href } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
 
-import { Chip, Field, Icon, Screen, Text, Button } from "@/components/ui";
+import { Chip, Field, Icon, Screen, Tag, Text, Button } from "@/components/ui";
 import { ShareSheet } from "@/components/actions/ActionSheets";
 import {
   EditLinks,
@@ -184,14 +184,7 @@ function SummaryReview({
               {[draft.category ?? "", area, ...draft.features]
                 .filter(Boolean)
                 .map((c, i) => (
-                  <View
-                    key={`${i}-${c}`}
-                    className="rounded-sm bg-surfaceMuted px-2 py-1"
-                  >
-                    <Text variant="caption" weight="medium" tone="muted">
-                      {c}
-                    </Text>
-                  </View>
+                  <Tag key={`${i}-${c}`} label={c} />
                 ))}
             </View>
           </View>

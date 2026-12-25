@@ -55,6 +55,7 @@ import {
   LINK_SLOP,
   LINK_TARGET,
   useTitleWrap,
+  Tag,
 } from "@/components/ui";
 import {
   PLACE_KIND_LABEL,
@@ -340,11 +341,7 @@ export function ExperiencePage({
               {/* Small grey tags, like the Airbnb app's pill under the
                   rating (user 2026-11-29, 0614). */}
               {chips.map((c) => (
-                <View key={c} className="rounded-sm bg-surfaceMuted px-2 py-1">
-                  <Text variant="caption" weight="medium" tone="muted">
-                    {c}
-                  </Text>
-                </View>
+                <Tag key={c} label={c} />
               ))}
             </View>
           </View>

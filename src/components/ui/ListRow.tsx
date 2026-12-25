@@ -55,6 +55,7 @@ export type ListRowVariant = "plain" | "card" | "sheet";
 
 export function ListRow({
   title,
+  titleLines,
   subtitle,
   subtitleTone = "muted",
   leading,
@@ -73,6 +74,9 @@ export function ListRow({
   selection = "radio",
 }: {
   title: string;
+  /** Lines the title may wrap to before it is cut (default one, two with
+   *  large text). For a list of long names, such as Innsendinger's. */
+  titleLines?: number;
   subtitle?: string;
   subtitleTone?: TextTone;
   /** Custom leading node, e.g. <Avatar />. */
@@ -104,7 +108,14 @@ export function ListRow({
 }) {
   const picking = selected !== undefined;
   const showChevron = chevron ?? (!!onPress && !picking);
-  const titleWrap = useTitleWrap();
+  const textWrap = useTitleWrap();
+  const titleWrap =
+    titleLines && titleLines > (textWrap.numberOfLines ?? 1)
+      ? {
+          numberOfLines: titleLines,
+          android_hyphenationFrequency: "normal" as const,
+        }
+      : textWrap;
   const shell =
     variant === "card"
       ? "flex-row items-center gap-3 rounded-md border border-line bg-surface p-3"
@@ -144,7 +155,11 @@ export function ListRow({
           {value}
         </Text>
       ) : null}
-      {trailing}
+      {/* A one-line row centres its trailing node on the title: a Badge
+          (self-start, so it never stretches in a column) sat at the top
+          of a row whose photo is taller than the title (fix-all
+          2026-12-25). With a subtitle it stays by the title's line. */}
+      {trailing && !subtitle ? <View>{trailing}</View> : trailing}
       {picking ? (
         selection === "check" ? (
           <CheckboxMark checked={!!selected} />

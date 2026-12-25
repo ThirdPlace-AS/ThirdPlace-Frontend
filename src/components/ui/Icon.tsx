@@ -17,6 +17,9 @@ export type IconName = IoniconName | GlyphName;
 export type IconTone =
   | "ink"
   | "muted"
+  /** The grey that marks an idle control's outline (an unpicked radio ring,
+   *  as the checkbox's `border-edge` box). */
+  | "edge"
   | "onInk"
   | "ember"
   | "onEmber"

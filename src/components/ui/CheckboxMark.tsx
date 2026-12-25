@@ -8,7 +8,8 @@ import { View } from "react-native";
 import { checkboxClass, radioGlyph } from "./base/checkbox";
 import { Icon } from "./Icon";
 
-/** Square ink box with a white check when on (Filtre's checkbox lists). */
+/** Square box: `edge` grey outline when off, ink with a white check when on
+ *  (Filtre's checkbox lists). */
 export function CheckboxMark({ checked }: { checked: boolean }) {
   return (
     <View className={checkboxClass({ checked })}>
@@ -17,9 +18,14 @@ export function CheckboxMark({ checked }: { checked: boolean }) {
   );
 }
 
-/** Ink radio ring, filled when on (single-choice lists). */
+/** Radio ring: the `edge` grey when off, as the checkbox's idle box, and
+ *  ink and filled when on (single-choice lists; fix-all 2026-12-25). */
 export function RadioMark({ checked }: { checked: boolean }) {
   return (
-    <Icon name={radioGlyph[checked ? "on" : "off"]} size="lg" tone="ink" />
+    <Icon
+      name={radioGlyph[checked ? "on" : "off"]}
+      size="lg"
+      tone={checked ? "ink" : "edge"}
+    />
   );
 }

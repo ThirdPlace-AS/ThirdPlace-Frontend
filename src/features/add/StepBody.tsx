@@ -731,11 +731,9 @@ export function StepBody({
                 <Text variant="body" weight="semibold" className="flex-1">
                   {OTHER_TIME}
                 </Text>
-                {customTime && draft.startTime ? (
-                  <Text variant="body" weight="semibold">
-                    {draft.startTime}
-                  </Text>
-                ) : (
+                {/* Once open, the steppers below show the time; the row
+                    does not repeat it (fix-all 2026-12-25). */}
+                {customTime && draft.startTime ? null : (
                   <Icon name="chevron-forward" size="md" tone="muted" />
                 )}
               </UIPressable>

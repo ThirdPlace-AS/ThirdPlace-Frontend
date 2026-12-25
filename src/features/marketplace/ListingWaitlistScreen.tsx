@@ -18,6 +18,7 @@ import {
   EmptyState,
   ListRow,
   Page,
+  ProgressBar,
   Text,
 } from "@/components/ui";
 import { listingById } from "@/fixtures";
@@ -66,14 +67,15 @@ export default function ListingWaitlistScreen() {
                 : `${taken} av ${capacity} samarbeid`}
             </Text>
           </View>
-          <View className="h-2 overflow-hidden rounded-full bg-surfaceMuted">
-            <View
-              className={`h-2 rounded-full ${full ? "bg-warning" : "bg-ink"}`}
-              style={{
-                width: `${Math.min(100, Math.round((taken / Math.max(1, capacity)) * 100))}%`,
-              }}
-            />
-          </View>
+          {/* The one bar primitive as a meter; the figures are in the
+              line above, so a screen reader hears them once. */}
+          <ProgressBar
+            fill={Math.min(1, taken / Math.max(1, capacity))}
+            tone={full ? "warning" : "ink"}
+            size="md"
+            inset={0}
+            decorative
+          />
         </Card>
       ) : null}
 

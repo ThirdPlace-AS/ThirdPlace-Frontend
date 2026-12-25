@@ -91,7 +91,10 @@ export function AccountHeader({
           circle
         )}
         <View className="flex-1 gap-1">
-          <Text variant="h2" weight="bold" accessibilityRole="header">
+          {/* display, the one name size on every profile (a person's too):
+              it outranks the pages' h1 section heads; h2 bold sat off the
+              type scale (fix-all 2026-12-25). */}
+          <Text variant="display" accessibilityRole="header">
             {name}
           </Text>
           <Text variant="caption" tone="muted" testID="account-line">
