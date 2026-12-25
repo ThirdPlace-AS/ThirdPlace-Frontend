@@ -700,7 +700,6 @@ describe("design-system guard", () => {
       "src/components/experience/ExperienceSections.tsx", // card nudges
       "src/components/map/content/ReviewsContent.tsx", // review dividers
       "src/components/place/PlacePage.tsx", // tap-box compensation
-      "src/features/add/ReviewSteps.tsx", // preview tags
       "src/features/reviews/AllReviewsScreen.tsx", // review dividers
       "src/features/sandbox/CatalogScreen.tsx", // dev-only
       // Onboarding keeps its approved layout (rounds 1–42):

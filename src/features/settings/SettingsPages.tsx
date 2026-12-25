@@ -755,34 +755,35 @@ export function BlockedUsersScreen() {
           message="Når du blokkerer noen, ser du dem her."
         />
       ) : null}
-      {list.map((b) => (
-        <Card
-          key={b.key}
-          className="flex-row items-center gap-3"
-          padding="compact"
-        >
-          <View className="flex-1 gap-1">
-            <Text variant="body" weight="semibold">
-              {b.name}
-            </Text>
-            <Text variant="caption" tone="muted">
-              {b.blocked ? b.detail : "Ikke blokkert"}
-            </Text>
-          </View>
-          {/* A card's second action is a small Button, not a text link
-              (design audit 2026-12-25). */}
-          <Button
-            size="sm"
-            variant="secondary"
-            fullWidth={false}
-            label={b.blocked ? "Avblokkér" : "Angre"}
-            accessibilityLabel={
-              b.blocked ? `Avblokkér ${b.name}` : `Blokker ${b.name} igjen`
-            }
-            onPress={() => setBlocked(b.key, !b.blocked)}
-          />
-        </Card>
-      ))}
+      {/* One grouped card, as Aktive økter and the other settings lists
+          (walk 2026-12-25: a card per person); each row's action is a small
+          Button at its end. */}
+      {list.length > 0 ? (
+        <SettingsCard>
+          {list.map((b) => (
+            <View key={b.key} className="border-b border-line">
+              <ListRow
+                title={b.name}
+                subtitle={b.blocked ? b.detail : "Ikke blokkert"}
+                trailing={
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    fullWidth={false}
+                    label={b.blocked ? "Avblokkér" : "Angre"}
+                    accessibilityLabel={
+                      b.blocked
+                        ? `Avblokkér ${b.name}`
+                        : `Blokker ${b.name} igjen`
+                    }
+                    onPress={() => setBlocked(b.key, !b.blocked)}
+                  />
+                }
+              />
+            </View>
+          ))}
+        </SettingsCard>
+      ) : null}
     </Page>
   );
 }

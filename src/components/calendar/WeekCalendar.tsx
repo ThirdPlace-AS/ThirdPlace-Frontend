@@ -104,7 +104,9 @@ export function WeekStrip({
                     accessible={false}
                     style={{ position: "absolute", inset: 0 }}
                   />
-                  <View className="absolute inset-0 bg-scrim/40" />
+                  {/* Dark enough for the white date on a light photo (walk
+                      2026-12-25: «27» was hard to read at /40). */}
+                  <View className="absolute inset-0 bg-scrim/55" />
                 </>
               ) : null}
               <Text

@@ -970,7 +970,10 @@ export function EditLinks({
   links: { label: string; onPress: () => void }[];
 }) {
   return (
-    <View className="flex-row justify-end gap-4">
+    // On the page's left edge and wrapping at larger text, like the links in
+    // the part above (walk 2026-12-25: right-aligned, they floated apart
+    // from «Se alle tider» and «Legg til i kalender»).
+    <View className="flex-row flex-wrap gap-x-6">
       {links.map((l) => (
         <UIPressable
           key={l.label}

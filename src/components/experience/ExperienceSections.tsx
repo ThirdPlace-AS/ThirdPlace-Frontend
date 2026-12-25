@@ -30,6 +30,7 @@ import { SignInPrompt } from "@/components/SignInPrompt";
 import { showToastAfterSheet } from "@/components/Toast";
 import {
   LINK_SLOP,
+  LINK_TARGET,
   Avatar,
   Card,
   Icon,
@@ -441,8 +442,11 @@ export function AvailabilitySection({ exp }: { exp: MockExperience }) {
           accessibilityRole="button"
           onPress={() => setSheetAt(chosenId ?? sessions[0]?.id ?? null)}
           hitSlop={LINK_SLOP}
-          className="self-start"
+          feedback="dim"
+          style={LINK_TARGET}
         >
+          {/* The same 48 dp link box as «Legg til i kalender» beside it, so
+              the two sit on one line (walk 2026-12-25: they were staggered). */}
           <Text variant="label">Se alle tider</Text>
         </Pressable>
         {/* Phase 16: the chosen time (or the next one) in the phone's
