@@ -29,6 +29,8 @@ import {
   useRaisedEdge,
 } from "@/theme";
 
+import { useMapAcceptInvite } from "@/lib/inviteParam";
+
 import { atPageTop } from "../pageTarget";
 
 import { ExperienceJoinBar } from "./ExperienceJoinBar";
@@ -56,6 +58,8 @@ export function PageActionCard({
   /** Opens the host view (the viewer hosts this experience, 0464). */
   onManage?: () => void;
 }) {
+  // A Godta link opened on the map (/map?focus=…&join=1): the card answers it.
+  const acceptInvite = useMapAcceptInvite(id);
   const elev = useElevation();
   const reduce = useReducedMotion();
   const edge = useRaisedEdge();
@@ -135,7 +139,11 @@ export function PageActionCard({
         }`}
         style={elev.e2}
       >
-        <ExperienceJoinBar id={id} onManage={onManage} />
+        <ExperienceJoinBar
+          id={id}
+          onManage={onManage}
+          acceptInvite={acceptInvite}
+        />
       </View>
     </Animated.View>
   );

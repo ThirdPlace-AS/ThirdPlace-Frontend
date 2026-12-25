@@ -10,12 +10,14 @@ import type { SharedValue } from "react-native-reanimated";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { PageActionCard } from "@/components/map/content/PageActionCard";
+import { resetExperienceJoins } from "@/components/map/hooks/useExperienceJoin";
 import {
   atPageTop,
   PAGE_FROM,
   PAGE_SNAP,
   PAGE_SWAP,
 } from "@/components/map/pageTarget";
+import { setMapInvite } from "@/lib/inviteParam";
 
 // e1 is in the demo account's plans, and the page follows those plans
 // (0967). These tests start from an account that has not joined it yet.
@@ -162,5 +164,57 @@ describe("PageActionCard", () => {
     const node = screen.getByTestId("page-action-card", all);
     expect(StyleSheet.flatten(node.props.style).opacity).toBe(1);
     expect(node.props.pointerEvents).toBe("box-none");
+  });
+});
+
+// Walk 4 leftover (2026-12-25): Godta through a map link (/map?focus=…&join=1)
+// showed «Åse inviterte deg» but asked nothing. The page sheet's card answers
+// it once, as the /experience page does; a remount asks nothing more.
+describe("a Godta link opened on the map", () => {
+  const mount = () =>
+    render(
+      <PageActionCard
+        id="e1"
+        animatedIndex={at(PAGE_SNAP)}
+        bottomPad={12}
+        compact={false}
+      />,
+      { wrapper },
+    );
+
+  it("answers the invite once the page is up, and only once", () => {
+    jest.useFakeTimers();
+    try {
+      act(() =>
+        setMapInvite({ experienceId: "e1", personId: "u3", accept: true }),
+      );
+      const first = mount();
+      act(() => jest.advanceTimersByTime(1000));
+      expect(screen.getByText("Du er med")).toBeTruthy();
+      first.unmount();
+      act(() => resetExperienceJoins());
+      mount();
+      act(() => jest.advanceTimersByTime(1000));
+      expect(screen.queryByText("Du er med")).toBeNull();
+    } finally {
+      act(() => {
+        setMapInvite(null);
+        resetExperienceJoins();
+      });
+      jest.useRealTimers();
+    }
+  });
+
+  it("with only the inviter named it answers nothing by itself", () => {
+    jest.useFakeTimers();
+    try {
+      act(() => setMapInvite({ experienceId: "e1", personId: "u3" }));
+      mount();
+      act(() => jest.advanceTimersByTime(1000));
+      expect(screen.queryByText("Du er med")).toBeNull();
+    } finally {
+      act(() => setMapInvite(null));
+      jest.useRealTimers();
+    }
   });
 });

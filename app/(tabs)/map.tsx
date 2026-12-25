@@ -52,6 +52,8 @@ import { basemapFor } from "@/components/map/mapStyles";
 import { setMapType, useMapChoice } from "@/lib/mapChoice";
 import { setPageCovers, useSearchCovers } from "@/lib/pageCover";
 import {
+  ACCEPT_INVITE_PARAM,
+  acceptsInvite,
   INVITED_BY_PARAM,
   invitedByFrom,
   setMapInvite,
@@ -190,11 +192,14 @@ export default function MapScreen() {
     sq,
     peek,
     [INVITED_BY_PARAM]: invitedBy,
+    [ACCEPT_INVITE_PARAM]: acceptParam,
   } = useLocalSearchParams<{
     focus?: string;
     /** Who invited the viewer to the focused experience (a Varsler
      *  invite, walk 4 2026-12-25): its page says so at the top. */
     [INVITED_BY_PARAM]?: string;
+    /** Godta: the page sheet's Bli med card answers the invite once. */
+    [ACCEPT_INVITE_PARAM]?: string;
     at?: string;
     /** Open the focused item at the peek snap, the tab bar in view (the
      *  first map after onboarding, audit F19). */
@@ -212,6 +217,7 @@ export default function MapScreen() {
   const [invite, setInvite] = useState<{
     personId: string;
     target: string;
+    accept: boolean;
   } | null>(null);
   const focusKey = focus ? `${focus}:${at ?? ""}` : undefined;
   const [focusedKey, setFocusedKey] = useState<string | undefined>(undefined);
@@ -257,7 +263,13 @@ export default function MapScreen() {
       );
       const inviter = kind === "experience" ? invitedByFrom(invitedBy) : null;
       setInvite(
-        inviter ? { personId: inviter, target: `${kind}:${id}` } : null,
+        inviter
+          ? {
+              personId: inviter,
+              target: `${kind}:${id}`,
+              accept: acceptsInvite(acceptParam),
+            }
+          : null,
       );
     }
   }
@@ -315,6 +327,7 @@ export default function MapScreen() {
         ? {
             experienceId: invite.target.slice("experience:".length),
             personId: invite.personId,
+            accept: invite.accept,
           }
         : null,
     );

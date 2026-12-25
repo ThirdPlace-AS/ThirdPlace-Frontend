@@ -28,7 +28,14 @@ export function invitedByFrom(
   return v && v.trim().length > 0 ? v : null;
 }
 
-type MapInvite = { experienceId: string; personId: string } | null;
+/** The map's open invite; `accept` is a Godta link (join=1) not answered
+ *  yet: the page sheet's Bli med card answers it once (walk 4 leftover,
+ *  2026-12-25: the map showed the strip but asked nothing). */
+type MapInvite = {
+  experienceId: string;
+  personId: string;
+  accept?: boolean;
+} | null;
 
 const store = createStore<{ invite: MapInvite }>(() => ({ invite: null }));
 
@@ -38,10 +45,26 @@ export function setMapInvite(invite: MapInvite) {
   const now = store.getState().invite;
   if (
     now?.experienceId === invite?.experienceId &&
-    now?.personId === invite?.personId
+    now?.personId === invite?.personId &&
+    Boolean(now?.accept) === Boolean(invite?.accept)
   )
     return;
   store.setState({ invite });
+}
+
+/** Whether the map was asked to accept this experience's invite and it
+ *  has not been answered yet. */
+export function useMapAcceptInvite(experienceId: string): boolean {
+  return useStore(
+    store,
+    (s) => s.invite?.experienceId === experienceId && s.invite.accept === true,
+  );
+}
+
+/** The invite was answered: a later mount of the card asks nothing. */
+export function consumeMapAccept() {
+  const now = store.getState().invite;
+  if (now?.accept) store.setState({ invite: { ...now, accept: false } });
 }
 
 /** Who invited the viewer to this experience, as the map opened it. */

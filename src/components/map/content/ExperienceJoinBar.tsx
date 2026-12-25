@@ -21,6 +21,7 @@ import { chatForExperience, experienceById } from "@/fixtures";
 import { isHostedByMe } from "@/fixtures/created";
 import { goingLabel } from "@/lib/going";
 import { joinChat } from "@/lib/joinedChats";
+import { consumeMapAccept } from "@/lib/inviteParam";
 import { presentation } from "@/theme/motion";
 
 import { seatsAt, useJoinSession } from "../../experience/joinedActions";
@@ -81,6 +82,10 @@ export function ExperienceJoinBar({
     if (!acceptInvite || accepted.current) return;
     accepted.current = true;
     const timer = setTimeout(() => {
+      // On the map the ask lives in a store: answered once, a remount of the
+      // card (down to the middle and up again) asks nothing. Cleared here,
+      // not before the wait: the prop turning false would cancel this timer.
+      consumeMapAccept();
       const now = latest.current;
       const exp = now.experience;
       if (!exp || now.user !== "none" || isHostedByMe(id)) return;
