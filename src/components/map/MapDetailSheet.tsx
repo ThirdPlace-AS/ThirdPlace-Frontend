@@ -56,12 +56,13 @@ import {
   useSheetChrome,
 } from "@/components/ui";
 import { SignInPrompt } from "@/components/SignInPrompt";
-import { PlaceActions } from "@/components/place/PlaceActions";
+import { showToast } from "@/components/Toast";
 import { placeIdOfKey, useOwnBusiness } from "@/components/place/PlacePage";
 import { PageScrollContext, scrollAnchorIn } from "@/components/pageScroll";
 import { PAGE_BAR_ROW } from "@/components/experience/ExperiencePage";
 import { experienceById, placeById } from "@/fixtures";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
+import { openDirections } from "@/lib/directions";
 import { useOrigin } from "@/lib/origin";
 import { factsLine } from "@/lib/factsLine";
 import {
@@ -160,14 +161,6 @@ const BACKDROP_SILENT = {
 // centres the pin above this same peek.
 
 const NO_STACK: SheetTarget[] = [];
-
-// The rating travels with the fact before it (the distance), so a wrap never
-// leaves «★ 4,7» alone on the second line (design audit 2026-12-25).
-function glueRating(facts: readonly string[]): string[] {
-  const last = facts.at(-1);
-  if (facts.length < 2 || !last?.startsWith("★")) return [...facts];
-  return [...facts.slice(0, -2), `${facts.at(-2)} · ${last}`];
-}
 
 export type MapDetailSheetHandle = {
   /** Page → mid snap (Android back at the top snap). */
@@ -786,17 +779,23 @@ export const MapDetailSheet = memo(
                       }
                       onBack={nested ? onBack : undefined}
                       onClose={onClose}
-                      // A place's Del and Lagre are in its action row below
-                      // (walk 4, 2026-12-25); ✕ stays.
+                      // Icons beside ✕ (user 2026-12-26: a place's
+                      // Veibeskrivelse and Del «only icons … beside the close
+                      // button»; its Lagre goes with Del, as an experience's).
                       actions={
-                        pageInfo && top.kind !== "place" ? (
+                        !pageInfo ? null : top.kind === "place" ? (
+                          peekRow ? (
+                            <PeekPlaceActions
+                              id={top.id}
+                              info={pageInfo}
+                              position={animatedIndex}
+                            />
+                          ) : null
+                        ) : (
                           <ShareSave info={pageInfo} size="sm" />
-                        ) : null
+                        )
                       }
                     />
-                    {top.kind === "place" && pageInfo && peekRow ? (
-                      <PeekPlaceActions id={top.id} position={animatedIndex} />
-                    ) : null}
                   </View>
                 </Animated.View>
                 <BottomSheetScrollView
@@ -955,14 +954,16 @@ const PeekTitle = memo(function PeekTitle({
             {summary.name}
           </Text>
           <View className="flex-row items-center gap-2">
-            <MiniPin target={target} />
+            {/* An experience says what it is in words; no pin icon
+                (user 2026-12-26). */}
+            {target.kind === "place" ? <MiniPin target={target} /> : null}
             <Text
               variant="caption"
               tone="muted"
               numberOfLines={2}
               className="flex-1"
             >
-              {factsLine(glueRating(summary.facts))}
+              {factsLine(summary.facts)}
             </Text>
           </View>
         </View>
@@ -975,7 +976,7 @@ const PeekTitle = memo(function PeekTitle({
         style={[StyleSheet.absoluteFill, kindStyle]}
       >
         <View className="flex-1 flex-row items-center gap-2">
-          <MiniPin target={target} />
+          {target.kind === "place" ? <MiniPin target={target} /> : null}
           <Text variant="label" numberOfLines={1} className="flex-1">
             {typeLabel}
           </Text>
@@ -985,23 +986,25 @@ const PeekTitle = memo(function PeekTitle({
   );
 });
 
-// A place's action row in the peek, under its name and facts (walk 4, user
-// 2026-12-25: «Peek and page», Google Maps' row under a place's name). It
-// hands off with the name (PEEK_HANDOFF): from the middle snap up the page's
-// own row under its name takes over, so one row shows at each snap (emulator
-// check 2026-12-25: at the middle it sat above the photo, a second row under
-// the name). During a drag it only fades (the header keeps one height,
-// 0572); the sheet takes it out once it sets off for a higher snap
-// (peekRow). Faded out it takes no taps and is out of the screen reader's way.
+// A place's actions in the peek, as icons beside ✕ (walk 4 «Peek and page»;
+// icons only, user 2026-12-26): Veibeskrivelse, Del, Lagre. They hand off
+// with the name (PEEK_HANDOFF): from the middle snap up the page's own row
+// under its name takes over, so one set shows at each snap. During a drag
+// they only fade; the sheet takes them out once it sets off for a higher
+// snap (peekRow). Faded out they take no taps and are out of the screen
+// reader's way.
+const ROW = { flexDirection: "row", alignItems: "center" } as const;
+
 const PeekPlaceActions = memo(function PeekPlaceActions({
   id,
+  info,
   position,
 }: {
   id: string;
+  info: PageInfo;
   position: SharedValue<number>;
 }) {
   const place = placeById(id);
-  const own = useOwnBusiness(id) != null;
   const [live, setLive] = useState(true);
   const half = (PEEK_HANDOFF[0] + PEEK_HANDOFF[1]) / 2;
   useAnimatedReaction(
@@ -1022,14 +1025,26 @@ const PeekPlaceActions = memo(function PeekPlaceActions({
   if (!place) return null;
   return (
     <Animated.View
-      style={style}
+      style={[ROW, style]}
       pointerEvents={live ? "auto" : "none"}
       importantForAccessibility={live ? "auto" : "no-hide-descendants"}
       accessibilityElementsHidden={!live}
     >
-      <View className="pt-2">
-        <PlaceActions place={place} own={own} />
-      </View>
+      <IconButton
+        icon="navigate-outline"
+        label={`Veibeskrivelse til ${place.name}`}
+        size="sm"
+        onPress={() => {
+          void openDirections(place.coord).then((opened) => {
+            if (!opened)
+              showToast({
+                title: "Fikk ikke åpnet kartappen",
+                icon: "alert-circle-outline",
+              });
+          });
+        }}
+      />
+      <ShareSave info={info} size="sm" />
     </Animated.View>
   );
 });

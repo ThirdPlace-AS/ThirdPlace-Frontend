@@ -21,12 +21,8 @@ import {
   experiences,
   MAP_CENTER,
   placeById,
-  placeRating,
   places,
-  ratingOf,
-  reviewsForExperience,
 } from "@/fixtures";
-import { formatRating } from "@/lib/format";
 import { isPlaceOpen } from "@/lib/openingHours";
 import { distanceLabelFor, type Origin } from "@/lib/origin";
 import { whenLabel } from "@/lib/whenLabel";
@@ -100,41 +96,38 @@ describe("page sheet targets", () => {
     const origin: Origin = { coord: MAP_CENTER, source: "default" };
     const now = new Date(2026, 11, 22, 12, 0);
 
-    it("a place: its name, then kind, open or not, distance and rating", () => {
+    // User 2026-12-26: no time and no rating in the peek.
+    it("a place: its name, then kind, open or not and distance", () => {
       const p = placeById("p1")!;
-      const { score, count } = placeRating(p.id);
-      expect(count).toBeGreaterThan(0);
       expect(peekSummaryFor({ kind: "place", id: p.id }, origin, now)).toEqual({
         name: p.name,
         facts: [
           placeTypeLabel(p),
           isPlaceOpen(p, now) ? "Åpent nå" : "Stengt nå",
           distanceLabelFor(p.coord, origin),
-          `★ ${formatRating(score)}`,
         ],
       });
     });
 
-    it("an experience: its title, then kind, next time and distance", () => {
+    it("an experience: its title, then kind and distance", () => {
       const e = experienceById("e1")!;
       const s = peekSummaryFor({ kind: "experience", id: "e1" }, origin, now)!;
       expect(s.name).toBe(e.title);
-      expect(s.facts.slice(0, 3)).toEqual([
+      expect(s.facts).toEqual([
         experienceKindLabel(e),
-        whenLabel(e, now),
         distanceLabelFor(e.meetingPoint.coord, origin),
       ]);
     });
 
-    it("shows a rating only where there are reviews", () => {
+    it("shows no time and no rating", () => {
       for (const e of experiences) {
         const s = peekSummaryFor(
           { kind: "experience", id: e.id },
           origin,
           now,
         )!;
-        const rated = ratingOf(reviewsForExperience(e.id)).count > 0;
-        expect(s.facts.some((x) => x.startsWith("★"))).toBe(rated);
+        expect(s.facts.some((x) => x.startsWith("★"))).toBe(false);
+        expect(s.facts).not.toContain(whenLabel(e, now));
       }
     });
 
