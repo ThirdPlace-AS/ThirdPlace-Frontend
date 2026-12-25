@@ -90,7 +90,10 @@ describe("community and enterprise pages", () => {
     const e = enterprises[0]!;
     mockParams = { id: e.id };
     render(<EnterpriseScreen />, { wrapper });
-    expect(screen.getByText("Enterprise")).toBeTruthy();
+    // Business review 2026-12-25 (B-44): an empty bar on the photo-led
+    // enterprise page; its kind is in the account line.
+    expect(screen.queryByText("Enterprise")).toBeNull();
+    expect(screen.getByText(/^Enterprise · /)).toBeTruthy();
     expect(screen.getAllByRole("header", { name: e.name })).toHaveLength(1);
     expect(screen.getByLabelText("Del")).toBeTruthy();
   });

@@ -15,6 +15,8 @@ import {
   switchToPersonal,
   useActiveBusinessId,
 } from "@/lib/activeAccount";
+import { placeById } from "@/fixtures";
+import { coverForPlace, libThumb } from "@/fixtures/images";
 import { photoSource, useMyProfile } from "@/lib/myProfile";
 import { useBusinessAccount } from "@/lib/ownedBusinesses";
 import { presentation } from "@/theme";
@@ -73,6 +75,7 @@ export function AccountSheet() {
   // The business this person runs (0638): the demo person's first one, or
   // what a new account set up in business onboarding; none, no row.
   const biz = acct?.business;
+  const bizPlace = biz ? placeById(biz.placeId) : undefined;
   const afterClose = (go: () => void) => {
     closeAccountSheet();
     // The sheet leaves first (its exit is 200 ms), then the page opens.
@@ -105,9 +108,13 @@ export function AccountSheet() {
       subtitle: acct?.kind ?? "Bedrift",
       active: active?.id === biz.id,
       avatar: (
+        // Its own picture, not a storefront glyph (business review
+        // 2026-12-25, B-09): the place it runs, as Instagram shows a
+        // business account's photo.
         <Avatar
           name={acct?.title ?? biz.name}
-          icon="tp-business"
+          source={bizPlace ? libThumb(coverForPlace(bizPlace)) : undefined}
+          icon={bizPlace ? undefined : "tp-business"}
           size="md"
           decorative
         />

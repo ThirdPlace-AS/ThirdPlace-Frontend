@@ -1,4 +1,5 @@
 import { router, useLocalSearchParams, type Href } from "expo-router";
+import { Fragment } from "react";
 import { ScrollView, View } from "react-native";
 
 import { GuestLock } from "@/components/GuestLock";
@@ -7,10 +8,10 @@ import { RouteHeader } from "@/components/RouteHeader";
 import {
   Badge,
   Card,
+  Divider,
   Icon,
-  LINK_SLOP,
+  ListRow,
   pageBody,
-  Pressable as UIPressable,
   Screen,
   Section,
   Text,
@@ -55,6 +56,14 @@ export function verificationSteps(
     { label: "Under vurdering", state: verified ? "done" : "current" },
     { label: "Godkjent", state: verified ? "done" : "todo" },
   ];
+}
+
+/** Where the business stands, said first (business review 2026-12-25,
+ *  B-22): the step under way, else the last one done, else that nothing is
+ *  sent. No time estimate: none is set. */
+export function verificationStatus(verified: boolean, sent = true): string {
+  if (!sent) return "Ikke sendt inn ennå";
+  return verified ? "Godkjent" : "Under vurdering";
 }
 
 export function verificationDocs(
@@ -110,21 +119,25 @@ function VerificationBody({
   const docs = verificationDocs(verified, sent);
   return (
     <>
-      <Text variant="label" weight="medium" tone="muted">
-        {name}
-      </Text>
-      {sent ? null : (
-        // Said plainly (controls review 2026-12-24, item 24): it told the
-        // person to send documents with no way to do it. No upload is
-        // invented (BLOCKED_CONTRACT_GAP: no verification contract).
-        <Card accessible className="gap-1">
-          <Text variant="label">Ikke sendt inn ennå</Text>
-          <Text variant="caption" tone="muted">
+      {/* The state leads, the business is the line under it (business
+          review 2026-12-25, B-22), as status pages do. */}
+      <View className="gap-1">
+        <Text variant="h2" accessibilityRole="header">
+          {verificationStatus(verified, sent)}
+        </Text>
+        <Text variant="label" weight="regular" tone="muted">
+          {name}
+        </Text>
+        {sent ? null : (
+          // Said plainly (controls review 2026-12-24, item 24): it told the
+          // person to send documents with no way to do it. No upload is
+          // invented (BLOCKED_CONTRACT_GAP: no verification contract).
+          <Text variant="caption" tone="muted" className="pt-2">
             Dokumenter kan ikke sendes inn i appen ennå. Når det går, ser du dem
             og hvor langt vurderingen har kommet her.
           </Text>
-        </Card>
-      )}
+        )}
+      </View>
 
       <View className="gap-0">
         {steps.map((s, i) => (
@@ -141,18 +154,25 @@ function VerificationBody({
             }`}
           >
             <View className="items-center">
-              <View
-                className={`h-6 w-6 rounded-full ${
-                  s.state === "done"
-                    ? "bg-success"
-                    : s.state === "current"
-                      ? "bg-ink"
-                      : "bg-line"
-                }`}
-              />
+              {/* A check when done, a ring with a dot on the step under
+                  way, a hollow dot to come (B-21), as order and ID-check
+                  steppers draw them. */}
+              {s.state === "done" ? (
+                <View className="h-6 w-6 items-center justify-center rounded-full bg-success">
+                  <Icon name="checkmark" size="sm" tone="onEmber" />
+                </View>
+              ) : s.state === "current" ? (
+                <View className="h-6 w-6 items-center justify-center rounded-full border-2 border-ink bg-surface">
+                  <View className="h-2 w-2 rounded-full bg-ink" />
+                </View>
+              ) : (
+                <View className="h-6 w-6 rounded-full border-2 border-line bg-surface" />
+              )}
               {i < steps.length - 1 ? (
                 <View
-                  className="w-0.5 flex-1 bg-line"
+                  className={`w-0.5 flex-1 ${
+                    s.state === "done" ? "bg-success" : "bg-line"
+                  }`}
                   style={{ minHeight: 28 }}
                 />
               ) : null}
@@ -160,7 +180,7 @@ function VerificationBody({
             <View className="flex-1 pb-4">
               <Text
                 variant="body"
-                weight={s.state === "todo" ? "regular" : "semibold"}
+                weight={s.state === "todo" ? undefined : "semibold"}
                 tone={s.state === "todo" ? "muted" : "ink"}
               >
                 {s.label}
@@ -180,36 +200,37 @@ function VerificationBody({
           <Text variant="caption" tone="muted">
             Ingen dokumenter er sendt inn ennå.
           </Text>
-        ) : null}
-        {docs.map((d) => (
-          <Card
-            key={d.name}
-            className="flex-row items-center gap-3"
-            padding="compact"
-          >
-            <Icon name="document-outline" size="md" tone="ink" />
-            <Text variant="label" weight="regular" className="flex-1">
-              {d.name}
-            </Text>
-            <Badge
-              kind="status"
-              label={d.status}
-              tone={d.status === "Godkjent" ? "success" : "warning"}
-            />
+        ) : (
+          // One grouped list, not a card per file (X-04).
+          <Card padding="none" className="overflow-hidden">
+            {docs.map((d, i) => (
+              <Fragment key={d.name}>
+                {i > 0 ? <Divider inset={16} /> : null}
+                <ListRow
+                  icon="document-outline"
+                  title={d.name}
+                  trailing={
+                    <Badge
+                      kind="status"
+                      label={d.status}
+                      tone={d.status === "Godkjent" ? "success" : "warning"}
+                    />
+                  }
+                />
+              </Fragment>
+            ))}
           </Card>
-        ))}
+        )}
       </Section>
 
-      <UIPressable
-        accessibilityRole="link"
-        onPress={() => router.push("/settings/support" as Href)}
-        hitSlop={LINK_SLOP}
-        contentClassName="items-center py-2"
-      >
-        <Text variant="label" className="underline">
-          Trenger du hjelp? Kontakt support
-        </Text>
-      </UIPressable>
+      {/* A help row, not an underlined link (B-23, X-03). */}
+      <Card padding="none" className="overflow-hidden">
+        <ListRow
+          icon="help-circle-outline"
+          title="Kontakt support"
+          onPress={() => router.push("/settings/support" as Href)}
+        />
+      </Card>
     </>
   );
 }

@@ -168,9 +168,12 @@ describe("Utbetalinger (ACCOUNT-20)", () => {
   it("says why no bank account can be added, with no dead button", () => {
     wrap(<PayoutsScreen />);
     expect(screen.queryByText("+ Legg til bankkonto")).toBeNull();
-    expect(screen.getByText("Ingen bankkonto lagt til")).toBeTruthy();
+    // Business review 2026-12-25 (B-24): the method's state as a badge.
+    expect(screen.getByText("Bankkonto")).toBeTruthy();
+    expect(screen.getByText("Ikke tilgjengelig ennå")).toBeTruthy();
+    // Nothing to type and nothing to press but back.
     expect(
-      screen.getByText("Bankkonto kan ikke legges til ennå."),
-    ).toBeTruthy();
+      screen.queryAllByRole("button").map((b) => b.props.accessibilityLabel),
+    ).toEqual(["Tilbake"]);
   });
 });

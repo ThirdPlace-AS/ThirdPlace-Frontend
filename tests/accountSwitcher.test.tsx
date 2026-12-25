@@ -11,7 +11,10 @@ import {
   closeAccountSheet,
   openAccountSheet,
 } from "@/components/AccountSwitcher";
-import { businesses } from "@/fixtures";
+import { Image } from "expo-image";
+
+import { businesses, placeById } from "@/fixtures";
+import { coverForPlace, libThumb, smallImage } from "@/fixtures/images";
 import { getActiveBusinessId, resetActiveAccount } from "@/lib/activeAccount";
 import { getMyProfile } from "@/lib/myProfile";
 
@@ -71,6 +74,16 @@ describe("Bytt konto", () => {
     expect(
       screen.queryByText("Hold inne Profil nederst for å bytte konto."),
     ).toBeNull();
+  });
+
+  it("the business row shows its own picture, not a glyph (B-09)", () => {
+    render(<ProfileScreen />, { wrapper });
+    act(() => openAccountSheet());
+    const row = screen.getByRole("button", { name: `${biz.name}, Bedrift` });
+    const photo = smallImage(libThumb(coverForPlace(placeById(biz.placeId)!)));
+    expect(
+      row.findAll((n) => n.type === Image && n.props.source === photo).length,
+    ).toBeGreaterThan(0);
   });
 
   it("picking the business switches and opens Arbeidsflate", () => {

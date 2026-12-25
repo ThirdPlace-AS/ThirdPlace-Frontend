@@ -75,13 +75,18 @@ describe("Kalender", () => {
 describe("Innleveringer", () => {
   it("«Se stedet» opens the place that already exists", () => {
     render(<SubmissionsScreen />, { wrapper });
-    fireEvent.press(screen.getByText("Se stedet"));
+    // The whole row opens it (business review B-27), no inline button.
+    expect(screen.queryByText("Se stedet")).toBeNull();
+    fireEvent.press(
+      screen.getByRole("button", { name: /^Galleri Kveldslys, Bjørvika/ }),
+    );
     expect(mockPush).toHaveBeenCalledWith("/place/p11");
   });
 
   it("«Send inn nytt sted» opens the place flow", () => {
     render(<SubmissionsScreen />, { wrapper });
-    fireEvent.press(screen.getByText("Send inn nytt sted"));
+    // The header's + (business review B-26 / X-02).
+    fireEvent.press(screen.getByRole("button", { name: "Send inn nytt sted" }));
     expect(mockNavigate).toHaveBeenCalledWith({
       pathname: "/add",
       params: { kind: "place", at: expect.any(String) },
