@@ -3064,7 +3064,7 @@ export const messagesByChat: Record<string, MockMessage[]> = {
       id: "m40",
       author: "Grünerløkka Bokcafé",
       initials: "GB",
-      text: "Ny lesesirkel starter søndag kl 18 — nordisk krim denne gangen.",
+      text: "Ny lesesirkel starter søndag kl. 18.00 — nordisk krim denne gangen.",
       time: "I går",
       mine: false,
     },
