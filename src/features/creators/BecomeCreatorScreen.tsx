@@ -4,6 +4,8 @@ import {
   Button,
   Card,
   Icon,
+  IconDisc,
+  type IconName,
   LINK_SLOP,
   pageBody,
   Pressable as UIPressable,
@@ -20,6 +22,13 @@ import { creatorRequirements } from "./requirements";
 // 2026-11-18 (G-01 = H-11, #25): no progress ("2 av 3", "oppfylt", bars), no
 // "X av Y krav oppfylt" and no "Søk om Skaper-rolle" (it could never be
 // pressed) until the criteria and the application exist (G-Q1, H-Q5).
+// In creatorRequirements()'s order: opplevelser, vurdering, identitet.
+const REQ_ICONS: IconName[] = [
+  "tp-experience",
+  "star-outline",
+  "shield-checkmark-outline",
+];
+
 export default function BecomeCreatorScreen() {
   const reqs = creatorRequirements();
 
@@ -31,14 +40,21 @@ export default function BecomeCreatorScreen() {
           Kravene under viser veien til Skaper-rollen.
         </Text>
 
-        {reqs.map((r) => {
+        {reqs.map((r, i) => {
           const next = r.next;
           return (
             <Card key={r.label} className="gap-2">
               <View className="flex-row items-center gap-3">
-                <View className="h-9 w-9 items-center justify-center rounded-full bg-surfaceMuted">
-                  <Icon name="ellipse-outline" size="md" tone="muted" />
-                </View>
+                {/* What each asks for, not an empty circle: an unticked ring
+                    read as a checklist with a state, which nothing here has
+                    (review 2026-11-18 G-01). */}
+                <IconDisc size="sm">
+                  <Icon
+                    name={REQ_ICONS[i] ?? "ribbon-outline"}
+                    size="md"
+                    tone="ink"
+                  />
+                </IconDisc>
                 <View className="flex-1">
                   <Text variant="body" weight="semibold">
                     {r.label}
@@ -52,7 +68,8 @@ export default function BecomeCreatorScreen() {
                   onPress={() => router.push(next.href)}
                   hitSlop={LINK_SLOP}
                   className="self-start"
-                  feedback="none"
+                  // A text link dims when pressed (DESIGN_SYSTEM.md §4).
+                  feedback="dim"
                 >
                   <Text variant="label" tone="ember">
                     {next.label}

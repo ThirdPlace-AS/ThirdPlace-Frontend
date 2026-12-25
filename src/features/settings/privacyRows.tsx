@@ -81,7 +81,8 @@ export function SharingRows() {
         onValueChange={(v) => setPrivacyPref("shareActivity", v)}
       />
       <ToggleRow
-        icon="sparkles-outline"
+        // No sparkle glyphs (DESIGN_SYSTEM.md §3 Icons): a literal object.
+        icon="options-outline"
         label="Personalisert innhold"
         value={p.personalised}
         onValueChange={(v) => setPrivacyPref("personalised", v)}

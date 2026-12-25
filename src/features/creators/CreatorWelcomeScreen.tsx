@@ -2,14 +2,12 @@ import { router, type Href } from "expo-router";
 import { ScrollView, View } from "react-native";
 
 import {
-  LINK_SLOP,
+  Button,
   Icon,
   ListRow,
-  Pressable,
   Screen,
   StickyFooter,
   Text,
-  Button,
 } from "@/components/ui";
 
 // "Du er nå Skaper!", per the design (PDF p14, bottom left): the
@@ -62,7 +60,7 @@ export default function CreatorWelcomeScreen() {
               <Icon name="checkmark" size="xl" tone="onInk" />
             </View>
           </View>
-          <Text variant="h1" className="text-center">
+          <Text variant="h1" className="text-center" accessibilityRole="header">
             Du er nå Skaper!
           </Text>
           {/* No line naming the three tools (layout review 2026-12-24: shown
@@ -89,16 +87,9 @@ export default function CreatorWelcomeScreen() {
           variant="ink"
           onPress={() => router.push("/marketplace" as Href)}
         />
-        <Pressable
-          hitSlop={LINK_SLOP}
-          accessibilityRole="button"
-          onPress={leave}
-          className="items-center py-2"
-        >
-          <Text variant="label" tone="muted">
-            Hopp over for nå
-          </Text>
-        </Pressable>
+        {/* The quiet second action as a ghost button, as on Legg til's
+            done page: a full-width 48 dp target, not a small grey link. */}
+        <Button label="Hopp over for nå" variant="ghost" onPress={leave} />
       </StickyFooter>
     </Screen>
   );

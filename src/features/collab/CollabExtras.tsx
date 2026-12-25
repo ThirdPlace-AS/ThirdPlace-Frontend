@@ -9,9 +9,11 @@ import {
   Icon,
   IconDisc,
   LINK_SLOP,
+  ListRow,
   pageBody,
   Pressable as UIPressable,
   Screen,
+  Section,
   Text,
 } from "@/components/ui";
 import { collabHistory } from "@/fixtures";
@@ -69,42 +71,40 @@ export function PaymentStatusScreen() {
           </View>
         </Card>
 
-        <View>
-          <Text variant="title" accessibilityRole="header" className="pb-2">
-            Tidslinje
-          </Text>
-          {PAY_STEPS.map((s, i) => (
-            <View key={s.label} className="flex-row gap-3">
-              <View className="items-center">
-                <View
-                  className={`h-5 w-5 items-center justify-center rounded-full ${
-                    s.done ? "bg-success" : "border-2 border-line bg-surface"
-                  }`}
-                >
-                  {s.done ? (
-                    <Icon name="checkmark" size="sm" tone="onInk" />
+        {/* Each titled block is a Section (title, then its block 12 below). */}
+        <Section title="Tidslinje">
+          {/* One block, so the connector runs unbroken from dot to dot. */}
+          <View>
+            {PAY_STEPS.map((s, i) => (
+              <View key={s.label} className="flex-row gap-3">
+                <View className="items-center">
+                  <View
+                    className={`h-5 w-5 items-center justify-center rounded-full ${
+                      s.done ? "bg-success" : "border-2 border-line bg-surface"
+                    }`}
+                  >
+                    {s.done ? (
+                      <Icon name="checkmark" size="sm" tone="onInk" />
+                    ) : null}
+                  </View>
+                  {i < PAY_STEPS.length - 1 ? (
+                    <View className="w-0.5 flex-1 bg-line" />
                   ) : null}
                 </View>
-                {i < PAY_STEPS.length - 1 ? (
-                  <View className="w-0.5 flex-1 bg-line" />
-                ) : null}
+                <Text
+                  variant="label"
+                  weight={s.done ? "semibold" : "regular"}
+                  tone={s.done ? "ink" : "muted"}
+                  className="pb-4"
+                >
+                  {s.label}
+                </Text>
               </View>
-              <Text
-                variant="label"
-                weight={s.done ? "semibold" : "regular"}
-                tone={s.done ? "ink" : "muted"}
-                className="pb-4"
-              >
-                {s.label}
-              </Text>
-            </View>
-          ))}
-        </View>
+            ))}
+          </View>
+        </Section>
 
-        <View className="gap-2">
-          <Text variant="title" accessibilityRole="header">
-            Transaksjon
-          </Text>
+        <Section title="Transaksjon">
           <Card className="overflow-hidden" padding="none">
             {TRANSACTION_ROWS.map((label, i) => (
               <View
@@ -122,40 +122,28 @@ export function PaymentStatusScreen() {
               </View>
             ))}
           </Card>
-        </View>
+        </Section>
 
-        <View className="gap-2">
-          <Text variant="title" accessibilityRole="header">
-            Utbetaling
-          </Text>
+        <Section title="Utbetaling">
           <Card className="gap-1">
             <Text variant="label">Ikke planlagt ennå</Text>
             <Text variant="caption" tone="muted">
               Til bankkonto
             </Text>
           </Card>
-        </View>
+        </Section>
 
-        <View className="gap-2">
-          <Text variant="title" accessibilityRole="header">
-            Knyttet til
-          </Text>
-          <UIPressable
-            accessibilityRole="button"
+        <Section title="Knyttet til">
+          {/* The shared card row; its chevron says it opens, so the
+              subtitle no longer adds «Se samarbeidet». */}
+          <ListRow
+            variant="card"
+            icon="musical-notes-outline"
+            title="Jazz-samarbeid"
+            subtitle="Oslo Kaffebar"
             onPress={() => router.push("/collab" as Href)}
-            contentClassName="flex-row items-center gap-3 rounded-md border border-line bg-surface p-4"
-            press="card"
-          >
-            <Icon name="musical-notes-outline" size="md" tone="ink" />
-            <View className="flex-1">
-              <Text variant="label">Jazz-samarbeid</Text>
-              <Text variant="caption" tone="muted">
-                Oslo Kaffebar · Se samarbeidet
-              </Text>
-            </View>
-            <Icon name="chevron-forward" size="md" tone="muted" />
-          </UIPressable>
-        </View>
+          />
+        </Section>
       </ScrollView>
     </Screen>
   );

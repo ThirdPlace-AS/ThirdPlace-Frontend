@@ -9,11 +9,14 @@ import { useState } from "react";
 import { View } from "react-native";
 
 import {
+  Card,
   Chart,
   ChipGroup,
+  Icon,
   ListRow,
   Page,
   Pressable,
+  Section,
   Text,
 } from "@/components/ui";
 import { requestBars, STATS_RANGES, type StatsRange } from "@/fixtures";
@@ -60,7 +63,9 @@ export default function MarketplaceAnalyticsScreen() {
             key={label}
             accessible
             accessibilityLabel={`${label}: ${value}`}
-            className="w-[48%] gap-1 rounded-md bg-surfaceMuted p-4"
+            // Two to a row that reflow at large text, as Arbeidsflate's
+            // Analyse tiles do (a fixed 48 % clipped at «Større tekst»).
+            className="min-w-[40%] flex-1 gap-1 rounded-md bg-surfaceMuted p-4"
           >
             <Text variant="h1">{value}</Text>
             <Text variant="caption" tone="muted">
@@ -70,22 +75,16 @@ export default function MarketplaceAnalyticsScreen() {
         ))}
       </View>
 
-      <View className="gap-2">
-        <Text variant="title" accessibilityRole="header">
-          {CHART_TITLE[range]}
-        </Text>
+      <Section title={CHART_TITLE[range]}>
         <Chart
           values={bars}
           height={150}
           accessibilityLabel={`${CHART_TITLE[range]}: stolpediagram`}
         />
-      </View>
+      </Section>
 
-      <View className="gap-2">
-        <Text variant="title" accessibilityRole="header">
-          Topplistinger
-        </Text>
-        <View className="overflow-hidden rounded-md border border-line">
+      <Section title="Topplistinger">
+        <Card padding="none" className="overflow-hidden">
           {topListings(range).map(({ listing, views, requests }) => (
             <ListRow
               key={listing.id}
@@ -94,21 +93,23 @@ export default function MarketplaceAnalyticsScreen() {
               onPress={() => router.push(`/marketplace/${listing.id}` as Href)}
             />
           ))}
-        </View>
-      </View>
+        </Card>
+      </Section>
 
       {rating.count > 0 ? (
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`Gjennomsnittlig samarbeidsrating ${formatRating(rating.score)} av 5. Se samarbeidshistorikk`}
           onPress={() => router.push("/collab/history" as Href)}
-          contentClassName="flex-row items-center justify-between rounded-md border border-line bg-surface p-4"
+          contentClassName="flex-row items-center gap-2 rounded-md border border-line bg-surface p-4"
           press="card"
         >
           <Text variant="label" weight="regular" className="flex-1 pr-3">
             Gjennomsnittlig samarbeidsrating
           </Text>
           <Text variant="h1">{formatRating(rating.score)}</Text>
+          {/* It opens Samarbeidshistorikk: say so, as a row would. */}
+          <Icon name="chevron-forward" size="md" tone="muted" />
         </Pressable>
       ) : null}
     </Page>

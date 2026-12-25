@@ -66,7 +66,7 @@ export default function ListingScreen() {
             }
           />
         ) : (
-          <View className="flex-row gap-3">
+          <View className="flex-row gap-2">
             <View className="flex-1">
               <Button
                 label="Send forespørsel"
@@ -104,15 +104,23 @@ export default function ListingScreen() {
       <Text variant="body">{listing.description}</Text>
       {rows.length > 0 ? (
         <Card className="overflow-hidden" padding="none">
-          {rows.map((d) => (
+          {/* Hairlines between rows only: a line under the last one sat on
+              the card's own border. */}
+          {rows.map((d, i) => (
             <View
               key={d.label}
-              className="flex-row justify-between border-b border-line px-4 py-3"
+              className={`flex-row justify-between gap-3 px-4 py-3 ${
+                i > 0 ? "border-t border-line" : ""
+              }`}
             >
               <Text variant="caption" tone="muted">
                 {d.label}
               </Text>
-              <Text variant="label" weight="medium">
+              <Text
+                variant="label"
+                weight="medium"
+                className="shrink text-right"
+              >
                 {d.value}
               </Text>
             </View>

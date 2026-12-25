@@ -72,14 +72,14 @@ export default function ListingWaitlistScreen() {
         waitlist.map((w, i) => (
           <Card
             key={w.name}
-            className="flex-row items-center gap-3 px-3 py-3"
-            padding="none"
+            className="flex-row items-center gap-3"
+            padding="compact"
           >
-            <View className="h-8 w-8 items-center justify-center rounded-sm bg-ink">
-              <Text variant="caption" weight="bold" tone="onInk">
-                #{i + 1}
-              </Text>
-            </View>
+            {/* The place in line as quiet text: an ink square on every row
+                outweighed «Tilby», the row's one action. */}
+            <Text variant="label" tone="muted" className="w-8 text-center">
+              #{i + 1}
+            </Text>
             <Avatar
               name={w.name}
               source={libImage(w.avatar)}

@@ -1,10 +1,16 @@
 import { type Href, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { View } from "react-native";
 
 import { DiscardChangesSheet } from "@/components/DiscardChangesSheet";
 import { showToast } from "@/components/Toast";
-import { Chip, FormPage, Text, Button, Input } from "@/components/ui";
+import {
+  Button,
+  ChipGroup,
+  Field,
+  FormPage,
+  Input,
+  Text,
+} from "@/components/ui";
 import { confirmToast } from "@/copy";
 import { goBackOr } from "@/lib/navigation";
 import { useConfirmLeave } from "@/lib/useConfirmLeave";
@@ -44,23 +50,18 @@ export default function FeedbackScreen() {
           Fra: {from}
         </Text>
       ) : null}
-      <View className="gap-2">
-        <Text variant="label">Hva gjelder det?</Text>
-        <View
-          className="flex-row flex-wrap gap-2"
-          accessibilityRole="radiogroup"
-        >
-          {KINDS.map((k) => (
-            <Chip
-              key={k}
-              label={k}
-              role="radio"
-              selected={kind === k}
-              onPress={() => setKind((cur) => (cur === k ? null : k))}
-            />
-          ))}
-        </View>
-      </View>
+      {/* One of three, optional: the shared radio chip row (controls review
+          2026-12-24, item 112); a second tap clears it. */}
+      <Field label="Hva gjelder det?">
+        <ChipGroup
+          label="Hva gjelder det?"
+          options={KINDS}
+          value={kind}
+          onChange={(k) =>
+            setKind((cur) => (cur === k ? null : (k as (typeof KINDS)[number])))
+          }
+        />
+      </Field>
       <Input
         label="Tilbakemelding"
         placeholder="Skriv det du vil vi skal vite"

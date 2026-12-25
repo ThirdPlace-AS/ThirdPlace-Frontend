@@ -33,7 +33,7 @@ export default function PrivacyCheckScreen() {
     <FormPage
       title="Personvernsjekk"
       footer={
-        <View className="flex-row gap-3">
+        <View className="flex-row gap-2">
           {step > 0 ? (
             <Button
               label="Forrige"

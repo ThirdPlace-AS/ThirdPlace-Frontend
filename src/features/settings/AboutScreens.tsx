@@ -88,8 +88,8 @@ export function LicensesScreen() {
         ListHeaderComponent={
           <View className="gap-3 pb-2">
             <Text variant="caption" tone="muted">
-              ThirdPlace bygger på programvare med åpen kildekode. Trykk på en
-              pakke for lisensen.
+              {/* The rows' chevrons say they open; no «Trykk på …» line. */}
+              ThirdPlace bygger på programvare med åpen kildekode.
             </Text>
             {CREDITS.map((c) => (
               <Card key={c.title} padding="compact">
