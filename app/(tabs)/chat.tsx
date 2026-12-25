@@ -281,9 +281,7 @@ function ChatContent() {
           <ChatFilterPills pills={pills} value={current} onChange={setFilter} />
         ) : null}
         <View className="gap-4 px-gutter pt-2">
-          {flat && flat.length > 0 ? (
-            <View className="gap-3">{flat.map(row)}</View>
-          ) : null}
+          {flat && flat.length > 0 ? <View>{flat.map(row)}</View> : null}
 
           {!flat && pinnedChats.length > 0 ? (
             <Section title="Festet" className="pt-2">
@@ -296,16 +294,17 @@ function ChatContent() {
                   nameOf={chatName}
                   renderItem={row}
                   onReorder={reorderPinned}
+                  rowGap={0}
                 />
               ) : (
-                <View className="gap-3">{pinnedChats.map(row)}</View>
+                <View>{pinnedChats.map(row)}</View>
               )}
             </Section>
           ) : null}
 
           {!flat && active.length > 0 ? (
             <Section title="Aktive samtaler" className="pt-2">
-              <View className="gap-3">{active.map(row)}</View>
+              <View>{active.map(row)}</View>
             </Section>
           ) : null}
 

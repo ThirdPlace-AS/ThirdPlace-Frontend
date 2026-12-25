@@ -16,7 +16,7 @@ import {
 
 import { gutterPx, useThemeColors } from "@/theme";
 
-import { Chip } from "./Chip";
+import { Chip, type ChipSize } from "./Chip";
 
 export type FilterPill<K extends string> = { key: K; label: string };
 
@@ -30,12 +30,15 @@ function FilterPillsInner<K extends string>({
   value,
   onChange,
   bleed = false,
+  size = "md",
 }: {
   pills: readonly FilterPill<K>[];
   value: K;
   onChange: (key: K) => void;
   /** Inside a page body that already has the gutter: reach the screen edges. */
   bleed?: boolean;
+  /** "sm": 32 dp pills, as Instagram's and WhatsApp's inbox filters. */
+  size?: ChipSize;
 }) {
   const c = useThemeColors();
   const [viewW, setViewW] = useState(0);
@@ -97,6 +100,7 @@ function FilterPillsInner<K extends string>({
               label={p.label}
               accessibilityLabel={`Filter: ${p.label}`}
               selected={p.key === value}
+              size={size}
               onPress={() => onChange(p.key)}
             />
           </View>

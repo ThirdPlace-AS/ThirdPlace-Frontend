@@ -80,9 +80,11 @@ export function ChatRow({
         else if (name === "picture") onPicturePress?.(null);
       }}
       press="card"
-      // A card in both themes (HIG review PHONE-20, 0846): on the white
-      // page the surface alone left light mode with loose rows.
-      contentClassName="flex-row items-center gap-3 rounded-md border border-line bg-surface px-4 py-3"
+      // A flat row with a 56 dp picture, as Instagram's, WhatsApp's and
+      // Messenger's inboxes (user 2026-12-25, «optimize the hierarchy and
+      // layout»): the picture and the bold unread name carry the row, no card
+      // frame around each chat (was a bordered card, HIG review PHONE-20).
+      contentClassName="flex-row items-center gap-3 rounded-md bg-background py-2"
     >
       <Pressable
         onPress={(e) =>
@@ -105,7 +107,7 @@ export function ChatRow({
           // WhatsApp and Instagram show on every row.
           source={chatPicture(chat)}
           icon={icon}
-          size="md"
+          size="lg"
           decorative
         />
       </Pressable>

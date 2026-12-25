@@ -68,6 +68,8 @@ export type SortableListProps<T> = {
   onReorder: (next: T[]) => void;
   /** The row; the handle sits after it. */
   renderItem: (item: T) => ReactNode;
+  /** Space between rows (dp); flat rows that pad themselves pass 0. */
+  rowGap?: number;
 };
 
 export function SortableList<T>({
@@ -76,6 +78,7 @@ export function SortableList<T>({
   nameOf,
   onReorder,
   renderItem,
+  rowGap = 12,
 }: SortableListProps<T>) {
   const motion = useMotionProps();
   const move = useCallback(
@@ -108,7 +111,7 @@ export function SortableList<T>({
       keyExtractor={keyOf}
       renderItem={render}
       columns={1}
-      rowGap={12}
+      rowGap={rowGap}
       customHandle
       overDrag="vertical"
       onDragEnd={({ data: next }) => onReorder(next)}
