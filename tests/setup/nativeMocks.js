@@ -78,3 +78,8 @@ jest.mock(
   "react-native-gesture-handler/lib/module/v3/detectors/useEnsureGestureHandlerRootView",
   () => ({ useEnsureGestureHandlerRootView: () => {} }),
 );
+// NetInfo's own Jest mock (the package documents it): its real module starts
+// native reads that reject under Jest (src/lib/network.ts watches it).
+jest.mock("@react-native-community/netinfo", () =>
+  require("@react-native-community/netinfo/jest/netinfo-mock.js"),
+);

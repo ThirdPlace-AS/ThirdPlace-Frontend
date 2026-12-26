@@ -20,7 +20,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Icon, Text } from "@/components/ui";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
-import { useOnline } from "@/lib/network";
+import { useOnline, watchNetwork } from "@/lib/network";
 import { duration, useElevation } from "@/theme";
 
 export const OFFLINE_LABEL = "Ingen internettforbindelse";
@@ -52,6 +52,9 @@ export function OfflineBanner() {
   const segments = useSegments() as string[];
   const onTab = segments[0] === "(tabs)";
   const onSwipe = onTab && segments.includes("swipe");
+
+  // The phone's own network reading (NetInfo), for as long as the app runs.
+  useEffect(() => watchNetwork(), []);
 
   useEffect(() => {
     if (was.current && !online)

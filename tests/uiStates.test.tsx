@@ -18,7 +18,12 @@ import {
   offlinePillBottom,
 } from "@/components/OfflineBanner";
 import { ToastCard } from "@/components/Toast";
-import { setOnline } from "@/lib/network";
+import {
+  isOnline,
+  setOnline,
+  setPhoneReading,
+  watchNetwork,
+} from "@/lib/network";
 import {
   Avatar,
   ErrorState,
@@ -132,7 +137,12 @@ describe("disabled and busy", () => {
 });
 
 describe("offline and error states", () => {
-  afterEach(() => act(() => setOnline(true)));
+  afterEach(() =>
+    act(() => {
+      setOnline(true);
+      setPhoneReading(true, true);
+    }),
+  );
 
   it("shows the offline pill only while there is no network", () => {
     render(
@@ -150,6 +160,24 @@ describe("offline and error states", () => {
     expect(screen.getByText(OFFLINE_LABEL)).toBeTruthy();
     act(() => setOnline(true));
     expect(screen.queryByText(OFFLINE_LABEL)).toBeNull();
+  });
+
+  it("goes offline from the phone's reading, unknown counts as online", () => {
+    act(() => setPhoneReading(null, null));
+    expect(isOnline()).toBe(true);
+    act(() => setPhoneReading(true, false));
+    expect(isOnline()).toBe(false);
+    act(() => setPhoneReading(false, null));
+    expect(isOnline()).toBe(false);
+    act(() => setPhoneReading(true, true));
+    expect(isOnline()).toBe(true);
+    // The sandbox switch forces offline over a working network.
+    act(() => setOnline(false));
+    expect(isOnline()).toBe(false);
+  });
+
+  it("does nothing where NetInfo has no native module", () => {
+    expect(() => watchNetwork()()).not.toThrow();
   });
 
   // Phone check 2026-12-26: at the top it covered the map's search bar.
