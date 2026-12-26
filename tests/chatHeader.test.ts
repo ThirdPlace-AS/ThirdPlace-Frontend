@@ -5,7 +5,7 @@ import { describe, expect, it } from "@jest/globals";
 
 import { chats, experienceById, placeById } from "@/fixtures";
 import { chatHeaderLine } from "@/features/chat/chatHeader";
-import { whenLabel } from "@/lib/whenLabel";
+import { pastSessionLabel, pastSessionStart, whenLabel } from "@/lib/whenLabel";
 
 describe("chatHeaderLine", () => {
   const now = new Date(2026, 11, 26, 12, 0);
@@ -24,5 +24,25 @@ describe("chatHeaderLine", () => {
       if (c.type === "dm") expect(line).toBeNull();
       expect(line ?? "").not.toMatch(/Åpen|Lukket|Kun invitasjon|-chat ·/);
     }
+  });
+});
+
+describe("pastSessionStart", () => {
+  // Sat 26 Dec 2026, 14.00. e3 (Naturvin-smaking) is «Tor 19.00».
+  const now = new Date(2026, 11, 26, 14, 0);
+  const e3 = experienceById("e3")!;
+
+  it("lands on the experience's own weekday, on or before the day", () => {
+    const d = pastSessionStart(e3, 13, now);
+    expect(d.getDay()).toBe(4);
+    expect(d.getTime()).toBeLessThanOrEqual(
+      new Date(2026, 11, 13, 14, 0).getTime(),
+    );
+    expect(d.getHours()).toBe(19);
+  });
+
+  it("reads as a dated label, never «I dag» or «I morgen»", () => {
+    const label = pastSessionLabel(e3, 13, now);
+    expect(label).toMatch(/^tor\. \d+\. des\. 19\.00$/);
   });
 });

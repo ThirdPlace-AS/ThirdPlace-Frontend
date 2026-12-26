@@ -13,7 +13,6 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import {
   OFFLINE_LABEL,
-  OFFLINE_PILL_SPACE,
   OfflineBanner,
   offlinePillBottom,
 } from "@/components/OfflineBanner";
@@ -184,7 +183,6 @@ describe("offline and error states", () => {
   it("sits above the tab bar on a tab, above a bottom button elsewhere", () => {
     expect(offlinePillBottom(true)).toBe(57);
     expect(offlinePillBottom(false)).toBe(88);
-    expect(OFFLINE_PILL_SPACE).toBeGreaterThan(40);
   });
 
   it("gives an error with only an action the retry label", () => {

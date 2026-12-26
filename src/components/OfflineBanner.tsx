@@ -33,10 +33,6 @@ const PAGE_FOOTER = 80;
 const GAP = 8;
 /** On Sveip: below the status bar and the deck's tabs and filter row. */
 const SWIPE_TOP = 72;
-/** How far the pill reaches up from where it sits (its height + the gap):
- *  the map's «Kart» pill lifts by this while offline. */
-export const OFFLINE_PILL_SPACE = 48;
-
 /** Where the pill's bottom sits above the inset: over the tab bar on a tab,
  *  over a bottom button elsewhere. */
 export function offlinePillBottom(onTab: boolean): number {

@@ -42,6 +42,21 @@ afterEach(() => {
 });
 
 describe("chat members", () => {
+  it("count you among the chat's members when you are in it", () => {
+    // Emulator walk 2026-12-26: Morgenkaffe's chat listed the host and six
+    // others as its 7 and left you out.
+    const chat = chatById("c1")!;
+    const me = { name: "Ola Nordmann", avatar: null };
+    const members = membersOf(chat, me, true);
+    expect(members.length).toBe(chat.members);
+    expect(members[0]!.role).toBe("Vert");
+    expect(members.at(-1)).toEqual({
+      person: { id: "me", name: "Ola Nordmann", avatar: null },
+      role: "Deltar",
+    });
+    expect(membersOf(chat, me).some((m) => m.person.id === "me")).toBe(false);
+  });
+
   it("start with the experience's host as Vert", () => {
     const exp = experienceById("e-badstue")!;
     const chat = chatForExperience(exp.id)!;

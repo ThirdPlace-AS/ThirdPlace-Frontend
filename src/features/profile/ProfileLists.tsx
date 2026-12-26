@@ -16,13 +16,18 @@ import {
   Text,
 } from "@/components/ui";
 import { tagIcon } from "@/components/swipe/SwipeCard";
-import { experienceById, placeById, sessionsFor } from "@/fixtures";
+import {
+  experienceById,
+  type MockExperience,
+  placeById,
+  sessionsFor,
+} from "@/fixtures";
 import { type PublicExperience } from "@/features/people/PersonProfileBody";
 import { HOSTING_NOTE, useMyPlans } from "@/lib/myPlans";
 import { useViewer } from "@/lib/newAccount";
 import { clock, dayLabel, monthShort } from "@/lib/dates";
 import { cn } from "@/lib/utils";
-import { whenLabel } from "@/lib/whenLabel";
+import { pastSessionStart, whenLabel } from "@/lib/whenLabel";
 import { coverForPlace, libThumb } from "@/fixtures/images";
 import { gutterPx } from "@/theme";
 import { media } from "@/theme/media";
@@ -83,11 +88,10 @@ type Ticket = {
   role: string;
 };
 
-/** «19. des.»: a past day as a date (info walk D5: «lørdag» left open
- *  which Saturday). */
-function pastDate(daysAgo: number, now: Date): string {
-  const d = new Date(now);
-  d.setDate(d.getDate() - daysAgo);
+/** «17. des.»: the session you went to, as a date (info walk D5: «lørdag»
+ *  left open which Saturday), on the experience's own weekday. */
+function pastDate(exp: MockExperience, daysAgo: number, now: Date): string {
+  const d = pastSessionStart(exp, daysAgo, now);
   return `${d.getDate()}. ${monthShort(d)}`;
 }
 
@@ -143,7 +147,7 @@ export function ActivityList() {
             photo: exp.photos[0],
             icon: experienceIcon(exp.tags),
             role: a.role,
-            meta: pastDate(a.daysAgo, now),
+            meta: pastDate(exp, a.daysAgo, now),
           },
         ]
       : [];

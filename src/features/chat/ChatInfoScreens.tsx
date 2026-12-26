@@ -48,7 +48,7 @@ import { chatIcon, chatPicture, chatTitle } from "@/features/chat/chatPicture";
 import { toggleMutedChat, useIsChatMuted } from "@/lib/mutedChats";
 import { foldNb } from "@/lib/foldNb";
 import { isFollower, useFollowing, useRemovedFollowers } from "@/lib/following";
-import { leaveChat } from "@/lib/joinedChats";
+import { isMember, leaveChat, useJoinedChats } from "@/lib/joinedChats";
 import {
   getMyProfile,
   useMyProfile,
@@ -89,6 +89,7 @@ type Member = {
 export const membersOf = (
   chat: MockChat,
   me: Pick<MyProfile, "name" | "avatar"> = getMyProfile(),
+  withMe = false,
 ): Member[] => {
   // A direct message is two people: the person it is with, then you, with
   // no roles (controls review 2026-12-24 item 1: it listed the first people of
@@ -119,14 +120,36 @@ export const membersOf = (
   const rank = (p: MockPerson) =>
     p.id === hostId ? 0 : label && p.interests.includes(label) ? 1 : 2;
   const pool = [...people].sort((a, b) => rank(a) - rank(b));
-  return pool
-    .slice(0, Math.min(pool.length, Math.max(2, chat.members ?? 2)))
+  // You count as one of the chat's members when you are in it (emulator walk
+  // 2026-12-26: Morgenkaffe's chat listed the host and six others as its 7
+  // and left you out, while the page counted you among the 6 going).
+  const total = Math.max(2, chat.members ?? 2);
+  const others = pool
+    .slice(0, Math.min(pool.length, withMe ? total - 1 : total))
     .map((p) => ({
       person: p,
       role:
         p.id === hostId ? HOST : chat.pinnedExperienceId ? GOING : undefined,
     }));
+  return withMe
+    ? [
+        ...others,
+        {
+          person: { id: "me", name: me.name, avatar: me.avatar },
+          role: chat.pinnedExperienceId ? GOING : undefined,
+        },
+      ]
+    : others;
 };
+
+/** The members as the viewer sees them: with you when you are in the chat. */
+function useMembers(
+  chat: MockChat | null,
+  me: Pick<MyProfile, "name" | "avatar">,
+) {
+  const joined = useJoinedChats();
+  return chat ? membersOf(chat, me, isMember(chat, joined)) : [];
+}
 
 // Sample photos standing in for images shared in the chat (bundled art).
 /** The chat for the route's id, or a page saying it is gone. */
@@ -170,11 +193,11 @@ export function ChatInfoScreen() {
   // A guest reads the chat (BUILDING_BLOCKS: guests can read chats); the
   // actions are personal (founder 2026-11-19 Q1).
   const { gate, prompt: signInPrompt } = useGuestGate();
+  const members = useMembers(chat, me);
   if (!chat) return <Missing title="Chat-info" />;
   const exp = chat.pinnedExperienceId
     ? experienceById(chat.pinnedExperienceId)
     : undefined;
-  const members = membersOf(chat, me);
   // A direct message's info is about the person (controls review item 1): their
   // profile row in place of Medlemmer, and Blokker beside Rapporter.
   const partner =
@@ -349,8 +372,8 @@ export function ChatMembersScreen() {
   const chat = useRouteChat();
   const [q, setQ] = useState("");
   const me = useMyProfile();
+  const all = useMembers(chat, me);
   if (!chat) return <Missing title="Medlemmer" />;
-  const all = membersOf(chat, me);
   const needle = foldNb(q.trim());
   const list = all.filter((m) => foldNb(m.person.name).includes(needle));
   return (
@@ -388,8 +411,9 @@ export function ChatInviteScreen() {
   const me = useMyProfile();
   const following = useFollowing();
   useRemovedFollowers();
+  const members = useMembers(chat, me);
   if (!chat) return <Missing title="Inviter til chat" />;
-  const inChat = new Set(membersOf(chat, me).map((m) => m.person.id));
+  const inChat = new Set(members.map((m) => m.person.id));
   const needle = foldNb(q.trim());
   const network = (p: MockPerson) =>
     following.has(p.id) || isFollower(p.id) ? 0 : 1;
