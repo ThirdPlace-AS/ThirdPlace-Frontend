@@ -152,6 +152,10 @@ export function isPlaceOpen(
   p: { hours: string; specialHours?: string; openNow: boolean },
   now: Date = new Date(),
 ): boolean {
+  // Read like the hours row, so a night that runs past midnight into a
+  // closed day stays open until it ends (review 2026-12-26).
+  const line = openStatusLine(p, now);
+  if (line !== null && line !== "Alltid åpent") return line.startsWith("Åpent");
   const open = isOpenAt(p.hours, now);
   if (open === null) return p.openNow;
   if (open && p.specialHours && closedBySpecialHours(p.specialHours, now))
@@ -185,13 +189,20 @@ export function openStatusLine(
   const minute = now.getHours() * 60 + now.getMinutes();
   const yesterday = new Date(now);
   yesterday.setDate(now.getDate() - 1);
-  if (!closedOn(now)) {
-    for (const { days, start, end } of parsed) {
-      const inToday =
-        days(now) && minute >= start && (end > start ? minute < end : true);
-      const fromYesterday = end <= start && days(yesterday) && minute < end;
-      if (inToday || fromYesterday) return `Åpent · stenger ${hhmm(end)}`;
-    }
+  // Today's ranges count unless today is closed; last night's range that
+  // runs past midnight counts unless yesterday was (review 2026-12-26: a
+  // bar open 20–02 said «Stengt» at 00.30 on a closed New Year's Day).
+  const todayOpen = !closedOn(now);
+  const yesterdayOpen = !closedOn(yesterday);
+  for (const { days, start, end } of parsed) {
+    const inToday =
+      todayOpen &&
+      days(now) &&
+      minute >= start &&
+      (end > start ? minute < end : true);
+    const fromYesterday =
+      yesterdayOpen && end <= start && days(yesterday) && minute < end;
+    if (inToday || fromYesterday) return `Åpent · stenger ${hhmm(end)}`;
   }
   for (let offset = 0; offset <= 7; offset++) {
     const day = new Date(now);

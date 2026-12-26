@@ -33,8 +33,15 @@ export function pastSessionStart(
   const target = addDays(now, -daysAgo);
   const next = sessionsFor(e, now, 1)[0]?.start;
   if (!next) return target;
+  // Back by the experience's own rhythm, as sessionsFor steps forward: a day
+  // for an Arrangement, 28 days for «Månedlig», a week otherwise. A one-off
+  // has only its one time: that, if it is far enough back, else the day.
+  const isEvent = e.format === "event";
+  if (!isEvent && e.repeat === "Gjentas ikke")
+    return next.getTime() <= target.getTime() ? next : target;
+  const step = isEvent ? 1 : e.repeat === "Månedlig" ? 28 : 7;
   let d = next;
-  while (d.getTime() > target.getTime()) d = addDays(d, -7);
+  while (d.getTime() > target.getTime()) d = addDays(d, -step);
   return d;
 }
 

@@ -82,6 +82,7 @@ import {
   reviewCountLabel,
 } from "@/lib/format";
 import { isFull } from "@/lib/going";
+import { useMinute } from "@/hooks/useMinute";
 import { useMapInvitedBy } from "@/lib/inviteParam";
 import { whenLabel } from "@/lib/whenLabel";
 import { useElevation, useRaisedEdge } from "@/theme";
@@ -293,9 +294,11 @@ export function ExperiencePage({
   const reviewsHref = `/experience/${exp.id}/reviews` as Href;
   // The first fact row says when (B1); its tap scrolls to Ledige tider,
   // only where the page has a scroll host and the times are shown.
+  // Read each minute, so a page left open moves on once a time starts.
+  const minute = useMinute();
   const nextTime = useMemo(
-    () => (cancelled ? null : nextTimeLabel(exp)),
-    [exp, cancelled],
+    () => (cancelled ? null : nextTimeLabel(exp, new Date(minute * 60_000))),
+    [exp, cancelled, minute],
   );
   const timesAnchor = useRef<ComponentRef<typeof View>>(null);
   const toTimes =

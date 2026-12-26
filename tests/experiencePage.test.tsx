@@ -403,6 +403,25 @@ describe("experienceMeta", () => {
       expect(label.hours).toMatch(/hver dag$/);
     }
   });
+
+  it("never gives a time that has started, nor one in the past", () => {
+    const now = new Date(2026, 11, 26, 12, 0);
+    // A one-off whose picked date has gone: nothing ahead.
+    const gone = {
+      ...e1,
+      repeat: "Gjentas ikke" as const,
+      firstDate: "2026-12-20",
+    };
+    expect(nextTimeLabel(gone, now)).toBeNull();
+    // Weekly from a past first date: the next week's time, not the first.
+    const weekly = {
+      ...e1,
+      repeat: "Ukentlig" as const,
+      firstDate: "2026-12-09",
+    };
+    const label = nextTimeLabel(weekly, now);
+    expect(label?.title).toMatch(/30\. des/);
+  });
 });
 
 describe("ExperiencePage sections (H4b)", () => {

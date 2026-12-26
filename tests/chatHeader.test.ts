@@ -3,7 +3,7 @@
 // never the access word («Åpen» stays in Chat-info).
 import { describe, expect, it } from "@jest/globals";
 
-import { chats, experienceById, placeById } from "@/fixtures";
+import { chats, experienceById, placeById, sessionsFor } from "@/fixtures";
 import { chatHeaderLine } from "@/features/chat/chatHeader";
 import { pastSessionLabel, pastSessionStart, whenLabel } from "@/lib/whenLabel";
 
@@ -39,6 +39,25 @@ describe("pastSessionStart", () => {
       new Date(2026, 11, 13, 14, 0).getTime(),
     );
     expect(d.getHours()).toBe(19);
+  });
+
+  it("steps back by the experience's own rhythm", () => {
+    const monthly = {
+      ...e3,
+      repeat: "Månedlig" as const,
+      firstDate: undefined,
+    };
+    const next = sessionsFor(monthly, now, 1)[0]!.start;
+    const d = pastSessionStart(monthly, 20, now);
+    const gap = Math.round((next.getTime() - d.getTime()) / 86_400_000);
+    expect(gap % 28).toBe(0);
+    expect(d.getTime()).toBeLessThanOrEqual(
+      new Date(2026, 11, 6, 14, 0).getTime(),
+    );
+    // A one-off never gets a weekly date: only its own time, or the day.
+    const once = { ...e3, repeat: "Gjentas ikke" as const };
+    const day = new Date(2026, 11, 13, 14, 0);
+    expect(pastSessionStart(once, 13, now).getTime()).toBe(day.getTime());
   });
 
   it("reads as a dated label, never «I dag» or «I morgen»", () => {

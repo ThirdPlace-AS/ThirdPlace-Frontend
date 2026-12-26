@@ -6,7 +6,13 @@ import fs from "node:fs";
 import path from "node:path";
 
 import { afterEach, describe, expect, it, jest } from "@jest/globals";
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import {
+  act,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+} from "@testing-library/react-native";
 import { Image } from "expo-image";
 import { ActivityIndicator } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -17,6 +23,8 @@ import {
   offlinePillBottom,
 } from "@/components/OfflineBanner";
 import { ToastCard } from "@/components/Toast";
+import { useMockResource } from "@/hooks/useMockResource";
+import { useOfflineAtLoad } from "@/hooks/useOfflineAtLoad";
 import {
   isOnline,
   setOnline,
@@ -190,6 +198,34 @@ describe("offline and error states", () => {
     render(<ErrorState title="Noe gikk galt" onAction={onAction} />);
     fireEvent.press(screen.getByText("Prøv igjen"));
     expect(onAction).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps a loaded map when the network drops, and loads again once back", () => {
+    jest.useFakeTimers();
+    const useMap = () => {
+      const { offlineAtLoad, noteLoad } = useOfflineAtLoad();
+      const { status, reload } = useMockResource([1, 2], {
+        delayMs: 500,
+        immediate: true,
+        simulate: offlineAtLoad ? "error" : "success",
+      });
+      return { status, reload: () => (noteLoad(), reload()) };
+    };
+    const { result } = renderHook(useMap);
+    expect(result.current.status).toBe("success");
+    // A drop after the load: the map stays.
+    act(() => setOnline(false));
+    act(() => jest.advanceTimersByTime(600));
+    expect(result.current.status).toBe("success");
+    // A load that starts offline fails…
+    act(() => result.current.reload());
+    act(() => jest.advanceTimersByTime(600));
+    expect(result.current.status).toBe("error");
+    // …and comes back by itself with the network.
+    act(() => setOnline(true));
+    act(() => jest.advanceTimersByTime(600));
+    expect(result.current.status).toBe("success");
+    jest.useRealTimers();
   });
 });
 

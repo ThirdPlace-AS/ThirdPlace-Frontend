@@ -129,4 +129,14 @@ describe("openStatusLine (info walk B2)", () => {
     ).toBe("Stengt · åpner i morgen 09.00");
     expect(openStatusLine({ hours: "Etter avtale" }, at(12))).toBeNull();
   });
+
+  it("keeps last night's opening on a closed day, and not the other way", () => {
+    // Fri–Sat 16–02; Sat 26 Dec closed. 00.30 on the 26th is still Friday's
+    // night; 00.30 on the 27th belongs to the closed Saturday.
+    const bar = { hours: "Fre–lør 16–02", specialHours: "Stengt 26. desember" };
+    expect(openStatusLine(bar, at(0, 30))).toBe("Åpent · stenger 02.00");
+    expect(openStatusLine(bar, at(0, 30, 27))).not.toMatch(/^Åpent/);
+    expect(isPlaceOpen({ ...bar, openNow: false }, at(0, 30))).toBe(true);
+    expect(isPlaceOpen({ ...bar, openNow: true }, at(0, 30, 27))).toBe(false);
+  });
 });

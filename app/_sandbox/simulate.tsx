@@ -33,7 +33,7 @@ export default function SimulateSandbox() {
         <ListRow
           variant="card"
           title="Ingen nettverk"
-          subtitle="Banneret «Ingen internettforbindelse» vises, og kartet viser feiltilstanden til nettet er tilbake."
+          subtitle="Banneret «Ingen internettforbindelse» vises. Et lastet kart blir stående; et kart som laster nå, viser feiltilstanden til nettet er tilbake."
           trailing={
             <Switch
               value={!online}

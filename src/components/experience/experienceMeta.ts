@@ -77,14 +77,19 @@ export function nextTimeLabel(
   exp: MockExperience,
   now: Date = new Date(),
 ): { title: string; hours?: string } | null {
-  const first = sessionsFor(exp, now, 1)[0];
+  // The next time that has not started (a past firstDate, or a day of an
+  // Arrangement that is over, gives sessions behind now; review 2026-12-26).
+  const sessions = sessionsFor(exp, now, 4);
+  const first = sessions.find((s) => s.start.getTime() > now.getTime());
   if (!first) return null;
   const hours = timeRange(first.start, first.end);
-  if (exp.format === "event" && (exp.days ?? 1) > 1) {
-    const last = addDays(first.start, (exp.days ?? 1) - 1);
-    const sameMonth = last.getMonth() === first.start.getMonth();
-    const from = `${weekdayShort(first.start)} ${first.start.getDate()}.${
-      sameMonth ? "" : ` ${monthShort(first.start)}`
+  if (exp.format === "event" && sessions.length > 1) {
+    // The Arrangement's own dates, first day to last.
+    const start = sessions[0]!.start;
+    const last = sessions[sessions.length - 1]!.start;
+    const sameMonth = last.getMonth() === start.getMonth();
+    const from = `${weekdayShort(start)} ${start.getDate()}.${
+      sameMonth ? "" : ` ${monthShort(start)}`
     }`;
     const to = `${weekdayShort(last)} ${last.getDate()}. ${monthShort(last)}`;
     return { title: `${from}–${to}`, hours: `${hours} hver dag` };

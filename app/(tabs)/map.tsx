@@ -95,9 +95,9 @@ import { MapBrowseSheet } from "@/components/map/MapBrowseSheet";
 import { MOCK_WEATHER, AREAS, places } from "@/fixtures";
 import { useMockResource } from "@/hooks/useMockResource";
 import { useLoadPhase } from "@/hooks/useLoadPhase";
+import { useOfflineAtLoad } from "@/hooks/useOfflineAtLoad";
 import { useNotificationReads } from "@/hooks/useNotificationReads";
 import { setDevSimulation, useDevSimulation } from "@/lib/devSimulation";
-import { useOnline } from "@/lib/network";
 import { setMapTarget } from "@/lib/signInReturn";
 
 // Map discovery surface. Thin composition over feature hooks:
@@ -408,12 +408,15 @@ export default function MapScreen() {
   // Mock async load so the surface can show loading/error states (no backend).
   // `mapOffline` is a dev switch (app/_sandbox/simulate) that forces an error;
   // `slowLoad` makes a load take 3 s so the skeleton → loader hand-off shows.
-  // No network (src/lib/network.ts) fails a load the same way; the map loads
-  // again by itself once the network is back.
+  // No network (src/lib/network.ts) fails a load that starts while offline
+  // the same way, and the map loads again by itself once the network is
+  // back. A map that has loaded stays when the network drops (review
+  // 2026-12-26: a second without signal closed the open sheet); only the
+  // pill says so.
   const { mapOffline, slowLoad } = useDevSimulation();
-  const online = useOnline();
-  const offline = mapOffline || !online;
-  const { status, reload } = useMockResource(places, {
+  const { offlineAtLoad, noteLoad } = useOfflineAtLoad();
+  const offline = mapOffline || offlineAtLoad;
+  const { status, reload: reloadResource } = useMockResource(places, {
     delayMs: slowLoad ? 3000 : 500,
     // No fake wait on open: the fixtures are already here. "Prøv igjen" and
     // the dev offline switch still show the loading / error states.
@@ -433,10 +436,11 @@ export default function MapScreen() {
     discovery.mode,
   );
   const errored = status === "error";
-  useEffect(() => {
-    if (online && errored && !mapOffline) reload();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [online]);
+  // Every load reads the network as it starts.
+  const reload = useCallback(() => {
+    noteLoad();
+    reloadResource();
+  }, [noteLoad, reloadResource]);
   // Turning the slow-load switch on reloads the map once so the slow path runs.
   useEffect(() => {
     if (slowLoad) reload();
