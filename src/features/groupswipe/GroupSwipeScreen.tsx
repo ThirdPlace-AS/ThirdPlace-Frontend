@@ -133,8 +133,15 @@ export default function GroupSwipeScreen() {
   // item 5), through the map's own filters. Taken when the swipe starts.
   const origin = useOrigin();
   const filteredDeck = useMemo(
-    () => groupDeckExperiences(experiences, filters, time, origin),
-    [filters, time, origin],
+    () =>
+      groupDeckExperiences(
+        experiences,
+        filters,
+        time,
+        origin,
+        friends.length + 1,
+      ),
+    [filters, time, origin, friends.length],
   );
   const [frozenAll, setFrozenAll] = useState<MockExperience[] | null>(null);
   const allDeck = frozenAll ?? filteredDeck;

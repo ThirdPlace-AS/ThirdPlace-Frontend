@@ -133,9 +133,10 @@ export function stackItems(
 }
 
 /**
- * «Her er noen steder»: one row per pick, in the order picked, that interest's
- * business or organisation nearest the origin that the stack did not show
- * and no earlier row took. Up to five rows.
+ * «Her er noen steder»: for each pick, that interest's business or
+ * organisation nearest the origin that the stack did not show; then the
+ * five nearest of those, nearest first (emulator walk 2026-12-26: in the
+ * order picked, a bakery 17 km away topped the list above places 1 km off).
  */
 export function payoff(
   picks: readonly string[],
@@ -144,16 +145,18 @@ export function payoff(
 ): { place: MockPlace; interest: Interest }[] {
   const byInt = nearPlaces(origin);
   const taken = new Set(stackItems(kinds, origin).map((p) => p.id));
-  const out: { place: MockPlace; interest: Interest }[] = [];
+  const rows: { place: MockPlace; interest: Interest; d: number }[] = [];
   for (const id of picks) {
-    if (out.length >= 5) break;
     const interest = interestById(id);
     const c = (byInt.get(id) ?? []).find((x) => !taken.has(x.place.id));
     if (!interest || !c) continue;
     taken.add(c.place.id);
-    out.push({ place: c.place, interest });
+    rows.push({ place: c.place, interest, d: c.d });
   }
-  return out;
+  return rows
+    .sort((a, b) => a.d - b.d)
+    .slice(0, 5)
+    .map(({ place, interest }) => ({ place, interest }));
 }
 
 // ---------- Interesser ----------

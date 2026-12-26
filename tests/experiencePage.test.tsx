@@ -97,6 +97,11 @@ function renderPage(
 }
 
 describe("ExperiencePage", () => {
+  it("leaves «Hva er inkludert» out when nothing is included (walk 2026-12-26)", () => {
+    renderPage({ exp: { ...e1, included: [] } });
+    expect(screen.queryByText("Hva er inkludert")).toBeNull();
+  });
+
   it("shows what the creator entered, each once", () => {
     renderPage();
     const reviews = reviewsForExperience("e1");
