@@ -83,6 +83,14 @@ type Ticket = {
   role: string;
 };
 
+/** «19. des.»: a past day as a date (info walk D5: «lørdag» left open
+ *  which Saturday). */
+function pastDate(daysAgo: number, now: Date): string {
+  const d = new Date(now);
+  d.setDate(d.getDate() - daysAgo);
+  return `${d.getDate()}. ${monthShort(d)}`;
+}
+
 // Opplevelser: what is ahead as tickets (as Neste plan), then what you have
 // been to as a wall of photos, each with how you took part.
 export function ActivityList() {
@@ -135,7 +143,7 @@ export function ActivityList() {
             photo: exp.photos[0],
             icon: experienceIcon(exp.tags),
             role: a.role,
-            meta: a.meta,
+            meta: pastDate(a.daysAgo, now),
           },
         ]
       : [];

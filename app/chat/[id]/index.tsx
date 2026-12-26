@@ -37,12 +37,8 @@ import {
 } from "@/components/ui";
 import { useGuestMode } from "@/components/map/hooks/useGuestMode";
 import { SignInPrompt } from "@/components/SignInPrompt";
-import {
-  CHAT_ACCESS_LABEL,
-  CHAT_TYPE_LABEL,
-  chatById,
-  experienceById,
-} from "@/fixtures";
+import { chatById, experienceById } from "@/fixtures";
+import { chatHeaderLine } from "@/features/chat/chatHeader";
 import {
   firstUnreadId,
   getChatReads,
@@ -338,6 +334,7 @@ export default function ChatThreadScreen() {
   const pinned = chat.pinnedExperienceId
     ? experienceById(chat.pinnedExperienceId)
     : undefined;
+  const headerLine = chatHeaderLine(chat);
 
   return (
     <Screen edges={["top", "bottom"]}>
@@ -380,17 +377,13 @@ export default function ChatThreadScreen() {
             <Text variant="body" weight="semibold" numberOfLines={1}>
               {chatTitle(chat)}
             </Text>
-            {/* Two lines: on a 360 pt phone the count was cut off (HIG
-              review PHONE-21). */}
-            <Text variant="caption" tone="muted" numberOfLines={2}>
-              {[
-                CHAT_TYPE_LABEL[chat.type],
-                chat.type === "dm" ? null : CHAT_ACCESS_LABEL[chat.access],
-                chat.members ? `${chat.members} i chatten` : null,
-              ]
-                .filter(Boolean)
-                .join(" · ")}
-            </Text>
+            {/* When and where, or how many (info walk B6); two lines: on
+              a 360 pt phone the count was cut off (HIG review PHONE-21). */}
+            {headerLine ? (
+              <Text variant="caption" tone="muted" numberOfLines={2}>
+                {headerLine}
+              </Text>
+            ) : null}
           </View>
         </UIPressable>
         <IconButton

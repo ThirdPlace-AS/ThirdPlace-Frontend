@@ -90,11 +90,14 @@ export function experienceToDeckItem(e: MockExperience): DeckItem {
       },
       {
         icon: "calendar-outline",
-        // An event says so ("Festival · Lør 10:00", Phase 19).
-        text:
+        // An event says so ("Festival · Lør 10:00", Phase 19); the price
+        // follows the time, as on the map list card and the booking bar
+        // (info walk B3: the Sveip card had none).
+        text: `${
           e.format === "event"
             ? `${experienceTypeLabel(e)} · ${whenLabel(e)}`
-            : whenLabel(e),
+            : whenLabel(e)
+        } · ${e.priceNok ? `${e.priceNok} kr` : "Gratis"}`,
       },
       {
         icon: "people-outline",

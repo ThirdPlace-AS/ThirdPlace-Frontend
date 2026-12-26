@@ -74,7 +74,9 @@ import {
 import { isHostedByMe, useCreatedVersion } from "@/fixtures/created";
 import { libImage } from "@/fixtures/images";
 import { formatRating, membersLabel, reviewCountLabel } from "@/lib/format";
+import { isFull } from "@/lib/going";
 import { useMapInvitedBy } from "@/lib/inviteParam";
+import { whenLabel } from "@/lib/whenLabel";
 import { useElevation, useRaisedEdge } from "@/theme";
 
 import { useExperienceJoin } from "../map/hooks/useExperienceJoin";
@@ -98,7 +100,7 @@ import { peekProps } from "@/features/people/profilePeek";
 import { ExperienceRailCard, RAIL_CARD_STEP } from "./ExperienceRailCard";
 import { JoinedCard } from "./JoinedCard";
 import { seatsAt, useJoinSession } from "./joinedActions";
-import { hostPerson, moreExperiences } from "./experienceMeta";
+import { hostPerson, moreExperiences, nextTimeLabel } from "./experienceMeta";
 
 import type { PhotoSource } from "@/fixtures/photoSource";
 /** Height of the page top bar below the status bar (the route page and the
@@ -282,6 +284,19 @@ export function ExperiencePage({
       onNavigate(reviewsHref);
   };
   const reviewsHref = `/experience/${exp.id}/reviews` as Href;
+  // The first fact row says when (B1); its tap scrolls to Ledige tider,
+  // only where the page has a scroll host and the times are shown.
+  const nextTime = useMemo(
+    () => (cancelled ? null : nextTimeLabel(exp)),
+    [exp, cancelled],
+  );
+  const timesAnchor = useRef<ComponentRef<typeof View>>(null);
+  const toTimes =
+    pageScroll && !cancelled
+      ? () => {
+          pageScroll.scrollToAnchor(timesAnchor.current);
+        }
+      : undefined;
   // The direct chat with the host, matched by person (Phase 19: with many
   // hosts a first name is no longer enough).
   const dm =
@@ -468,11 +483,18 @@ export function ExperiencePage({
               }
               action={action}
             />
+            {/* When it is, first thing people decide on (info walk B1):
+                the next time and its hours, then how long and the
+                language. A tap brings Ledige tider into view. */}
             <InfoRow
-              icon="time-outline"
-              title={durationLabel(exp)}
-              subtitle={languageLabel(exp)}
-              onPress={edit("when")}
+              icon={nextTime ? "calendar-outline" : "time-outline"}
+              title={nextTime?.title ?? durationLabel(exp)}
+              subtitle={
+                nextTime
+                  ? `${nextTime.hours ?? durationLabel(exp)} · ${languageLabel(exp)}`
+                  : languageLabel(exp)
+              }
+              onPress={edit("when") ?? toTimes}
               action={action}
             />
             <InfoRow
@@ -581,7 +603,9 @@ export function ExperiencePage({
                 label="tiden"
                 onEdit={edit("when")}
               >
-                <AvailabilitySection exp={exp} />
+                <View ref={timesAnchor} collapsable={false}>
+                  <AvailabilitySection exp={exp} />
+                </View>
               </PreviewPart>
 
               <Divider />
@@ -621,29 +645,39 @@ export function ExperiencePage({
                 // cold start (className on the scroll content was dropped).
                 contentContainerStyle={{ gap: 12 }}
               >
-                {more.map(({ e, r }) => (
-                  <ExperienceRailCard
-                    key={e.id}
-                    title={e.title}
-                    photo={e.photos[0]}
-                    label={[
-                      e.title,
-                      experienceKindLabel(e),
-                      e.duration,
-                      e.priceNok ? `${e.priceNok} kr` : "Gratis",
-                      r.count ? `${formatRating(r.score)} av 5` : null,
-                    ]
-                      .filter(Boolean)
-                      .join(", ")}
-                    lines={[
-                      `${experienceKindLabel(e)} · ${e.duration}`,
-                      `${e.priceNok ? `${e.priceNok} kr` : "Gratis"}${
-                        r.count ? ` · ★ ${formatRating(r.score)}` : ""
-                      }`,
-                    ]}
-                    onPress={() => onNavigate(`/experience/${e.id}` as Href)}
-                  />
-                ))}
+                {more.map(({ e, r }) => {
+                  // When it is, as every other experience card leads with
+                  // (info walk B4: the rail gave the duration); a full one
+                  // says so in place of its price (A4).
+                  const when = whenLabel(e);
+                  const full = isFull(e);
+                  const price = full
+                    ? "Fullt"
+                    : e.priceNok
+                      ? `${e.priceNok} kr`
+                      : "Gratis";
+                  return (
+                    <ExperienceRailCard
+                      key={e.id}
+                      title={e.title}
+                      photo={e.photos[0]}
+                      label={[
+                        e.title,
+                        experienceKindLabel(e),
+                        when,
+                        price,
+                        r.count ? `${formatRating(r.score)} av 5` : null,
+                      ]
+                        .filter(Boolean)
+                        .join(", ")}
+                      lines={[
+                        `${experienceKindLabel(e)} · ${when}`,
+                        `${price}${r.count ? ` · ★ ${formatRating(r.score)}` : ""}`,
+                      ]}
+                      onPress={() => onNavigate(`/experience/${e.id}` as Href)}
+                    />
+                  );
+                })}
               </RailScrollView>
             </Section>
           ) : null}

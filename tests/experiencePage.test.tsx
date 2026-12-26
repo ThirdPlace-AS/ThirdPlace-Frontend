@@ -25,6 +25,7 @@ import {
   experienceCaption,
   hostPerson,
   moreExperiences,
+  nextTimeLabel,
 } from "@/components/experience/experienceMeta";
 import { experienceKindLabel } from "@/components/map/services/itemType";
 import { PageScrollContext } from "@/components/pageScroll";
@@ -57,6 +58,7 @@ import {
 import { createExperience, resetCreated } from "@/fixtures/created";
 import { shortSessionLabel } from "@/lib/dates";
 import { formatRating } from "@/lib/format";
+import { isFull } from "@/lib/going";
 import { resetJoinedChats } from "@/lib/joinedChats";
 
 // e1 is in the demo account's plans, and the page follows those plans
@@ -104,8 +106,10 @@ describe("ExperiencePage", () => {
       e1.about,
       formatRating(score),
       `${count} vurderinger`,
-      durationLabel(e1),
-      languageLabel(e1),
+      // When first: the next time and its hours (info walk B1), then how
+      // long and the language on one line.
+      nextTimeLabel(e1)!.title,
+      `${durationLabel(e1)} · ${languageLabel(e1)}`,
       "Hva er inkludert",
       includedLabel(e1),
       // Seats at the next time, as the join card counts them (item 15).
@@ -378,6 +382,26 @@ describe("experienceMeta", () => {
     const more = moreExperiences(e1);
     expect(more.some((e) => e.id === e1.id)).toBe(false);
     expect(more.every((e) => e.status !== "cancelled")).toBe(true);
+    // Full ones last (info walk A4, user 2026-12-26).
+    const full = more.map((e) => isFull(e));
+    expect(full).toEqual([...full].sort((a, b) => Number(a) - Number(b)));
+  });
+
+  it("says when: the next time, or an Arrangement's dates (B1)", () => {
+    const now = new Date(2026, 11, 26, 12, 0);
+    const plain = nextTimeLabel(e1, now)!;
+    expect(plain.title).toMatch(/ · \d{2}\.\d{2}–\d{2}\.\d{2}$/);
+    expect(plain.hours).toBeUndefined();
+    const event = experiences.find(
+      (e) => e.format === "event" && (e.days ?? 1) > 1,
+    );
+    if (event) {
+      const label = nextTimeLabel(event, now)!;
+      expect(label.title).toMatch(
+        /^\p{L}{3}\. \d{1,2}\..*–\p{L}{3}\. \d{1,2}\. /u,
+      );
+      expect(label.hours).toMatch(/hver dag$/);
+    }
   });
 });
 

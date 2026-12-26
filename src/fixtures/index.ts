@@ -2475,7 +2475,7 @@ export const groups: MockGroup[] = [
     homePlaceId: "p1",
     chatId: "c-g1",
     name: "Morgenkaffe-gjengen",
-    about: "Folk som møtes til kaffe i helgene.",
+    about: "Folk som møtes til morgenkaffe på Løkka.",
     rules:
       "Alle er velkomne, også om du kommer alene. Si fra i chatten om du ikke rekker det.",
     memberCount: 34,
@@ -2986,7 +2986,7 @@ export const messagesByChat: Record<string, MockMessage[]> = {
       id: "m1",
       author: "Sofie",
       initials: "SO",
-      text: "Hei! Gleder meg til morgenkaffen i morgen ☕",
+      text: "Hei! Gleder meg til morgenkaffen på onsdag ☕",
       time: "17.30",
       mine: false,
     },
@@ -3541,7 +3541,8 @@ export type MockVisited = {
 export type MockProfileActivity = {
   experienceId: string; // references `experiences`
   role: "Arrangert" | "Deltok";
-  meta: string; // MOCK line, e.g. "★ 4,9 · 38 deltakere" — not real counts
+  /** How many days ago it was (MOCK); shown as a date, «19. des.». */
+  daysAgo: number;
 };
 
 export type MockProfileReview = {
@@ -3611,11 +3612,14 @@ export const profile = {
   // creator criteria are not defined (master spec §10: do not fabricate tiers).
   creatorPath: { hosted: 2, required: 3, rating: "4,8" },
   activity: [
-    { experienceId: "e6", role: "Arrangert", meta: "★ 4,9 · 38 deltakere" },
-    { experienceId: "e3", role: "Deltok", meta: "lørdag" },
+    // Every fixture experience names its own host, so the account only went
+    // to them (info walk 2026-12-26: an «Arrangert» row with a made-up
+    // rating and head count contradicted Fotovandring's page).
+    { experienceId: "e6", role: "Deltok", daysAgo: 6 },
+    { experienceId: "e3", role: "Deltok", daysAgo: 13 },
     // Went to an earlier Morgenkaffe: Maria hosts it and the next one is in
     // plans (phone walk 2026-12-24: it read as hosted by both).
-    { experienceId: "e1", role: "Deltok", meta: "onsdag" },
+    { experienceId: "e1", role: "Deltok", daysAgo: 20 },
   ] as MockProfileActivity[],
   // Places the user has "been" — MOCK history, references real place fixtures.
   visited: [

@@ -85,7 +85,8 @@ import {
   placeCountLabel,
   reviewCountLabel,
 } from "@/lib/format";
-import { isPlaceOpen } from "@/lib/openingHours";
+import { isPlaceOpen, openStatusLine } from "@/lib/openingHours";
+import { useMinute } from "@/hooks/useMinute";
 import {
   ITEM_TYPE_ICON,
   experienceTypeLabel,
@@ -145,6 +146,31 @@ function OwnerCard({
 }
 
 /** "✓ Verifisert" under a verified business's name (PDF p6). */
+/** Open or closed with when that changes, «Åpent · stenger 17.00» (info
+ *  walk B2), read each minute; the week's hours under it. A city space open
+ *  around the clock says «Alltid åpent» once (C1: it also said «Åpent nå»). */
+function OpenStatusRow({ place }: { place: MockPlace }) {
+  const minute = useMinute();
+  const line = useMemo(
+    () => openStatusLine(place, new Date(minute * 60_000)),
+    [place, minute],
+  );
+  const always = line === "Alltid åpent";
+  return (
+    <InfoRow
+      icon="time-outline"
+      title={
+        line ??
+        (isPlaceOpen(place, new Date(minute * 60_000))
+          ? "Åpent nå"
+          : "Stengt nå")
+      }
+      subtitle={always ? undefined : place.hours}
+      lines={2}
+    />
+  );
+}
+
 function VerifiedChip() {
   // The same small tag as the ones beside it (0614). The row reads it out
   // as «Verifisert bedrift» with the tags.
@@ -443,12 +469,7 @@ export function PlacePage({
               // once, in the title block and the address).
               subtitle={distanceLabelFor(place.coord, origin)}
             />
-            <InfoRow
-              icon="time-outline"
-              title={isPlaceOpen(place) ? "Åpent nå" : "Stengt nå"}
-              subtitle={place.hours}
-              lines={2}
-            />
+            <OpenStatusRow place={place} />
             <InfoRow
               icon="pricetag-outline"
               title="Prisnivå"
