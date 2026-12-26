@@ -16,7 +16,7 @@ export const TRENING_D: InterestSeed[] = [
       address: "Bekkestuveien 19A, 1357 Bekkestua",
       hours: "Man–fre 15–22 · Lør–søn 10–18",
       priceNok: 120,
-      vibes: ["Energisk", "Sosial"],
+      vibes: ["Energisk", "Sosialt"],
       blurb: "Baskethall på Bekkestua med to baner og åpne timer for voksne.",
       about:
         "To baner med tregulv, en tribune på langsiden og garderober. På kveldene leier lag banene, og i helgene er det åpne timer der alle kan komme og spille.",
@@ -72,7 +72,7 @@ export const TRENING_D: InterestSeed[] = [
       address: "Kolbotnveien 11, 1410 Kolbotn",
       hours: "Tir 19–20 · Søn 17–19",
       priceNok: 0,
-      vibes: ["Sosial", "Energisk"],
+      vibes: ["Sosialt", "Energisk"],
       blurb: "Basketlag på Kolbotn for voksne som vil spille for moro skyld.",
       about:
         "Vi trener i gymsalen på tirsdager og spiller kamper på søndager, med lag som deles på nytt hver gang. Noen spilte i ungdomsårene, andre hadde aldri kastet på en kurv før de kom.",
@@ -341,7 +341,7 @@ export const TRENING_D: InterestSeed[] = [
       address: "Rødsveien 7, 1542 Vestby",
       hours: "Man–fre 16–22 · Lør–søn 10–20",
       priceNok: 180,
-      vibes: ["Energisk", "Sosial"],
+      vibes: ["Energisk", "Sosialt"],
       blurb: "Innendørs sandvolleyball i Vestby, med varm sand hele året.",
       about:
         "Tre baner med sand under tak i en hall i Vestby, med dusjer og en liten kiosk. Lag leier baner på kveldene, og i helgene er det åpne timer for dem som vil prøve.",
@@ -394,7 +394,7 @@ export const TRENING_D: InterestSeed[] = [
       address: "Skoleveien 12, 1430 Ås",
       hours: "Tor 19–21",
       priceNok: 0,
-      vibes: ["Sosial", "Energisk"],
+      vibes: ["Sosialt", "Energisk"],
       blurb: "Volleyballag i Ås som spiller mix for moro skyld.",
       about:
         "Vi spiller mix i gymsalen på torsdager og drar til sandhallen i Vestby når vi vil ha sand under føttene. Nye spillere er alltid med, og reglene forklarer vi underveis.",
@@ -444,7 +444,7 @@ export const TRENING_D: InterestSeed[] = [
       address: "Wilhelm Færdens vei, 0361 Oslo",
       hours: "Alltid åpent",
       priceNok: 0,
-      vibes: ["Sosial", "Livlig"],
+      vibes: ["Sosialt", "Livlig"],
       blurb: "Park på Marienlyst med sandvolleyballbane, ballbaner og grill.",
       about:
         "Liten park ved Marienlyst med en sandvolleyballbane, flere ballbaner, lekeplass og benkebord. Det er en grillplass i parken og opplyste gangveier gjennom den.",
@@ -664,7 +664,7 @@ export const TRENING_D: InterestSeed[] = [
       address: "Grüners gate, 0554 Oslo",
       hours: "Tir–tor 16–00 · Fre–lør 15–02 · Søn 14–22",
       priceNok: 250,
-      vibes: ["Livlig", "Sosial"],
+      vibes: ["Livlig", "Sosialt"],
       blurb: "Bar med seks bordtennisbord og musikk i bakgrunnen.",
       about:
         "Seks bord i en kjeller på Løkka, med bar, sofaer og musikk som ikke er høyere enn at du hører ballen. Du kan leie et bord sammen med venner og låne racketer i baren.",
@@ -717,7 +717,7 @@ export const TRENING_D: InterestSeed[] = [
       address: "Haldenveien, 1940 Bjørkelangen",
       hours: "Ons 18–21 · Lør 10–13",
       priceNok: 0,
-      vibes: ["Sosial", "Rolig"],
+      vibes: ["Sosialt", "Rolig"],
       blurb: "Bordtennisklubb på Bjørkelangen for voksne i alle aldre.",
       about:
         "Vi har fire bord i en sal på Bjørkelangen og spiller onsdag kveld og lørdag formiddag. Her er alt fra pensjonister som har spilt i femti år til folk som fant fram racketen igjen i fjor.",
@@ -767,7 +767,7 @@ export const TRENING_D: InterestSeed[] = [
       address: "Herslebs gate, 0561 Oslo",
       hours: "Alltid åpent",
       priceNok: 0,
-      vibes: ["Livlig", "Sosial"],
+      vibes: ["Livlig", "Sosialt"],
       blurb: "Liten park på Tøyen med bordtennisbord, lekeplass og benker.",
       about:
         "En plass ved Vahl skole med bordtennisbord ute, lekeplasser og mange benker. Gangveiene er opplyst, og Botanisk hage ligger like ved.",

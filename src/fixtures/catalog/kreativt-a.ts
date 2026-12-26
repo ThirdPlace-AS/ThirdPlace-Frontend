@@ -18,7 +18,7 @@ export const KREATIVT_A: InterestSeed[] = [
       address: "Hagegata, 0653 Oslo",
       hours: "Tir–lør 11–18",
       priceNok: 150,
-      vibes: ["Kreativ", "Rolig"],
+      vibes: ["Kreativt", "Rolig"],
       blurb:
         "Fotolab på Tøyen som fremkaller film og leier ut mørkerom per time.",
       about:
@@ -72,7 +72,7 @@ export const KREATIVT_A: InterestSeed[] = [
       address: "Trygve Lies plass, 1052 Oslo",
       hours: "Ons 19–21",
       priceNok: 0,
-      vibes: ["Sosial", "Kreativ"],
+      vibes: ["Sosialt", "Kreativt"],
       blurb:
         "Fotoklubb på Furuset for alle som tar bilder, med mobil eller kamera.",
       about:
@@ -265,7 +265,7 @@ export const KREATIVT_A: InterestSeed[] = [
       address: "Øvre Rælingsveg, 2008 Fjerdingby",
       hours: "Ons 18–21",
       priceNok: 0,
-      vibes: ["Rolig", "Kreativ"],
+      vibes: ["Rolig", "Kreativt"],
       blurb:
         "Gjeng på Fjerdingby som deler dreieskiver, ovn og kunnskap om leire.",
       about:
@@ -317,7 +317,7 @@ export const KREATIVT_A: InterestSeed[] = [
       address: "Trondheimsveien, 0963 Oslo",
       hours: "Alltid åpent",
       priceNok: 0,
-      vibes: ["Rolig", "Sosial"],
+      vibes: ["Rolig", "Sosialt"],
       blurb: "Park langs Alna på Grorud, med benker, gangveier og bålplass.",
       about:
         "Grorudparken ligger på Grorud, langs elva Alna, med plener, benker og gangveier. Det er en bålplass i parken, og stiene er godt opplyst om kvelden.",
@@ -583,7 +583,7 @@ export const KREATIVT_A: InterestSeed[] = [
       address: "Østsidevegen, 2090 Hurdal",
       hours: "Man 18–20",
       priceNok: 0,
-      vibes: ["Koselig", "Sosial"],
+      vibes: ["Koselig", "Sosialt"],
       blurb:
         "Strikkegruppe i Hurdal for alle som strikker, hekler eller har lyst til å lære.",
       about:

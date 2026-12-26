@@ -17,7 +17,7 @@ export const VELVAERE_A: InterestSeed[] = [
       address: "Gamle Ringeriksvei 30, 1357 Bekkestua",
       hours: "Man og ons 19–20.30 · Lør 10–11.30",
       priceNok: 100,
-      vibes: ["Rolig", "Sosial"],
+      vibes: ["Rolig", "Sosialt"],
       blurb: "Yoga i gymsalen, for alle kropper og alle nivåer.",
       about:
         "Vi er en forening som leier en gymsal på Bekkestua tre ganger i uka. Timene ledes av medlemmer med yogautdanning, og det går fint å komme uten å ha prøvd før.",
@@ -531,7 +531,7 @@ export const VELVAERE_A: InterestSeed[] = [
       address: "Martin Linges vei 30, 1364 Fornebu",
       hours: "Man–fre 07–21 · Lør–søn 09–21",
       priceNok: 220,
-      vibes: ["Sosial", "Rolig"],
+      vibes: ["Sosialt", "Rolig"],
       blurb: "Vedfyrt badstue på bryggen ved Rolfsbukta.",
       about:
         "Badstue med plass til tolv på bryggen ved Rolfsbukta. Mellom rundene kan du ta en dukkert fra bryggetrappa.",
@@ -583,7 +583,7 @@ export const VELVAERE_A: InterestSeed[] = [
       address: "Tangenveien 12, 1450 Nesoddtangen",
       hours: "Lør og søn 10–16",
       priceNok: 50,
-      vibes: ["Sosial", "Koselig"],
+      vibes: ["Sosialt", "Koselig"],
       blurb: "Badstue på svaberget, fyrt med ved av medlemmene.",
       about:
         "Vi har en liten badstue på svaberget ved Nesoddtangen som vi har bygget og passer på sammen. Medlemmene fyrer i helgene, og alle er velkomne innom.",
@@ -633,7 +633,7 @@ export const VELVAERE_A: InterestSeed[] = [
       address: "Sørengkaia, 0194 Oslo",
       hours: "Alltid åpent",
       priceNok: 0,
-      vibes: ["Livlig", "Sosial"],
+      vibes: ["Livlig", "Sosialt"],
       blurb: "Sjøbad midt i byen, med brygger og trapper ned i vannet.",
       about:
         "Sjøbad ytterst på Sørenga, med brygger og trapper ned i fjorden. Om morgenen er det mest morgenbadere, utover dagen blir det fullt av folk.",

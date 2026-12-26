@@ -1,3 +1,5 @@
+import { useState } from "react";
+
 import { showToast } from "@/components/Toast";
 import { LINK_SLOP, LINK_TARGET, Text, Pressable } from "@/components/ui";
 import type { MockExperience, MockSession } from "@/fixtures";
@@ -12,23 +14,27 @@ export function AddToCalendarLink({
   exp: Pick<MockExperience, "id" | "title" | "about" | "meetingPoint">;
   session: Pick<MockSession, "start" | "end"> | undefined;
 }) {
+  // While the phone's calendar is open a second tap opens nothing.
+  const [opening, setOpening] = useState(false);
   if (!session) return null;
   const label = `Legg til ${exp.title} i kalender`;
   const hint = "Åpner kalenderen med opplevelsen fylt inn";
   const open = () => {
-    void addToCalendar(calendarEventFor(exp, session)).then((r) => {
-      if (r === "unavailable")
-        showToast({
-          title: "Fikk ikke åpnet kalenderen",
-          icon: "alert-circle-outline",
-        });
-    });
+    if (opening) return;
+    setOpening(true);
+    void addToCalendar(calendarEventFor(exp, session))
+      .then((r) => {
+        if (r === "unavailable")
+          showToast({ title: "Fikk ikke åpnet kalenderen", tone: "error" });
+      })
+      .finally(() => setOpening(false));
   };
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityHint={hint}
+      accessibilityState={{ busy: opening }}
       hitSlop={LINK_SLOP}
       feedback="dim"
       style={LINK_TARGET}

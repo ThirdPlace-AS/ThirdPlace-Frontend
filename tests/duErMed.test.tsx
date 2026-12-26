@@ -93,8 +93,9 @@ describe("«Du er med» on the page", () => {
   });
 
   it("shows the next steps once joined", () => {
-    // Tilgjengelighet and Møtested further down have their own calendar and
-    // directions links; the card adds one of each near the top.
+    // Each action once (info walk C2): the calendar moves from Ledige tider
+    // into the card, the route stays under «Hvor vi møtes», and the chat
+    // keeps its bottom bar and Samtalen section, not a third row here.
     const count = (t: string) => screen.queryAllByText(t).length;
     const before = renderPage();
     const cal = count("Legg til i kalender");
@@ -103,13 +104,11 @@ describe("«Du er med» on the page", () => {
     join();
     renderPage();
     expect(screen.getByText("Du er med")).toBeTruthy();
-    expect(count("Legg til i kalender")).toBe(cal + 1);
-    expect(count("Veibeskrivelse")).toBe(dir + 1);
-    const chat = chatForExperience("e1");
-    if (chat) {
-      fireEvent.press(screen.getByText("Til samtalen"));
-      expect(mockPush).toHaveBeenCalledWith(`/chat/${chat.id}`);
-    }
+    expect(cal).toBe(1);
+    expect(count("Legg til i kalender")).toBe(1);
+    expect(count("Veibeskrivelse")).toBe(dir);
+    expect(screen.queryByText("Til samtalen")).toBeNull();
+    expect(mockPush).not.toHaveBeenCalled();
   });
 
   it("Forlat asks first, then leaves", () => {

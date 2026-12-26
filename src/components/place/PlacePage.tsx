@@ -21,7 +21,6 @@ import { ScrollView as RailScrollView } from "react-native-gesture-handler";
 import { ReportSheet } from "@/components/actions/ActionSheets";
 import { useGuestGate } from "@/components/useGuestGate";
 import {
-  AddressRow,
   ChatSection,
   KnowSection,
   MeetingMap,
@@ -179,7 +178,8 @@ function VerifiedChip() {
 
 /** Chips: vibes, then tags not already a vibe (each once). */
 export function placeChips(p: Pick<MockPlace, "vibes" | "tags">): string[] {
-  const seen = new Set<string>();
+  // «Gratis» is the Prisnivå row's word: not a chip as well (info walk C1).
+  const seen = new Set<string>(["gratis"]);
   return [...p.vibes, ...p.tags].filter((c) => {
     const k = c.toLowerCase();
     if (seen.has(k)) return false;
@@ -450,11 +450,12 @@ export function PlacePage({
               {chipsRow(true)}
             </View>
           )}
-          {/* Veibeskrivelse, Lagre, Del under the name (walk 4, user
-              2026-12-25: «Peek and page»); the gap above stays the
-              section gap's half. */}
+          {/* Veibeskrivelse under the name (walk 4, user 2026-12-25: «Peek
+              and page»); Lagre and Del live in the top bar, which stays
+              while you scroll (info walk C1: they showed twice). The gap
+              above stays the section gap's half. */}
           <View className="-mt-4">
-            <PlaceActions place={place} own={ownBusiness != null} />
+            <PlaceActions place={place} />
           </View>
 
           <Divider />
@@ -575,11 +576,8 @@ export function PlacePage({
               place.kind === "byrom" ? "Hvor det ligger" : "Hvor du finner oss"
             }
           >
-            <AddressRow
-              name={place.name}
-              address={place.address}
-              coord={place.coord}
-            />
+            {/* The map only: the address and Veibeskrivelse are at the top
+                (info walk C1). */}
             <MeetingMap
               coord={place.coord}
               label={place.name}

@@ -17,7 +17,7 @@ export const RESTAURANTS: readonly RestaurantSeed[] = [
     address: "Hagegata 22, 0653 Oslo",
     hours: "Man–lør 11–21 · Søn 13–20",
     priceNok: 180,
-    vibes: ["Sosial", "Livlig"],
+    vibes: ["Sosialt", "Livlig"],
     blurb: "Pho, bánh mì og vårruller fra et familiekjøkken på Tøyen.",
     about:
       "Mai startet med å lage pho til naboene i bakgården. Nå koker kraften i tolv timer på et kjøkken rett ved Tøyen torg, og hele familien hjelper til på travle kvelder.",
@@ -127,7 +127,7 @@ export const RESTAURANTS: readonly RestaurantSeed[] = [
     address: "Storgata 18, 2000 Lillestrøm",
     hours: "Hver dag 15–22",
     priceNok: 220,
-    vibes: ["Sosial", "Livlig"],
+    vibes: ["Sosialt", "Livlig"],
     blurb: "Pizza fra vedfyrt steinovn, midt i Lillestrøm.",
     about:
       "Ildkula baker pizza i en steinovn som fyres med bjørkeved. Deigen hviler i to døgn, og ovnen står midt i lokalet, så du ser hver pizza gå inn og ut.",
@@ -240,7 +240,7 @@ export const RESTAURANTS: readonly RestaurantSeed[] = [
     address: "Ullevålsveien 41, 0171 Oslo",
     hours: "Tir–søn 12–22",
     priceNok: 320,
-    vibes: ["Rolig", "Kreativ"],
+    vibes: ["Rolig", "Kreativt"],
     blurb: "Plantebasert restaurant med små retter til deling.",
     about:
       "Spireriet lager plantebasert mat av grønnsaker, korn og belgfrukter fra norske gårder så langt det går. Rettene er små og ment for deling, og kjøkkenet syrer og fermenterer mye selv.",
@@ -352,7 +352,7 @@ export const RESTAURANTS: readonly RestaurantSeed[] = [
     address: "Kolbotnveien 30, 1410 Kolbotn",
     hours: "Man–tor 15–23 · Fre–lør 13–01 · Søn 13–20",
     priceNok: 300,
-    vibes: ["Sosial", "Koselig"],
+    vibes: ["Sosialt", "Koselig"],
     blurb: "Ølrestaurant på Kolbotn der maten lages for å passe til ølet.",
     about:
       "Maltloftet har tolv kraner med øl fra små bryggerier og en meny der hver rett har et øl foreslått ved siden av. Søndagsmiddagen er det mange som kommer for.",
@@ -406,7 +406,7 @@ export const RESTAURANTS: readonly RestaurantSeed[] = [
     address: "Solheimveien 7, 1473 Lørenskog",
     hours: "Ons–lør 18–23",
     priceNok: 950,
-    vibes: ["Intim", "Luksuriøs"],
+    vibes: ["Intim", "Luksuriøst"],
     blurb: "Tolv plasser langs benken der kokkene lager maten foran deg.",
     about:
       "Kokkebenken er en restaurant med tolv stoler rundt en åpen kjøkkenbenk. Du får en meny med flere små retter, og kokkene forteller om hver av dem mens de lager dem.",

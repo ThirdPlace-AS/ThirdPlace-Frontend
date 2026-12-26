@@ -59,7 +59,13 @@ import { createdChatMemberIds, isCreatedChat } from "@/fixtures/created";
 import { PersonListRow } from "@/features/people/PersonListRow";
 import { whenLabel } from "@/lib/whenLabel";
 
-const ROLES = ["Vert · Admin", "Deltar", "Venn", "Kun i chatten"];
+// Roles follow facts, not list order (info walk 2026-12-26 D4: the third
+// person was «Venn» and everyone after «Kun i chatten», whoever they were).
+// The host or creator is «Vert»; in an experience's chat the others «Deltar»;
+// elsewhere no role. Whether someone is your friend is your follow state,
+// added by the row (MemberRow), not a role.
+const HOST = "Vert";
+const GOING = "Deltar";
 /** What a chat is about: its experience's, place's or group's interest. */
 function chatInterest(chat: MockChat): string | undefined {
   const id =
@@ -98,12 +104,12 @@ export const membersOf = (
     return [
       {
         person: { id: "me", name: me.name, avatar: me.avatar },
-        role: ROLES[0]!,
+        role: HOST,
       },
       // The people picked under «Ny chat» (review 2026-12-19, Chat item 3).
       ...createdChatMemberIds(chat.id).flatMap((id) => {
         const p = people.find((x) => x.id === id);
-        return p ? [{ person: p, role: "Deltar" }] : [];
+        return p ? [{ person: p }] : [];
       }),
     ];
   const hostId = chat.pinnedExperienceId
@@ -115,9 +121,10 @@ export const membersOf = (
   const pool = [...people].sort((a, b) => rank(a) - rank(b));
   return pool
     .slice(0, Math.min(pool.length, Math.max(2, chat.members ?? 2)))
-    .map((p, i) => ({
+    .map((p) => ({
       person: p,
-      role: ROLES[Math.min(i, ROLES.length - 1)] ?? "Kun i chatten",
+      role:
+        p.id === hostId ? HOST : chat.pinnedExperienceId ? GOING : undefined,
     }));
 };
 
@@ -441,10 +448,14 @@ const SUGGESTED = 4;
 // A flat row, as Følgere and Venner (design audit 2026-12-25); hold to
 // peek at the profile (2026-12-19). You have no peek.
 function MemberRow({ person, role }: Member) {
+  // A friend = you follow each other, as Følgere and Venner say it.
+  const following = useFollowing();
+  const friend = following.has(person.id) && isFollower(person.id);
+  const line = [role, friend ? "Venn" : undefined].filter(Boolean).join(" · ");
   return (
     <PersonListRow
       person={person}
-      line={role}
+      line={line || undefined}
       onPress={() => router.push(`/people/${person.id}` as Href)}
     />
   );

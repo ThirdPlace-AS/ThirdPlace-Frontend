@@ -16,7 +16,7 @@ export const TRENING_A: InterestSeed[] = [
       address: "Storgata 21, 2000 Lillestrøm",
       hours: "Man–fre 10–23 · Lør–søn 10–20",
       priceNok: 170,
-      vibes: ["Energisk", "Sosial"],
+      vibes: ["Energisk", "Sosialt"],
       blurb: "Buldring under ett tak, med vegger for alle nivåer.",
       about:
         "Stor buldrehall med nye problemer hver uke, et eget hjørne for nybegynnere og en kafé der folk blir sittende etter økta.",
@@ -68,7 +68,7 @@ export const TRENING_A: InterestSeed[] = [
       address: "Kirkeveien 12, 1384 Asker",
       hours: "Tir og tor 18–22",
       priceNok: 0,
-      vibes: ["Sosial", "Energisk"],
+      vibes: ["Sosialt", "Energisk"],
       blurb: "Klatrelag for alle som vil ut på fjellet.",
       about:
         "Klatrere i alle aldre som trener inne om vinteren og drar ut så snart fjellet er tørt. Nye folk får følge med noen som har klatret lenge.",
@@ -329,7 +329,7 @@ export const TRENING_A: InterestSeed[] = [
       address: "Bogstadveien 34, 0366 Oslo",
       hours: "Man–fre 10–19 · Lør 10–17",
       priceNok: 1200,
-      vibes: ["Energisk", "Sosial"],
+      vibes: ["Energisk", "Sosialt"],
       blurb:
         "Løpebutikk der du får prøve skoene på tredemølla før du bestemmer deg.",
       about:
@@ -386,7 +386,7 @@ export const TRENING_A: InterestSeed[] = [
       address: "Grønland 17, 0188 Oslo",
       hours: "Man og ons 18–20",
       priceNok: 0,
-      vibes: ["Sosial", "Energisk"],
+      vibes: ["Sosialt", "Energisk"],
       blurb: "Løpelag for voksne som vil løpe sammen, uansett tempo.",
       about:
         "Vi møtes to kvelder i uka og deler oss i grupper etter tempo, så ingen løper alene bakerst. Mange av oss startet med å gå og jogge annenhver lyktestolpe.",
@@ -573,7 +573,7 @@ export const TRENING_A: InterestSeed[] = [
       address: "Strømsveien 28, 1467 Strømmen",
       hours: "Man–fre 07–23 · Lør–søn 09–22",
       priceNok: 150,
-      vibes: ["Energisk", "Sosial"],
+      vibes: ["Energisk", "Sosialt"],
       blurb: "Innendørs femmerbaner du kan leie for en time eller en kveld.",
       about:
         "Fire baner med kunstgress under tak, garderober og en kiosk med kaffe og toast. Lag leier baner hele uka, og på kveldene er det ofte noen som mangler en spiller.",
@@ -626,7 +626,7 @@ export const TRENING_A: InterestSeed[] = [
       address: "Vestbygata 57, 2003 Lillestrøm",
       hours: "Tor 19–20",
       priceNok: 0,
-      vibes: ["Sosial", "Energisk"],
+      vibes: ["Sosialt", "Energisk"],
       blurb:
         "Fotball for voksne som aldri har spilt, eller som sluttet for lenge siden.",
       about:

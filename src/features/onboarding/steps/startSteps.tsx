@@ -1102,7 +1102,7 @@ function AreaPage(_: StepPageProps) {
             label="Nær meg" // [F]
             icon="location-outline"
             selected={!!slug && slug === nearSlug}
-            disabled={locating}
+            busy={locating}
             onPress={() => void nearMe()}
             accessibilityHint="Velger området nærmest deg" // [F]
             testID="area-near-me"

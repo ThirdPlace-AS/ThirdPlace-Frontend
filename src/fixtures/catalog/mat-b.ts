@@ -16,7 +16,7 @@ export const MAT_B: InterestSeed[] = [
       address: "Stasjonsvegen 8, 1900 Fetsund",
       hours: "Tor–fre 15–22 · Lør 12–22",
       priceNok: 180,
-      vibes: ["Sosial", "Livlig"],
+      vibes: ["Sosialt", "Livlig"],
       blurb: "Lite bryggeri med tappetårn og utsikt mot elva.",
       about:
         "Lite bryggeri ved Glomma der vi brygger i små kjeler og serverer ølet rett fra tanken. Du kan smake deg gjennom det som er på tapp og spørre bryggeren om alt.",
@@ -67,7 +67,7 @@ export const MAT_B: InterestSeed[] = [
       address: "Trondheimsvegen 20, 2050 Jessheim",
       hours: "Tir 18–21",
       priceNok: 0,
-      vibes: ["Sosial", "Kreativ"],
+      vibes: ["Sosialt", "Kreativt"],
       blurb: "Hjemmebryggere som deler utstyr, oppskrifter og smaksprøver.",
       about:
         "Vi er et lag for folk som brygger øl hjemme eller vil begynne. Vi brygger sammen på tirsdager og smaker på hverandres øl.",
@@ -117,7 +117,7 @@ export const MAT_B: InterestSeed[] = [
       address: "Torvet, 2000 Lillestrøm",
       hours: "Alltid åpent",
       priceNok: 0,
-      vibes: ["Livlig", "Sosial"],
+      vibes: ["Livlig", "Sosialt"],
       blurb: "Byens torg, med benker, trær og kafeer rundt.",
       about:
         "Torget midt i Lillestrøm, med benker, trær og kafeer rundt. Det er her byen samles når noe skjer.",
@@ -380,7 +380,7 @@ export const MAT_B: InterestSeed[] = [
       address: "Rådhusgata 2, 1540 Vestby",
       hours: "Tor 18–21",
       priceNok: 0,
-      vibes: ["Sosial", "Koselig"],
+      vibes: ["Sosialt", "Koselig"],
       blurb: "Felles plantebaserte middager og matbytte.",
       about:
         "Vi er et lag som lager plantebasert mat sammen og deler oppskrifter. Hver torsdag tar alle med en rett til et felles bord.",
@@ -682,7 +682,7 @@ export const MAT_B: InterestSeed[] = [
       address: "Askvegen 12, 2022 Gjerdrum",
       hours: "Ons 17–20 · Lør 10–14",
       priceNok: 0,
-      vibes: ["Sosial", "Rolig"],
+      vibes: ["Sosialt", "Rolig"],
       blurb: "Andelslandbruk der medlemmene dyrker og høster sammen.",
       about:
         "Vi er et andelslandbruk der medlemmene dyrker grønnsaker sammen og deler avlingen. Alle er velkomne til å se hvordan vi driver og bli med på dugnad.",
@@ -732,7 +732,7 @@ export const MAT_B: InterestSeed[] = [
       address: "Losæter, 0194 Oslo",
       hours: "Alltid åpent",
       priceNok: 0,
-      vibes: ["Rolig", "Kreativ"],
+      vibes: ["Rolig", "Kreativt"],
       blurb: "Bylandbruk i Bjørvika med dyrkingsbed og benker.",
       about:
         "Bylandbruk i Bjørvika, med dyrkingsbed og benker å sitte på. Her dyrker naboer og frivillige mat midt i byen.",

@@ -97,6 +97,7 @@ import { useMockResource } from "@/hooks/useMockResource";
 import { useLoadPhase } from "@/hooks/useLoadPhase";
 import { useNotificationReads } from "@/hooks/useNotificationReads";
 import { setDevSimulation, useDevSimulation } from "@/lib/devSimulation";
+import { useOnline } from "@/lib/network";
 import { setMapTarget } from "@/lib/signInReturn";
 
 // Map discovery surface. Thin composition over feature hooks:
@@ -407,7 +408,11 @@ export default function MapScreen() {
   // Mock async load so the surface can show loading/error states (no backend).
   // `mapOffline` is a dev switch (app/_sandbox/simulate) that forces an error;
   // `slowLoad` makes a load take 3 s so the skeleton → loader hand-off shows.
-  const { mapOffline: offline, slowLoad } = useDevSimulation();
+  // No network (src/lib/network.ts) fails a load the same way; the map loads
+  // again by itself once the network is back.
+  const { mapOffline, slowLoad } = useDevSimulation();
+  const online = useOnline();
+  const offline = mapOffline || !online;
   const { status, reload } = useMockResource(places, {
     delayMs: slowLoad ? 3000 : 500,
     // No fake wait on open: the fixtures are already here. "Prøv igjen" and
@@ -428,6 +433,10 @@ export default function MapScreen() {
     discovery.mode,
   );
   const errored = status === "error";
+  useEffect(() => {
+    if (online && errored && !mapOffline) reload();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [online]);
   // Turning the slow-load switch on reloads the map once so the slow path runs.
   useEffect(() => {
     if (slowLoad) reload();

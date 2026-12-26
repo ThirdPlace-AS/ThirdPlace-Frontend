@@ -71,6 +71,10 @@ export function joinedActions(
     | (Pick<MockSession, "start" | "end"> & Partial<Pick<MockSession, "id">>)
     | undefined,
   wrap: (run: () => void) => () => void = (run) => run,
+  /** On the page (the «Du er med» card): only what the page shows nowhere
+   *  else. The chat has its bottom bar and Samtalen section, the route its
+   *  «Hvor vi møtes» (info walk 2026-12-26 C2: the chat showed three times). */
+  onPage = false,
 ): JoinedAction[] {
   const chat = chatForExperience(experience.id);
   // Reminders a day before and an hour before (D4), while one is ahead.
@@ -112,20 +116,24 @@ export function joinedActions(
           },
         ]
       : []),
-    {
-      label: "Veibeskrivelse",
-      icon: "navigate-outline",
-      onPress: wrap(() => {
-        void openDirections(experience.meetingPoint.coord).then((ok) => {
-          if (!ok)
-            showToast({
-              title: "Fikk ikke åpnet kartappen",
-              icon: "alert-circle-outline",
-            });
-        });
-      }),
-    },
-    ...(chat
+    ...(onPage
+      ? []
+      : [
+          {
+            label: "Veibeskrivelse",
+            icon: "navigate-outline" as const,
+            onPress: wrap(() => {
+              void openDirections(experience.meetingPoint.coord).then((ok) => {
+                if (!ok)
+                  showToast({
+                    title: "Fikk ikke åpnet kartappen",
+                    tone: "error",
+                  });
+              });
+            }),
+          },
+        ]),
+    ...(chat && !onPage
       ? [
           {
             label: "Til samtalen",

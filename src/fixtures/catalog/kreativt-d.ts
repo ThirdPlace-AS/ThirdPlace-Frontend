@@ -16,7 +16,7 @@ export const KREATIVT_D: InterestSeed[] = [
       address: "Kolbotnveien, 1410 Kolbotn",
       hours: "Man–fre 10–18 · Lør 10–15",
       priceNok: 0,
-      vibes: ["Kreativ", "Koselig"],
+      vibes: ["Kreativt", "Koselig"],
       blurb:
         "Systue og bruktbutikk på Kolbotn der du kan sy om gamle plagg til nye.",
       about:
@@ -66,7 +66,7 @@ export const KREATIVT_D: InterestSeed[] = [
       address: "Salmakertunet, 1424 Ski",
       hours: "Ons 18–20",
       priceNok: 0,
-      vibes: ["Sosial", "Livlig"],
+      vibes: ["Sosialt", "Livlig"],
       blurb: "Lag i Ski som bytter klær, syr om og holder byttemarked.",
       about:
         "Vi er en gjeng som heller bytter klær enn å kjøpe nye. På onsdager møtes vi for å sortere, reparere og sy om, og vi hjelper hverandre med alt fra knapper til glidelåser. Et par ganger i året holder vi byttemarked der alle kan levere noe og ta noe nytt med hjem.",
@@ -117,7 +117,7 @@ export const KREATIVT_D: InterestSeed[] = [
       address: "Ole Tokeruds plass, 1357 Bekkestua",
       hours: "Alltid åpent",
       priceNok: 0,
-      vibes: ["Livlig", "Sosial"],
+      vibes: ["Livlig", "Sosialt"],
       blurb: "Torget midt på Bekkestua, med butikker og kafeer rundt.",
       about:
         "Ole Tokeruds plass er torget midt på Bekkestua, like ved T-banen. Rundt plassen ligger butikker og kafeer, det er benker og en fontene, og torget er et naturlig sted å møtes før en runde i nabolaget.",
@@ -312,7 +312,7 @@ export const KREATIVT_D: InterestSeed[] = [
       address: "Møllervegen, 2008 Fjerdingby",
       hours: "Tir–fre 10–18 · Lør 10–14",
       priceNok: 0,
-      vibes: ["Koselig", "Kreativ"],
+      vibes: ["Koselig", "Kreativt"],
       blurb:
         "Verksted og bruktmøbelbutikk i Rælingen der stoler og sofaer får nytt trekk.",
       about:
@@ -365,7 +365,7 @@ export const KREATIVT_D: InterestSeed[] = [
       address: "Lillestrømveien, 1912 Enebakk",
       hours: "Man 18–20",
       priceNok: 0,
-      vibes: ["Sosial", "Koselig"],
+      vibes: ["Sosialt", "Koselig"],
       blurb:
         "Klubb i Enebakk for folk som liker å pusse opp, ompolstre og innrede med brukte ting.",
       about:
@@ -683,7 +683,7 @@ export const KREATIVT_D: InterestSeed[] = [
       address: "Strømsveien, 1467 Strømmen",
       hours: "Tor 18–20",
       priceNok: 0,
-      vibes: ["Rolig", "Sosial"],
+      vibes: ["Rolig", "Sosialt"],
       blurb:
         "Klubb på Strømmen for alle som er glad i potteplanter og bytter stiklinger.",
       about:
@@ -738,7 +738,7 @@ export const KREATIVT_D: InterestSeed[] = [
       address: "Mailandveien, 1473 Lørenskog",
       hours: "Alltid åpent",
       priceNok: 0,
-      vibes: ["Rolig", "Sosial"],
+      vibes: ["Rolig", "Sosialt"],
       blurb:
         "Park ved Langvannet i Lørenskog, med benker, grillplass og et amfi.",
       about:

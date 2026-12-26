@@ -17,7 +17,7 @@ export const NATUR_A: InterestSeed[] = [
       address: "Holmenkollveien 100, 0787 Oslo",
       hours: "Tir–fre 10–18 · Lør–søn 09–17",
       priceNok: 150,
-      vibes: ["Rolig", "Sosial"],
+      vibes: ["Rolig", "Sosialt"],
       blurb: "Utleie av turutstyr og en kafé ved inngangen til marka.",
       about:
         "Liten utleie og kafé der skogen begynner. Du kan låne sekk, sitteunderlag, stormkjøkken og truger, og få tips om turer i Nordmarka av folk som går der hver uke.",
@@ -341,7 +341,7 @@ export const NATUR_A: InterestSeed[] = [
       address: "Kirkeveien 5, 1540 Vestby",
       hours: "Ons 18–20",
       priceNok: 0,
-      vibes: ["Rolig", "Sosial"],
+      vibes: ["Rolig", "Sosialt"],
       blurb: "Soppvenner som går tur sammen og lærer å kjenne igjen arter.",
       about:
         "Vi er en forening for folk som liker å finne sopp. Vi går turer i skogen rundt Vestby, har kurskvelder om arter og vekststeder, og tar alltid med funnene til soppkontrollen.",
@@ -657,7 +657,7 @@ export const NATUR_A: InterestSeed[] = [
       address: "Parkveien 10, 1940 Bjørkelangen",
       hours: "Tor 19–21",
       priceNok: 0,
-      vibes: ["Rolig", "Sosial"],
+      vibes: ["Rolig", "Sosialt"],
       blurb: "Fuglekikkere som går turer og teller fugler sammen.",
       about:
         "Vi er en forening for alle som liker å se på fugler og dyr. Vi har turer langs vannet på søndager, kvelder om arter på torsdager og teller fugler sammen et par ganger i året.",
@@ -707,7 +707,7 @@ export const NATUR_A: InterestSeed[] = [
       address: "Østensjøvannet, 0681 Oslo",
       hours: "Alltid åpent",
       priceNok: 0,
-      vibes: ["Rolig", "Sosial"],
+      vibes: ["Rolig", "Sosialt"],
       blurb: "Vann med rikt fugleliv og en turvei rundt, midt i Oslo øst.",
       about:
         "Vann med siv og våtmark der mange fugler holder til, og en turvei rundt hele vannet. Mange går hit med kikkert tidlig om morgenen.",
@@ -920,7 +920,7 @@ export const NATUR_A: InterestSeed[] = [
       address: "Jens Rings vei 2, 1357 Bekkestua",
       hours: "Tir–fre 11–19 · Lør 10–15",
       priceNok: 200,
-      vibes: ["Rolig", "Kreativ"],
+      vibes: ["Rolig", "Kreativt"],
       blurb: "Fluebutikk med bindebord, utstyr og kaffe.",
       about:
         "Liten fiskebutikk med fluer, stenger og alt du trenger for å binde selv. Ved vinduet står et bindebord som alle kan bruke, og det er alltid noen som vil vise deg et triks.",
@@ -975,7 +975,7 @@ export const NATUR_A: InterestSeed[] = [
       address: "Vestsidevegen 10, 2090 Hurdal",
       hours: "Ons 19–21",
       priceNok: 0,
-      vibes: ["Rolig", "Sosial"],
+      vibes: ["Rolig", "Sosialt"],
       blurb: "Fluefiskere som binder, kaster og fisker sammen.",
       about:
         "Vi er en forening for fluefiskere i Hurdal og omegn. Vi binder fluer på onsdager, øver på kast og drar på fisketurer sammen.",

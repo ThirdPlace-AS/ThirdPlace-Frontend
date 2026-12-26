@@ -4,8 +4,8 @@
 // per the PDF video). Replaces <Chip>, <TypeChip> and inline pills.
 // Shell tables: base/toggle.
 import { memo, type ReactNode } from "react";
-import { View } from "react-native";
-import { touchTarget } from "@/theme";
+import { ActivityIndicator, View } from "react-native";
+import { touchTarget, useThemeColors } from "@/theme";
 
 import { Icon, type IconName } from "./Icon";
 import { Pressable, type PressableProps } from "./Pressable";
@@ -34,6 +34,9 @@ export type ChipProps = {
    *  opens a menu (design audit 2026-12-25). */
   trailingIcon?: IconName;
   disabled?: boolean;
+  /** Waiting on something real (a GPS fix): a spinner in place of the icon,
+   *  presses ignored, announced as busy. Never set on a timer. */
+  busy?: boolean;
   /** "radio" when the chip is one of a single-choice group. */
   role?: "button" | "radio" | "checkbox";
   testID?: string;
@@ -55,6 +58,7 @@ export const Chip = memo(function Chip({
   leading,
   trailingIcon,
   disabled,
+  busy = false,
   role = "button",
   testID,
   accessibilityActions,
@@ -63,11 +67,19 @@ export const Chip = memo(function Chip({
   accessibilityLabel = label,
 }: ChipProps) {
   const filledOn = variant === "filled" && selected;
+  const c = useThemeColors();
   const shell = toggleClass({ size, shell: toggleShell(variant, selected) });
   const body = (
     <>
       {leading}
-      {icon ? (
+      {busy ? (
+        <ActivityIndicator
+          size="small"
+          color={filledOn ? c.onInk : c.ink}
+          accessibilityElementsHidden
+          importantForAccessibility="no"
+        />
+      ) : icon ? (
         <Icon
           name={icon}
           size="md"
@@ -114,12 +126,14 @@ export const Chip = memo(function Chip({
       accessibilityRole={role}
       accessibilityLabel={accessibilityLabel}
       accessibilityHint={accessibilityHint}
-      accessibilityState={
-        role === "button" ? { selected } : { checked: selected }
-      }
+      accessibilityState={{
+        ...(role === "button" ? { selected } : { checked: selected }),
+        busy,
+        disabled: !!disabled,
+      }}
       accessibilityActions={accessibilityActions}
       onAccessibilityAction={onAccessibilityAction}
-      onPress={onPress}
+      onPress={busy ? undefined : onPress}
       disabled={disabled}
       press="small"
       // A 32 or 40 px chip still gets a 48 dp target vertically.

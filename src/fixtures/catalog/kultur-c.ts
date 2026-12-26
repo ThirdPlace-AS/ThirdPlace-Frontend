@@ -70,7 +70,7 @@ export const KULTUR_C: InterestSeed[] = [
       address: "Sentrumsveien, 1540 Vestby",
       hours: "Ons 19–22",
       priceNok: 0,
-      vibes: ["Sosial", "Rolig"],
+      vibes: ["Sosialt", "Rolig"],
       blurb:
         "Filmklubb i Vestby som ser en film sammen hver onsdag og snakker om den etterpå.",
       about:
@@ -122,7 +122,7 @@ export const KULTUR_C: InterestSeed[] = [
       address: "Jonas Lies gate, 2000 Lillestrøm",
       hours: "Alltid åpent",
       priceNok: 0,
-      vibes: ["Rolig", "Sosial"],
+      vibes: ["Rolig", "Sosialt"],
       blurb: "Park midt i Lillestrøm med benker, grillplass og lekeplass.",
       about:
         "En grønn park i sentrum av Lillestrøm, med benker under trærne, en grillplass og en lekeplass. Mange tar en pause her før eller etter kino og konserter i byen, og stiene er opplyst om kvelden.",
@@ -389,7 +389,7 @@ export const KULTUR_C: InterestSeed[] = [
       address: "Piperveien, 2743 Harestua",
       hours: "Tor 19–21",
       priceNok: 0,
-      vibes: ["Sosial", "Energisk"],
+      vibes: ["Sosialt", "Energisk"],
       blurb:
         "Improgruppe på Harestua for voksne som vil leke, le og spille uten manus.",
       about:
@@ -441,7 +441,7 @@ export const KULTUR_C: InterestSeed[] = [
       address: "Karl Johans gate, 0162 Oslo",
       hours: "Alltid åpent",
       priceNok: 0,
-      vibes: ["Livlig", "Sosial"],
+      vibes: ["Livlig", "Sosialt"],
       blurb: "Parken langs Karl Johan, rett ved Nationaltheatret.",
       about:
         "En lang park mellom Karl Johans gate og Stortingsgata, med benker under trærne og folk på vei til og fra teater og konserter. Det er drikkevann og sykkelparkering, og om kvelden er stiene opplyst.",
@@ -709,7 +709,7 @@ export const KULTUR_C: InterestSeed[] = [
       address: "Stasjonsveien, 1467 Strømmen",
       hours: "Man 18–20",
       priceNok: 0,
-      vibes: ["Sosial", "Rolig"],
+      vibes: ["Sosialt", "Rolig"],
       blurb:
         "Klubb på Strømmen som besøker museer sammen, store og små, i Akershus og Oslo.",
       about:
@@ -761,7 +761,7 @@ export const KULTUR_C: InterestSeed[] = [
       address: "Bygdøynesveien, 0286 Oslo",
       hours: "Alltid åpent",
       priceNok: 0,
-      vibes: ["Rolig", "Sosial"],
+      vibes: ["Rolig", "Sosialt"],
       blurb:
         "Odden ytterst på Bygdøy, der flere museer ligger tett ved fjorden.",
       about:

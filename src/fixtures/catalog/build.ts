@@ -25,7 +25,7 @@ import type {
   PriceLevel,
   TimeWindow,
 } from "../index";
-import { AREAS } from "./areas";
+import { AREAS, reviewerArea, seedHash } from "./areas";
 import type { InterestId } from "./interests";
 import type {
   ArrangementSeed,
@@ -38,6 +38,33 @@ import type {
   RestaurantSeed,
   VenueRef,
 } from "./types";
+
+// The seeds give nearly every item the same stars (5, 5, 4 → «4,7 · 3»;
+// places «4,5 · 2»), so ratings could not tell items apart (info walk
+// 2026-12-26 D1). A fixed rule per item spreads them: keep, raise the 4s,
+// lower one 5, or lower every 5. A text only ever loses a star (its words
+// stay true at 4) or gains one where it was a 4; every review stays (the
+// coverage test keeps 2 per place, 3 per experience) and nothing is written
+// new. MOCK, BLOCKED_CONTRACT_GAP.
+function spreadReviews<T extends { rating: number }>(
+  id: string,
+  list: readonly T[],
+): T[] {
+  const out = list.map((r) => ({ ...r }));
+  switch (seedHash(id) % 4) {
+    case 1:
+      return out.map((r) => (r.rating === 4 ? { ...r, rating: 5 } : r));
+    case 2: {
+      const i = out.findIndex((r) => r.rating === 5);
+      if (i >= 0) out[i] = { ...out[i]!, rating: 4 };
+      return out;
+    }
+    case 3:
+      return out.map((r) => (r.rating === 5 ? { ...r, rating: 4 } : r));
+    default:
+      return out;
+  }
+}
 
 export type Catalog = {
   places: MockPlace[];
@@ -226,16 +253,24 @@ export function buildCatalog(
       languages: p.languages ?? ["norsk", "engelsk"],
     };
     out.places.push(place);
-    p.reviews.forEach(([author, rating, when, text], i) =>
-      out.reviews.push({
-        id: `r-${id}-${i + 1}`,
-        placeId: id,
+    spreadReviews(
+      id,
+      p.reviews.map(([author, rating, when, text]) => ({
         author,
         rating,
         when,
         text,
-      }),
-    );
+      })),
+    ).forEach((r, i) => {
+      const rid = `r-${id}-${i + 1}`;
+      // Where the reviewer lives, near the place (info walk D2).
+      out.reviews.push({
+        id: rid,
+        placeId: id,
+        area: reviewerArea(p.coord, rid),
+        ...r,
+      });
+    });
     if (kind === "bedrift" && "business" in p) {
       out.businesses.push({
         id: recordId,
@@ -370,15 +405,20 @@ export function buildCatalog(
           isHost: true,
         },
       ];
-      e.reviews.forEach(([author, area, rating, when, text], i) =>
-        out.experienceReviews.push({
-          id: `er-${id}-${i + 1}`,
-          experienceId: id,
+      spreadReviews(
+        id,
+        e.reviews.map(([author, area, rating, when, text]) => ({
           author,
           area,
           rating,
           when,
           text,
+        })),
+      ).forEach((r, i) =>
+        out.experienceReviews.push({
+          id: `er-${id}-${i + 1}`,
+          experienceId: id,
+          ...r,
         }),
       );
       chatFrom(

@@ -42,12 +42,12 @@ afterEach(() => {
 });
 
 describe("chat members", () => {
-  it("start with the experience's host as admin", () => {
+  it("start with the experience's host as Vert", () => {
     const exp = experienceById("e-badstue")!;
     const chat = chatForExperience(exp.id)!;
     const members = membersOf(chat);
     expect(members[0]!.person.id).toBe(exp.hostId);
-    expect(members[0]!.role).toBe("Vert · Admin");
+    expect(members[0]!.role).toBe("Vert");
   });
 
   it("put people who like the chat's interest before the rest", () => {

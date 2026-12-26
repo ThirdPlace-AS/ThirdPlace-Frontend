@@ -17,7 +17,7 @@ export const KREATIVT_B: InterestSeed[] = [
       address: "Slemmestadveien, 3470 Slemmestad",
       hours: "Tir 18–20",
       priceNok: 0,
-      vibes: ["Kreativ", "Sosial"],
+      vibes: ["Kreativt", "Sosialt"],
       blurb:
         "Klubb i Slemmestad som går på utstillinger sammen og stiller ut egne bilder en gang i året.",
       about:
@@ -69,7 +69,7 @@ export const KREATIVT_B: InterestSeed[] = [
       address: "Forneburingen, 1364 Fornebu",
       hours: "Alltid åpent",
       priceNok: 0,
-      vibes: ["Rolig", "Sosial"],
+      vibes: ["Rolig", "Sosialt"],
       blurb: "Stor park midt på Fornebu, der den gamle flyplassen en gang lå.",
       about:
         "Nansenparken er en stor park midt på Fornebu, anlagt der den gamle flyplassen lå. Det er plener, gangveier og vann i parken, og mange går en runde her eller finner en benk og ser utover.",
@@ -285,7 +285,7 @@ export const KREATIVT_B: InterestSeed[] = [
       address: "Brynsveien, 1346 Gjettum",
       hours: "Man–fre 10–18 · Lør 11–15",
       priceNok: 0,
-      vibes: ["Kreativ", "Rolig"],
+      vibes: ["Kreativt", "Rolig"],
       blurb: "Designstudio og butikk med møbler og lamper fra unge designere.",
       about:
         "Formverkstedet er et lite studio der tre designere jobber med møbler og belysning, med en butikk i første etasje. På onsdagskveldene åpner vi verkstedet for kurs, der du kan følge en idé fra skisse til en enkel modell.",
@@ -340,7 +340,7 @@ export const KREATIVT_B: InterestSeed[] = [
       address: "Brugata, 3520 Jevnaker",
       hours: "Tir 19–21",
       priceNok: 0,
-      vibes: ["Kreativ", "Sosial"],
+      vibes: ["Kreativt", "Sosialt"],
       blurb:
         "Forening på Jevnaker for folk som liker form, farger og ting som er godt laget.",
       about:
@@ -392,7 +392,7 @@ export const KREATIVT_B: InterestSeed[] = [
       address: "Nystuen, 2022 Gjerdrum",
       hours: "Alltid åpent",
       priceNok: 0,
-      vibes: ["Sosial", "Rolig"],
+      vibes: ["Sosialt", "Rolig"],
       blurb: "Park i Ask, Gjerdrum, med lekeplass, benker og gangveier.",
       about:
         "Generasjonsparken ligger i Ask, like ved helsehuset. Det er lekeplass, benker og gangveier, og parken er et naturlig sted å møtes i bygda.",
@@ -587,7 +587,7 @@ export const KREATIVT_B: InterestSeed[] = [
       address: "Gullhaugveien, 0484 Oslo",
       hours: "Man–fre 08–21 · Lør 10–18",
       priceNok: 200,
-      vibes: ["Kreativ", "Sosial"],
+      vibes: ["Kreativt", "Sosialt"],
       blurb:
         "Felles verksted i Nydalen der du leier en plass ved høvelbenken per time eller dag.",
       about:
@@ -641,7 +641,7 @@ export const KREATIVT_B: InterestSeed[] = [
       address: "Kolbotnveien, 1410 Kolbotn",
       hours: "Tor 18–21",
       priceNok: 0,
-      vibes: ["Sosial", "Kreativ"],
+      vibes: ["Sosialt", "Kreativt"],
       blurb:
         "Klubb på Kolbotn for hobbysnekkere som deler verktøy og verksted.",
       about:
@@ -693,7 +693,7 @@ export const KREATIVT_B: InterestSeed[] = [
       address: "Portveien, 0464 Oslo",
       hours: "Alltid åpent",
       priceNok: 0,
-      vibes: ["Rolig", "Sosial"],
+      vibes: ["Rolig", "Sosialt"],
       blurb: "Park på Bjølsen med benker, grillplass og lekeplasser.",
       about:
         "Bjølsenparken ligger på Bjølsen, like ved Hjemmets kolonihager. Det er benker, bord, lekeplasser og en grillplass, og parken er et fint sted å ta en pause i nabolaget.",

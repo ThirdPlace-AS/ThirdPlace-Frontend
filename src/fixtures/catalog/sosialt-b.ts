@@ -16,7 +16,7 @@ export const SOSIALT_B: InterestSeed[] = [
       address: "Storgata 8, 2050 Jessheim",
       hours: "Tir–fre 11–18 · Lør 10–16",
       priceNok: 200,
-      vibes: ["Koselig", "Kreativ"],
+      vibes: ["Koselig", "Kreativt"],
       blurb: "Brukte klær, lamper og ting med historie.",
       about:
         "Bruktbutikk på Jessheim med klær, lamper, kopper og små møbler. Alt er håndplukket, og vi forteller gjerne hvor tingene kommer fra.",
@@ -72,7 +72,7 @@ export const SOSIALT_B: InterestSeed[] = [
       address: "Teiealléen 18, 2030 Nannestad",
       hours: "Tor 17–20",
       priceNok: 0,
-      vibes: ["Sosial", "Koselig"],
+      vibes: ["Sosialt", "Koselig"],
       blurb: "Frivillige som bytter klær i stedet for å kjøpe nytt.",
       about:
         "Vi er en gjeng frivillige som samler inn, sorterer og bytter klær. På torsdager kan du levere klær og ta med deg noe annet hjem. Alt som er helt og rent, er velkomment.",
@@ -125,7 +125,7 @@ export const SOSIALT_B: InterestSeed[] = [
       address: "Bogstadveien, 0367 Oslo",
       hours: "Alltid åpent",
       priceNok: 0,
-      vibes: ["Livlig", "Sosial"],
+      vibes: ["Livlig", "Sosialt"],
       blurb: "Handlegate fra Majorstuen ned mot Hegdehaugen.",
       about:
         "Lang handlegate med butikker og kafeer på begge sider, fra Majorstuen ned mot Hegdehaugen. Fin for en rolig runde med vindusshopping og en kaffe underveis.",
@@ -340,7 +340,7 @@ export const SOSIALT_B: InterestSeed[] = [
       address: "Trygve Lies plass 2, 1052 Oslo",
       hours: "Tir–tor 16–00 · Fre–lør 15–02",
       priceNok: 120,
-      vibes: ["Livlig", "Sosial"],
+      vibes: ["Livlig", "Sosialt"],
       blurb: "Kjellerpub med quiz hver onsdag.",
       about:
         "Pub i kjelleren ved Furuset senter, med lavt tak, lange bord og quiz på onsdager. Lagene er på to til seks, og du kan komme alene og bli satt på et lag.",
@@ -396,7 +396,7 @@ export const SOSIALT_B: InterestSeed[] = [
       address: "Jernbaneveien 8, 1400 Ski",
       hours: "Fre 19–22",
       priceNok: 0,
-      vibes: ["Sosial", "Livlig"],
+      vibes: ["Sosialt", "Livlig"],
       blurb: "Quizklubb som lager egne spørsmål og quizer sammen.",
       about:
         "Vi er en klubb for folk som liker quiz, både å svare og å lage spørsmål. Vi møtes på fredager, skriver spørsmål i par og tester dem på hverandre.",
@@ -452,7 +452,7 @@ export const SOSIALT_B: InterestSeed[] = [
       address: "Sognsvann, 0863 Oslo",
       hours: "Alltid åpent",
       priceNok: 0,
-      vibes: ["Rolig", "Sosial"],
+      vibes: ["Rolig", "Sosialt"],
       blurb: "Vannet ved enden av T-banen, med turvei rundt.",
       about:
         "Vannet der T-banen slutter, med en turvei rundt og plasser å sitte langs bredden. Quizklubben i Ski henger av og til opp en natursti med spørsmål her.",
@@ -664,7 +664,7 @@ export const SOSIALT_B: InterestSeed[] = [
       address: "Nydalsveien 33, 0484 Oslo",
       hours: "Man–tor 15–00 · Fre–lør 14–02 · Søn 14–22",
       priceNok: 90,
-      vibes: ["Livlig", "Sosial"],
+      vibes: ["Livlig", "Sosialt"],
       blurb: "Bar med konsoller, spillmaskiner og sofaer.",
       about:
         "Bar i Nydalen med konsoller ved sofaene og en rad med spillmaskiner bakerst. Du leier en plass per time, og betjeningen hjelper deg å finne et spill dere kan spille sammen.",
@@ -719,7 +719,7 @@ export const SOSIALT_B: InterestSeed[] = [
       address: "Bjørnholthagan 1, 2008 Fjerdingby",
       hours: "Fre 18–23",
       priceNok: 0,
-      vibes: ["Sosial", "Energisk"],
+      vibes: ["Sosialt", "Energisk"],
       blurb: "Gamingklubb for voksne som vil spille sammen i samme rom.",
       about:
         "Vi er en klubb for voksne som liker data- og konsollspill og synes det er morsommere å spille i samme rom. Vi har nettverk, strøm og plass til at alle tar med sitt eget utstyr.",
@@ -772,7 +772,7 @@ export const SOSIALT_B: InterestSeed[] = [
       address: "Frognerparken, 0268 Oslo",
       hours: "Alltid åpent",
       priceNok: 0,
-      vibes: ["Sosial", "Rolig"],
+      vibes: ["Sosialt", "Rolig"],
       blurb: "Stor park med Vigelandsanlegget og lange turveier.",
       about:
         "Oslos store park med Vigelandsanlegget, plener og lange turveier. Fint sted for en lang kveldsrunde med et mobilspill som krever at du går.",

@@ -17,7 +17,7 @@ export const MAT_A: InterestSeed[] = [
       address: "Nydalsveien 30, 0484 Oslo",
       hours: "Ons 18–22",
       priceNok: 150,
-      vibes: ["Sosial", "Livlig"],
+      vibes: ["Sosialt", "Livlig"],
       blurb: "Felles middager med mat fra et nytt land hver gang.",
       about:
         "Vi er en klubb som lager middag sammen hver onsdag, med mat fra et nytt kjøkken hver gang. Den som kan retten, viser resten av oss hvordan den lages.",
@@ -74,7 +74,7 @@ export const MAT_A: InterestSeed[] = [
       address: "Youngstorget, 0181 Oslo",
       hours: "Alltid åpent",
       priceNok: 0,
-      vibes: ["Livlig", "Sosial"],
+      vibes: ["Livlig", "Sosialt"],
       blurb: "Åpent torg i sentrum med restauranter på alle kanter.",
       about:
         "Stort torg midt i sentrum, med restauranter, kafeer og uteservering rundt. Fra lunsj og utover kvelden er det folk her nesten hele tiden.",
@@ -284,7 +284,7 @@ export const MAT_A: InterestSeed[] = [
       address: "Kolbotnveien 30, 1410 Kolbotn",
       hours: "Tor 18–21",
       priceNok: 120,
-      vibes: ["Sosial", "Kreativ"],
+      vibes: ["Sosialt", "Kreativt"],
       blurb: "Matlagingskurs i skolekjøkkenet, for alle nivåer.",
       about:
         "Vi leier skolekjøkkenet på Kolbotn på torsdager og lager mat sammen. Hver kveld har et tema, og alle får prøve seg ved komfyren.",
@@ -334,7 +334,7 @@ export const MAT_A: InterestSeed[] = [
       address: "Tøyenparken, 0578 Oslo",
       hours: "Alltid åpent",
       priceNok: 0,
-      vibes: ["Livlig", "Sosial"],
+      vibes: ["Livlig", "Sosialt"],
       blurb: "Stor park på Tøyen med plener og eget sted for grilling.",
       about:
         "Stor, grønn park på Tøyen med åpne plener, store trær og et eget område for grilling. På varme dager lukter det grillmat over hele parken.",
@@ -542,7 +542,7 @@ export const MAT_A: InterestSeed[] = [
       address: "Lysaker torg 12, 1366 Lysaker",
       hours: "Første fredag i måneden 19–22",
       priceNok: 250,
-      vibes: ["Sosial", "Rolig"],
+      vibes: ["Sosialt", "Rolig"],
       blurb: "Vinklubb som smaker, sammenligner og prater om vin.",
       about:
         "Vi møtes en fredag i måneden og smaker seks viner med et felles tema. Noen kan mye, andre lite, og det er helt greit.",

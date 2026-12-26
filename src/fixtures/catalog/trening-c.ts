@@ -16,7 +16,7 @@ export const TRENING_C: InterestSeed[] = [
       address: "Frognerveien 38A, 0263 Oslo",
       hours: "Man–tor 16–22 · Lør–søn 12–18",
       priceNok: 220,
-      vibes: ["Energisk", "Sosial"],
+      vibes: ["Energisk", "Sosialt"],
       blurb:
         "Dansestudio på Frogner med drop-in-timer i swing, salsa og bachata.",
       about:
@@ -72,7 +72,7 @@ export const TRENING_C: InterestSeed[] = [
       address: "Storgata 7, 3520 Jevnaker",
       hours: "Ons 19–21",
       priceNok: 0,
-      vibes: ["Sosial", "Koselig"],
+      vibes: ["Sosialt", "Koselig"],
       blurb: "Swingklubb på Jevnaker for alle som vil lære å danse swing.",
       about:
         "Klubben samler folk fra hele Hadeland til swing på onsdagene. Vi starter med en time for nye og danser fritt etterpå, til musikk fra trettitallet og nyere.",
@@ -125,7 +125,7 @@ export const TRENING_C: InterestSeed[] = [
       address: "Kyststien, 1337 Sandvika",
       hours: "Alltid åpent",
       priceNok: 0,
-      vibes: ["Livlig", "Sosial"],
+      vibes: ["Livlig", "Sosialt"],
       blurb: "Utescene i Byparken ved Sandvikselva, med benker rundt.",
       about:
         "En liten utescene i Byparken der det er konserter, dans og andre arrangementer. Det er benker, toalett og sykkelparkering i nærheten, og elva renner rett forbi.",
@@ -337,7 +337,7 @@ export const TRENING_C: InterestSeed[] = [
       address: "Sundgata 13D, 2080 Eidsvoll",
       hours: "Man–fre 16–21 · Lør 10–14",
       priceNok: 180,
-      vibes: ["Energisk", "Sosial"],
+      vibes: ["Energisk", "Sosialt"],
       blurb:
         "Kampsportsenter på Sundet med judo, jiu-jitsu og boksing for voksne.",
       about:
@@ -394,7 +394,7 @@ export const TRENING_C: InterestSeed[] = [
       address: "Silovegen 4A, 2150 Årnes",
       hours: "Tir og tor 18–20",
       priceNok: 0,
-      vibes: ["Rolig", "Sosial"],
+      vibes: ["Rolig", "Sosialt"],
       blurb: "Taijilag på Årnes for voksne som vil bevege seg rolig sammen.",
       about:
         "Vi trener taiji, en rolig kampkunst med langsomme bevegelser, to kvelder i uka i en sal på Årnes. De fleste kom for å bli mer bevegelige, og mange har blitt fordi de liker gjengen.",
@@ -447,7 +447,7 @@ export const TRENING_C: InterestSeed[] = [
       address: "Slottsparken, 0010 Oslo",
       hours: "Alltid åpent",
       priceNok: 0,
-      vibes: ["Rolig", "Sosial"],
+      vibes: ["Rolig", "Sosialt"],
       blurb: "Stor park rundt Slottet med plener, gamle trær og skulpturer.",
       about:
         "Parken rundt Slottet har store plener, gamle trær og gangveier med lys. Her er det god plass til å trene rolig om morgenen, og mange tar en runde i parken på vei til jobb.",
@@ -670,7 +670,7 @@ export const TRENING_C: InterestSeed[] = [
       address: "Garderbakken 38, 1900 Fetsund",
       hours: "Man–fre 07–23 · Lør–søn 08–20",
       priceNok: 250,
-      vibes: ["Energisk", "Sosial"],
+      vibes: ["Energisk", "Sosialt"],
       blurb: "Tennishall med tre baner under tak og en kafé ved inngangen.",
       about:
         "Tre baner i en hall som står oppe hele året, med lys som holder til kveldskampene. I kafeen kan du se på mens du venter, og trenerne setter opp kurs for voksne som aldri har spilt.",
@@ -723,7 +723,7 @@ export const TRENING_C: InterestSeed[] = [
       address: "Ingelstun 45, 2022 Gjerdrum",
       hours: "Man og ons 18–21",
       priceNok: 0,
-      vibes: ["Sosial", "Rolig"],
+      vibes: ["Sosialt", "Rolig"],
       blurb:
         "Tennisklubb for voksne i Gjerdrum som vil spille mer og bli kjent med flere.",
       about:

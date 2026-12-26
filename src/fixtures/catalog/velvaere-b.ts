@@ -67,7 +67,7 @@ export const VELVAERE_B: InterestSeed[] = [
       address: "Jernbanegata 6, 1400 Ski",
       hours: "Man 19–20 · Lør 09–10",
       priceNok: 0,
-      vibes: ["Rolig", "Sosial"],
+      vibes: ["Rolig", "Sosialt"],
       blurb: "Frivillig meditasjonsgruppe som sitter sammen to ganger i uka.",
       about:
         "Vi er en liten gruppe som mediterer sammen i et lånt møterom på Ski. Etterpå drikker vi te og snakker om hvordan det gikk.",
@@ -322,7 +322,7 @@ export const VELVAERE_B: InterestSeed[] = [
       address: "Strandveien 2, 1940 Bjørkelangen",
       hours: "Man–fre 07–20 · Lør–søn 09–18",
       priceNok: 120,
-      vibes: ["Koselig", "Sosial"],
+      vibes: ["Koselig", "Sosialt"],
       blurb: "Badehus ved vannet, med garderobe, badstue og kafé.",
       about:
         "Lite badehus ved Bjørkelangen med garderober, en badstue og en kafé med varm drikke. Herfra går du rett ut på bryggen og ned i vannet.",
@@ -373,7 +373,7 @@ export const VELVAERE_B: InterestSeed[] = [
       address: "Nordstrandveien 50, 1163 Oslo",
       hours: "Hver dag 07–08",
       priceNok: 0,
-      vibes: ["Sosial", "Energisk"],
+      vibes: ["Sosialt", "Energisk"],
       blurb: "Badeklubb som bader i fjorden hver morgen, hele året.",
       about:
         "Vi er en klubb som møtes ved fjorden nedenfor Nordstrand og bader sammen hver morgen. Noen svømmer langt, andre tar en dukkert og går rett opp igjen.",
@@ -426,7 +426,7 @@ export const VELVAERE_B: InterestSeed[] = [
       address: "Huk, 0286 Oslo",
       hours: "Alltid åpent",
       priceNok: 0,
-      vibes: ["Livlig", "Sosial"],
+      vibes: ["Livlig", "Sosialt"],
       blurb: "Svaberg og sandstrand ytterst på Bygdøy.",
       about:
         "Badeplass ytterst på Bygdøy, med svaberg, små strender og gressplener mot fjorden. Det er god plass også på travle dager hvis du går litt bortover svabergene.",
@@ -677,7 +677,7 @@ export const VELVAERE_B: InterestSeed[] = [
       address: "Støperiveien 5, 2010 Strømmen",
       hours: "Tir og tor 19–20",
       priceNok: 80,
-      vibes: ["Sosial", "Rolig"],
+      vibes: ["Sosialt", "Rolig"],
       blurb: "Mattepilates i grendehuset, to kvelder i uka.",
       about:
         "Vi er et lag som leier grendehuset på Strømmen og har mattepilates sammen. En av oss har instruktørutdanning, og resten lærer underveis.",
@@ -724,7 +724,7 @@ export const VELVAERE_B: InterestSeed[] = [
       address: "Sofienbergparken, 0552 Oslo",
       hours: "Alltid åpent",
       priceNok: 0,
-      vibes: ["Livlig", "Sosial"],
+      vibes: ["Livlig", "Sosialt"],
       blurb: "Stor park midt på Løkka, med plener og store trær.",
       about:
         "Park mellom Grünerløkka og Sofienberg, med store plener, trær og grusganger. Om sommeren er den full av folk på tepper, om vinteren går folk tur her.",

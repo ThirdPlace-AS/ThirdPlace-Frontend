@@ -56,12 +56,11 @@ describe("Veibeskrivelse", () => {
 
   it("on a place's page and in its map sheet", () => {
     const p1 = placeById("p1")!;
-    // The page has it twice since walk 4 (2026-12-25): the action row under
-    // the title and the button by the address, as Google Maps does; both go
-    // to the same directions.
+    // Once, under the title (walk 4, 2026-12-25, as Google Maps does); the
+    // second button by the address went (info walk C1).
     render(<PlacePage place={p1} onNavigate={jest.fn()} />, { wrapper });
     const onPage = screen.getAllByLabelText(`Veibeskrivelse til ${p1.name}`);
-    expect(onPage).toHaveLength(2);
+    expect(onPage).toHaveLength(1);
     for (const button of onPage) {
       fireEvent.press(button);
       expect(openURL).toHaveBeenLastCalledWith(directionsUrl(p1.coord));
@@ -72,6 +71,6 @@ describe("Veibeskrivelse", () => {
     const inSheet = screen.getAllByLabelText(`Veibeskrivelse til ${p1.name}`);
     expect(inSheet.length).toBeGreaterThan(0);
     fireEvent.press(inSheet[0]!);
-    expect(openURL).toHaveBeenCalledTimes(3);
+    expect(openURL).toHaveBeenCalledTimes(2);
   });
 });

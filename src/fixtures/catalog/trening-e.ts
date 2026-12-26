@@ -72,7 +72,7 @@ export const TRENING_E: InterestSeed[] = [
       address: "Rødskiferveien, 1352 Kolsås",
       hours: "Man og tor 19–21",
       priceNok: 0,
-      vibes: ["Sosial", "Energisk"],
+      vibes: ["Sosialt", "Energisk"],
       blurb: "Svømmeklubb for voksne som vil trene sammen, uansett fart.",
       about:
         "Vi trener i basseng to kvelder i uka, delt i baner etter fart, og tar turer i sjøen når det er varmt nok. Mange begynte på kurs i voksen alder og ble med videre.",
@@ -122,7 +122,7 @@ export const TRENING_E: InterestSeed[] = [
       address: "Kyststien, 1311 Høvikodden",
       hours: "Alltid åpent",
       priceNok: 0,
-      vibes: ["Rolig", "Sosial"],
+      vibes: ["Rolig", "Sosialt"],
       blurb:
         "Badestrand ytterst på Høvikodden, like ved Henie Onstad kunstsenter.",
       about:
@@ -399,7 +399,7 @@ export const TRENING_E: InterestSeed[] = [
       address: "Lillestrømveien, 1912 Enebakk",
       hours: "Man og ons 18–20",
       priceNok: 0,
-      vibes: ["Sosial", "Energisk"],
+      vibes: ["Sosialt", "Energisk"],
       blurb: "Treningslag i Enebakk for voksne som vil bli sterkere sammen.",
       about:
         "Vi trener styrke i en gammel gymsal i Enebakk to kvelder i uka, med vekter, kettlebells og egen kroppsvekt. Ingen konkurrerer, men alle skriver ned løftene sine og heier på hverandre.",
@@ -449,7 +449,7 @@ export const TRENING_E: InterestSeed[] = [
       address: "Myrabakken, 1386 Asker",
       hours: "Alltid åpent",
       priceNok: 0,
-      vibes: ["Energisk", "Sosial"],
+      vibes: ["Energisk", "Sosialt"],
       blurb: "Utendørs treningspark på Risenga, ved siden av kunstisbanen.",
       about:
         "En treningspark ute på Risenga, med kunstisbanen og en cricketbane like ved. Det går gang- og sykkelveier rundt, og mange tar en økt her før eller etter en løpetur.",

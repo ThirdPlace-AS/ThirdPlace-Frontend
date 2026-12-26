@@ -16,7 +16,7 @@ export const TRENING_B: InterestSeed[] = [
       address: "Skyttaveien 2, 1481 Hagan",
       hours: "Man–fre 07–23 · Lør–søn 08–22",
       priceNok: 200,
-      vibes: ["Energisk", "Sosial"],
+      vibes: ["Energisk", "Sosialt"],
       blurb: "Padelhall med seks baner og racketer du kan låne.",
       about:
         "Seks innendørs baner, en liten kafé med utsikt over banene og et eget opplegg for dem som aldri har holdt en padelracket. Mange kommer alene, så det er lett å finne en makker.",
@@ -65,7 +65,7 @@ export const TRENING_B: InterestSeed[] = [
       address: "Øvre Rælingsveg, 2008 Fjerdingby",
       hours: "Tor 18–20 · Lør 10–14",
       priceNok: 0,
-      vibes: ["Sosial", "Energisk"],
+      vibes: ["Sosialt", "Energisk"],
       blurb: "Padelklubb for folk i Rælingen som vil spille med noen nye.",
       about:
         "Vi er en gjeng fra Rælingen som spiller padel sammen og setter opp kamper på tvers av nivå. Klubben leier baner på Hagan, og ingen står på sidelinja den første kvelden.",
@@ -115,7 +115,7 @@ export const TRENING_B: InterestSeed[] = [
       address: "Griffenfeldts gate, 0460 Oslo",
       hours: "Alltid åpent",
       priceNok: 0,
-      vibes: ["Livlig", "Sosial"],
+      vibes: ["Livlig", "Sosialt"],
       blurb: "Park på Sagene med en padelbane ute, basketbane og plen.",
       about:
         "Liten park med en utendørs padelbane, en basketbane og plen å sitte på. Banen er gratis å bruke, og på fine kvelder er det ofte noen som venter med racket i hånda.",
@@ -334,7 +334,7 @@ export const TRENING_B: InterestSeed[] = [
       address: "Skårersletta 54, 1473 Lørenskog",
       hours: "Tir 18–20 · Søn 10–13",
       priceNok: 0,
-      vibes: ["Sosial", "Rolig"],
+      vibes: ["Sosialt", "Rolig"],
       blurb: "Sykkelklubb for folk som vil sykle sammen uten å trene til ritt.",
       about:
         "Vi sykler sammen på grus og asfalt rundt Lørenskog, i et tempo der alle henger med. Klubben har noen sykler å låne ut, og vi lærer gjerne bort hvordan du lapper en slange.",
@@ -654,7 +654,7 @@ export const TRENING_B: InterestSeed[] = [
       address: "Bryggeveien 64, 3470 Slemmestad",
       hours: "Ons 18–20 · Søn 10–13",
       priceNok: 0,
-      vibes: ["Sosial", "Rolig"],
+      vibes: ["Sosialt", "Rolig"],
       blurb: "Padlelag på Slemmestad som padler brett sammen hele året.",
       about:
         "Vi padler fra brygga på Slemmestad, langs land og tilbake, og legger turen etter hvem som er med. Om vinteren padler vi i tørrdrakt og drikker kaffen inne etterpå.",
@@ -707,7 +707,7 @@ export const TRENING_B: InterestSeed[] = [
       address: "Langoddveien, 1367 Snarøya",
       hours: "Alltid åpent",
       priceNok: 0,
-      vibes: ["Rolig", "Sosial"],
+      vibes: ["Rolig", "Sosialt"],
       blurb:
         "Odde ytterst på Fornebu med badeplass, benker og utsikt over fjorden.",
       about:

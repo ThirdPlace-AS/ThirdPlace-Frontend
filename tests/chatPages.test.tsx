@@ -205,7 +205,7 @@ describe("a group made in this session (0470)", () => {
     const members = membersOf(chatById(chatId)!);
     expect(members).toHaveLength(1);
     expect(members[0]!.person.name).toBe(me.name);
-    expect(members[0]!.role).toBe("Vert · Admin");
+    expect(members[0]!.role).toBe("Vert");
 
     mockChatId = chatId;
     render(<ChatInfoScreen />, { wrapper });

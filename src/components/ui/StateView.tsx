@@ -110,6 +110,8 @@ export function EmptyState(props: Omit<StateViewProps, "tone">) {
   return <StateView {...props} tone="muted" />;
 }
 
+/** An error with a way out: given `onAction` alone, its button says
+ *  «Prøv igjen», the retry every error screen offers. */
 export function ErrorState(
   props: Omit<StateViewProps, "tone" | "icon"> & { icon?: IconName },
 ) {
@@ -117,6 +119,9 @@ export function ErrorState(
     <StateView
       {...props}
       icon={props.icon ?? "alert-circle-outline"}
+      actionLabel={
+        props.actionLabel ?? (props.onAction ? "Prøv igjen" : undefined)
+      }
       tone="danger"
     />
   );

@@ -450,11 +450,13 @@ export function AvailabilitySection({ exp }: { exp: MockExperience }) {
           <Text variant="label">Se alle tider</Text>
         </Pressable>
         {/* Phase 16: the chosen time (or the next one) in the phone's
-            calendar app. */}
-        <AddToCalendarLink
-          exp={exp}
-          session={sessions.find((s) => s.id === chosenId) ?? sessions[0]}
-        />
+            calendar app; once you're in, «Du er med» has it (info walk C2). */}
+        {user === "joined" && !isGuest ? null : (
+          <AddToCalendarLink
+            exp={exp}
+            session={sessions.find((s) => s.id === chosenId) ?? sessions[0]}
+          />
+        )}
       </View>
       <SessionPicker
         exp={exp}

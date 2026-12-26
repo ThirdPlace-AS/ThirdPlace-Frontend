@@ -250,7 +250,7 @@ export const KULTUR_A: InterestSeed[] = [
       address: "Øvre Kronavei, 1912 Enebakk",
       hours: "Man 19–22",
       priceNok: 0,
-      vibes: ["Sosial", "Koselig"],
+      vibes: ["Sosialt", "Koselig"],
       blurb:
         "Jazzklubb i Enebakk for voksne som spiller, eller bare liker å høre på.",
       about:
@@ -302,7 +302,7 @@ export const KULTUR_A: InterestSeed[] = [
       address: "Rådhusgata, 0160 Oslo",
       hours: "Alltid åpent",
       priceNok: 0,
-      vibes: ["Sosial", "Rolig"],
+      vibes: ["Sosialt", "Rolig"],
       blurb:
         "Gressbakken nedenfor Akershus festning, med benker og utsikt mot fjorden.",
       about:
@@ -507,7 +507,7 @@ export const KULTUR_A: InterestSeed[] = [
       address: "Furusethgata, 2050 Jessheim",
       hours: "Tor 18–00 · Fre–lør 18–02",
       priceNok: 250,
-      vibes: ["Livlig", "Sosial"],
+      vibes: ["Livlig", "Sosialt"],
       blurb:
         "Liten konsertscene på Jessheim med band i helgene og akustiske kvelder.",
       about:
@@ -561,7 +561,7 @@ export const KULTUR_A: InterestSeed[] = [
       address: "Reinsdyrvegen, 2030 Nannestad",
       hours: "Ons 19–21",
       priceNok: 0,
-      vibes: ["Sosial", "Koselig"],
+      vibes: ["Sosialt", "Koselig"],
       blurb:
         "Frivillig forening i Nannestad som setter opp konserter med lokale artister.",
       about:
@@ -613,7 +613,7 @@ export const KULTUR_A: InterestSeed[] = [
       address: "Clemensalmenningen, 0191 Oslo",
       hours: "Alltid åpent",
       priceNok: 0,
-      vibes: ["Rolig", "Sosial"],
+      vibes: ["Rolig", "Sosialt"],
       blurb:
         "Stor park i Gamlebyen med ruiner fra middelalderen og en åpen gressplen.",
       about:

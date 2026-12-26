@@ -2,14 +2,18 @@
 // lacked. A failed photo ends its loading and shows a fallback, a failed
 // avatar falls back to initials, toasts say success or error, and rows,
 // fields, follow/save buttons and segmented controls can be disabled or busy.
-import { describe, expect, it, jest } from "@jest/globals";
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import { afterEach, describe, expect, it, jest } from "@jest/globals";
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { Image } from "expo-image";
 import { ActivityIndicator } from "react-native";
+import { SafeAreaProvider } from "react-native-safe-area-context";
 
+import { OFFLINE_LABEL, OfflineBanner } from "@/components/OfflineBanner";
 import { ToastCard } from "@/components/Toast";
+import { setOnline } from "@/lib/network";
 import {
   Avatar,
+  ErrorState,
   FollowButton,
   HeartToggle,
   Input,
@@ -116,5 +120,75 @@ describe("disabled and busy", () => {
     );
     fireEvent.press(screen.getByRole("radio", { name: "Nei" }));
     expect(onChange).not.toHaveBeenCalled();
+  });
+});
+
+describe("offline and error states", () => {
+  afterEach(() => act(() => setOnline(true)));
+
+  it("shows the offline pill only while there is no network", () => {
+    render(
+      <SafeAreaProvider
+        initialMetrics={{
+          frame: { x: 0, y: 0, width: 390, height: 844 },
+          insets: { top: 47, left: 0, right: 0, bottom: 34 },
+        }}
+      >
+        <OfflineBanner />
+      </SafeAreaProvider>,
+    );
+    expect(screen.queryByText(OFFLINE_LABEL)).toBeNull();
+    act(() => setOnline(false));
+    expect(screen.getByText(OFFLINE_LABEL)).toBeTruthy();
+    act(() => setOnline(true));
+    expect(screen.queryByText(OFFLINE_LABEL)).toBeNull();
+  });
+
+  it("gives an error with only an action the retry label", () => {
+    const onAction = jest.fn();
+    render(<ErrorState title="Noe gikk galt" onAction={onAction} />);
+    fireEvent.press(screen.getByText("Prøv igjen"));
+    expect(onAction).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("Input counter", () => {
+  it("counts a multiline field with a limit and warns at the limit", () => {
+    const { rerender } = render(
+      <Input
+        label="Melding"
+        multiline
+        maxLength={10}
+        value="Hei"
+        onChangeText={() => {}}
+      />,
+    );
+    expect(
+      screen.getByText("3/10", { includeHiddenElements: true }),
+    ).toBeTruthy();
+    expect(screen.getByLabelText("Melding").props.accessibilityHint).toBe(
+      "3 av 10 tegn",
+    );
+    rerender(
+      <Input
+        label="Melding"
+        multiline
+        maxLength={10}
+        value="0123456789"
+        onChangeText={() => {}}
+      />,
+    );
+    expect(
+      screen.getByText("10/10", { includeHiddenElements: true }),
+    ).toBeTruthy();
+  });
+
+  it("leaves a single-line field without the count unless asked", () => {
+    render(
+      <Input label="Navn" maxLength={40} value="Ola" onChangeText={() => {}} />,
+    );
+    expect(
+      screen.queryByText("3/40", { includeHiddenElements: true }),
+    ).toBeNull();
   });
 });

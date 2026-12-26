@@ -17,7 +17,7 @@ export const NATUR_B: InterestSeed[] = [
       address: "Solheimveien 72, 1473 Lørenskog",
       hours: "Tir–fre 12–18 · Lør 11–15",
       priceNok: 300,
-      vibes: ["Rolig", "Sosial"],
+      vibes: ["Rolig", "Sosialt"],
       blurb: "Liten butikk med teleskoper, kikkerter og stjernekart.",
       about:
         "Her kan du se på teleskoper før du kjøper, og få hjelp til å finne et som passer der du bor. Butikken har også kikkerter, stjernekart og bøker, og leier ut teleskoper for en helg.",
@@ -73,7 +73,7 @@ export const NATUR_B: InterestSeed[] = [
       address: "Brekkeveien 14, 1430 Ås",
       hours: "Tor 19–22",
       priceNok: 0,
-      vibes: ["Rolig", "Sosial"],
+      vibes: ["Rolig", "Sosialt"],
       blurb: "Amatørastronomer som kikker, fotograferer og forteller.",
       about:
         "Vi er en klubb for alle som liker å se opp. Medlemmene har med egne teleskoper på torsdagskveldene, og vi deler gjerne. Når det er overskyet, holder noen et kort foredrag inne i stedet.",
@@ -398,7 +398,7 @@ export const NATUR_B: InterestSeed[] = [
       address: "Rosenbergveien 5, 0963 Oslo",
       hours: "Man 18–20",
       priceNok: 0,
-      vibes: ["Sosial", "Kreativ"],
+      vibes: ["Sosialt", "Kreativt"],
       blurb: "Frivillige som hjelper deg å fikse klær, sykler og småting.",
       about:
         "Ta med det som er ødelagt, så prøver vi å fikse det sammen med deg. Vi har symaskiner, sykkelverktøy og folk som kan litt av hvert. Målet er at du lærer nok til å klare det selv neste gang.",
@@ -454,7 +454,7 @@ export const NATUR_B: InterestSeed[] = [
       address: "Jordalgata, 0657 Oslo",
       hours: "Alltid åpent",
       priceNok: 0,
-      vibes: ["Rolig", "Sosial"],
+      vibes: ["Rolig", "Sosialt"],
       blurb: "Bekken renner åpent forbi benker og en grillplass på Jordal.",
       about:
         "Store deler av Hovinbekken går i rør, men her på Jordal renner den åpent et stykke. Langs vannet står det benker, og det er en grillplass like ved.",
@@ -672,7 +672,7 @@ export const NATUR_B: InterestSeed[] = [
       address: "Arendalsgata 11, 0465 Oslo",
       hours: "Hver dag 9–18",
       priceNok: 150,
-      vibes: ["Koselig", "Sosial"],
+      vibes: ["Koselig", "Sosialt"],
       blurb: "Kafé der hunden er like velkommen som deg.",
       about:
         "Liten kafé med vannskåler ved døra og hundekjeks bak disken. Det er plass til hunder ved bordene, og på hverdager er det ofte rolig nok til at valper kan venne seg til folk og lyder.",
@@ -728,7 +728,7 @@ export const NATUR_B: InterestSeed[] = [
       address: "Runnivegen 12, 2150 Årnes",
       hours: "Tir 18–21 · Lør 10–14",
       priceNok: 0,
-      vibes: ["Sosial", "Energisk"],
+      vibes: ["Sosialt", "Energisk"],
       blurb: "Hundeeiere som trener, går tur og lærer av hverandre.",
       about:
         "Vi er en klubb for hundeeiere på Romerike. Vi trener hverdagslydighet og agility på treningsbanen, går turer sammen og hjelper nye hundeeiere i gang.",
@@ -781,7 +781,7 @@ export const NATUR_B: InterestSeed[] = [
       address: "Oppegårdveien, 1406 Ski",
       hours: "Alltid åpent",
       priceNok: 0,
-      vibes: ["Sosial", "Energisk"],
+      vibes: ["Sosialt", "Energisk"],
       blurb: "Inngjerdet hundepark ved Oppegårdveien.",
       about:
         "Et inngjerdet område der hundene kan leke med hverandre mens eierne prater. Det går stier i nærheten hvis dere vil gå en runde etterpå.",
@@ -1001,7 +1001,7 @@ export const NATUR_B: InterestSeed[] = [
       address: "Hagaløkkveien 24, 1384 Asker",
       hours: "Ons 17–20 · Lør 10–14",
       priceNok: 0,
-      vibes: ["Rolig", "Sosial"],
+      vibes: ["Rolig", "Sosialt"],
       blurb: "Felleshage der medlemmene dyrker grønnsaker, urter og blomster.",
       about:
         "Vi har parseller, et felles drivhus og et redskapsskur der alle kan låne utstyr. På onsdager og lørdager er det alltid noen i hagen som gjerne svarer på spørsmål.",
@@ -1051,7 +1051,7 @@ export const NATUR_B: InterestSeed[] = [
       address: "Bestemors allé, 0754 Oslo",
       hours: "Alltid åpent",
       priceNok: 0,
-      vibes: ["Rolig", "Sosial"],
+      vibes: ["Rolig", "Sosialt"],
       blurb: "Nabolagshage ved Mærradalsbekken på Voksen.",
       about:
         "En hage der naboene dyrker sammen i felles bed. Mærradalsbekken renner like ved, og det går stier langs vannet.",

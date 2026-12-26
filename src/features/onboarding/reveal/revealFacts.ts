@@ -387,7 +387,7 @@ function asks(n: RevealStepId, g: Gate, input: RevealInput): Ask[] {
         chip: () => "Vibe: rolig",
       });
     if (a.persona === "Ekstrovert") {
-      const V = ["Livlig", "Sosial", "Sosialt"];
+      const V = ["Livlig", "Sosialt"];
       const hit = (it: RevealItem) => V.find((v) => vibesOf(it).includes(v));
       out.push({
         test: (it) => hit(it) != null,

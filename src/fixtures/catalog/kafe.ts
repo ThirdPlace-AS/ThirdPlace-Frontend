@@ -15,7 +15,7 @@ export const KAFE: InterestSeed[] = [
       address: "Oslo gate 21, 0192 Oslo",
       hours: "Tor 18–21 · Lør 11–14",
       priceNok: 0,
-      vibes: ["Sosial", "Rolig"],
+      vibes: ["Sosialt", "Rolig"],
       blurb: "Kaffeklubb som brygger, smaker og prater i Gamlebyen.",
       about:
         "Vi er en gjeng som liker god filterkaffe og møtes for å smake og brygge sammen. Ta med bønner du vil dele, eller bare kom og smak.",
@@ -242,7 +242,7 @@ export const KAFE: InterestSeed[] = [
       address: "Skårersletta 40, 1473 Lørenskog",
       hours: "Ons 18–21",
       priceNok: 0,
-      vibes: ["Sosial", "Koselig"],
+      vibes: ["Sosialt", "Koselig"],
       blurb: "Hjemmebakere som deler surdeig, oppskrifter og ovn.",
       about:
         "Vi låner et skolekjøkken på onsdager og baker sammen. Nye får en klatt surdeig med hjem første gang.",
@@ -565,7 +565,7 @@ export const KAFE: InterestSeed[] = [
       address: "Moerveien 8, 1430 Ås",
       hours: "Søn 14–17",
       priceNok: 0,
-      vibes: ["Rolig", "Sosial"],
+      vibes: ["Rolig", "Sosialt"],
       blurb: "Forening for alle som liker te og en god samtale.",
       about:
         "Vi møtes på søndager, brygger te fra ulike land og snakker om alt mulig. Mange er studenter fra universitetet, andre har bodd på Ås hele livet.",
