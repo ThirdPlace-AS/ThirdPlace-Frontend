@@ -43,9 +43,8 @@ import type {
 // places «4,5 · 2»), so ratings could not tell items apart (info walk
 // 2026-12-26 D1). A fixed rule per item spreads them: keep, raise the 4s,
 // lower one 5, or lower every 5. A text only ever loses a star (its words
-// stay true at 4) or gains one where it was a 4; every review stays (the
-// coverage test keeps 2 per place, 3 per experience) and nothing is written
-// new. MOCK, BLOCKED_CONTRACT_GAP.
+// stay true at 4) or gains one where it was a 4; every seed review stays
+// here (varyReviews below then sets the count). MOCK, BLOCKED_CONTRACT_GAP.
 function spreadReviews<T extends { rating: number }>(
   id: string,
   list: readonly T[],
@@ -64,6 +63,115 @@ function spreadReviews<T extends { rating: number }>(
     default:
       return out;
   }
+}
+
+// Every item had the same number of reviews (places 2, experiences 3), so a
+// count told nothing apart (info walk 2026-12-26, left over). A fixed rule
+// per item varies them: about one in six keeps only its first review (and
+// shows «Ny»), one in six keeps its own, and the rest gain one to four short
+// reviews from a shared pool, written to hold for any place or any
+// experience (no product, price, hour or rule named). Reviewers are made-up
+// «First L.» names, never a `people` name. MOCK, BLOCKED_CONTRACT_GAP.
+type PoolReview = readonly [rating: number, text: string];
+
+const PLACE_POOL: readonly PoolReview[] = [
+  [5, "Koselig stemning og hyggelige folk. Kommer gjerne tilbake."],
+  [4, "Fint sted å stikke innom. Kan bli litt fullt."],
+  [5, "Et av favorittstedene mine i nærområdet."],
+  [4, "Lett å finne fram, og vi ble godt tatt imot."],
+  [5, "Tok med to venner hit, og alle ville komme igjen."],
+  [3, "Helt greit, men ikke noe jeg går ut av min vei for."],
+  [4, "God plass og rolig nok til å prate."],
+  [5, "Akkurat sånn et nabolagssted skal være."],
+  [4, "Hyggelig, men jeg skulle ønske jeg hadde funnet det før."],
+  [5, "Var her første gang i går, er allerede tilbake."],
+  [4, "Trivelig, og lett å komme til med kollektivt."],
+  [3, "Litt bråkete da vi var der, ellers fint."],
+  [5, "Alltid en god opplevelse å komme hit."],
+  [4, "Bra sted å møte noen for første gang."],
+];
+
+const EXPERIENCE_POOL: readonly PoolReview[] = [
+  [5, "Godt organisert, og verten fikk alle til å føle seg velkomne."],
+  [4, "Hyggelig gjeng. Gikk litt fort, ville gjerne hatt mer tid."],
+  [5, "Møtte nye folk og fikk lyst til å bli med igjen."],
+  [3, "Greit, men gruppen ble litt stor for min smak."],
+  [5, "Akkurat passe tempo og god stemning hele veien."],
+  [4, "Kom alene og gikk hjem med to nye bekjente."],
+  [5, "Verten var flink til å ta med alle i samtalen."],
+  [4, "Fin opplevelse. Litt vanskelig å finne møtestedet."],
+  [5, "Lavterskel og hyggelig. Anbefales."],
+  [4, "God stemning, men startet noen minutter sent."],
+  [5, "Det beste jeg har vært med på på lenge."],
+  [3, "Hyggelig nok, men ikke helt det jeg ventet."],
+  [5, "Følte meg velkommen fra første minutt."],
+  [4, "Trivelig, og lett å komme i prat med folk."],
+];
+
+const POOL_NAMES = [
+  "Ingrid S.",
+  "Henrik L.",
+  "Amira H.",
+  "Jonas B.",
+  "Sofie R.",
+  "Eirik M.",
+  "Leah T.",
+  "Kristian N.",
+  "Ylva D.",
+  "Omar F.",
+  "Tuva G.",
+  "Sander J.",
+  "Hedda P.",
+  "Mikkel A.",
+  "Nora V.",
+  "Fredrik E.",
+  "Selma K.",
+  "Viktor O.",
+] as const;
+
+const POOL_WHEN = [
+  "5 dager siden",
+  "1 uke siden",
+  "3 uker siden",
+  "1 måned siden",
+  "2 måneder siden",
+  "3 måneder siden",
+] as const;
+
+/** −1: keep only the first review; 0: keep them; n: add n from the pool. */
+export function reviewCountChange(id: string): number {
+  const k = seedHash(`${id}:count`) % 6;
+  return k === 0 ? -1 : k === 1 ? 0 : k - 1;
+}
+
+/** The item's own reviews, cut to one or grown from the pool. */
+function varyReviews<T extends { rating: number }>(
+  id: string,
+  list: T[],
+  pool: readonly PoolReview[],
+  extra: (r: {
+    author: string;
+    rating: number;
+    when: string;
+    text: string;
+  }) => T,
+): T[] {
+  const change = reviewCountChange(id);
+  if (change < 0) return list.slice(0, 1);
+  const start = seedHash(`${id}:pool`) % pool.length;
+  const added: T[] = [];
+  for (let i = 0; i < change; i += 1) {
+    const [rating, text] = pool[(start + i) % pool.length]!;
+    added.push(
+      extra({
+        author: POOL_NAMES[(seedHash(id) + i * 7) % POOL_NAMES.length]!,
+        rating,
+        when: POOL_WHEN[(seedHash(`${id}:when`) + i) % POOL_WHEN.length]!,
+        text,
+      }),
+    );
+  }
+  return [...list, ...added];
 }
 
 export type Catalog = {
@@ -253,14 +361,19 @@ export function buildCatalog(
       languages: p.languages ?? ["norsk", "engelsk"],
     };
     out.places.push(place);
-    spreadReviews(
+    varyReviews(
       id,
-      p.reviews.map(([author, rating, when, text]) => ({
-        author,
-        rating,
-        when,
-        text,
-      })),
+      spreadReviews(
+        id,
+        p.reviews.map(([author, rating, when, text]) => ({
+          author,
+          rating,
+          when,
+          text,
+        })),
+      ),
+      PLACE_POOL,
+      (r) => r,
     ).forEach((r, i) => {
       const rid = `r-${id}-${i + 1}`;
       // Where the reviewer lives, near the place (info walk D2).
@@ -405,15 +518,20 @@ export function buildCatalog(
           isHost: true,
         },
       ];
-      spreadReviews(
+      varyReviews(
         id,
-        e.reviews.map(([author, area, rating, when, text]) => ({
-          author,
-          area,
-          rating,
-          when,
-          text,
-        })),
+        spreadReviews(
+          id,
+          e.reviews.map(([author, area, rating, when, text]) => ({
+            author,
+            area,
+            rating,
+            when,
+            text,
+          })),
+        ),
+        EXPERIENCE_POOL,
+        (r) => ({ ...r, area: reviewerArea(at, `${id}:${r.author}`) }),
       ).forEach((r, i) =>
         out.experienceReviews.push({
           id: `er-${id}-${i + 1}`,

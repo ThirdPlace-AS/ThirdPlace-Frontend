@@ -7,6 +7,7 @@ import path from "path";
 
 import { describe, expect, it } from "@jest/globals";
 
+import { reviewCountChange } from "@/fixtures/catalog/build";
 import { RESTAURANTS } from "@/fixtures/catalog/restaurants";
 import { SEEDS } from "@/fixtures/catalog/seeds";
 import { INTERESTS, interestById } from "@/fixtures/catalog/interests";
@@ -23,6 +24,7 @@ import {
   groups,
   inCoverage,
   messagesForChat,
+  people,
   placeById,
   places,
   reviewsForExperience,
@@ -92,12 +94,36 @@ describe("every interest has the full set", () => {
   });
 });
 
+// Info walk 2026-12-26: every place had 2 reviews and every experience 3.
+describe("review counts vary", () => {
+  it("cuts some to one, keeps some and grows the rest", () => {
+    const counts = [...catPlaces.map((p) => reviewsForPlace(p.id).length)];
+    const expCounts = catExperiences.map(
+      (e) => reviewsForExperience(e.id).length,
+    );
+    for (const list of [counts, expCounts]) {
+      expect(list.filter((n) => n === 1).length).toBeGreaterThan(10);
+      expect(new Set(list).size).toBeGreaterThanOrEqual(5);
+    }
+    for (const p of catPlaces)
+      if (reviewCountChange(p.id) < 0)
+        expect(reviewsForPlace(p.id)).toHaveLength(1);
+  });
+
+  it("names pool reviewers apart from the people rows", () => {
+    const names = new Set(people.map((p) => p.name));
+    for (const p of catPlaces)
+      for (const r of reviewsForPlace(p.id))
+        expect(names.has(r.author)).toBe(false);
+  });
+});
+
 describe("catalogue items carry full data", () => {
   it.each(catPlaces.map((p) => [p.id, p] as const))("place %s", (_id, p) => {
     const photos = photosForPlace(p);
     expect(new Set(photos).size).toBeGreaterThanOrEqual(2);
     for (const k of photos) expect(LIBRARY[k]).toBeDefined();
-    expect(reviewsForPlace(p.id).length).toBeGreaterThanOrEqual(2);
+    expect(reviewsForPlace(p.id).length).toBeGreaterThanOrEqual(1);
     const chat = chatForPlace(p.id);
     expect(chat?.member).toBe(false);
     expect(messagesForChat(chat!.id).length).toBeGreaterThanOrEqual(2);
@@ -115,7 +141,7 @@ describe("catalogue items carry full data", () => {
     (_id, e) => {
       expect(new Set(e.photos).size).toBeGreaterThanOrEqual(2);
       expect(e.itinerary.length).toBeGreaterThanOrEqual(3);
-      expect(reviewsForExperience(e.id).length).toBeGreaterThanOrEqual(3);
+      expect(reviewsForExperience(e.id).length).toBeGreaterThanOrEqual(1);
       const chat = chatForExperience(e.id);
       expect(chat?.member).toBe(false);
       expect(messagesForChat(chat!.id).length).toBeGreaterThanOrEqual(2);
