@@ -12,6 +12,7 @@ import { View } from "react-native";
 
 import { Gallery } from "@/components/map/Gallery";
 import { AccountHeader } from "@/components/profile/AccountHeader";
+import { ShareButton } from "@/features/entity/ShareButton";
 import { MomentsRow } from "@/components/stories/StoryRows";
 import { ListRow, Text } from "@/components/ui";
 import {
@@ -42,7 +43,16 @@ export default function CommunityScreen() {
 
   return (
     <EntityPage
-      title={com?.name ?? "Fellesskap"}
+      // The name is in the account header just below (review 2026-12-19,
+      // Detail #16); the bar says what kind of page it is and offers Del.
+      title="Fellesskap"
+      trailing={
+        com ? (
+          <ShareButton
+            message={`${com.name} på ThirdPlace: thirdplace.app/community/${com.id}`}
+          />
+        ) : undefined
+      }
       missing={com ? undefined : "Fant ikke fellesskapet"}
     >
       {() =>

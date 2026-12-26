@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
-import { ScrollView, View } from "react-native";
+import { AccessibilityInfo, ScrollView, View } from "react-native";
 
 import {
   FadeSwap,
@@ -32,7 +32,12 @@ import { switchToBusiness } from "@/lib/activeAccount";
 import { updateMyProfile } from "@/lib/myProfile";
 import { hasSignInReturn, rememberSignInReturn } from "@/lib/signInReturn";
 import { startSession } from "@/lib/startSession";
-import { markOnboarded, setSignupEmail } from "@/lib/signupProgress";
+import { emailError } from "@/lib/emailShape";
+import {
+  deferUntilAccount,
+  markOnboarded,
+  setSignupEmail,
+} from "@/lib/signupProgress";
 import { useConfirmLeave } from "@/lib/useConfirmLeave";
 import { useStepBack } from "@/lib/useStepBack";
 
@@ -105,6 +110,11 @@ export default function BusinessOnboarding() {
   const [step, setStep] = useState(first); // 1 = the shared role step
   // A step's keyboard closes with it (review 2026-11-18 O1: the numeric
   // keyboard from Fødselsdag stayed open on the next steps).
+  // The button always takes the tap and names what is missing (whole-app
+  // review 2026-12-19, onboarding/auth #2); the lines show once pressed.
+  // Kept per step, so a new step starts without them.
+  const [triedStep, setTriedStep] = useState<number | null>(null);
+  const tried = triedStep === step;
   useEffect(() => {
     dismissKeyboard();
   }, [step]);
@@ -147,17 +157,27 @@ export default function BusinessOnboarding() {
 
   const underage =
     birthday.length === 10 && age.status === "underage" ? true : false;
-  const can =
+  const ownerErr = owner.trim() ? "" : "Skriv inn navnet ditt."; // [F]
+  const orgErr =
+    enterprise && org.trim().length < 2 ? "Skriv inn organisasjonsnavnet." : ""; // [F]
+  const birthdayErr =
+    age.status === "ok" || age.status === "underage"
+      ? ""
+      : "Skriv inn fødselsdagen din som dd.mm.åååå."; // [F]
+  const mailErr = emailError(email, true);
+  const missing =
     step === 2
-      ? owner.trim().length > 0 &&
-        (!enterprise || org.trim().length > 1) &&
-        email.includes("@") &&
-        (age.status === "ok" || age.status === "underage")
+      ? ownerErr || orgErr || birthdayErr || mailErr
       : step === 3
-        ? name.trim().length > 1 && category !== null
-        : step === 4
-          ? area !== null
-          : true;
+        ? name.trim().length > 1
+          ? category
+            ? ""
+            : "Velg en kategori." // [F]
+          : "Skriv inn navnet." // [F]
+        : step === 4 && area === null
+          ? "Velg et område." // [F]
+          : "";
+  const shown = (e: string) => (tried && e ? e : undefined);
 
   const back = () => (step === first ? router.back() : setStep((s) => s - 1));
   // System back goes to the step before, like the header ← (0454).
@@ -173,6 +193,11 @@ export default function BusinessOnboarding() {
     tags.length > 0;
   const leave = useConfirmLeave(!blocked && filled);
   const next = () => {
+    if (missing) {
+      setTriedStep(step);
+      AccessibilityInfo.announceForAccessibility(missing);
+      return;
+    }
     if (step === 2 && age.status === "underage") {
       setBlocked(true);
       return;
@@ -181,26 +206,37 @@ export default function BusinessOnboarding() {
       setStep((s) => s + 1);
       return;
     }
-    const id = createOwnBusiness({ name, category, about, street, area });
     leave.allowLeave();
     if (adding) {
+      createOwnBusiness({ name, category, about, street, area });
       // Lokasjoner: back to the list, which now shows it.
       router.back();
       setTimeout(() => showToast(confirmToast.locationAdded), 250);
       return;
     }
-    if (enterprise) setOrganization(org);
-    // The owner is the person behind the account: their name and age, and
-    // nothing of the demo person's (0637/0638).
-    updateMyProfile({
-      name: owner.trim(),
-      ...(age.status === "ok" ? { age: age.age } : {}),
-      bio: "",
-      languages: "",
-      interests: [],
-      avatar: null,
+    // Nothing is written until the account exists (whole-app review
+    // 2026-12-19, onboarding/auth #1): a guest who leaves keeps no business,
+    // and Fortsett pressed twice after going back makes one, not two. Runs
+    // after the code (or at once when the account came first).
+    const ownerName = owner.trim();
+    const ownerAge = age.status === "ok" ? age.age : undefined;
+    const draft = { name, category, about, street, area };
+    const orgName = enterprise ? org : null;
+    deferUntilAccount(() => {
+      const id = createOwnBusiness(draft);
+      if (orgName !== null) setOrganization(orgName);
+      // The owner is the person behind the account: their name and age, and
+      // nothing of the demo person's (0637/0638).
+      updateMyProfile({
+        name: ownerName,
+        ...(ownerAge !== undefined ? { age: ownerAge } : {}),
+        bio: "",
+        languages: "",
+        interests: [],
+        avatar: null,
+      });
+      switchToBusiness(id);
     });
-    switchToBusiness(id);
     // The session lands in the business's Arbeidsflate (its «Kom i gang»
     // starts with Verifiser bedriften), unless a guest's own spot waits.
     if (!hasSignInReturn()) rememberSignInReturn("/workspace");
@@ -249,6 +285,7 @@ export default function BusinessOnboarding() {
                   placeholder="Fornavn Etternavn"
                   value={owner}
                   onChangeText={setOwner}
+                  error={shown(ownerErr)}
                 />
                 {enterprise ? (
                   <Input
@@ -256,6 +293,7 @@ export default function BusinessOnboarding() {
                     placeholder="F.eks. Byens Kaffe AS"
                     value={org}
                     onChangeText={setOrg}
+                    error={shown(orgErr)}
                   />
                 ) : null}
                 <View className="gap-1">
@@ -266,6 +304,7 @@ export default function BusinessOnboarding() {
                     value={birthday}
                     onChangeText={(t) => setBirthday(formatBirthdayInput(t))}
                     maxLength={10}
+                    error={shown(birthdayErr)}
                   />
                   <Text variant="caption" tone={underage ? "danger" : "muted"}>
                     Du må være minst 18 år for å administrere en bedrift.
@@ -277,6 +316,7 @@ export default function BusinessOnboarding() {
                   type="email"
                   value={email}
                   onChangeText={setEmail}
+                  error={shown(mailErr)}
                 />
               </Shell>
             ) : null}
@@ -499,10 +539,19 @@ export default function BusinessOnboarding() {
         </FadeSwap>
 
         <StickyFooter>
+          {tried && missing && step !== 2 ? (
+            <Text
+              variant="caption"
+              tone="danger"
+              accessibilityLiveRegion="polite"
+              className="pb-2"
+            >
+              {missing}
+            </Text>
+          ) : null}
           <Button
             label={adding && step === last ? "Legg til lokasjon" : cta}
             variant="ink"
-            disabled={!can}
             onPress={next}
           />
         </StickyFooter>

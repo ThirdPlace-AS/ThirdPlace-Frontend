@@ -8,14 +8,21 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import Register from "../app/register";
 import VerifyCode from "../app/verify-code";
 import {
+  markAccountCreated,
   markOnboarded,
   resetSignupProgress,
   setSignupEmail,
+  startEmailSignup,
 } from "@/lib/signupProgress";
 
 const mockPush = jest.fn();
 const mockReplace = jest.fn();
 jest.mock("expo-router", () => ({
+  Redirect: ({ href }: { href: string }) => {
+    const { Text } =
+      jest.requireActual<typeof import("react-native")>("react-native");
+    return <Text>{`redirect:${href}`}</Text>;
+  },
   router: {
     push: (h: unknown) => mockPush(h),
     replace: (h: unknown) => mockReplace(h),
@@ -92,7 +99,7 @@ describe("Lag kontoen din", () => {
 
 describe("Sjekk innboksen", () => {
   it("names the address and says what is missing", () => {
-    act(() => setSignupEmail("kari@example.com"));
+    act(() => startEmailSignup("kari@example.com"));
     wrap(<VerifyCode />);
     expect(screen.getByText("kari@example.com")).toBeTruthy();
     expect(screen.getByText("Endre e-postadresse")).toBeTruthy();
@@ -106,12 +113,40 @@ describe("Sjekk innboksen", () => {
   });
 
   it("the sixth digit confirms without «Bekreft» (S2)", () => {
-    act(() => setSignupEmail("kari@example.com"));
+    act(() => startEmailSignup("kari@example.com"));
     wrap(<VerifyCode />);
     const box = screen.getByLabelText("Kode, 6 siffer");
     fireEvent.changeText(box, "12345");
     expect(mockReplace).not.toHaveBeenCalled();
     fireEvent.changeText(box, "123456");
     expect(mockReplace).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("Sjekk innboksen only with a code to confirm (review #7)", () => {
+  it("a bare deep link creates no account", () => {
+    act(() => setSignupEmail("kari@example.com"));
+    wrap(<VerifyCode />);
+    expect(screen.getByText("redirect:/map")).toBeTruthy();
+    expect(screen.queryByText("Sjekk innboksen")).toBeNull();
+  });
+
+  it("a code already used opens nothing again", () => {
+    act(() => startEmailSignup("kari@example.com"));
+    act(() => {
+      markAccountCreated();
+    });
+    wrap(<VerifyCode />);
+    expect(screen.queryByText("Sjekk innboksen")).toBeNull();
+  });
+
+  it("the questions start a fresh stack after the code (review #8)", () => {
+    act(() => {
+      resetSignupProgress();
+      startEmailSignup("kari@example.com");
+    });
+    wrap(<VerifyCode />);
+    fireEvent.changeText(screen.getByLabelText("Kode, 6 siffer"), "123456");
+    expect(mockReplace).toHaveBeenCalledWith("/onboarding");
   });
 });

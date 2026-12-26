@@ -46,7 +46,13 @@ export function CodeInput({
       autoFocus
       accessibilityLabel={`Kode, ${length} siffer`}
       render={({ slots }) => (
-        <View className="flex-row gap-2">
+        // The field reads the code; the boxes are its picture, not read a
+        // second time (whole-app review 2026-12-19, a11y #15).
+        <View
+          className="flex-row gap-2"
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+        >
           {slots.map((slot, i) => (
             <Slot
               key={i}
@@ -85,9 +91,7 @@ function Slot({ char, isActive, danger }: SlotProps & { danger: boolean }) {
       // 56 px boxes (design system); a style, since h-14 is 49 under rem 14.
       style={{ height: 56 }}
     >
-      <Text variant="h2" accessibilityRole="text">
-        {char ?? ""}
-      </Text>
+      <Text variant="h2">{char ?? ""}</Text>
     </View>
   );
 }

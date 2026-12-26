@@ -55,7 +55,9 @@ const LOBBY_STEP_MS = 500;
 export default function GroupSwipeScreen() {
   const [phase, setPhase] = useState<Phase>("setup");
   const [name, setName] = useState("");
-  const [invited, setInvited] = useState<string[]>(["u1", "u2"]);
+  // Nobody until picked: u1 and u2 were not in the network list (review
+  // 2026-12-19, Sveip #6).
+  const [invited, setInvited] = useState<string[]>([]);
   const [filters, setFilters] = useState<string[]>([]);
   const [time, setTime] = useState<string | null>(null);
   const [ready, setReady] = useState<string[]>([]);
@@ -83,9 +85,13 @@ export default function GroupSwipeScreen() {
         .filter((e): e is MockExperience => !!e),
     [savedIds],
   );
+  // The saved deck is taken when the swipe starts: «Lagre» on the match
+  // page shrank it under the card (Sveip #3).
+  const [frozen, setFrozen] = useState<MockExperience[] | null>(null);
   const deck = fromSaved
-    ? savedDeck
+    ? (frozen ?? savedDeck)
     : experiences.filter((e) => e.status !== "cancelled");
+  const emptySaved = fromSaved && deck.length === 0;
   const deckEnded = fromSaved && index >= deck.length;
   const card = fromSaved ? deck[index] : deck[index % deck.length];
   // Photos scale with the screen so the vote buttons stay in view on a
@@ -258,13 +264,17 @@ export default function GroupSwipeScreen() {
             <Button
               label="Start gruppe-sveip"
               variant="ink"
-              disabled={invited.length === 0}
+              disabled={invited.length === 0 || emptySaved}
               onPress={() => {
                 setReady([]);
                 setPhase("lobby");
               }}
             />
-            {invited.length === 0 ? (
+            {emptySaved ? (
+              <Text variant="caption" tone="muted" className="text-center">
+                Lagre minst én opplevelse først.
+              </Text>
+            ) : invited.length === 0 ? (
               <Text variant="caption" tone="muted" className="text-center">
                 Velg minst én venn.
               </Text>
@@ -313,6 +323,7 @@ export default function GroupSwipeScreen() {
             disabled={ready.length < friends.length}
             onPress={() => {
               setIndex(0);
+              if (fromSaved) setFrozen(savedDeck);
               setPhase("swipe");
             }}
           />

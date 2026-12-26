@@ -28,8 +28,9 @@ export const buttonVariants = cva(
         outline: "border border-line bg-surface",
         ghost: "bg-transparent",
         danger: "bg-danger",
-        // Disabled filled buttons: "not yet", not a broken colour.
-        muted: "bg-surfaceMuted",
+        // Disabled filled buttons: "not yet", not a broken colour; the
+        // line keeps their shape on a white page (pass 2026-12-20).
+        muted: "border border-line bg-surfaceMuted",
       },
     },
     defaultVariants: { size: "md", rounded: "md", fill: "ink" },

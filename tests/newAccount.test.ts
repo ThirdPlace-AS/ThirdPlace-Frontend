@@ -14,6 +14,8 @@ import {
   resetNewAccount,
   viewer,
 } from "@/lib/newAccount";
+import { blockedCount, getBlockedForTest, resetBlocked } from "@/lib/blocked";
+import { getMyProfile, publicMeta, resetMyProfile } from "@/lib/myProfile";
 import { markAccountCreated, resetSignupProgress } from "@/lib/signupProgress";
 
 // Onboarding review 2026-11-29 (0637): a brand-new account showed the demo
@@ -26,6 +28,8 @@ afterEach(() => {
   resetNotificationReads();
   resetJoinedChats();
   resetSignupProgress();
+  resetMyProfile();
+  resetBlocked();
 });
 
 describe("new account (0637)", () => {
@@ -47,6 +51,19 @@ describe("new account (0637)", () => {
     expect(followerPeople()).toEqual([]);
     const { result } = renderHook(() => useFollowing());
     expect(result.current.size).toBe(0);
+  });
+
+  it("a new account has none of the demo person's photo, handle or blocks (review 2026-12-19)", () => {
+    expect(getMyProfile().avatar).not.toBeNull();
+    expect(blockedCount(getBlockedForTest())).toBeGreaterThan(0);
+    markAccountCreated();
+    const me = getMyProfile();
+    expect(me.avatar).toBeNull();
+    expect(me.cover).toBeNull();
+    expect(me.socials).toEqual({});
+    expect(publicMeta(me)).toBe("");
+    expect(publicMeta()).not.toBe(profile.handle);
+    expect(getBlockedForTest()).toEqual([]);
   });
 
   it("a new account is in no demo chat, only the ones it joins", () => {

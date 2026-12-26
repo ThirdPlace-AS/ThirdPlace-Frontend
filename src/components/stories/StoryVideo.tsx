@@ -9,6 +9,8 @@ import { canPlayVideo } from "@/lib/photoPicker";
 // has no native side, and then the story shows a dark frame (the viewer
 // moves on after the photo time) instead of crashing.
 type VideoModule = typeof import("expo-video");
+/** A photo story's time, for a video that cannot play. */
+const FALLBACK_SECONDS = 5;
 let mod: VideoModule | null | undefined;
 
 function loadVideo(): VideoModule | null {
@@ -26,6 +28,8 @@ function loadVideo(): VideoModule | null {
 export function StoryVideo(props: {
   uri: string;
   paused: boolean;
+  /** The composer's preview plays without sound (review Chat #12). */
+  muted?: boolean;
   /** Called once with the video's length in seconds. */
   onDuration: (seconds: number) => void;
   onEnd: () => void;
@@ -39,17 +43,20 @@ function Player({
   m,
   uri,
   paused,
+  muted = false,
   onDuration,
   onEnd,
 }: {
   m: VideoModule;
   uri: string;
   paused: boolean;
+  muted?: boolean;
   onDuration: (seconds: number) => void;
   onEnd: () => void;
 }) {
   const player = m.useVideoPlayer(uri, (p) => {
     p.loop = false;
+    p.muted = muted;
     p.play();
   });
   // The latest callbacks, without re-adding listeners on every render.
@@ -63,9 +70,17 @@ function Player({
       if (e.duration > 0) cb.current.onDuration(e.duration);
     });
     const end = player.addListener("playToEnd", () => cb.current.onEnd());
+    // A video that fails runs a photo's time instead of holding the bar
+    // (review 2026-12-19, Chat #6).
+    const status = player.addListener("statusChange", (e) => {
+      if (e.status === "error") cb.current.onDuration(FALLBACK_SECONDS);
+    });
+    // The source can load before the listener is added: read it once.
+    if (player.duration > 0) cb.current.onDuration(player.duration);
     return () => {
       load.remove();
       end.remove();
+      status.remove();
     };
   }, [player]);
 

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { places } from "@/fixtures";
+import { useMinute } from "@/hooks/useMinute";
 import { getA11yPrefs, useA11yPrefs, withWheelchair } from "@/lib/a11yPrefs";
 import { useOrigin } from "@/lib/origin";
 import { clearPendingPreset, peekPendingPreset } from "@/lib/pendingPreset";
@@ -39,9 +40,13 @@ export function useMapFilters() {
   // re-filters. The list's order is set later, once places and experiences
   // are mixed (orderItems).
   const origin = useOrigin();
+  // «Åpent nå» reads the clock: it recomputes each minute while it is on.
+  const minute = useMinute();
+  const clock = filters.openNowOnly ? minute : 0;
   const filteredPlaces = useMemo(
     () => applyFilters(places, query, filters, origin),
-    [query, filters, origin],
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- clock: the minute moved
+    [query, filters, origin, clock],
   );
   const extraCount = useMemo(() => activeExtraFilterCount(filters), [filters]);
 

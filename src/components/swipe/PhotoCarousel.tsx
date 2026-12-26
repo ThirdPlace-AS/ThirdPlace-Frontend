@@ -98,6 +98,8 @@ export function PhotoCarousel({
   // behind it hold the one photo they show.
   const stacked = useAfterPaint(variant === "card" && interactive && count > 1);
   const shownSrc = photos[idx];
+  // «Bilde 2 av 4» for a screen reader (Sveip #14).
+  const photoOf = `Bilde ${idx + 1} av ${photos.length}`;
   const phase = useLoadPhase(!(shownSrc != null && loaded.has(shownSrc)));
 
   return (
@@ -159,6 +161,7 @@ export function PhotoCarousel({
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Forrige bilde"
+              accessibilityValue={{ text: photoOf }}
               onPress={() => step(-1)}
               style={{ width: "40%" }}
               className="h-full"
@@ -167,6 +170,7 @@ export function PhotoCarousel({
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Neste bilde"
+              accessibilityValue={{ text: photoOf }}
               onPress={() => step(1)}
               style={{ width: "40%" }}
               className="h-full"

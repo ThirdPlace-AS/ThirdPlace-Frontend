@@ -26,6 +26,8 @@ export type StateViewProps = {
   tone?: StateTone;
   /** Fill the screen (default) or size to content (inside a card). */
   fill?: boolean;
+  /** Under the actions: a quiet extra (Sveip's «Angre» at the deck's end). */
+  footer?: ReactNode;
 };
 
 export function StateView({
@@ -39,6 +41,7 @@ export function StateView({
   onSecondary,
   tone = "muted",
   fill = true,
+  footer,
 }: StateViewProps) {
   const danger = tone === "danger";
   return (
@@ -97,6 +100,7 @@ export function StateView({
           />
         </View>
       ) : null}
+      {footer}
     </View>
   );
 }

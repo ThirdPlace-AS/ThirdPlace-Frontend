@@ -3,10 +3,15 @@ palette (Airbnb: ember #FF385C, emberStrong #E31C5F, emberText #DA1249,
 ink #222222, brand gradient #E61E4D -> #E31C5F -> #D70466).
 
 One geometry, every variant. Symbol grid 96 x 108:
-  arch: outer radius 48 centred (48,48), legs 22 thick down to y=108
-  opening: radius 19 centred (55,56), right edge on the inner right edge (74)
-  panel: inner arch minus the opening, bottom slanted (22,108) -> (36,104)
-  dot: centred in the opening, radius 12 (flat: centred in the arch)
+  arch: outer radius 48 centred (48,48), legs 24 thick down to y=108
+  opening: radius 19 centred (53,56), right edge on the inner right edge (72)
+  panel: the doorway's inside wall, inner arch minus the opening, one flat
+    colour, flat bottom (x 24 -> 34 at y=108)
+  dot: concentric with the opening, radius 11: an even 8-unit gap to the wall
+    and to the right leg (flat: radius 12 centred in the arch)
+Refresh «Ryddet» (user 2026-12-14): legs 22 -> 24, the slanted wall bottom
+and the wall's gradient gone, the dot's gaps opened (7 -> 8) so they hold at
+small sizes.
 Wordmark: Inter Bold outlines, dotless i + a round dot, cap height 59 so the
 symbol is 1.83x the cap height (as on the sheet), baseline on the symbol's
 feet, gap 22 (one leg).
@@ -54,9 +59,9 @@ DARK_BG = "#121212"
 
 # ---------------- symbol geometry ----------------
 W, H = 96, 108
-ARCH = "M0 108V48A48 48 0 0 1 96 48V108H74V48A26 26 0 0 0 22 48V108Z"
-PANEL = "M22 108V48A26 26 0 0 1 74 48V56A19 19 0 0 0 36 56V104Z"
-DOT = (55, 56, 12)
+ARCH = "M0 108V48A48 48 0 0 1 96 48V108H72V48A24 24 0 0 0 24 48V108Z"
+PANEL = "M24 108V48A24 24 0 0 1 72 48V56A19 19 0 0 0 34 56V108Z"
+DOT = (53, 56, 11)
 FLAT_DOT = (48, 56, 12)
 
 
@@ -70,14 +75,14 @@ def grad(gid, stops, x1=0, y1=0, x2=0, y2=1):
     )
 
 
-# panel looks: the inside wall of the doorway, darker at the top
+# panel looks: the inside wall of the doorway, one flat colour (and opacity)
 PANEL_LOOKS = {
-    # on white / on dark: emberText at the top into ember low down
-    "ember": [(0, TEXTP, None), (1, EMBER, None)],
-    # secondary (ember arch): the gradient's magenta end into emberStrong
-    "deep": [(0, G3, None), (1, STRONG, None)],
-    # on ember: white glass, stronger at the top
-    "glass": [(0, WHITE, 0.62), (1, WHITE, 0.3)],
+    # on white / on dark: emberText, a shade under the ember dot
+    "ember": (TEXTP, None),
+    # secondary (ember arch): the gradient's magenta end
+    "deep": (G3, None),
+    # on ember: white glass
+    "glass": (WHITE, 0.5),
 }
 
 
@@ -87,8 +92,9 @@ def symbol(arch, panel, dot, gid, flat=False, tx=0, ty=0, s=1.0):
     defs = ""
     parts.append(f'<path d="{ARCH}" fill="{arch}"/>')
     if not flat:
-        defs = grad(gid, PANEL_LOOKS[panel])
-        parts.append(f'<path d="{PANEL}" fill="url(#{gid})"/>')
+        col, op = PANEL_LOOKS[panel]
+        alpha = "" if op is None else f' fill-opacity="{op}"'
+        parts.append(f'<path d="{PANEL}" fill="{col}"{alpha}/>')
     cx, cy, r = FLAT_DOT if flat else DOT
     parts.append(f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="{dot}"/>')
     tr = "" if (tx, ty, s) == (0, 0, 1.0) else f' transform="translate({tx:g} {ty:g}) scale({s:g})"'

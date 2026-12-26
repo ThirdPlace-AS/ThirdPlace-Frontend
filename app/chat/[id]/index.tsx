@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams, type Href } from "expo-router";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { FlatList, Pressable, TextInput, View } from "react-native";
+import { FlatList, Keyboard, Pressable, TextInput, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
   FadeInDown,
@@ -23,6 +23,7 @@ import {
   Text,
   Button,
   type IconName,
+  useLargeText,
 } from "@/components/ui";
 import { useGuestMode } from "@/components/map/hooks/useGuestMode";
 import { SignInPrompt } from "@/components/SignInPrompt";
@@ -44,6 +45,7 @@ import { canCopy, copyText } from "@/lib/clipboard";
 import { showToast } from "@/components/Toast";
 import { confirmToast } from "@/copy";
 import { joinChat, useJoinedChats } from "@/lib/joinedChats";
+import { goBackOr } from "@/lib/navigation";
 import { useStepBack } from "@/lib/useStepBack";
 import { claimHint, markHintSeen, useHintSeen } from "@/lib/hints";
 import { HintBanner } from "@/components/HintBanner";
@@ -102,6 +104,16 @@ export default function ChatThreadScreen() {
   // Open at the newest message and follow every send (the list used to open
   // at the oldest message and new bubbles landed out of view).
   const sentCount = useRef(0);
+  const shownCount = useRef(-1);
+  const nearEnd = useRef(true);
+  // The keyboard covers the newest lines unless the list follows it
+  // (review 2026-12-19, Chat #2).
+  useEffect(() => {
+    const sub = Keyboard.addListener("keyboardDidShow", () => {
+      if (nearEnd.current) listRef.current?.scrollToEnd({ animated: true });
+    });
+    return () => sub.remove();
+  }, []);
   const chatId = chat?.id;
   const canReply = chat?.status !== "archived" && !isGuest;
 
@@ -113,11 +125,11 @@ export default function ChatThreadScreen() {
   }, []);
   const react = useCallback(
     (messageId: string, emoji: string) => {
-      if (!chatId) return;
+      if (!chatId || !canReply) return;
       toggleReaction(chatId, messageId, emoji);
       setMenuFor(null);
     },
-    [chatId],
+    [chatId, canReply],
   );
   const startReply = useCallback((m: ThreadMessage) => {
     setMenuFor(null);
@@ -185,9 +197,7 @@ export default function ChatThreadScreen() {
           icon="chatbubbles-outline"
           title="Samtalen finnes ikke"
           actionLabel="Til chattene"
-          onAction={() =>
-            router.canGoBack() ? router.back() : router.replace("/chat")
-          }
+          onAction={() => goBackOr("/chat")}
         />
       </Screen>
     );
@@ -204,7 +214,7 @@ export default function ChatThreadScreen() {
         <IconButton
           icon={BACK_ICON}
           label="Tilbake"
-          onPress={() => router.back()}
+          onPress={() => goBackOr("/chat")}
         />
         <Avatar
           name={chat.name}
@@ -280,9 +290,24 @@ export default function ChatThreadScreen() {
           keyExtractor={(m) => m.id}
           // Short threads sit just above the composer, like any chat.
           contentContainerClassName="grow justify-end gap-3 p-gutter"
-          onContentSizeChange={() =>
-            listRef.current?.scrollToEnd({ animated: sentCount.current > 0 })
-          }
+          // To the end on open and for a new message only: a reaction or
+          // an opened menu changes the size too (review 2026-12-19, Chat #1).
+          onContentSizeChange={() => {
+            if (messages.length === shownCount.current) return;
+            const first = shownCount.current < 0;
+            shownCount.current = messages.length;
+            if (first || nearEnd.current)
+              listRef.current?.scrollToEnd({ animated: !first });
+          }}
+          onScroll={(e) => {
+            const { contentOffset, contentSize, layoutMeasurement } =
+              e.nativeEvent;
+            nearEnd.current =
+              contentSize.height -
+                (contentOffset.y + layoutMeasurement.height) <
+              NEAR_END;
+          }}
+          scrollEventThrottle={100}
           onScrollBeginDrag={() => setMenuFor(null)}
           keyboardShouldPersistTaps="handled"
           ListEmptyComponent={
@@ -446,6 +471,9 @@ function NewMessagesLine() {
 }
 
 const REPLY_SWIPE = 56;
+// Within this many points of the end, a new message or the keyboard keeps
+// the list at the newest line; further up, reading is left alone.
+const NEAR_END = 120;
 const REACTION_SIZE = { width: 44, height: 44 };
 const REACTION_SLOP = { top: 2, bottom: 2 };
 
@@ -470,6 +498,9 @@ const Bubble = memo(function Bubble({
   canReply: boolean;
 }) {
   const onToggleMenu = () => toggleMenuFor(message.id);
+  // With larger text a bubble may use more of the row, so lines do not
+  // break after two words (pass 2026-12-20).
+  const large = useLargeText();
   const onReact = (emoji: string) => reactTo(message.id, emoji);
   const onReply = () => replyTo(message);
   // «Kopier» (HIG review CREATE-17): the long press belongs to the
@@ -508,7 +539,10 @@ const Bubble = memo(function Bubble({
     transform: [{ translateX: x.value }],
   }));
   const mine = message.mine;
-  const label = `${mine ? "Du" : message.author}: ${message.text}, ${message.time}${
+  const quoted = message.replyTo
+    ? `, svar til ${message.replyTo.author}: ${message.replyTo.text}`
+    : "";
+  const label = `${mine ? "Du" : message.author}: ${message.text}${quoted}, ${message.time}${
     reaction ? `, reaksjon ${reaction}` : ""
   }`;
 
@@ -568,14 +602,14 @@ const Bubble = memo(function Bubble({
       entering={entering}
       style={{
         alignSelf: mine ? "flex-end" : "flex-start",
-        maxWidth: mine ? "80%" : "82%",
+        maxWidth: large ? "92%" : mine ? "80%" : "82%",
         gap: 4,
       }}
     >
       {menuOpen ? (
         <ReactionBar
           current={reaction}
-          onReact={onReact}
+          onReact={canReply ? onReact : undefined}
           onReply={canReply ? onReply : undefined}
           onCopy={canCopy() ? onCopy : undefined}
           alignEnd={mine}
@@ -630,7 +664,7 @@ function Quote({ reply, onInk = false }: { reply: Reply; onInk?: boolean }) {
         tone={onInk ? "onInk" : "ink"}
         numberOfLines={1}
       >
-        {reply.author}
+        {reply.author.charAt(0).toUpperCase() + reply.author.slice(1)}
       </Text>
       <Text
         variant="caption"
@@ -653,7 +687,8 @@ function ReactionBar({
   alignEnd,
 }: {
   current: string | undefined;
-  onReact: (emoji: string) => void;
+  /** Absent where you can't write (a guest, an archived chat). */
+  onReact?: (emoji: string) => void;
   onReply?: () => void;
   onCopy?: () => void;
   alignEnd: boolean;
@@ -661,30 +696,32 @@ function ReactionBar({
   const side = alignEnd ? "self-end" : "self-start";
   return (
     <View className={`gap-1 ${side}`}>
-      <View
-        accessibilityRole="toolbar"
-        accessibilityLabel="Reager på meldingen"
-        className={`flex-row items-center rounded-full border border-line bg-surface px-2 py-1 ${side}`}
-      >
-        {REACTIONS.map((r) => (
-          <Pressable
-            key={r}
-            accessibilityRole="button"
-            accessibilityLabel={`Reager med ${r}`}
-            accessibilityState={{ selected: current === r }}
-            onPress={() => onReact(r)}
-            // 44 wide side by side, 48 tall with the slop (review 2026-11-18
-            // CMP-04: about 32 before).
-            hitSlop={REACTION_SLOP}
-            style={REACTION_SIZE}
-            className={`items-center justify-center rounded-full ${
-              current === r ? "bg-surfaceMuted" : ""
-            }`}
-          >
-            <Text variant="title">{r}</Text>
-          </Pressable>
-        ))}
-      </View>
+      {onReact ? (
+        <View
+          accessibilityRole="toolbar"
+          accessibilityLabel="Reager på meldingen"
+          className={`flex-row items-center rounded-full border border-line bg-surface px-2 py-1 ${side}`}
+        >
+          {REACTIONS.map((r) => (
+            <Pressable
+              key={r}
+              accessibilityRole="button"
+              accessibilityLabel={`Reager med ${r}`}
+              accessibilityState={{ selected: current === r }}
+              onPress={() => onReact(r)}
+              // 44 wide side by side, 48 tall with the slop (review 2026-11-18
+              // CMP-04: about 32 before).
+              hitSlop={REACTION_SLOP}
+              style={REACTION_SIZE}
+              className={`items-center justify-center rounded-full ${
+                current === r ? "bg-surfaceMuted" : ""
+              }`}
+            >
+              <Text variant="title">{r}</Text>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
       {onReply || onCopy ? (
         <View
           className={`flex-row items-center rounded-full border border-line bg-surface px-2 ${side}`}

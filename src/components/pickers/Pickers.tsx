@@ -14,6 +14,7 @@ import {
   hasCategoryArt,
 } from "@/components/illustrations/CategoryArt";
 import { people, places, type MockPerson, type MockPlace } from "@/fixtures";
+import { foldNb } from "@/lib/foldNb";
 import { libThumb } from "@/fixtures/images";
 import { distanceFromOrigin, distanceLabelFor, useOrigin } from "@/lib/origin";
 
@@ -58,9 +59,7 @@ export function PlacePicker({
   // Nearest first (Phase 19: places across Akershus).
   const list = places
     .filter((p) =>
-      `${p.name} ${p.category} ${p.address}`
-        .toLowerCase()
-        .includes(q.trim().toLowerCase()),
+      foldNb(`${p.name} ${p.category} ${p.address}`).includes(foldNb(q.trim())),
     )
     .sort(
       (a, b) =>
@@ -121,9 +120,7 @@ export function CategoryPicker({
   onClose: () => void;
 }) {
   const [q, setQ] = useState("");
-  const list = options.filter((o) =>
-    o.toLowerCase().includes(q.trim().toLowerCase()),
-  );
+  const list = options.filter((o) => foldNb(o).includes(foldNb(q.trim())));
   return (
     <Sheet visible onClose={onClose} title="Velg kategori">
       {(close) => (
@@ -176,7 +173,7 @@ export function UserSearch({
 }) {
   const [q, setQ] = useState("");
   const list = people.filter((p) =>
-    `${p.name} ${p.handle}`.toLowerCase().includes(q.trim().toLowerCase()),
+    foldNb(`${p.name} ${p.handle}`).includes(foldNb(q.trim())),
   );
   return (
     <Sheet visible onClose={onClose} title={title}>

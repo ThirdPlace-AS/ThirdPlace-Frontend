@@ -58,17 +58,30 @@ export function markerPaint(
 export const PIN_ZOOMS = [8, 11] as const;
 
 /** Pin sizes (dp) at PIN_ZOOMS: the circle, its ring, the experiences'
- *  white edge outside the ring, and the soft dark edge beyond that. */
+ *  white edge outside the ring, and the soft dark edge beyond that. A full
+ *  pin is 15 dp across, the size of the basemap's own icons (its transit
+ *  badges are about 14 dp; user 2026-12-23, "the same size as the markers
+ *  for the mapbox"). It was 33 dp. */
 export const PIN_SIZE = {
-  radius: [6, 14],
-  ring: [1.5, 2.5],
-  edge: [1, 1.5],
-  shadow: [2.5, 3],
+  radius: [3.5, 6],
+  ring: [1, 1.5],
+  edge: [0.75, 1],
+  shadow: [1.5, 1.5],
 } as const;
+
+/** A pin's glyph (dp) and the box it is drawn in. The box is the pin's
+ *  collision box, which keeps titles off neighbouring pins, so it is as wide
+ *  as the pin with its ring. */
+export const PIN_GLYPH = { size: 10, box: 15 } as const;
+
+/** How far under the pin's centre its title starts, in ems of its 13 dp
+ *  text: just below the selection ring, so a title never sits on the
+ *  selected pin. */
+export const PIN_TITLE_OFFSET = 1.1;
 
 /** The selected pin's ember ring at full size (its stroke is drawn outside
  *  its radius), outside both edges. */
-export const PIN_SELECTED_RING = { radius: 19, width: 3 } as const;
+export const PIN_SELECTED_RING = { radius: 10, width: 2.5 } as const;
 
 /** The soft dark edge's look. */
 export const PIN_SHADOW = { opacity: 0.25, blur: 0.35 } as const;
@@ -91,11 +104,15 @@ export const PIN_EDGE_RADIUS: { edge: Pair; shadow: Pair } = {
  *  with the count instead of stepping (user 2026-11-29, "smoother and more
  *  premium"). */
 export const CLUSTER_RADIUS = [
-  [2, 15],
-  [10, 18],
-  [50, 22],
-  [200, 27],
+  [2, 11],
+  [10, 13],
+  [50, 16],
+  [200, 20],
 ] as const;
+
+/** The count inside a cluster bubble (sp) and the bubble's white edge (dp),
+ *  scaled with the bubbles when the pins went to the basemap's icon size. */
+export const CLUSTER_TEXT = { size: 12, stroke: 2 } as const;
 
 /** Around the bubble: a soft dark shadow like the pins' edge, no halo (user
  *  2026-11-29: "remove the gray around the cluster circle"). Extra radius in

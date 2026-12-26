@@ -65,7 +65,7 @@ import {
 } from "@/fixtures";
 import { isHostedByMe, useCreatedVersion } from "@/fixtures/created";
 import { libImage } from "@/fixtures/images";
-import { formatRating, membersLabel } from "@/lib/format";
+import { formatRating, membersLabel, reviewCountLabel } from "@/lib/format";
 import { useElevation, useRaisedEdge } from "@/theme";
 
 import { useExperienceJoin } from "../map/hooks/useExperienceJoin";
@@ -239,6 +239,14 @@ export function ExperiencePage({
     ready && host
       ? chats.find((c) => c.type === "dm" && c.personId === host.id)
       : undefined;
+  // One way to message the host: the host card and «Har du spørsmål?» both
+  // open the chat with them (whole-app review 2026-12-19, Detail #2).
+  const messageHost =
+    mine || preview
+      ? undefined
+      : gate("sende melding til verten", () =>
+          onNavigate((dm ? `/chat/${dm.id}` : "/chat") as Href),
+        );
   // An Arrangement names who puts it on (a club or a business).
   const organizer =
     exp.format === "event" ? placeById(exp.organizerPlaceId) : undefined;
@@ -289,7 +297,7 @@ export function ExperiencePage({
             {count > 0 ? (
               <UIPressable
                 accessibilityRole="link"
-                accessibilityLabel={`${formatRating(score)} av 5, ${count} vurderinger. Gå til vurderingene`}
+                accessibilityLabel={`${formatRating(score)} av 5, ${reviewCountLabel(count)}. Gå til vurderingene`}
                 onPress={toReviews}
                 hitSlop={LINK_SLOP}
                 contentClassName="mt-1 flex-row items-center gap-1"
@@ -302,7 +310,7 @@ export function ExperiencePage({
                   ·
                 </Text>
                 <Text variant="caption" weight="semibold" className="underline">
-                  {count} vurderinger
+                  {reviewCountLabel(count)}
                 </Text>
               </UIPressable>
             ) : null}
@@ -504,6 +512,7 @@ export function ExperiencePage({
             <MeetingSection
               exp={exp}
               hostName={hostName}
+              onAskHost={messageHost}
               onShowOnMap={() =>
                 onNavigate(
                   `/map?focus=experience:${exp.id}&at=${Date.now()}` as Href,
@@ -538,7 +547,15 @@ export function ExperiencePage({
                     key={e.id}
                     title={e.title}
                     photo={e.photos[0]}
-                    label={`${e.title}, ${e.category}`}
+                    label={[
+                      e.title,
+                      e.category,
+                      e.duration,
+                      e.priceNok ? `${e.priceNok} kr` : "Gratis",
+                      r.count ? `${formatRating(r.score)} av 5` : null,
+                    ]
+                      .filter(Boolean)
+                      .join(", ")}
                     lines={[
                       `${e.category} · ${e.duration}`,
                       `${e.priceNok ? `${e.priceNok} kr` : "Gratis"}${
@@ -593,9 +610,7 @@ export function ExperiencePage({
               <Button
                 label={`Send melding til ${hostName.split(" ")[0]}`}
                 variant="secondary"
-                onPress={gate("sende melding", () =>
-                  onNavigate((dm ? `/chat/${dm.id}` : "/chat") as Href),
-                )}
+                onPress={messageHost}
               />
             )}
           </View>

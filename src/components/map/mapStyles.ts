@@ -15,8 +15,9 @@
 // base-map switch. Tagged explicitly on each entry below — do NOT infer it from
 // the label or array order.
 import { palette } from "@/theme";
+import { periodForHour, type MapStylePeriod } from "@/theme/timeOfDay";
 
-export type MapStylePeriod = "dawn" | "day" | "dusk" | "night";
+export { periodForHour, type MapStylePeriod };
 
 export const MAP_STYLES = [
   {
@@ -60,15 +61,6 @@ export function periodForKey(key: MapStyleKey): MapStylePeriod {
 
 export function styleUrlFor(key: MapStyleKey): string {
   return (MAP_STYLES.find((s) => s.key === key) ?? MAP_STYLES[0]).url;
-}
-
-// Pure clock→period mapping. Bands (local hour, 0-23):
-//   dawn 05-08, day 08-17, dusk 17-20, night 20-05.
-export function periodForHour(hour: number): MapStylePeriod {
-  if (hour >= 5 && hour < 8) return "dawn";
-  if (hour >= 8 && hour < 17) return "day";
-  if (hour >= 17 && hour < 20) return "dusk";
-  return "night";
 }
 
 // Resolve the style key for a given hour. Falls back to the first style if no

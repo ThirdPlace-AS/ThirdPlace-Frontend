@@ -1,4 +1,5 @@
 import {
+  Redirect,
   router,
   useLocalSearchParams,
   useNavigation,
@@ -21,7 +22,7 @@ import {
 import { CodeInput } from "@/components/auth/CodeInput";
 import { showToast } from "@/components/Toast";
 import { confirmToast } from "@/copy/confirm";
-import { setGuestMode } from "@/components/map/hooks/useGuestMode";
+import { isGuestMode, setGuestMode } from "@/components/map/hooks/useGuestMode";
 import { completeOnboarding } from "@/features/onboarding/receipt";
 import { SignupBar } from "@/features/onboarding/SignupBar";
 import { goBackOr, resetTo } from "@/lib/navigation";
@@ -29,6 +30,7 @@ import { canOpenMail, openMail } from "@/lib/openMail";
 import { startSession } from "@/lib/startSession";
 import {
   getSignupEmail,
+  isCodePending,
   markAccountCreated,
   requestEmailFocus,
   useSignupProgress,
@@ -51,7 +53,24 @@ const waitLine = (n: number) =>
 // «Bekreft identiteten» after turning on 2FA, returns to settings.
 // BLOCKED_CONTRACT_GAP: no code is sent; any 6 digits are accepted, and a
 // wrong or expired code, no network or a wait cannot happen yet.
-export default function VerifyCode() {
+//
+// The page only opens with something to confirm (whole-app review
+// 2026-12-19, onboarding/auth #7): identity needs a signed-in account (a
+// guest cannot turn on 2FA), and the e-mail code needs a sign-up that sent
+// one (`isCodePending`), so a bare deep link neither creates an account nor
+// resets a signed-in session. Decided once, when the page opens: confirming
+// changes both flags on the way out.
+export default function VerifyCodeRoute() {
+  const { mode } = useLocalSearchParams<{ mode?: string }>();
+  const [allowed] = useState(() =>
+    mode === "identity" ? !isGuestMode() : isCodePending(),
+  );
+  const [away] = useState<Href>(() => (isGuestMode() ? "/welcome" : "/map"));
+  if (!allowed) return <Redirect href={away} />;
+  return <VerifyCode />;
+}
+
+function VerifyCode() {
   const { mode, method } = useLocalSearchParams<{
     mode?: string;
     method?: string;
@@ -124,7 +143,9 @@ export default function VerifyCode() {
         resetTo("/onboarding-done" as Href);
       }
     } else if (nextHref === "/map") startSession();
-    else router.replace(nextHref);
+    // The questions start a fresh stack: back from their first page must
+    // not return to the filled-in Lag kontoen din (review #8).
+    else resetTo(nextHref);
   };
 
   const resend = () => {

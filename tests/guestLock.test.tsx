@@ -269,7 +269,8 @@ describe("guest Profil (0641)", () => {
     setGuestMode(true);
     setCurrentRoute("/profile", {});
     // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const Profile = require("../app/(tabs)/profile").default as ComponentType;
+    const Profile = require("@/features/profile/ProfileScreen")
+      .default as ComponentType;
     render(<Profile />, { wrapper });
     expect(screen.getByRole("button", { name: "Logg inn" })).toBeTruthy();
     fireEvent.press(screen.getByRole("button", { name: "Opprett konto" }));

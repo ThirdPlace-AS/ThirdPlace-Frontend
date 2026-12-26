@@ -84,6 +84,23 @@ function stackOf(scene, theme, prefix) {
   });
   return { base: clean(base), layers };
 }
+// Scenes drawn to their edges (Tid's café, Forbruk's table) get the
+// rounded panel every other scene draws itself: rx 24 on 320 units, 7.5 % of
+// the width (onboarding walk 2026-12-21: their square corners stood out).
+const EDGE_TO_EDGE = new Set(["dayCafe", "spend"]);
+function rounded(xml, w, h, id) {
+  const rx = Math.round(w * 0.075 * 100) / 100;
+  const clip = `<clipPath id="${id}"><rect width="${w}" height="${h}" rx="${rx}"/></clipPath>`;
+  const open = /^<svg[^>]*>/.exec(xml)[0];
+  let body = xml.slice(open.length, -"</svg>".length);
+  let defs = "";
+  const d = /^<defs>[\s\S]*?<\/defs>/.exec(body);
+  if (d) {
+    defs = d[0].slice(0, -"</defs>".length) + clip + "</defs>";
+    body = body.slice(d[0].length);
+  } else defs = `<defs>${clip}</defs>`;
+  return `${open}${defs}<g clip-path="url(#${id})">${body}</g></svg>`;
+}
 // The inner XML of a list of shapes (no <svg>), for fragments.
 function inner(shapes, theme) {
   const svg = ART2.svg({ w: 10, h: 10, shapes }, theme, 10);
@@ -163,6 +180,12 @@ for (const [name, make] of Object.entries(SCENES)) {
     entry.w = scene.w;
     entry.h = scene.h;
     entry[t] = stackOf(scene, t, `${name}-`);
+    if (EDGE_TO_EDGE.has(name)) {
+      const st = entry[t];
+      st.base = rounded(st.base, scene.w, scene.h, `${name}-round`);
+      for (const l of st.layers)
+        l.xml = rounded(l.xml, scene.w, scene.h, `${name}-${l.id}round`);
+    }
   }
   if (GROUND[name] != null) entry.ground = GROUND[name];
   out.scenes[name] = entry;

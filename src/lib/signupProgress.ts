@@ -16,7 +16,15 @@ export type SignupProgress = { onboarded: boolean; accountCreated: boolean };
 const START: SignupProgress = { onboarded: false, accountCreated: false };
 // The e-mail typed earlier in onboarding (business branch), so "Lag kontoen
 // din" does not ask for it twice (review 2026-11-18 #17). Memory only.
-const store = createStore(() => ({ progress: START, email: "" }));
+// `codePending`: Lag kontoen din sent a code and the code page may complete
+// the account. Without it the code page is a deep link with nothing to
+// confirm, and must not create an account or reset a session (whole-app
+// review 2026-12-19, onboarding/auth #7).
+const store = createStore(() => ({
+  progress: START,
+  email: "",
+  codePending: false,
+}));
 const selectProgress = (s: { progress: SignupProgress }) => s.progress;
 
 function set(next: SignupProgress) {
@@ -25,6 +33,18 @@ function set(next: SignupProgress) {
 
 export function setSignupEmail(email: string) {
   store.setState({ email });
+}
+
+/** Lag kontoen din: the address the code went to; the code page may now
+ *  complete the account. */
+export function startEmailSignup(email: string) {
+  store.setState({ email, codePending: true });
+}
+
+/** Whether the code page has a sign-up to complete. */
+export function isCodePending(): boolean {
+  const s = store.getState();
+  return s.codePending && !s.progress.accountCreated;
 }
 
 export function getSignupEmail(): string {
@@ -58,13 +78,33 @@ export function markOnboarded(): Href {
   return progress.accountCreated ? "/map" : "/register";
 }
 
+// Writes that belong to the account, held until it exists (the business
+// sign-up, whole-app review 2026-12-19 #1). One at a time: a second hold
+// replaces the first, so a step done twice writes once.
+let pendingApply: (() => void) | null = null;
+
+/** Runs `apply` once the account exists: now if it already does, else right
+ *  after markAccountCreated (after the new account was cleared). */
+export function deferUntilAccount(apply: () => void) {
+  if (getSignupProgress().accountCreated) {
+    pendingApply = null;
+    apply();
+  } else pendingApply = apply;
+}
+
 /** Account created (code verified or social sign-in); returns where next. */
 export function markAccountCreated(): Href {
   const progress = getSignupProgress();
-  set({ ...progress, accountCreated: true });
+  store.setState({
+    progress: { ...progress, accountCreated: true },
+    codePending: false,
+  });
   // A sign-up, not Logg inn: the account starts with nothing of its own
   // (0637).
   markNewAccount();
+  const apply = pendingApply;
+  pendingApply = null;
+  apply?.();
   return progress.onboarded ? "/map" : "/onboarding";
 }
 
@@ -74,5 +114,6 @@ export const isSignedUp = (p: SignupProgress) =>
 
 /** Test helper / log out: start over. */
 export function resetSignupProgress() {
-  store.setState({ progress: START, email: "" });
+  pendingApply = null;
+  store.setState({ progress: START, email: "", codePending: false });
 }

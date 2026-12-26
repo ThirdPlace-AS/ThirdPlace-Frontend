@@ -1,6 +1,7 @@
 import { resetExperienceJoins } from "@/components/map/hooks/useExperienceJoin";
 import { setGuestMode } from "@/components/map/hooks/useGuestMode";
 import { resetCreated } from "@/fixtures/created";
+import { resetAccountContact, signInEmail } from "@/lib/accountContact";
 import { resetActiveAccount } from "@/lib/activeAccount";
 import { resetBlocked } from "@/lib/blocked";
 import { resetCollabDeal } from "@/lib/collabDeal";
@@ -19,7 +20,7 @@ import { resetPreferences } from "@/lib/preferences";
 import { resetPrivacyPrefs } from "@/lib/privacyPrefs";
 import { cancelReminders } from "@/lib/reminders";
 import { forgetSignInReturn } from "@/lib/signInReturn";
-import { getSignupEmail, resetSignupProgress } from "@/lib/signupProgress";
+import { resetSignupProgress } from "@/lib/signupProgress";
 import { resetTwoFactor } from "@/lib/twoFactor";
 
 /**
@@ -31,7 +32,9 @@ import { resetTwoFactor } from "@/lib/twoFactor";
 export function signOut() {
   // A new account is kept for a Logg inn with its e-mail later this session
   // (R1, phone review 2026-12-15), before anything below resets it.
-  parkNewAccount(getSignupEmail());
+  // The address saved on Kontoinformasjon, else the one typed at sign-up.
+  parkNewAccount(signInEmail());
+  resetAccountContact();
   resetSignupProgress();
   // The next sign-in is a returning person until a new account is made
   // (0637), with the demo follows and notices back.

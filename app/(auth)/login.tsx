@@ -16,9 +16,10 @@ import { SocialAuthButtons } from "@/components/auth/SocialAuthButtons";
 import { LogoLockup } from "@/components/Logo";
 import { ScreenHeader } from "@/components/ScreenHeader";
 import { restoreParkedAccount } from "@/lib/newAccount";
+import { emailError } from "@/lib/emailShape";
 import { setSignupEmail } from "@/lib/signupProgress";
 import { startSession } from "@/lib/startSession";
-import { leaveSignIn, useBackToSignInSpot } from "@/lib/useBackToSignInSpot";
+import { leaveLogin, useBackToSignInSpot } from "@/lib/useBackToSignInSpot";
 
 const END = { alignSelf: "flex-end" } as const;
 
@@ -33,19 +34,20 @@ export default function Login() {
   // inn" clears the fold. «Logg inn» sits right under the fields, above
   // Google/Apple, as «Opprett konto» does on Lag kontoen din (0641).
   const short = useWindowDimensions().height < 700;
-  // Opened from a guest's sign-in prompt: back returns to that spot (0582).
-  useBackToSignInSpot();
+  // Opened from a guest's sign-in prompt: back returns to that spot (0582);
+  // during sign-up, to Lag kontoen din.
+  useBackToSignInSpot({ toAccountMidSignup: true });
   // Back where sign-in was asked for, else the map (founder 2026-11-19 Q1).
   const signIn = startSession;
   // Return on the e-mail goes to the password, return there signs in (HIG
   // review CREATE-01, 0838).
   const passwordRef = useRef<TextInput>(null);
-  const emailError =
-    tried && !email.trim() ? "Skriv inn e-postadressen din." : undefined;
+  // The same address check as Lag kontoen din (review 2026-12-19 #6).
+  const emailErr = tried ? emailError(email, true) || undefined : undefined;
   const passwordError =
     tried && !password ? "Skriv inn passordet ditt." : undefined;
   const submit = () => {
-    if (!email.trim() || !password) {
+    if (emailError(email, true) || !password) {
       setTried(true);
       return;
     }
@@ -75,7 +77,7 @@ export default function Login() {
               <IconButton
                 icon={BACK_ICON}
                 label="Tilbake"
-                onPress={leaveSignIn}
+                onPress={leaveLogin}
               />
             </View>
             <View className="flex-1 items-center">
@@ -94,7 +96,7 @@ export default function Login() {
               type="email"
               value={email}
               onChangeText={setEmail}
-              error={emailError}
+              error={emailErr}
               returnKeyType="next"
               onSubmitEditing={() => passwordRef.current?.focus()}
             />
@@ -125,7 +127,7 @@ export default function Login() {
             <Text variant="caption" tone="muted">
               Har du ikke konto?{" "}
             </Text>
-            <Link href="/register" asChild>
+            <Link href="/register" replace asChild>
               <TextLink>
                 <Text variant="caption" weight="semibold" tone="ember">
                   Registrer deg

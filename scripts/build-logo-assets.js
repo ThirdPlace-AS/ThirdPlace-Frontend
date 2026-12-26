@@ -135,8 +135,9 @@ function polygon(d) {
 
 const ARCH = polygon(ARCH_D);
 const PANEL = polygon(PANEL_D);
-const PANEL_TOP = Math.min(...PANEL.map((p) => p[1]));
-const PANEL_BOTTOM = Math.max(...PANEL.map((p) => p[1]));
+// The inside wall is white glass at one opacity on pink (Logo.tsx's ember
+// surface; refresh «Ryddet», user 2026-12-14: no gradient).
+const WALL_ALPHA = 0.5;
 
 // x where the polygon's edges cross the line y, sorted (even-odd fill)
 function crossings(poly, y) {
@@ -170,7 +171,7 @@ function gradientAt(t) {
  * bg: null (transparent), "gradient" (brand gradient, top left → bottom
  * right), or { color, radius } (a rounded square, radius in px).
  * mark: { height (px), flat, lift (px) }. The mark is white on the "ember"
- * surface: arch and dot white, the wall white glass (62 % → 30 %).
+ * surface: arch and dot white, the wall white glass (50 %).
  */
 function render({ bg, mark }) {
   // without a mark: a tiny one off the canvas, so the fills below find nothing
@@ -193,7 +194,7 @@ function render({ bg, mark }) {
         arch: crossings(ARCH, my),
         panel: m.flat ? [] : crossings(PANEL, my),
         dot: half < 0 ? null : [dot.cx - half, dot.cx + half],
-        wall: lerp(0.62, 0.3, (my - PANEL_TOP) / (PANEL_BOTTOM - PANEL_TOP)),
+        wall: WALL_ALPHA,
       });
     }
     for (let x = 0; x < SIZE; x++) {

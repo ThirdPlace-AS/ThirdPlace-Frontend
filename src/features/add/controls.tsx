@@ -525,10 +525,12 @@ export function OwnTags({
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
   const tidy = tidyTag(text);
-  const taken = selected.some((v) => v.toLowerCase() === tidy.toLowerCase());
+  const taken = selected.some((v) => foldText(v) === foldText(tidy));
+  // A typed name of one of the list's own tiles selects that tile (#15).
+  const tile = base.find((b) => foldText(b) === foldText(tidy));
   const add = () => {
     if (tidy.length < 2 || taken) return;
-    onChange([...selected, tidy]);
+    onChange([...selected, tile ?? tidy]);
     setText("");
     setOpen(false);
   };
@@ -851,6 +853,12 @@ export function MoreOptions({
   title?: string;
 }) {
   const [open, setOpen] = useState(!!filled);
+  // Filled later (a seeded edit, an import): open then too (#5).
+  const [wasFilled, setWasFilled] = useState(!!filled);
+  if (!!filled !== wasFilled) {
+    setWasFilled(!!filled);
+    if (filled) setOpen(true);
+  }
   const reveal = useContext(RevealContext);
   const box = useRef<View>(null);
   return (

@@ -279,7 +279,11 @@ describe("profile vitals", () => {
 describe("story rows", () => {
   it("Chat's row: your circle first, then people you follow", () => {
     render(<ChatStoryRow />, { wrapper });
-    expect(screen.getByText("Din historie")).toBeTruthy();
+    // At larger text the name shrinks to fit the circle's width before it
+    // is cut (phone walk 2026-12-20: «Din hist…» at 1.3).
+    const mine = screen.getByText("Din historie");
+    expect(mine.props.adjustsFontSizeToFit).toBe(true);
+    expect(mine.props.minimumFontScale).toBe(0.75);
     fireEvent.press(screen.getByLabelText("Ny historie"));
     expect(mockPush).toHaveBeenCalledWith("/stories/new");
     // The fixture viewer follows Åse, Sofie and Erik, who all have one up.

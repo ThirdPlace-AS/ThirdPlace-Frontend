@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { memo, useCallback, useMemo, useState } from "react";
 import { TextInput, View } from "react-native";
+import { createStore, useStore } from "zustand";
 
 import {
   ICON_SLOP,
@@ -8,17 +9,85 @@ import {
   Pressable as UIPressable,
 } from "@/components/ui";
 import { areasByRegion } from "@/fixtures";
+import { useTextScale } from "@/lib/a11yPrefs";
 import { useThemeColors } from "@/theme";
-
-import { useRecentSearches } from "./hooks/useRecentSearches";
 import { fontFamilyFor } from "@/theme/fonts";
 
 // "Where?" search for the filter sheet. A text field over the MOCK AREAS
 // list (no geocoder), grouped by region until you type (Phase 19: Oslo and
-// Akershus); a search matches an area's name or municipality. Selecting a suggestion sets the area name; the screen
-// recenters the map to it (see map.tsx handleApplyFilters). Not a real search.
-// Layout mirrors the reference Where flow: a tall search box, a "Nylige søk"
-// (DEMO, in-memory, clears on reload) section, then "Foreslåtte steder".
+// Akershus); a search matches an area's name or municipality, with or
+// without æ, ø, å. Selecting a suggestion sets the area name; the screen
+// recenters the map to it (see map.tsx handleApplyFilters). Not a real
+// search. Layout mirrors the reference Where flow: a tall search box, the
+// areas picked lately, then the suggestions.
+//
+// Whole-app review 2026-12-19 (Map #1–4, #9): Hvor keeps its own recent
+// areas (it shared Søk's, so typed searches showed up as places and places
+// in Søk), its rows are one memoised component (they remounted on every
+// key), a search with no hit says so, and the field has a label and grows
+// with Større tekst.
+
+// Recent areas, in memory like Søk's recents (CB-8: no stored history).
+const MAX_RECENT = 6;
+const recentStore = createStore(() => ({ names: [] as string[] }));
+const selectNames = (s: { names: string[] }) => s.names;
+
+function addRecentArea(name: string) {
+  const { names } = recentStore.getState();
+  recentStore.setState({
+    names: [name, ...names.filter((n) => n !== name)].slice(0, MAX_RECENT),
+  });
+}
+
+/** Tests and sign-out: forget the recent areas. */
+export function resetRecentAreas() {
+  recentStore.setState({ names: [] });
+}
+
+const AreaRow = memo(function AreaRow({
+  name,
+  selected,
+  onChoose,
+}: {
+  name: string;
+  selected: boolean;
+  onChoose: (name: string) => void;
+}) {
+  return (
+    <UIPressable
+      accessibilityRole="button"
+      accessibilityState={{ selected }}
+      onPress={() => onChoose(name)}
+      contentClassName="flex-row items-center gap-3 py-3"
+    >
+      <View className="h-11 w-11 items-center justify-center rounded-sm bg-surfaceMuted">
+        <Icon name="location-outline" size="md" tone="ink" />
+      </View>
+      <Text
+        variant="body"
+        weight={selected ? "semibold" : "regular"}
+        className="flex-1"
+      >
+        {name}
+      </Text>
+      {selected ? <Icon name="checkmark" size="md" tone="ember" /> : null}
+    </UIPressable>
+  );
+});
+
+function Heading({ children }: { children: string }) {
+  return (
+    <Text
+      variant="micro"
+      weight="semibold"
+      tone="muted"
+      accessibilityRole="header"
+    >
+      {children}
+    </Text>
+  );
+}
+
 export function WhereField({
   value,
   onSelect,
@@ -27,52 +96,35 @@ export function WhereField({
   onSelect: (area: string | null) => void;
 }) {
   const colors = useThemeColors();
+  const scale = useTextScale();
   const [text, setText] = useState("");
-  const { recent, add } = useRecentSearches();
-  const q = text.trim().toLowerCase();
-  const groups = areasByRegion(q);
-  const matches = groups.flatMap((g) => g.areas);
+  const recent = useStore(recentStore, selectNames);
+  const q = text.trim();
+  const groups = useMemo(() => areasByRegion(q), [q]);
+  const matches = useMemo(() => groups.flatMap((g) => g.areas), [groups]);
 
-  const choose = (name: string) => {
-    add(name);
-    onSelect(name);
-  };
-
-  const Row = ({ name }: { name: string }) => {
-    const selected = value === name;
-    return (
-      <UIPressable
-        accessibilityRole="button"
-        accessibilityState={{ selected }}
-        onPress={() => choose(name)}
-        contentClassName="flex-row items-center gap-3 py-3"
-      >
-        <View className="h-11 w-11 items-center justify-center rounded-sm bg-surfaceMuted">
-          <Icon name="location-outline" size="md" tone="ink" />
-        </View>
-        <Text
-          variant="body"
-          weight={selected ? "semibold" : "regular"}
-          className="flex-1"
-        >
-          {name}
-        </Text>
-        {selected ? <Icon name="checkmark" size="md" tone="ember" /> : null}
-      </UIPressable>
-    );
-  };
+  const choose = useCallback(
+    (name: string) => {
+      addRecentArea(name);
+      onSelect(name);
+    },
+    [onSelect],
+  );
 
   return (
     <View className="gap-4">
-      <View className="h-14 flex-row items-center gap-3 rounded-md border border-edge bg-surface px-4">
+      <View className="min-h-14 flex-row items-center gap-3 rounded-md border border-edge bg-surface px-4">
         <Icon name="search" size="md" tone="muted" />
         <TextInput
           value={text}
           onChangeText={setText}
-          placeholder="Søk etter sted eller landemerke"
+          placeholder="Søk etter område eller kommune"
           placeholderTextColor={colors.muted}
-          className="flex-1 text-ink"
-          style={{ fontSize: 16, fontFamily: fontFamilyFor("regular") }}
+          accessibilityLabel="Søk etter område eller kommune"
+          returnKeyType="search"
+          autoCorrect={false}
+          className="flex-1 py-3 text-ink"
+          style={{ fontSize: 16 * scale, fontFamily: fontFamilyFor("regular") }}
         />
         {text || value ? (
           <UIPressable
@@ -93,37 +145,57 @@ export function WhereField({
 
       {!q && recent.length > 0 ? (
         <View className="gap-1">
-          <Text variant="micro" weight="semibold" tone="muted">
-            Nylige søk
-          </Text>
+          <Heading>Nylige steder</Heading>
           <View>
             {recent.map((name) => (
-              <Row key={`recent-${name}`} name={name} />
+              <AreaRow
+                key={`recent-${name}`}
+                name={name}
+                selected={value === name}
+                onChoose={choose}
+              />
             ))}
           </View>
         </View>
       ) : null}
 
       {q ? (
-        <View className="gap-1">
-          <Text variant="micro" weight="semibold" tone="muted">
-            Foreslåtte steder
-          </Text>
-          <View>
-            {matches.map((a) => (
-              <Row key={a.name} name={a.name} />
-            ))}
+        matches.length > 0 ? (
+          <View className="gap-1">
+            <Heading>Foreslåtte steder</Heading>
+            <View>
+              {matches.map((a) => (
+                <AreaRow
+                  key={a.name}
+                  name={a.name}
+                  selected={value === a.name}
+                  onChoose={choose}
+                />
+              ))}
+            </View>
           </View>
-        </View>
+        ) : (
+          <Text
+            variant="body"
+            tone="muted"
+            accessibilityLiveRegion="polite"
+            className="py-2"
+          >
+            Fant ingen områder som passer «{q}».
+          </Text>
+        )
       ) : (
         groups.map(({ region, areas }) => (
           <View key={region} className="gap-1">
-            <Text variant="micro" weight="semibold" tone="muted">
-              {region}
-            </Text>
+            <Heading>{region}</Heading>
             <View>
               {areas.map((a) => (
-                <Row key={a.name} name={a.name} />
+                <AreaRow
+                  key={a.name}
+                  name={a.name}
+                  selected={value === a.name}
+                  onChoose={choose}
+                />
               ))}
             </View>
           </View>

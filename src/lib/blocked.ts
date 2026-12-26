@@ -1,6 +1,6 @@
 import { createStore, useStore } from "zustand";
 
-import { keepWithAccount } from "@/lib/newAccount";
+import { keepWithAccount, onNewAccount } from "@/lib/newAccount";
 
 // Who the viewer has blocked (Phase 15). Blokker on a person page or an
 // experience's host adds them here, so Blokkerte brukere (PDF p21) and the
@@ -66,9 +66,17 @@ export function useBlocked(): readonly BlockedEntry[] {
   return useStore(store, selectEntries);
 }
 
+/** Tests: the current list without a hook. */
+export function getBlockedForTest(): readonly BlockedEntry[] {
+  return store.getState().entries;
+}
+
 export function blockedCount(list: readonly BlockedEntry[]): number {
   return list.filter((e) => e.blocked).length;
 }
+
+// A new account has blocked nobody (whole-app review 2026-12-19, Profil #2).
+onNewAccount(() => store.setState({ entries: [] }));
 
 // Kept with a new account across Logg ut (R1, src/lib/newAccount.ts).
 keepWithAccount(

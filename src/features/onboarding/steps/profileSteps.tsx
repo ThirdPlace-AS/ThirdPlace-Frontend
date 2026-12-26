@@ -82,7 +82,7 @@ import { PROFILE_LANGUAGES } from "@/lib/profileLanguages";
 import { useOnbDraft, type Pers } from "../draft";
 import { CHAPTER } from "../flow";
 import { OnbStage } from "../motion/stage";
-import { OnbPage, useScrollToWhileTyping } from "./OnbPage";
+import { OnbPage, scrollChildToTop, useScrollToWhileTyping } from "./OnbPage";
 import type { StepDefs, StepPageProps } from "./types";
 
 const NBSP = String.fromCharCode(0xa0);
@@ -307,12 +307,8 @@ function FoldGroups({
     // After the opened rows are laid out.
     const id = requestAnimationFrame(() => {
       const sv = scrollRef?.current;
-      const inner: number | null = sv?.getInnerViewNode() ?? null;
       const box = boxes.current[opened];
-      if (!sv || inner == null || !box) return;
-      box.measureLayout(inner, (_x, y) =>
-        sv.scrollTo({ y: Math.max(0, y - 8), animated: true }),
-      );
+      if (sv && box) scrollChildToTop(sv, box);
     });
     return () => cancelAnimationFrame(id);
   }, [opened, scrollRef]);
@@ -776,9 +772,11 @@ function Bubble({
   wait?: boolean;
   children: ReactNode;
 }) {
-  const tint = { backgroundColor: colour, opacity: 0.24 };
+  // A waiting bubble pales its tint only: fading the whole bubble took its
+  // word below text contrast on the dark band (onboarding walk 2026-12-21).
+  const tint = { backgroundColor: colour, opacity: wait ? 0.12 : 0.24 };
   return (
-    <View style={{ opacity: wait ? 0.55 : 1 }}>
+    <View>
       {/* the tail, behind the bubble */}
       <View
         className="overflow-hidden bg-surface"
@@ -814,9 +812,17 @@ function Bubbles({ langs }: { langs: readonly string[] }) {
     return (
       <Bubble key={l} colour={BUBC[i % BUBC.length]!} wait={wait}>
         {h == null ? (
-          <Icon name="hand-left-outline" size="md" />
+          <Icon
+            name="hand-left-outline"
+            size="md"
+            color={wait ? c.muted : undefined}
+          />
         ) : (
-          <Text variant="body" weight="semibold">
+          <Text
+            variant="body"
+            weight="semibold"
+            tone={wait ? "muted" : undefined}
+          >
             {h}
           </Text>
         )}
@@ -1282,24 +1288,26 @@ function NatRow({
 }
 
 /** The globe, static (the app has no map data for it yet: the prototype
- *  turns it to the country with d3-geo; F22). The last country picked sits
+ *  turns it to the country with d3-geo; F22). The first country picked sits
  *  on a tag under it, «+N» for the others. */
 function Globe({ nats }: { nats: readonly string[] }) {
-  const last = nats[nats.length - 1];
+  // The first pick leads (onboarding walk 2026-12-21: «Italia +1» after
+  // Norge, Italia read as if Italia came first); a later pick shows as «+N».
+  const first = nats[0];
   const elevTag = useElevation().e1;
-  // Round 15/38: the land turns to the country picked last and zooms on it;
+  // Round 15/38: the land turns to the country picked first and zooms on it;
   // the tag sits left of its dot, its line ending by the dot. A country the
   // map does not hold: the tag under the globe (audit 0678).
-  const v = useMemo(() => viewOf(last ? countryOf(last) : null), [last]);
+  const v = useMemo(() => viewOf(first ? countryOf(first) : null), [first]);
   const dot = dotInBox(v.at);
   const pc = (n: number, of: number) => `${(n / of) * 100}%` as const;
-  const tag = last ? (
+  const tag = first ? (
     <View
       className="flex-row items-center gap-1 rounded-sm bg-surface px-3 py-1"
       style={{ minHeight: 26, maxWidth: "100%", ...elevTag }}
     >
       <Text variant="label" weight="semibold" numberOfLines={1}>
-        {last}
+        {first}
       </Text>
       {nats.length > 1 ? (
         <Text variant="label" weight="semibold">
@@ -1316,7 +1324,7 @@ function Globe({ nats }: { nats: readonly string[] }) {
       // the list went below the fold (parity audit 2026-12-13 M6).
       style={{ width: "100%", maxWidth: 150, alignSelf: "center" }}
     >
-      <GlobeLand v={v} nat={last ?? ""} />
+      <GlobeLand v={v} nat={first ?? ""} />
       {tag && dot ? (
         <View
           pointerEvents="none"

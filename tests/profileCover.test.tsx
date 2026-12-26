@@ -12,7 +12,7 @@ import {
 } from "@testing-library/react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
-import ProfileScreen from "../app/(tabs)/profile";
+import ProfileScreen from "@/features/profile/ProfileScreen";
 import { people } from "@/fixtures";
 import PersonScreen from "@/features/people/PersonScreen";
 import { FollowButton } from "@/components/ui";

@@ -2,6 +2,8 @@ import { useCallback } from "react";
 import { createStore, useStore } from "zustand";
 
 import { generatedNames, messagesForChat, type MockMessage } from "@/fixtures";
+import { clockLabel } from "@/lib/format";
+import { getMyProfile } from "@/lib/myProfile";
 import { isNewAccount, keepWithAccount } from "@/lib/newAccount";
 
 // What the viewer adds to a chat this session (Phase 16): messages they send,
@@ -33,7 +35,18 @@ function update(chatId: string, fn: (t: Thread) => Thread) {
   }));
 }
 
+const initialsOf = (name: string) =>
+  name
+    .split(/\s+/)
+    .map((w) => w[0] ?? "")
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+
 export function sendMessage(chatId: string, text: string, replyTo?: Reply) {
+  // The account's own name, not the demo person's (review 2026-12-19,
+  // Chat #14).
+  const me = getMyProfile().name.trim() || "Du";
   sends += 1;
   const sentAt = sends;
   update(chatId, (t) => ({
@@ -43,15 +56,23 @@ export function sendMessage(chatId: string, text: string, replyTo?: Reply) {
       ...t.sent,
       {
         id: `local-${chatId}-${t.sent.length}`,
-        author: "Ola",
-        initials: "OL",
+        author: me.split(" ")[0] ?? me,
+        initials: initialsOf(me),
         text,
-        time: "Nå",
+        time: clockLabel(),
         mine: true,
         ...(replyTo ? { replyTo } : {}),
       },
     ],
   }));
+}
+
+/** A chat just made: on top of the Chat list, as if you had written in it
+ *  last (walk 2026-12-20: «Testchat» sat under a chat written in earlier). */
+export function touchChat(chatId: string) {
+  sends += 1;
+  const sentAt = sends;
+  update(chatId, (t) => ({ ...t, sentAt }));
 }
 
 export function toggleReaction(
@@ -101,7 +122,7 @@ export function useThreads(): Readonly<Record<string, Thread>> {
 }
 
 /** A chat as a list shows it once the viewer has written in it this session:
- *  their last message as the preview, time «Nå» (phone check 2026-11-26: the
+ *  their last message as the preview and its time (phone check 2026-11-26: the
  *  Chat list kept the fixture's last line after a send). */
 export function withLastSent<
   C extends { id: string; last: string; time: string },

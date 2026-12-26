@@ -8,6 +8,15 @@ module.exports = [
   ...expoConfig,
   prettier,
   {
-    ignores: ["node_modules/", ".expo/", "dist/", "web-build/", "coverage/"],
+    // docs/ holds no app code, only research prototypes (untracked JS gave
+    // 237 errors on a local `npm run lint`; whole-app review 2026-12-19).
+    ignores: [
+      "node_modules/",
+      ".expo/",
+      "dist/",
+      "web-build/",
+      "coverage/",
+      "docs/",
+    ],
   },
 ];

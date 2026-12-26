@@ -45,8 +45,6 @@ import {
 import { interestById } from "@/fixtures/catalog/interests";
 import { toggleMutedChat, useIsChatMuted } from "@/lib/mutedChats";
 import { libImage, smallImage } from "@/fixtures/images";
-import { copyLink } from "@/lib/clipboard";
-import { chatInviteSlug } from "@/lib/entityRoutes";
 import { leaveChat } from "@/lib/joinedChats";
 import {
   getMyProfile,
@@ -55,7 +53,7 @@ import {
   type MyProfile,
   type ProfilePhoto,
 } from "@/lib/myProfile";
-import { isCreatedChat } from "@/fixtures/created";
+import { createdChatMemberIds, isCreatedChat } from "@/fixtures/created";
 import {
   openPersonPeek,
   PEEK_ACTION_LABEL,
@@ -92,6 +90,11 @@ export const membersOf = (
         person: { id: "me", name: me.name, avatar: me.avatar },
         role: ROLES[0]!,
       },
+      // The people picked under «Ny chat» (review 2026-12-19, Chat #3).
+      ...createdChatMemberIds(chat.id).flatMap((id) => {
+        const p = people.find((x) => x.id === id);
+        return p ? [{ person: p, role: "Deltar" }] : [];
+      }),
     ];
   const hostId = chat.pinnedExperienceId
     ? experienceById(chat.pinnedExperienceId)?.hostId
@@ -192,7 +195,7 @@ export function ChatInfoScreen() {
             hitSlop={LINK_SLOP}
           >
             <Text variant="label" weight="semibold" className="underline">
-              {`Se alle (${chat.members ?? members.length})`}
+              {`Se alle (${members.length})`}
             </Text>
           </Pressable>
         }
@@ -312,7 +315,7 @@ export function ChatMembersScreen() {
   return (
     <Page title="Medlemmer" density="list">
       <Text variant="caption" tone="muted">
-        {chat.members ?? all.length} i chatten
+        {all.length} i chatten
       </Text>
       <SearchField
         autoFocus={false}
@@ -337,7 +340,6 @@ export function ChatInviteScreen() {
   const [q, setQ] = useState("");
   const [done, setDone] = useState<string[]>([]);
   if (!chat) return <Missing title="Inviter til chat" />;
-  const slug = chatInviteSlug(chat.name);
   return (
     <Page title="Inviter til chat" density="sections">
       <SearchField
@@ -346,29 +348,6 @@ export function ChatInviteScreen() {
         onChange={setQ}
         placeholder="Søk brukere …"
       />
-      <Section title="Del invitasjonslenke">
-        <View className="gap-1 rounded-md border border-line bg-surface p-3">
-          <Text variant="label" weight="regular" tone="ember">
-            thirdplace.app/join/{slug}
-          </Text>
-          <UIPressable
-            accessibilityRole="button"
-            hitSlop={LINK_SLOP}
-            onPress={() => void copyLink(`thirdplace.app/join/${slug}`)}
-            className="self-start"
-          >
-            <Text variant="caption" weight="semibold" tone="ember">
-              Kopier lenke
-            </Text>
-          </UIPressable>
-        </View>
-        <View className="items-center gap-2 rounded-md border border-line bg-surface p-4">
-          <Icon name="qr-code-outline" size="3xl" tone="muted" />
-          <Text variant="caption" tone="muted">
-            QR-kode
-          </Text>
-        </View>
-      </Section>
       <Section title="Foreslåtte">
         {people
           .filter((p) => p.name.toLowerCase().includes(q.trim().toLowerCase()))
@@ -389,6 +368,7 @@ export function ChatInviteScreen() {
               </Text>
               <Button
                 label={done.includes(p.id) ? "Invitert" : "Inviter"}
+                accessibilityLabel={`${done.includes(p.id) ? "Invitert" : "Inviter"} ${p.name}`}
                 variant={done.includes(p.id) ? "secondary" : "ink"}
                 size="sm"
                 fullWidth={false}

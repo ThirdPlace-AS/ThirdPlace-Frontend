@@ -178,7 +178,8 @@ describe("published experiences", () => {
     const now = new Date(2026, 10, 7); // a Saturday
     expect(windowFor(new Date(2026, 10, 7), now)).toBe("I dag");
     expect(windowFor(new Date(2026, 10, 8), now)).toBe("I morgen");
-    expect(windowFor(new Date(2026, 10, 14), now)).toBe("Helg");
+    // A week ahead is past Når's windows (apple-design pass 2026-12-20).
+    expect(windowFor(new Date(2026, 10, 14), now)).toBeNull();
     expect(windowFor(new Date(2026, 10, 11), now)).toBe("Denne uka");
   });
 });

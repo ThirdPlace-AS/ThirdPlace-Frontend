@@ -10,6 +10,7 @@
 // with this person or starts an empty one (src/fixtures/created.ts); guests
 // get the sign-in prompt.
 import { router, useLocalSearchParams, type Href } from "expo-router";
+import { GuestPage } from "@/components/GuestPage";
 import { useMemo, useState } from "react";
 import { Animated, ScrollView, View } from "react-native";
 
@@ -88,7 +89,18 @@ export default function PersonScreen() {
   const stories = useProfileStories(person?.id ?? "");
   const counts = usePersonCounts(person?.id ?? "");
 
-  if (id === "me" && !isGuest) return <OwnPublicPage />;
+  // Your own page; a guest has none and gets the lock, not «Fant ikke
+  // personen» (whole-app review 2026-12-19, Profil #6).
+  if (id === "me")
+    return (
+      <GuestPage
+        title="Profil"
+        message="Logg inn for å se profilen din."
+        action="se profilen din"
+      >
+        <OwnPublicPage />
+      </GuestPage>
+    );
 
   if (!person) {
     return (
@@ -272,6 +284,7 @@ function OwnPublicPage() {
       <ScrollView contentContainerClassName={PROFILE_PAGE}>
         <PersonProfileBody
           name={publicName(me)}
+          photoName={me.name}
           avatar={photoSource(me.avatar)}
           cover={photoSource(me.cover)}
           meta={publicMeta(me)}

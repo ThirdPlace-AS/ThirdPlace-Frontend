@@ -43,10 +43,12 @@ export type TagRow = {
 
 /** The pause: at most 12 words, 40 ms apart, 440 ms each, from 32 pt above. */
 export const PAUSE = { max: 12, gap: 40, duration: 440, dy: 32 } as const;
-/** «Du er inne»: at most 6 tags, after the rows rise (620 ms), 400 ms each, from 40 pt above. */
+/** «Du er inne»: at most 6 tags, from 240 ms, 400 ms each, from 40 pt above.
+ *  The prototype waited 620 ms for its rows to rise; the app's rows do not
+ *  rise, so the chips sat empty for ~1 s (onboarding walk 2026-12-21). */
 export const DONE = {
   max: 6,
-  start: 620,
+  start: 240,
   gap: 40,
   duration: 400,
   dy: 40,

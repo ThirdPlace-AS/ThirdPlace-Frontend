@@ -15,7 +15,13 @@ import { placeCaption } from "@/components/experience/experienceMeta";
 import { PlaceChatBar } from "@/components/map/content/PlaceChatBar";
 import { markerId } from "@/components/map/types/mapPresentation";
 import { PlacePage } from "@/components/place/PlacePage";
-import { EmptyState, Header, Screen, StatusBarStyle } from "@/components/ui";
+import {
+  EmptyState,
+  Header,
+  Screen,
+  StatusBarStyle,
+  useLargeText,
+} from "@/components/ui";
 import { chatForPlace, placeById } from "@/fixtures";
 import { PageTopBar } from "@/features/entity/PageTopBar";
 import { goBackOr } from "@/lib/navigation";
@@ -68,7 +74,10 @@ export function PlacePageBody({
   const scroller = useMemo(() => ({ scrollToAnchor }), [scrollToAnchor]);
   // The floating chat card, as on the map's page: a place's chat, with its
   // last message and "Bli med i samtalen".
-  const hasChat = chatForPlace(place.id) != null;
+  // At large text the card grew to cover a third of the page (baseline
+  // 2026-12-20), so the chat goes back into the page as its Samtalen section.
+  const large = useLargeText();
+  const hasChat = chatForPlace(place.id) != null && !large;
   const [cardH, setCardH] = useState(CHAT_CARD);
   return (
     <View className="flex-1 bg-background">
@@ -87,7 +96,7 @@ export function PlacePageBody({
         // floating chat card.
         contentContainerStyle={{
           paddingBottom: hasChat
-            ? Math.max(insets.bottom, 12) + 4 + cardH + 24
+            ? Math.max(insets.bottom, 12) + 12 + cardH + 24
             : insets.bottom + 48,
         }}
         keyboardShouldPersistTaps="handled"
@@ -98,6 +107,7 @@ export function PlacePageBody({
             <View ref={boxRef}>
               <PlacePage
                 place={place}
+                chatInCard={hasChat}
                 onNavigate={(href: Href) => router.push(href)}
               />
             </View>
@@ -108,7 +118,7 @@ export function PlacePageBody({
         <View
           pointerEvents="box-none"
           className="absolute inset-x-0 bottom-0 px-gutter"
-          style={{ paddingBottom: Math.max(insets.bottom, 12) + 4 }}
+          style={{ paddingBottom: Math.max(insets.bottom, 12) + 12 }}
         >
           <View
             className={`rounded-md ${edge} bg-surface px-4 py-3`}

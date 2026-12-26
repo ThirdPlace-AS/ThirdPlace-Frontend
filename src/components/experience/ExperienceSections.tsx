@@ -26,13 +26,11 @@ import { AddToCalendarLink } from "@/components/AddToCalendarLink";
 import { DirectionsButton } from "@/components/DirectionsButton";
 import { useGuestMode } from "@/components/map/hooks/useGuestMode";
 import { SignInPrompt } from "@/components/SignInPrompt";
-import { showToastAfterSheet } from "@/components/Toast";
 import {
   LINK_SLOP,
   Avatar,
   Icon,
   IconButton,
-  Input,
   LoadingImage,
   Overlay,
   Pressable,
@@ -43,7 +41,6 @@ import {
   Button,
   useLargeText,
 } from "@/components/ui";
-import { confirmToast } from "@/copy";
 import {
   ACCESSIBILITY_ICONS,
   CHAT_ACCESS_LABEL,
@@ -122,7 +119,12 @@ export function ItinerarySection({ exp }: { exp: MockExperience }) {
           </Pressable>
         ))}
       </View>
-      <StepCarousel steps={steps} index={open} onClose={() => setOpen(null)} />
+      <StepCarousel
+        steps={steps}
+        index={open}
+        onClose={() => setOpen(null)}
+        title={exp.format === "event" ? "Program" : "Hva dere skal gjøre"}
+      />
     </View>
   );
 }
@@ -132,10 +134,12 @@ function StepCarousel({
   steps,
   index,
   onClose,
+  title,
 }: {
   steps: readonly MockItineraryStep[];
   index: number | null;
   onClose: () => void;
+  title: string;
 }) {
   const [shown, setShown] = useState(index ?? 0);
   if (index !== null && index !== shown) setShown(index);
@@ -149,7 +153,7 @@ function StepCarousel({
       // 2026-11-26; it was a full-screen page of its own).
       backdrop={dark ? media.scrimStrong : media.scrim}
       statusBarTranslucent
-      accessibilityLabel="Hva dere skal gjøre"
+      accessibilityLabel={title}
     >
       <StepCards steps={steps} start={shown} onClose={onClose} />
     </Overlay>
@@ -494,14 +498,17 @@ export function MeetingSection({
   exp,
   hostName,
   onShowOnMap,
+  onAskHost,
 }: {
   exp: MockExperience;
   hostName: string;
   onShowOnMap: () => void;
+  /** Opens the chat with the host, the same path as the host card's
+   *  «Send melding til …» (whole-app review 2026-12-19, Detail #2, #3: one
+   *  way to message the host, no 20-character minimum). Left out: no row
+   *  (your own experience, the Add preview). */
+  onAskHost?: () => void;
 }) {
-  const [ask, setAsk] = useState(false);
-  const [prompt, setPrompt] = useState(false);
-  const { isGuest } = useGuestMode();
   const mp = exp.meetingPoint;
   return (
     <View className="gap-3">
@@ -510,30 +517,22 @@ export function MeetingSection({
       </Text>
       <AddressRow name={mp.name} address={mp.address} coord={mp.coord} />
       <MeetingMap coord={mp.coord} onShowOnMap={onShowOnMap} />
-      <Pressable
-        accessibilityRole="button"
-        // Guests read but do not send (CLAUDE.md "Guest mode").
-        onPress={() => (isGuest ? setPrompt(true) : setAsk(true))}
-        contentClassName="flex-row items-center gap-3 rounded-full border border-line px-4 py-3"
-      >
-        <Icon name="chatbubble-outline" size="md" tone="ink" />
-        <Text variant="label" className="flex-1">
-          Har du spørsmål?
-        </Text>
-        <Text variant="label" weight="semibold" className="underline">
-          Send melding
-        </Text>
-      </Pressable>
-      <AskHostSheet
-        visible={ask}
-        hostName={hostName}
-        onClose={() => setAsk(false)}
-      />
-      <SignInPrompt
-        visible={prompt}
-        onClose={() => setPrompt(false)}
-        action="sende melding til verten"
-      />
+      {onAskHost ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Har du spørsmål? Send melding til ${hostName.split(" ")[0]}`}
+          onPress={onAskHost}
+          contentClassName="flex-row items-center gap-3 rounded-full border border-line px-4 py-3"
+        >
+          <Icon name="chatbubble-outline" size="md" tone="ink" />
+          <Text variant="label" className="flex-1">
+            Har du spørsmål?
+          </Text>
+          <Text variant="label" weight="semibold" className="underline">
+            Send melding
+          </Text>
+        </Pressable>
+      ) : null}
     </View>
   );
 }
@@ -750,56 +749,6 @@ function MapFullScreen({
         </View>
       </View>
     </Overlay>
-  );
-}
-
-const MIN_MESSAGE = 20;
-
-/** "Har du spørsmål?": a short message to the host (sent in product voice). */
-export function AskHostSheet({
-  visible,
-  hostName,
-  onClose,
-}: {
-  visible: boolean;
-  hostName: string;
-  onClose: () => void;
-}) {
-  const [text, setText] = useState("");
-  const n = text.trim().length;
-  return (
-    <Sheet
-      visible={visible}
-      onClose={onClose}
-      title={`Spør ${hostName.split(" ")[0]}`}
-    >
-      <View className="gap-3">
-        <Text variant="label" tone="muted" weight="regular">
-          Send en melding for å høre mer om opplevelsen.
-        </Text>
-        <Input
-          multiline
-          value={text}
-          onChangeText={setText}
-          placeholder="Si kort hvem du er og hva du lurer på."
-          maxLength={500}
-          autoFocus
-        />
-        <Text variant="caption" tone="muted">
-          {`${Math.min(n, MIN_MESSAGE)}/${MIN_MESSAGE} tegn`}
-        </Text>
-        <Button
-          label="Send melding"
-          variant="ink"
-          disabled={n < MIN_MESSAGE}
-          onPress={() => {
-            setText("");
-            onClose();
-            showToastAfterSheet(confirmToast.messageSent);
-          }}
-        />
-      </View>
-    </Sheet>
   );
 }
 

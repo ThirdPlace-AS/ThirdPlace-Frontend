@@ -133,6 +133,21 @@ export function OnbPage({
   );
 }
 
+/** Scrolls `sv` so `child` sits 8 below its top. Measured against the
+ *  scroll content's host view (`getInnerViewRef`): the old
+ *  `getInnerViewNode` gives a number, and under the new architecture
+ *  `measureLayout` wants a view, so it warned on every search and did not
+ *  scroll (onboarding walk 2026-12-21: Område, Nasjonalitet, Interesser). */
+export function scrollChildToTop(sv: ScrollView, child: View) {
+  const inner = (
+    sv as unknown as { getInnerViewRef?: () => View | null }
+  ).getInnerViewRef?.();
+  if (!inner) return;
+  child.measureLayout(inner, (_x, y) =>
+    sv.scrollTo({ y: Math.max(0, y - 8), animated: true }),
+  );
+}
+
 /** While the keyboard is up and `active` (a search typed), the page scrolls
  *  `target` (the search field) to the top of the view, so the hits under it
  *  sit above the keyboard (prototype v69: the field with its hits under it;
@@ -146,12 +161,8 @@ export function useScrollToWhileTyping(
   useEffect(() => {
     if (!kb || !active) return;
     const sv = scrollRef.current;
-    // The scroll content's host node (typed `any` by React Native).
-    const inner: number | null = sv?.getInnerViewNode() ?? null;
-    if (!sv || inner == null) return;
-    target.current?.measureLayout(inner, (_x, y) =>
-      sv.scrollTo({ y: Math.max(0, y - 8), animated: true }),
-    );
+    const field = target.current;
+    if (sv && field) scrollChildToTop(sv, field);
   }, [kb, active, scrollRef, target]);
 }
 

@@ -26,11 +26,24 @@ import {
   setShowMeAsAttendee,
   spotsLeftLabel,
 } from "@/lib/going";
+import { presentation } from "@/theme/motion";
 
 jest.mock("expo-router", () => ({
   router: { push: jest.fn(), back: jest.fn(), canGoBack: () => true },
   useFocusEffect: () => {},
 }));
+
+// Bli med opens «Du er med» first and marks the join once it is up (flow
+// review 2026-12-22, F5): press, then let that moment pass.
+function joinNow() {
+  jest.useFakeTimers();
+  try {
+    fireEvent.press(screen.getByLabelText("Bli med"));
+    act(() => jest.advanceTimersByTime(presentation.enter));
+  } finally {
+    jest.useRealTimers();
+  }
+}
 
 const METRICS = {
   frame: { x: 0, y: 0, width: 360, height: 640 },
@@ -102,7 +115,7 @@ describe("goingFor", () => {
         goingLine({ capacity: e1.capacity, going: e1.going }),
       ),
     ).toBeTruthy();
-    fireEvent.press(screen.getByLabelText("Bli med"));
+    joinNow();
     expect(
       screen.getByLabelText(
         goingLine({ capacity: e1.capacity, going: e1.going + 1 }),
@@ -150,7 +163,7 @@ describe("Se deltakere", () => {
       </>,
       { wrapper },
     );
-    fireEvent.press(screen.getByLabelText("Bli med"));
+    joinNow();
     const total = all.length + 1;
     // The attendee list writes the count; the join card says it in its label.
     expect(screen.getAllByText(new RegExp(goingLabel(total))).length).toBe(1);
@@ -182,7 +195,7 @@ describe("join card and Personvern", () => {
     expect(
       screen.getByLabelText(new RegExp(`, ${goingLabel(e1.going)}(,|$)`)),
     ).toBeTruthy();
-    fireEvent.press(screen.getByLabelText("Bli med"));
+    joinNow();
     expect(
       screen.getByLabelText(new RegExp(`, ${goingLabel(e1.going + 1)}(,|$)`)),
     ).toBeTruthy();

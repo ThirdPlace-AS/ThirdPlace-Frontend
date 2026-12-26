@@ -1,6 +1,6 @@
 import { router, type ErrorBoundaryProps } from "expo-router";
 import { useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, Text, useColorScheme, View } from "react-native";
 
 import { palette } from "@/theme";
 import { fontFamilyFor } from "@/theme/fonts";
@@ -9,12 +9,14 @@ import { fontFamilyFor } from "@/theme/fonts";
 // p26 error state ("Noe gikk galt"; its "Feilkode" line is left out, since no
 // error codes exist). It replaces the root layout, so it cannot use the
 // providers that layout sets up (theme variables, safe-area insets, portals):
-// plain views, the static light palette and the brand font by name. It copies
+// plain views, the static palette for the phone's light or dark setting
+// (React Native's own hook, no provider; it was always light, review
+// 2026-12-19 #17) and the brand font by name. It copies
 // the shared system page (SystemState, review PR-05) by hand: title, one
 // line, an ink "Prøv igjen" and a text "Til kartet". No illustration: the art
 // reads the theme provider this screen does not have.
 export function CrashScreen({ retry }: ErrorBoundaryProps) {
-  const c = palette.light;
+  const c = palette[useColorScheme() === "dark" ? "dark" : "light"];
   const toMap = () => {
     router.replace("/map");
     setTimeout(() => void retry(), 0);
@@ -53,8 +55,13 @@ export function CrashScreen({ retry }: ErrorBoundaryProps) {
       >
         Prøv igjen om litt.
       </Text>
-      <CrashButton label="Prøv igjen" primary onPress={() => void retry()} />
-      <CrashButton label="Til kartet" onPress={toMap} />
+      <CrashButton
+        label="Prøv igjen"
+        primary
+        c={c}
+        onPress={() => void retry()}
+      />
+      <CrashButton label="Til kartet" c={c} onPress={toMap} />
     </View>
   );
 }
@@ -62,13 +69,14 @@ export function CrashScreen({ retry }: ErrorBoundaryProps) {
 function CrashButton({
   label,
   primary = false,
+  c,
   onPress,
 }: {
   label: string;
   primary?: boolean;
+  c: (typeof palette)["light"];
   onPress: () => void;
 }) {
-  const c = palette.light;
   const [pressed, setPressed] = useState(false);
   // A plain style object: a function style on a core Pressable rendered
   // nothing here (the button showed as bare text, "Prøv igjen" white on

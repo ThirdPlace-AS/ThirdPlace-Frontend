@@ -1,7 +1,7 @@
 // Place page (Phase 12 H5d), in the reference video's layout like the
 // experience page: inset gallery with the photo viewer, centred name and
 // description, a rating line built from the place's reviews, chips; icon rows
-// (Adresse, Åpningstider, Prisnivå, Siste anmeldelse); Meny for a café, bar
+// (Adresse, Åpningstider, Prisnivå); Meny for a café, bar
 // or restaurant (user 2026-11-10, MenuSection.tsx); Vurderinger; "Hvor du
 // finner oss" with the map card; Samtalen; Flere steder i nærheten; Ting å
 // vite (tilgjengelighet, spesielle åpningstider, kilde); footer links. Every
@@ -38,7 +38,6 @@ import { MomentsRow } from "@/components/stories/StoryRows";
 import { placeOwner } from "@/lib/stories";
 import { usePageScroll } from "@/components/pageScroll";
 import { ReviewsSection } from "@/components/reviews/ReviewsSection";
-import { sortReviews } from "@/components/reviews/reviewSort";
 import {
   Icon,
   LoadingImage,
@@ -56,6 +55,7 @@ import {
   organizationForPlace,
   enterpriseForPlace,
   personById,
+  placeById,
   places,
   priceBandFor,
   ratingOf,
@@ -70,7 +70,12 @@ import {
   libThumb,
   photosForPlace,
 } from "@/fixtures/images";
-import { formatRating, membersLabel } from "@/lib/format";
+import {
+  formatRating,
+  membersLabel,
+  placeCountLabel,
+  reviewCountLabel,
+} from "@/lib/format";
 import { isPlaceOpen } from "@/lib/openingHours";
 import {
   ITEM_TYPE_ICON,
@@ -187,12 +192,17 @@ export function PlacePage({
   place,
   onNavigate,
   hideGallery = false,
+  chatInCard = false,
 }: {
   place: MockPlace;
   onNavigate: (href: Href) => void;
   /** Leaves out the photo gallery (Sveip's details show the card's photo
    *  above the page). */
   hideGallery?: boolean;
+  /** The host shows the chat in its floating card the whole time (the
+   *  /place route): the page leaves out its own Samtalen so the chat shows
+   *  once (whole-app review 2026-12-19, Detail #7). */
+  chatInCard?: boolean;
 }) {
   // In the map sheet: the open shows the gallery (what the peek shows), the
   // first rows come once the sheet rests, the rest a moment later (0381).
@@ -204,7 +214,6 @@ export function PlacePage({
   const reviews = reviewsForPlace(place.id);
   const origin = useOrigin();
   const { score, count } = ratingOf(reviews);
-  const latest = sortReviews(reviews, "newest")[0];
   // The rating link brings the page's own reviews into view (Airbnb
   // tap-through 2026-11-26); without a scrolling host, or before they have
   // mounted, it opens all reviews as before.
@@ -261,7 +270,7 @@ export function PlacePage({
     count > 0 ? (
       <UIPressable
         accessibilityRole="link"
-        accessibilityLabel={`${formatRating(score)} av 5, ${count} vurderinger. Gå til vurderingene`}
+        accessibilityLabel={`${formatRating(score)} av 5, ${reviewCountLabel(count)}. Gå til vurderingene`}
         onPress={toReviews}
         hitSlop={LINK_SLOP}
         // The tag chips 12 dp below take taps in their own boxes, so
@@ -279,7 +288,7 @@ export function PlacePage({
           ·
         </Text>
         <Text variant="caption" weight="semibold" className="underline">
-          {`${count} ${count === 1 ? "vurdering" : "vurderinger"}`}
+          {reviewCountLabel(count)}
         </Text>
       </UIPressable>
     ) : null;
@@ -371,14 +380,6 @@ export function PlacePage({
               title="Prisnivå"
               subtitle={band === "Gratis" ? "Gratis" : `${band} kr`}
             />
-            {latest ? (
-              <InfoRow
-                icon="chatbox-ellipses-outline"
-                title="Siste anmeldelse"
-                subtitle={`«${latest.text}» · ${latest.when}`}
-                lines={2}
-              />
-            ) : null}
             {/* Who runs it and what they say about themselves, as facts on this
             page: a business or organisation has one profile, this one (user
             2026-11-10, "don't need 2 business profiles"). */}
@@ -394,7 +395,8 @@ export function PlacePage({
               <InfoRow
                 icon="business-outline"
                 title={`Del av ${enterprise.name}`}
-                subtitle={`Enterprise · ${enterprise.placeIds.length} steder`}
+                // Only the places that exist count (review 2026-12-19, Detail #6).
+                subtitle={`Enterprise · ${placeCountLabel(enterprise.placeIds.filter((id) => placeById(id)).length)}`}
                 onPress={() =>
                   onNavigate(`/enterprise/${enterprise.id}` as Href)
                 }
@@ -522,7 +524,12 @@ export function PlacePage({
           2026-11-10: "every place, business and experiances must have a chat
           on the details modal sheet", "same as the experiances"); at full
           screen the map sheet also keeps its floating chat card. */}
-          <ChatSection chat={chatForPlace(place.id)} onNavigate={onNavigate} />
+          {chatInCard ? null : (
+            <ChatSection
+              chat={chatForPlace(place.id)}
+              onNavigate={onNavigate}
+            />
+          )}
 
           {nearby.length > 0 ? (
             <View className="gap-3">

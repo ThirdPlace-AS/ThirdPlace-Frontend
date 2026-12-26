@@ -21,7 +21,7 @@ function wrapper({ children }: { children: React.ReactNode }) {
   );
 }
 
-const sheet = (status: "idle" | "requesting") => (
+const sheet = (status: "idle" | "requesting" | "denied") => (
   <MapLocationSheet
     visible
     onClose={jest.fn()}
@@ -42,8 +42,18 @@ describe("Posisjon", () => {
 
   it("asks plainly before that", () => {
     render(sheet("idle"), { wrapper });
-    const button = screen.getByRole("button", { name: "Del posisjonen min" });
+    const button = screen.getByRole("button", { name: "Bruk posisjonen min" });
     expect(button.props.accessibilityState).toMatchObject({ busy: false });
+  });
+
+  it("turned off for good, only the settings button shows (review 2026-12-19)", () => {
+    render(sheet("denied"), { wrapper });
+    expect(
+      screen.queryByRole("button", { name: "Bruk posisjonen min" }),
+    ).toBeNull();
+    expect(
+      screen.getByRole("button", { name: "Åpne innstillinger" }),
+    ).toBeTruthy();
   });
 });
 

@@ -14,6 +14,7 @@ import { View } from "react-native";
 
 import { Gallery } from "@/components/map/Gallery";
 import { AccountHeader } from "@/components/profile/AccountHeader";
+import { ShareButton } from "@/features/entity/ShareButton";
 import { MomentsRow } from "@/components/stories/StoryRows";
 import { ListRow, Text } from "@/components/ui";
 import {
@@ -37,7 +38,15 @@ export default function EnterpriseScreen() {
 
   return (
     <EntityPage
-      title={ent?.name ?? "Enterprise"}
+      // The name is in the account header just below (Detail #16).
+      title="Enterprise"
+      trailing={
+        ent ? (
+          <ShareButton
+            message={`${ent.name} på ThirdPlace: thirdplace.app/enterprise/${ent.id}`}
+          />
+        ) : undefined
+      }
       missing={ent ? undefined : "Fant ikke selskapet"}
     >
       {() =>

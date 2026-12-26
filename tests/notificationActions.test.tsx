@@ -16,6 +16,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import NotificationsScreen from "@/features/notifications/NotificationsScreen";
 import {
   NO_NOTIFICATION_FILTER,
+  NOTIFICATION_CATEGORIES,
   applyNotificationFilter,
   notificationPerson,
   notificationVerified,
@@ -103,6 +104,15 @@ describe("applyNotificationFilter", () => {
 });
 
 describe("Varsler swipe actions", () => {
+  // A hub reached from the bell, like Innstillinger: the back button on its
+  // own row and the large h1 title under it (apple-design pass, #1).
+  it("opens with the hub's large title", () => {
+    render(<NotificationsScreen />, { wrapper });
+    // The bar title of a deeper page carries no header role.
+    expect(screen.getByRole("header", { name: "Varsler" })).toBeTruthy();
+    expect(screen.getByLabelText("Tilbake")).toBeTruthy();
+  });
+
   it("Slett asks first, then removes the notice", () => {
     const reads = renderHook(() => useNotificationReads());
     const before = reads.result.current.items.length;
@@ -159,6 +169,38 @@ describe("Filtrer", () => {
     fireEvent.press(screen.getByRole("button", { name: "Tøm" }));
     fireEvent.press(screen.getByRole("button", { name: "Bruk" }));
     expect(screen.getByLabelText("Filtrer")).toBeTruthy();
+  });
+
+  // Phone walk 2026-12-20 could not reach this (the new account had no
+  // notices): a filter that leaves nothing says so and offers to clear it,
+  // without «Du er helt oppdatert» above it (0913).
+  it("a filter that leaves nothing says so and clears in one tap", () => {
+    const kind = NOTIFICATION_CATEGORIES.find(
+      (c) =>
+        c.type !== "follow" &&
+        all.some((n) => n.type === c.type) &&
+        applyNotificationFilter(
+          all,
+          {
+            types: new Set([c.type]),
+            onlyFollowing: false,
+            onlyVerified: true,
+          },
+          new Set(),
+        ).length === 0,
+    );
+    expect(kind).toBeDefined();
+    render(<NotificationsScreen />, { wrapper });
+    fireEvent.press(screen.getByLabelText("Filtrer"));
+    fireEvent.press(screen.getByRole("checkbox", { name: kind!.label }));
+    fireEvent.press(screen.getByRole("checkbox", { name: "Verifisert" }));
+    fireEvent.press(screen.getByRole("button", { name: "Bruk" }));
+    expect(screen.getByText("Ingen varsler passer filteret")).toBeTruthy();
+    expect(screen.queryByText("Ingen varsler ennå")).toBeNull();
+    expect(screen.queryByText("Du er helt oppdatert")).toBeNull();
+    fireEvent.press(screen.getByRole("button", { name: "Fjern filteret" }));
+    expect(screen.getByLabelText("Filtrer")).toBeTruthy();
+    expect(screen.queryByText("Ingen varsler passer filteret")).toBeNull();
   });
 
   it("Merk alle lest sits in the sheet, not the header", () => {

@@ -40,6 +40,7 @@ import {
   useExperienceSession,
 } from "@/components/experience/useExperienceSession";
 import { ExperienceJoinBar } from "@/components/map/content/ExperienceJoinBar";
+import { resetExperienceJoins } from "@/components/map/hooks/useExperienceJoin";
 import { useGuestMode } from "@/components/map/hooks/useGuestMode";
 import {
   chatForExperience,
@@ -197,7 +198,10 @@ describe("ExperiencePage", () => {
     expect(onNavigate).toHaveBeenCalledWith(`/place/${place.id}`);
     const other = moreExperiences(e1)[0]!;
     fireEvent.press(
-      screen.getByRole("button", { name: `${other.title}, ${other.category}` }),
+      screen.getByRole("button", {
+        // The card reads its title, kind, length, price and rating.
+        name: new RegExp(`^${other.title}, ${other.category}, `),
+      }),
     );
     expect(onNavigate).toHaveBeenCalledWith(`/experience/${other.id}`);
     expect(onOpen).not.toHaveBeenCalled();
@@ -207,6 +211,23 @@ describe("ExperiencePage", () => {
     render(<ExperienceJoinBar id="e1" />, { wrapper });
     expect(screen.getByText("Gratis")).toBeTruthy();
     expect(screen.getByText("Bli med")).toBeTruthy();
+  });
+
+  // Flow review 2026-12-22 (F5): «Du er med» opens in the press's commit;
+  // the join (which re-renders the whole page) follows once it is up.
+  it("Bli med opens «Du er med» first, then marks the join", () => {
+    jest.useFakeTimers();
+    try {
+      render(<ExperienceJoinBar id="e1" />, { wrapper });
+      fireEvent.press(screen.getByText("Bli med"));
+      expect(screen.getByText("Du er med")).toBeTruthy();
+      expect(screen.queryByText(/^Du er påmeldt/)).toBeNull();
+      act(() => jest.advanceTimersByTime(400));
+      expect(screen.getByText(/^Du er påmeldt/)).toBeTruthy();
+    } finally {
+      act(() => resetExperienceJoins());
+      jest.useRealTimers();
+    }
   });
 
   // 0464: the host saw Bli med on what they published, and anyone could
@@ -466,24 +487,34 @@ describe("ExperiencePage sections (H4b)", () => {
       fireEvent.press(screen.getByText("Bli med i samtalen"));
       expect(onNavigate).not.toHaveBeenCalled();
       expect(screen.getByText(/for å bli med i samtalen/)).toBeTruthy();
-
-      render(
-        <MeetingSection
-          exp={e1}
-          hostName="Maria Movik"
-          onShowOnMap={jest.fn()}
-        />,
-        { wrapper },
-      );
-      fireEvent.press(screen.getByText("Har du spørsmål?"));
-      expect(screen.getByText(/for å sende melding til verten/)).toBeTruthy();
-      expect(screen.queryByText("Spør Maria")).toBeNull();
     } finally {
       act(() => guest.result.current.setGuest(false));
     }
   });
 
-  it("the ask-host message needs 20 characters before Send", () => {
+  // One way to message the host (whole-app review 2026-12-19, Detail #2,
+  // #3): «Har du spørsmål?» runs the page's handler, the chat with the host,
+  // with no sheet and no character minimum; without one the row is gone.
+  it("«Har du spørsmål?» opens the host chat, or is left out", () => {
+    const onAskHost = jest.fn();
+    render(
+      <MeetingSection
+        exp={e1}
+        hostName="Maria Movik"
+        onShowOnMap={jest.fn()}
+        onAskHost={onAskHost}
+      />,
+      { wrapper },
+    );
+    fireEvent.press(
+      screen.getByRole("button", {
+        name: "Har du spørsmål? Send melding til Maria",
+      }),
+    );
+    expect(onAskHost).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText(/tegn$/)).toBeNull();
+    screen.unmount();
+
     render(
       <MeetingSection
         exp={e1}
@@ -492,21 +523,6 @@ describe("ExperiencePage sections (H4b)", () => {
       />,
       { wrapper },
     );
-    fireEvent.press(screen.getByText("Har du spørsmål?"));
-    expect(screen.getByText("Spør Maria")).toBeTruthy();
-    expect(screen.getByText("0/20 tegn")).toBeTruthy();
-    // The pill also reads "Send melding"; the sheet's button comes last.
-    const send = () => screen.getAllByText("Send melding").at(-1)!;
-    const field = screen.getByPlaceholderText(
-      "Si kort hvem du er og hva du lurer på.",
-    );
-    fireEvent.changeText(field, "Hei");
-    // Too short: Send does nothing (a send would clear the text).
-    fireEvent.press(send());
-    expect(screen.getByText("3/20 tegn")).toBeTruthy();
-    fireEvent.changeText(field, "Kan jeg ta med hunden?");
-    expect(screen.getByText("20/20 tegn")).toBeTruthy();
-    fireEvent.press(send());
-    expect(screen.queryByText("20/20 tegn")).toBeNull();
+    expect(screen.queryByText("Har du spørsmål?")).toBeNull();
   });
 });

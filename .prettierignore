@@ -6,3 +6,5 @@ coverage/
 android/
 ios/
 src/features/onboarding/art/scenes.generated.ts
+# Written by scripts/logo/build-logo.py on each logo build.
+docs/brand/logo/_inline.json

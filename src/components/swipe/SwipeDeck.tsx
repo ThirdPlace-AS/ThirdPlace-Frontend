@@ -37,7 +37,7 @@ import { Icon, Text, type IconName, Button } from "@/components/ui";
 import { useGuestMode } from "@/components/map/hooks/useGuestMode";
 import { SignInPrompt } from "@/components/SignInPrompt";
 import { EmptyState } from "@/components/states/StateView";
-import { showToast } from "@/components/Toast";
+import { dismissToast, showToast } from "@/components/Toast";
 import { useNotificationReads } from "@/hooks/useNotificationReads";
 import { markViewed } from "@/components/map/hooks/useRecentlyViewed";
 import { haptics } from "@/lib/haptics";
@@ -411,9 +411,23 @@ export function SwipeDeck() {
     }
   };
 
+  // From the deck's end the stack is not mounted, so the card comes back
+  // without the glide.
+  const undoAtEnd = () => {
+    const action = deck.getLastAction();
+    if (!action || busy.value || inFlight.current) return;
+    if (action === "like") dismissToast();
+    pendingTap.value = null;
+    goneRef.current = "";
+    goneKey.value = "";
+    deck.undo();
+  };
+
   const undo = () => {
     const action = deck.getLastAction();
     if (!action || busy.value || inFlight.current) return;
+    // The like's «Du likte …» toast goes with the like (review 2026-12-19).
+    if (action === "like") dismissToast();
     pendingTap.value = null;
     goneRef.current = "";
     goneKey.value = "";
@@ -724,17 +738,29 @@ export function SwipeDeck() {
             style={{ paddingTop: insets.top }}
           >
             {deck.deck.length === 0 ? (
-              <EmptyState
-                icon="albums-outline"
-                title="Ingen treff"
-                message={built.emptyMessage}
-                actionLabel="Nullstill filtre"
-                onAction={() =>
-                  setFilters(withWheelchair(DEFAULT_FILTERS, wheelchairOnly))
-                }
-                secondaryLabel="Utforsk kartet"
-                onSecondary={() => router.navigate("/map")}
-              />
+              // «Nullstill filtre» only when there is a filter to clear
+              // (review 2026-12-19, Sveip #11).
+              activeExtraFilterCount(filters) > 0 ? (
+                <EmptyState
+                  icon="albums-outline"
+                  title="Ingen treff"
+                  message={built.emptyMessage}
+                  actionLabel="Nullstill filtre"
+                  onAction={() =>
+                    setFilters(withWheelchair(DEFAULT_FILTERS, wheelchairOnly))
+                  }
+                  secondaryLabel="Utforsk kartet"
+                  onSecondary={() => router.navigate("/map")}
+                />
+              ) : (
+                <EmptyState
+                  icon="albums-outline"
+                  title="Ingen treff"
+                  message={built.emptyMessage}
+                  actionLabel="Utforsk kartet"
+                  onAction={() => router.navigate("/map")}
+                />
+              )
             ) : (
               <EmptyState
                 icon="albums-outline"
@@ -745,6 +771,18 @@ export function SwipeDeck() {
                 onAction={openFilters}
                 secondaryLabel="Se kortene igjen"
                 onSecondary={deck.restart}
+                footer={
+                  deck.canUndo ? (
+                    <Button
+                      label="Angre siste sveip"
+                      icon="refresh"
+                      variant="ghost"
+                      size="sm"
+                      fullWidth={false}
+                      onPress={undoAtEnd}
+                    />
+                  ) : null
+                }
               />
             )}
           </View>
@@ -963,6 +1001,7 @@ const DeckCard = memo(function DeckCard({
   ) => void;
 }) {
   const top = role === "top";
+  const peek = role === "peek";
   // A card gets its info and gradients two frames after it mounts (at once
   // when it mounts on top), while it is still the third card: measured and
   // settled long before it is seen, and not built in the frame it takes over.
@@ -1014,14 +1053,19 @@ const DeckCard = memo(function DeckCard({
     // as the top card moves (and shrinks back on a snap-back or an undo).
     // From the frame a card has flown off until React promotes the next one
     // (goneKey set), the drag values are already 0, so it stays full size.
+    // The third card sits behind the next one at the same size, so it is
+    // never seen moving: it keeps its resting size and does not read the drag
+    // (one view fewer updated every frame; flow review 2026-12-22, F4).
     const scale =
       isTop || reduced
         ? 1
-        : nextCardScale(
-            Math.hypot(tx.value, ty.value),
-            G.swipeNextGrowPx,
-            G.swipeNextRestScale,
-          );
+        : peek
+          ? G.swipeNextRestScale
+          : nextCardScale(
+              Math.hypot(tx.value, ty.value),
+              G.swipeNextGrowPx,
+              G.swipeNextRestScale,
+            );
     return {
       opacity: gone ? 0 : isTop ? fade.value : 1,
       transform: [
@@ -1036,7 +1080,7 @@ const DeckCard = memo(function DeckCard({
         },
       ],
     };
-  }, [key, reduced, w]);
+  }, [key, reduced, w, peek]);
   return (
     <View
       style={[
@@ -1059,6 +1103,7 @@ const DeckCard = memo(function DeckCard({
       >
         <SwipeCard
           item={item}
+          layer={!peek}
           interactive={top}
           minimal={!full}
           onInfoTop={setInfoTop}
@@ -1278,8 +1323,11 @@ function Stamps({
   });
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-      {/* LIKE — top-left */}
+      {/* LIKE — top-left. Each stamp is drawn once into a texture (Android):
+          a glyph this size with a blurred shadow, drawn again at a new scale
+          every frame, cost the drag its frames (flow review 2026-12-22, F4). */}
       <Animated.View
+        renderToHardwareTextureAndroid
         style={[
           { position: "absolute", top: topY, left: 24, opacity: 0 },
           like,
@@ -1295,6 +1343,7 @@ function Stamps({
       </Animated.View>
       {/* NOPE — top-right */}
       <Animated.View
+        renderToHardwareTextureAndroid
         style={[
           { position: "absolute", top: topY, right: 24, opacity: 0 },
           nope,
@@ -1309,7 +1358,8 @@ function Stamps({
         />
       </Animated.View>
       {/* SAVE — dead-center of the card (middle of the screen), in the clear
-          photo area so it never covers the name/meta/actions at the bottom. */}
+          photo area so it never covers the name/meta/actions at the bottom.
+          The texture is the glyph's own box, not the whole card's. */}
       <Animated.View
         style={[
           {
@@ -1325,13 +1375,15 @@ function Stamps({
           save,
         ]}
       >
-        {/* raw-icon: swipe stamp at display size with a text shadow */}
-        <Ionicons
-          name="bookmark"
-          size={STAMP_SIZE - 20}
-          color={media.onMedia}
-          style={stampShadow}
-        />
+        <View renderToHardwareTextureAndroid>
+          {/* raw-icon: swipe stamp at display size with a text shadow */}
+          <Ionicons
+            name="bookmark"
+            size={STAMP_SIZE - 20}
+            color={media.onMedia}
+            style={stampShadow}
+          />
+        </View>
       </Animated.View>
     </View>
   );
@@ -1340,12 +1392,15 @@ function Stamps({
 // After a like (S1): «Du likte …» with «Bli med i praten» when the item has
 // a chat. The PDF's "N personer snakker …" count stays out (no real social
 // proof). BLOCKED_CONTRACT_GAP: no chat membership contract.
-function offerChat(item: DeckItem) {
+export function offerChat(item: DeckItem) {
   const chatId = item.chatId;
   if (!chatId) return;
   showToast({
     title: `Du likte ${item.title}`,
     icon: "heart",
+    // Below the tab row, not over it: the toast starts 8 under the safe
+    // area, the row ends HEAD_BAND_H under it.
+    topOffset: HEAD_BAND_H,
     action: {
       label: "Bli med i praten",
       onPress: () => {
@@ -1371,6 +1426,8 @@ function SwipeHint({ onDone }: { onDone: () => void }) {
       pointerEvents="box-none"
       className="items-center justify-center px-8"
       style={[StyleSheet.absoluteFill, { zIndex: 40, elevation: 40 }]}
+      // A screen reader stays in the hint until «Skjønner» (Sveip #13).
+      accessibilityViewIsModal
     >
       <Animated.View
         entering={reduced ? undefined : FadeIn.duration(motion.duration.base)}

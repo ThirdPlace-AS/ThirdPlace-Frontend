@@ -114,8 +114,10 @@ describe("settings search", () => {
     act(() => g.result.current.setGuest(true));
     try {
       render(<SettingsScreen />, { wrapper });
-      search("passord");
-      fireEvent.press(screen.getByText("Passord"));
+      // A guest's search finds the locked row, not what its page holds
+      // (whole-app review 2026-12-19, Profil #19).
+      search("kontoinfo");
+      fireEvent.press(screen.getByText("Kontoinformasjon"));
       expect(mockPush).not.toHaveBeenCalled();
       expect(screen.getByText(/for å se kontoinformasjon/)).toBeTruthy();
     } finally {

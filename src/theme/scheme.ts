@@ -12,7 +12,7 @@ import {
 } from "react-native";
 import { createStore, useStore } from "zustand";
 
-import { periodForHour } from "@/components/map/mapStyles";
+import { periodForHour } from "./timeOfDay";
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const tokens = require("./tokens.js") as {

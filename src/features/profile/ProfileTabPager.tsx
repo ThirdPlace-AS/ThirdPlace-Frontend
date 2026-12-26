@@ -27,6 +27,7 @@ import {
   type ReactNode,
 } from "react";
 import {
+  AccessibilityInfo,
   Animated,
   type LayoutChangeEvent,
   type NativeScrollEvent,
@@ -54,7 +55,11 @@ const GLIDE_MS = 360;
  *  once a switch has come to rest on a list (after a swipe or a tap). */
 export function useTabPager(
   count: number,
-  opts: { onSettle?: (index: number) => void } = {},
+  opts: {
+    onSettle?: (index: number) => void;
+    /** Each tab's name, said when a swipe lands on it. */
+    labels?: readonly string[];
+  } = {},
 ) {
   const { width } = useWindowDimensions();
   const reduced = useReducedMotion();
@@ -73,13 +78,23 @@ export function useTabPager(
     onSettleRef.current = opts.onSettle;
   }, [opts.onSettle]);
 
+  const labelsRef = useRef(opts.labels);
+  useEffect(() => {
+    labelsRef.current = opts.labels;
+  }, [opts.labels]);
+
   const settle = useCallback((i: number) => {
+    // A tap says its tab itself; a swipe lands silently, so the new tab is
+    // announced (review 2026-12-19, Profil #12).
+    const swiped = target.current == null;
     target.current = null;
     if (timer.current) clearTimeout(timer.current);
     timer.current = null;
     setIndex(i);
     if (settledRef.current === i) return;
     settledRef.current = i;
+    const label = labelsRef.current?.[i];
+    if (swiped && label) AccessibilityInfo.announceForAccessibility(label);
     // First the page goes back to where the tabs stick (the list in view
     // rides there already), then the list stops riding: no frame shows it
     // mid-list.
@@ -106,6 +121,16 @@ export function useTabPager(
     },
     [],
   );
+
+  // A new width (rotation, a fold, split screen) keeps the same page in
+  // view; the old offset sat between two pages (review 2026-12-19, Profil
+  // #11).
+  const lastWidth = useRef(width);
+  useEffect(() => {
+    if (lastWidth.current === width) return;
+    lastWidth.current = width;
+    ref.current?.scrollTo({ x: settledRef.current * width, animated: false });
+  }, [width]);
 
   // The pages' scroll: the icon fills once a swipe passes halfway (not
   // during a tap's glide; same index, no render).
@@ -231,6 +256,15 @@ export function PagerPages({
   const { width, x, index, settled, scrolled, dragStarted, landed, ref } =
     pager;
   const { height: windowH } = useWindowDimensions();
+  // The pages a swipe or tap has come near; each mounts once, then stays.
+  const [reached, setReached] = useState<ReadonlySet<number>>(
+    () => new Set([0, 1]),
+  );
+  const near = [index - 1, index, index + 1].filter(
+    (i) => i >= 0 && i < children.length,
+  );
+  if (near.some((i) => !reached.has(i)))
+    setReached(new Set([...reached, ...near]));
   const [heights, setHeights] = useState<readonly number[]>(() =>
     children.map(() => 0),
   );
@@ -317,7 +351,7 @@ export function PagerPages({
           accessibilityElementsHidden={i !== index}
           testID={`tab-page-${i}`}
         >
-          {child}
+          {reached.has(i) ? child : null}
         </Animated.View>
       ))}
     </Animated.ScrollView>

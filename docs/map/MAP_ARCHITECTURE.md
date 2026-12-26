@@ -160,6 +160,12 @@ composing hooks and components under `src/components/map/`.
   edge outside an experience's ink ring, which alone vanished on night maps
   (user 2026-11-11). The selection ring (`PIN_SELECTED_RING`) stays outside
   both. SoftMap draws the same with a shadow and padding.
+- Size: a full pin is 15 dp across with a 10 dp glyph (`PIN_SIZE`,
+  `PIN_GLYPH`), the size of the basemap's own icons such as its transit
+  badges (user 2026-12-23, 0950; it was 33 dp). The selection ring, the
+  title's offset (`PIN_TITLE_OFFSET`) and the cluster bubbles
+  (`CLUSTER_RADIUS`, `CLUSTER_TEXT`) scale with it; the invisible tap
+  target stays 48 dp.
 - No colour key on the map (user 2026-11-11); the detail sheet's type label
   carries the item's pin in its colour (`MiniPin` through `SheetHeader`'s
   `labelIcon`), and a long label shrinks a little (to 85 %) beside it.

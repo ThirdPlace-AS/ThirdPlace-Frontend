@@ -39,7 +39,6 @@ describe("PlacePage", () => {
     for (const text of [
       p1.about,
       "Prisnivå",
-      "Siste anmeldelse",
       "Hvor du finner oss",
       "Samtalen",
       "Flere steder i nærheten",
@@ -50,6 +49,9 @@ describe("PlacePage", () => {
     ]) {
       expect(screen.getAllByText(text)).toHaveLength(1);
     }
+    // The latest review is in Vurderinger, not repeated in the info rows
+    // (apple-design pass 2026-12-20).
+    expect(screen.queryByText("Siste anmeldelse")).toBeNull();
   });
 
   it("the rating line counts the reviews, not a stored number", () => {

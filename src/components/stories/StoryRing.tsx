@@ -128,6 +128,11 @@ export function StoryCircle({
         variant="caption"
         tone={ring === "new" ? "ink" : "muted"}
         numberOfLines={1}
+        // At larger text «Din historie» ran past the circle's width and
+        // read «Din hist…» (phone walk 2026-12-20, 1.3): the name shrinks to
+        // fit, never below three quarters, before it is cut.
+        adjustsFontSizeToFit
+        minimumFontScale={0.75}
         className="text-center"
       >
         {label}

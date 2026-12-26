@@ -9,18 +9,46 @@ import { createStore, useStore } from "zustand";
 const store = createStore(() => ({ guest: false }));
 const selectGuest = (s: { guest: boolean }) => s.guest;
 
+// Whether a sign-in has happened in this run. Every cold start shows Welcome,
+// whose ways out either sign in or pick guest; a link that opens the app goes
+// around it, so it counts as a guest until a sign-in (flow review F2,
+// 2026-12-23: a shared experience let you join its waitlist with no account).
+let signedIn = false;
+
+function write(guest: boolean) {
+  if (!guest) signedIn = true;
+  store.setState({ guest });
+}
+
+/** For code outside React: whether the app is in guest mode now. */
+export function isGuestMode(): boolean {
+  return store.getState().guest;
+}
+
 /** For code outside React (signOut): a signed-out app is a guest. */
 export function setGuestMode(next: boolean) {
-  store.setState({ guest: next });
+  write(next);
+}
+
+/** A link opened the app or arrived in it (app/+native-intent.tsx): before
+ *  the run's first sign-in it browses as a guest; after one, nothing changes. */
+export function guestUntilSignIn() {
+  if (!signedIn) store.setState({ guest: true });
+}
+
+/** Tests: a fresh run, no sign-in yet. */
+export function resetGuestModeForTests() {
+  signedIn = false;
+  store.setState({ guest: false });
 }
 
 export function useGuestMode() {
   const isGuest = useStore(store, selectGuest);
   const setGuest = useCallback((next: boolean) => {
-    store.setState({ guest: next });
+    write(next);
   }, []);
   const toggle = useCallback(() => {
-    store.setState({ guest: !store.getState().guest });
+    write(!store.getState().guest);
   }, []);
   return { isGuest, setGuest, toggle };
 }

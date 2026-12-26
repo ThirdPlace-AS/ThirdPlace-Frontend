@@ -165,6 +165,19 @@ describe("the place page's top bar", () => {
     expect(screen.getByText("Klatrefelt · Kolsås")).toBeTruthy();
     expect(screen.getAllByText("Kolsås klatrefelt").length).toBeGreaterThan(0);
   });
+
+  // Whole-app review 2026-12-19, Detail #7: the route keeps the floating
+  // chat card the whole time, so the page body leaves out its Samtalen.
+  it("the /place route shows the chat once", () => {
+    jest.useFakeTimers();
+    const p = places.find((x) => chatForPlace(x.id))!;
+    mockParams = { id: p.id };
+    render(<PlaceScreen />, { wrapper });
+    act(() => {
+      jest.advanceTimersByTime(2000);
+    });
+    expect(screen.getAllByText("Samtalen")).toHaveLength(1);
+  });
 });
 
 describe("an Arrangement's page", () => {

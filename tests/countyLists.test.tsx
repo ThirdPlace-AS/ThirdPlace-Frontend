@@ -18,7 +18,8 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { stepAt } from "@/components/SteppedSlider";
 import { MapFilterSheet } from "@/components/map/MapFilterSheet";
 import { MapLocationSheet } from "@/components/map/MapLocationSheet";
-import { WhereField } from "@/components/map/WhereField";
+import { WhereField, resetRecentAreas } from "@/components/map/WhereField";
+import { useRecentSearches } from "@/components/map/hooks/useRecentSearches";
 import { useMapDiscovery } from "@/components/map/hooks/useMapDiscovery";
 import { useMapFilters } from "@/components/map/hooks/useMapFilters";
 import {
@@ -343,11 +344,32 @@ describe("area pickers", () => {
     expect(screen.getByText("Romerike")).toBeTruthy();
     expect(screen.queryByText("Foreslåtte steder")).toBeNull();
     fireEvent.changeText(
-      screen.getByPlaceholderText("Søk etter sted eller landemerke"),
+      screen.getByPlaceholderText("Søk etter område eller kommune"),
       "bærum",
     );
     expect(screen.getByText("Foreslåtte steder")).toBeTruthy();
     expect(screen.getByText("Sandvika")).toBeTruthy();
     expect(screen.queryByText("Grünerløkka")).toBeNull();
+  });
+
+  it("Hvor folds æøå, says when nothing fits and keeps its own recents (review 2026-12-19)", () => {
+    resetRecentAreas();
+    const onSelect = jest.fn();
+    render(<WhereField value={null} onSelect={onSelect} />, { wrapper });
+    const field = screen.getByLabelText("Søk etter område eller kommune");
+    fireEvent.changeText(field, "grunerlokka");
+    fireEvent.press(screen.getByText("Grünerløkka"));
+    expect(onSelect).toHaveBeenCalledWith("Grünerløkka");
+    fireEvent.changeText(field, "qqq");
+    expect(
+      screen.getByText("Fant ingen områder som passer «qqq»."),
+    ).toBeTruthy();
+    expect(screen.queryByText("Foreslåtte steder")).toBeNull();
+    fireEvent.changeText(field, "");
+    expect(screen.getByText("Nylige steder")).toBeTruthy();
+    // Søk's recent searches stay its own.
+    const { result } = renderHook(() => useRecentSearches());
+    expect(result.current.recent).not.toContain("Grünerløkka");
+    resetRecentAreas();
   });
 });

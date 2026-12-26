@@ -135,9 +135,14 @@ export const SwipeCard = memo(function SwipeCard({
   onInfoTop,
   photo: photoProp,
   onPhoto,
+  layer = false,
 }: {
   /** An experience or a place, as one card model (deckItems.ts). */
   item: DeckItem;
+  /** Android: draw the card once into a GPU texture, so a drag or a scale
+   * moves the texture instead of drawing the photo, gradients and text
+   * again every frame (flow review 2026-12-22, F4). */
+  layer?: boolean;
   interactive?: boolean;
   minimal?: boolean;
   onInfoTop?: (y: number) => void;
@@ -165,6 +170,7 @@ export const SwipeCard = memo(function SwipeCard({
         { borderRadius: CARD_RADIUS, backgroundColor: media.deck },
       ]}
       className="overflow-hidden"
+      renderToHardwareTextureAndroid={layer}
     >
       <View
         style={{

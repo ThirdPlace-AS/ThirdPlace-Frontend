@@ -12,6 +12,8 @@ The restaurant photos (`rest-*`, 2026-11-10) come from the same kind of searches
 
 Optimised on 2026-11-10: 432 full-size photos were encoded again from their Unsplash originals, fetched once more at the same size, each at the lowest WebP quality whose likeness to the original (SSIM) is no worse than the file it replaced. Portraits (`person-*`) now ship only their small file, which is the one the app draws. The photographers and sources below are unchanged.
 
+The twelve Sveip photos in `assets/swipe/` (`e1-1` … `e6-2`, 2026-10-29, ledger 0067) are Unsplash License photos from `license=free` searches (no Unsplash+); their individual pages were not recorded. `e1-1` (coffee cups among friends) is also Welcome's full-screen photo (`src/lib/welcomePhoto.ts`). Its Unsplash page is still to be found and added here before release (onboarding decision D1, 2026-12-07).
+
 Photos added before Phase 11 (`person-*`, `venue-cafe/bar/restaurant/books/gallery/outdoor/workshop/music`, `group-run/wine/climb`, `market-*`) are also Unsplash License photos; their individual sources were not recorded when they were added.
 
 | File                 | Photographer                     | Source                                                                                                                                                 |

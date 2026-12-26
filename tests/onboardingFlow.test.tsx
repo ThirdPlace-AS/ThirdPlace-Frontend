@@ -67,9 +67,15 @@ describe("onboarding v69", () => {
     );
     press("Fortsett");
     flush();
+    const RULE = "Du må være minst 18 år for å bruke ThirdPlace.";
+    expect(screen.getByText(RULE)).toBeTruthy();
     fireEvent.changeText(screen.getByPlaceholderText("DD"), "12");
     fireEvent.changeText(screen.getByPlaceholderText("MM"), "05");
     fireEvent.changeText(screen.getByPlaceholderText("ÅÅÅÅ"), "1990");
+    // An adult date shows the age, and the rule line steps aside (walk
+    // 2026-12-21: it read as a warning under «Du er N år»).
+    expect(screen.getByText(/^Du er \d+ år$/)).toBeTruthy();
+    expect(screen.queryByText(RULE)).toBeNull();
     press("Fortsett");
     flush();
     // Område is optional: «Hopp over» top right while no area is picked.

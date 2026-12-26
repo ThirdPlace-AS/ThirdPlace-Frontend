@@ -18,6 +18,8 @@ import {
 import { SignInPrompt } from "@/components/SignInPrompt";
 import { useGuestMode } from "@/components/map/hooks/useGuestMode";
 import { people, type MockPerson } from "@/fixtures";
+import { AREAS } from "@/fixtures/catalog/areas";
+import { distanceFromOrigin, useOrigin } from "@/lib/origin";
 import { useMyProfile } from "@/lib/myProfile";
 import { libImage } from "@/fixtures/images";
 import { toggleFollow as toggleFollowing, useFollowing } from "@/lib/following";
@@ -27,6 +29,10 @@ import { peekProps } from "./profilePeek";
 // People discovery. BLOCKED_CONTRACT_GAP: no person entity, social
 // graph, or follow backend. Following is local demo state (reset on reload) and a
 // guest is sent to the demo sign-in prompt instead of a fake follow success.
+// How far an area may lie from the origin to count as Nærheten: the map's
+// own «nearby» scale, about a short trip across town.
+const NEAR_M = 5000;
+
 export default function PeopleScreen() {
   const guest = useGuestMode();
   const following = useFollowing();
@@ -39,13 +45,23 @@ export default function PeopleScreen() {
   const allTags = Array.from(new Set(people.flatMap((p) => p.interests)));
   const shared = (p: MockPerson) =>
     p.interests.filter((i) => me.interests.includes(i));
-  const list = people.filter((p) => {
-    if (tab === "near" && p.area !== "Grünerløkka") return false;
+  // Nærheten: people whose area lies near the origin (the map's starting
+  // point or your position), nearest first (review 2026-12-19, Profil #8:
+  // it was everyone outside Grünerløkka's name).
+  const origin = useOrigin();
+  const away = (p: MockPerson) => {
+    const area = AREAS.find((a) => a.name === p.area);
+    return area ? distanceFromOrigin(area.coord, origin) : Infinity;
+  };
+  const filtered = people.filter((p) => {
+    if (tab === "near" && away(p) > NEAR_M) return false;
     if (tab === "interests" && shared(p).length === 0) return false;
     if (filterTags.length && !p.interests.some((i) => filterTags.includes(i)))
       return false;
     return true;
   });
+  const list =
+    tab === "near" ? [...filtered].sort((a, b) => away(a) - away(b)) : filtered;
 
   const toggleFollow = (id: string) => {
     if (guest.isGuest) {

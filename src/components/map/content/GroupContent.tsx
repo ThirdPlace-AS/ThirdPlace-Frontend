@@ -6,7 +6,7 @@ import { Avatar } from "@/components/Avatar";
 import { FaceStack } from "@/components/FaceStack";
 import { GuestLock } from "@/components/GuestLock";
 import { SignInPrompt } from "@/components/SignInPrompt";
-import { showToastAfterSheet } from "@/components/Toast";
+import { showToast, showToastAfterSheet } from "@/components/Toast";
 import { LeaveSheet } from "@/components/actions/ActionSheets";
 import { ChatSection } from "@/components/experience/ExperienceSections";
 import {
@@ -25,6 +25,7 @@ import { interestById } from "@/fixtures/catalog/interests";
 import { libImage } from "@/fixtures/images";
 import { shortSessionLabel } from "@/lib/dates";
 import { membersLabel } from "@/lib/format";
+import { confirmToast } from "@/copy";
 import { joinGroup, leaveGroup, useIsGroupMember } from "@/lib/groupMembership";
 import { groupOwner } from "@/lib/stories";
 import { MomentsRow } from "@/components/stories/StoryRows";
@@ -107,6 +108,8 @@ export function GroupContent({ id }: { id: string }) {
     if (isGuest) return setPromptOpen(true);
     if (member) return setLeaveOpen(true);
     joinGroup(id);
+    // Said in product voice, as joining a chat is (review 2026-12-19).
+    showToast(confirmToast.joinedGroup);
   };
 
   const topics = group.interests.flatMap((i) => {

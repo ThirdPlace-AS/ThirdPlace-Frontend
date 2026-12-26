@@ -40,6 +40,7 @@ import {
   type TimeWindow,
 } from "./index";
 import { getMyProfile } from "@/lib/myProfile";
+import { clockLabel } from "@/lib/format";
 import { isNewAccount, keepWithAccount, viewer } from "@/lib/newAccount";
 
 const viewerActivity = () => viewer().activity;
@@ -136,6 +137,7 @@ export function resetCreated() {
   };
   drop(groups, createdIds.groups);
   drop(chats, createdIds.chats);
+  createdChatMembers.clear();
   for (const id of createdIds.listings) delete myListingStates[id];
   drop(listings, createdIds.listings);
   drop(experiences, createdIds.experiences);
@@ -411,6 +413,43 @@ export function createGroup(input: NewGroupInput): {
   return { groupId, chatId };
 }
 
+const createdChatMembers = new Map<string, string[]>();
+/** Who was picked when a chat was made this session (none for others). */
+export function createdChatMemberIds(chatId: string): readonly string[] {
+  return createdChatMembers.get(chatId) ?? [];
+}
+
+/**
+ * «Opprett chat» (PDF p10): a group chat at the top of the chat list, with
+ * you and the people picked. Returns the chat id. BLOCKED_CONTRACT_GAP: no
+ * chat creation contract; in memory for the session like the rest here.
+ */
+export function createChat(input: {
+  name: string;
+  access: MockChatAccess;
+  /** The people picked (`people` ids), listed under Medlemmer. */
+  memberIds: readonly string[];
+}): string {
+  seq += 1;
+  const chatId = `cx${seq}`;
+  chats.unshift({
+    id: chatId,
+    name: input.name.trim(),
+    last: "Chatten er opprettet",
+    time: clockLabel(),
+    unread: 0,
+    type: "user_created",
+    access: input.access,
+    status: "active",
+    members: 1 + input.memberIds.length,
+    initials: initialsOf(input.name),
+  });
+  createdChatMembers.set(chatId, [...input.memberIds]);
+  createdIds.chats.add(chatId);
+  bump();
+  return chatId;
+}
+
 /** "Maria Movik" → "Maria M." (how the chat list names a direct message). */
 const shortName = (name: string) => {
   const [first, last] = name.trim().split(/\s+/);
@@ -491,12 +530,18 @@ export function durationMinutes(label: string): number {
 }
 
 /** The "Når" filter window for a date (MOCK, like the fixtures' `day`). */
-export function windowFor(date: Date, now: Date = new Date()): TimeWindow {
+export function windowFor(
+  date: Date,
+  now: Date = new Date(),
+): TimeWindow | null {
   const day = (d: Date) =>
     new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
   const diff = Math.round((day(date) - day(now)) / 86_400_000);
   if (diff <= 0) return "I dag";
   if (diff === 1) return "I morgen";
+  // Past the coming week it is in none of Når's windows (review
+  // 2026-12-19, Legg til #4: any later weekday read «Denne uka»).
+  if (diff > 6) return null;
   if (date.getDay() === 0 || date.getDay() === 6) return "Helg";
   return "Denne uka";
 }

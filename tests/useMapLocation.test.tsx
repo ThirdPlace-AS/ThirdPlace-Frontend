@@ -37,6 +37,8 @@ let mockFixAt = 1000;
 let mockLastKnown: Pos | null = null;
 let mockPermission = "granted";
 let mockServicesOn = true;
+// Holds the permission check open, as a cold start's first call can.
+let mockPermGate: Promise<void> | null = null;
 const FIX: [number, number] = [10.7579, 59.9227];
 let mockCurrent: () => Promise<Pos> = async () => ({
   coords: { longitude: FIX[0], latitude: FIX[1], accuracy: 20 },
@@ -45,7 +47,10 @@ let mockCurrent: () => Promise<Pos> = async () => ({
 jest.mock("expo-location", () => ({
   Accuracy: { Balanced: 3, High: 4 },
   requestForegroundPermissionsAsync: async () => ({ status: mockPermission }),
-  getForegroundPermissionsAsync: async () => ({ status: mockPermission }),
+  getForegroundPermissionsAsync: async () => {
+    if (mockPermGate) await mockPermGate;
+    return { status: mockPermission };
+  },
   getCurrentPositionAsync: () => mockCurrent(),
   hasServicesEnabledAsync: async () => mockServicesOn,
   getLastKnownPositionAsync: async () => mockLastKnown,
@@ -68,6 +73,7 @@ afterEach(() => {
   mockLastKnown = null;
   mockPermission = "granted";
   mockServicesOn = true;
+  mockPermGate = null;
   mockCurrent = async () => ({
     coords: { longitude: FIX[0], latitude: FIX[1], accuracy: 20 },
     timestamp: mockFixAt,
@@ -256,6 +262,25 @@ describe("Posisjon (locate)", () => {
       await done;
     });
     expect(out).toBe("unavailable");
+    expect(result.current.locating).toBe(false);
+  });
+
+  it("spins from the press, before the permission check answers (F10)", async () => {
+    let open: () => void = () => {};
+    mockPermGate = new Promise<void>((r) => {
+      open = r;
+    });
+    mockPermission = "denied";
+    const { result } = renderHook(() => useMapLocation());
+    let done: Promise<unknown> = Promise.resolve();
+    act(() => {
+      done = result.current.locate();
+    });
+    expect(result.current.locating).toBe(true);
+    await act(async () => {
+      open();
+      await done;
+    });
     expect(result.current.locating).toBe(false);
   });
 

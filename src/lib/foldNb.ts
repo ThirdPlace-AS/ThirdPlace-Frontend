@@ -12,5 +12,26 @@ export function foldNb(s: string): string {
     .normalize("NFC")
     .replace(/ø/g, "o")
     .replace(/æ/g, "ae")
-    .replace(/å/g, "a");
+    .replace(/å/g, "a")
+    .replace(ACCENTED, (c) => PLAIN[c] ?? c);
 }
+
+// The accented letters spelled out by hand as well: on the device's engine
+// normalize() can leave «ü» whole, so «Grunerløkka» missed «Grünerløkka»
+// (onboarding walk 2026-12-21) while the tests, on Node, passed.
+const PLAIN: Record<string, string> = {};
+for (const [plain, letters] of [
+  ["a", "àáâãäāă"],
+  ["c", "çćč"],
+  ["e", "èéêëēė"],
+  ["i", "ìíîïī"],
+  ["n", "ñń"],
+  ["o", "òóôõöō"],
+  ["s", "śš"],
+  ["u", "ùúûüū"],
+  ["y", "ýÿ"],
+  ["z", "źżž"],
+] as const) {
+  for (const c of letters) PLAIN[c] = plain;
+}
+const ACCENTED = new RegExp(`[${Object.keys(PLAIN).join("")}]`, "g");

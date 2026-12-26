@@ -7,12 +7,7 @@
 import { router, type Href } from "expo-router";
 import { Image } from "expo-image";
 import { useState } from "react";
-import {
-  Pressable,
-  StyleSheet,
-  View,
-  type ImageSourcePropType,
-} from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import {
@@ -24,34 +19,11 @@ import {
   Text,
   type IconName,
 } from "@/components/ui";
-import {
-  experienceById,
-  groups,
-  personById,
-  placeById,
-  type MockChat,
-} from "@/fixtures";
-import { coverForPlace, libImage } from "@/fixtures/images";
+import type { MockChat } from "@/fixtures";
 import { media, useScheme, useThemeColors } from "@/theme";
 
+import { chatPicture } from "./chatPicture";
 import { chatIcon } from "./ChatRow";
-
-/** The chat's own picture, when it has one. */
-export function chatPicture(chat: MockChat): ImageSourcePropType | undefined {
-  if (chat.personId) {
-    const avatar = personById(chat.personId)?.avatar;
-    return avatar ? libImage(avatar) : undefined;
-  }
-  if (chat.pinnedExperienceId) {
-    return experienceById(chat.pinnedExperienceId)?.photos[0];
-  }
-  if (chat.placeId) {
-    const place = placeById(chat.placeId);
-    return place ? libImage(coverForPlace(place)) : undefined;
-  }
-  const group = groups.find((g) => g.chatId === chat.id);
-  return group ? libImage(group.cover) : undefined;
-}
 
 const SIDE = 280;
 

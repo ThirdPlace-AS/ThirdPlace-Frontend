@@ -93,6 +93,8 @@ export function SwipeFilterBar({
     <View style={{ height: touchH ?? 44 }}>
       <Animated.ScrollView
         horizontal
+        // The tabs as one list for a screen reader (Sveip #12).
+        accessibilityRole="tablist"
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={{
           gap: compact ? 2 : 6,

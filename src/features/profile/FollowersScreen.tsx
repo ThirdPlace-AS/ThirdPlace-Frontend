@@ -7,28 +7,15 @@
 // shared with Oppdag folk and the person page.
 import { router, useLocalSearchParams, type Href } from "expo-router";
 import { useState } from "react";
-import { View } from "react-native";
 
-import { SignInPrompt } from "@/components/SignInPrompt";
-import { useGuestMode } from "@/components/map/hooks/useGuestMode";
-import {
-  LINK_TARGET,
-  EmptyState,
-  FollowButton,
-  Page,
-  Pressable,
-  Text,
-} from "@/components/ui";
-import { people, type MockPerson } from "@/fixtures";
-import { PersonListRow } from "@/features/people/PersonListRow";
+import { EmptyState, Page } from "@/components/ui";
+import { people } from "@/fixtures";
+import { FollowLists } from "@/features/people/FollowLists";
 import {
   followerPeople,
-  isFollower,
-  toggleFollow,
   useFollowing,
   useRemovedFollowers,
 } from "@/lib/following";
-import { useMyProfile } from "@/lib/myProfile";
 
 type Tab = "followers" | "following";
 
@@ -38,21 +25,12 @@ export default function FollowersScreen() {
     tab === "following" ? "following" : "followers",
   );
   const set = useFollowing();
-  const me = useMyProfile();
-  const { isGuest } = useGuestMode();
-  const [signIn, setSignIn] = useState(false);
 
   // Who was followed when the page opened, plus anyone followed here: they
   // stay listed under Følger after an unfollow until the page closes.
   const [kept, setKept] = useState<ReadonlySet<string>>(() => new Set(set));
-  const follow = (id: string) => {
-    if (isGuest) {
-      setSignIn(true);
-      return;
-    }
-    toggleFollow(id);
+  const keep = (id: string) =>
     setKept((k) => (k.has(id) ? k : new Set([...k, id])));
-  };
 
   useRemovedFollowers();
   const followers = followerPeople();
@@ -60,99 +38,33 @@ export default function FollowersScreen() {
   const followingCount = people.filter((p) => set.has(p.id)).length;
   const list = active === "followers" ? followers : followingList;
 
-  const followsMe = isFollower;
-  const line = (p: MockPerson) => {
-    if (set.has(p.id) && followsMe(p.id)) return "Venn";
-    const shared = p.interests.filter((i) => me.interests.includes(i));
-    return shared.length > 0 ? `Felles: ${shared.join(", ")}` : p.area;
-  };
-
   return (
     <Page title="Følgere">
-      <View
-        accessibilityRole="tablist"
-        className="flex-row border-b border-line"
-      >
-        <TabButton
-          label={`Følgere (${followers.length})`}
-          active={active === "followers"}
-          onPress={() => setActive("followers")}
-        />
-        <TabButton
-          label={`Følger (${followingCount})`}
-          active={active === "following"}
-          onPress={() => setActive("following")}
-        />
-      </View>
-
-      {list.length === 0 ? (
-        <EmptyState
-          icon="people-outline"
-          title={
-            active === "followers"
-              ? "Ingen følgere ennå"
-              : "Du følger ingen ennå"
-          }
-          actionLabel="Oppdag folk"
-          onAction={() => router.push("/people" as Href)}
-        />
-      ) : (
-        list.map((p) => (
-          <PersonListRow
-            key={p.id}
-            person={p}
-            line={line(p)}
-            onPress={() => router.push(`/people/${p.id}` as Href)}
-            action={
-              <FollowButton
-                following={set.has(p.id)}
-                followLabel={followsMe(p.id) ? "Følg tilbake" : "Følg"}
-                name={p.name}
-                onPress={() => follow(p.id)}
-              />
-            }
-          />
-        ))
-      )}
-
-      <SignInPrompt
-        visible={signIn}
-        onClose={() => setSignIn(false)}
-        action="følge folk"
+      <FollowLists
+        tabs={[
+          { key: "followers", label: `Følgere (${followers.length})` },
+          { key: "following", label: `Følger (${followingCount})` },
+        ]}
+        active={active}
+        onSelect={setActive}
+        empty={
+          list.length === 0 ? (
+            <EmptyState
+              icon="people-outline"
+              title={
+                active === "followers"
+                  ? "Ingen følgere ennå"
+                  : "Du følger ingen ennå"
+              }
+              actionLabel="Oppdag folk"
+              onAction={() => router.push("/people" as Href)}
+            />
+          ) : null
+        }
+        list={list}
+        following={set}
+        onFollowed={keep}
       />
     </Page>
-  );
-}
-
-function TabButton({
-  label,
-  active,
-  onPress,
-}: {
-  label: string;
-  active: boolean;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable
-      accessibilityRole="tab"
-      accessibilityState={{ selected: active }}
-      onPress={onPress}
-      feedback="none"
-      className="flex-1"
-      // A 44 pt tab with the line at its foot (HIG review, 0836: about 32).
-      contentStyle={LINK_TARGET}
-      contentClassName={`items-center pb-3 ${
-        active ? "border-b-2 border-ink" : ""
-      }`}
-    >
-      <Text
-        variant="label"
-        weight={active ? "semibold" : "medium"}
-        tone={active ? "ink" : "muted"}
-      >
-        {label}
-      </Text>
-    </Pressable>
   );
 }

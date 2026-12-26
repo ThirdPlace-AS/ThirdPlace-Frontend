@@ -6,7 +6,7 @@ import { imagePreview, smallImage } from "@/fixtures/images";
 import { View } from "react-native";
 
 import { Icon, type IconName } from "./Icon";
-import { Text } from "./Text";
+import { Text, TextScaleCap } from "./Text";
 import {
   avatarClass,
   avatarIcon,
@@ -73,9 +73,15 @@ export function Avatar({
       ) : icon ? (
         <Icon name={icon} size={avatarIcon[size]} tone="ink" />
       ) : (
-        <Text variant={avatarText[size]} weight="semibold">
-          {initials ?? (name ? initialsOf(name) : "")}
-        </Text>
+        // The circle keeps its size at any text size, so its initials do
+        // too: at the phone's font size 1.3 the tab bar's «TW» broke onto
+        // two lines and out of the circle (phone walk 2026-12-20). The name
+        // is read beside the photo or as its label.
+        <TextScaleCap.Provider value={1}>
+          <Text variant={avatarText[size]} weight="semibold" numberOfLines={1}>
+            {initials ?? (name ? initialsOf(name) : "")}
+          </Text>
+        </TextScaleCap.Provider>
       )}
     </View>
   );

@@ -16,8 +16,8 @@ import { useGuestMode } from "../hooks/useGuestMode";
 // chat bar under places too). It shows the place's chat with its last
 // message and "Bli med i samtalen", or "Åpne samtalen" once joined. Joining
 // is local demo state (src/lib/joinedChats); guests get the sign-in prompt.
-// In the sheet the page body leaves out its own Samtalen section, so the
-// chat shows once.
+// On the /place route the page body leaves out its own Samtalen section
+// while this card shows, so the chat shows once (review 2026-12-19).
 export function PlaceChatBar({ placeId }: { placeId: string }) {
   const chat = chatForPlace(placeId);
   const joined = useJoinedChats();

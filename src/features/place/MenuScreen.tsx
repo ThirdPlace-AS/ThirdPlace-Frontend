@@ -30,7 +30,14 @@ import {
   useMenuPhotos,
 } from "@/components/place/MenuSection";
 import { RouteHeader } from "@/components/RouteHeader";
-import { Chip, LINK_TARGET, Pressable, Screen, Text } from "@/components/ui";
+import {
+  Chip,
+  EmptyState,
+  LINK_TARGET,
+  Pressable,
+  Screen,
+  Text,
+} from "@/components/ui";
 import { placeById } from "@/fixtures";
 import { menuForPlace } from "@/fixtures/menus";
 import type {
@@ -217,18 +224,22 @@ export default function MenuScreen() {
       >
         <View className="gap-4 px-gutter pt-4">
           {!place ? (
-            <Text variant="body" tone="muted">
-              Fant ikke stedet.
-            </Text>
+            <EmptyState
+              fill={false}
+              icon="restaurant-outline"
+              title="Fant ikke stedet"
+            />
           ) : (
             <>
               <Text variant="label" tone="muted">
                 {place.name}
               </Text>
               {!menu || !offering ? (
-                <Text variant="body" tone="muted">
-                  {NO_MENU_TEXT}
-                </Text>
+                <EmptyState
+                  fill={false}
+                  icon="restaurant-outline"
+                  title={NO_MENU_TEXT}
+                />
               ) : (
                 <>
                   <OfferingChips
