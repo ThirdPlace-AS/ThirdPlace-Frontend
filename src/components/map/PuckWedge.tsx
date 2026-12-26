@@ -8,10 +8,10 @@ import Svg, { Path } from "react-native-svg";
 import { PUCK_OUTER, USER_PUCK } from "./userPuck";
 
 const C = USER_PUCK.wedgeBox / 2;
-/** The white outline, two thirds of the ring's width. */
-const CAP_STROKE = 2;
+/** The white outline, about half the ring's width. */
+const CAP_STROKE = 1.6;
 /** Map showing between the ring and the cap's outline. */
-const GAP = 0.8;
+const GAP = 0.6;
 
 function at(deg: number, r: number) {
   const a = (deg * Math.PI) / 180;
@@ -21,8 +21,8 @@ function at(deg: number, r: number) {
 
 // Radii of the path itself; the outline straddles them by half its width.
 const INNER = PUCK_OUTER + GAP + CAP_STROKE / 2;
-const SHOULDER = INNER + 3.2;
-const TIP = INNER + 4.4;
+const SHOULDER = INNER + 2.6;
+const TIP = INNER + 3.2;
 const D = [
   `M ${at(-34, INNER)}`,
   `L ${at(-20, SHOULDER)}`,
