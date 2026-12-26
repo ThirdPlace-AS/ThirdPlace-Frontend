@@ -42,7 +42,8 @@ import { switchToBusiness } from "@/lib/activeAccount";
 import { updateMyProfile } from "@/lib/myProfile";
 import { hasSignInReturn, rememberSignInReturn } from "@/lib/signInReturn";
 import { startSession } from "@/lib/startSession";
-import { emailError } from "@/lib/emailShape";
+import { emailError, isEmailShape } from "@/lib/emailShape";
+import { webAddressError } from "@/lib/webAddress";
 import { foldNb } from "@/lib/foldNb";
 import {
   deferUntilAccount,
@@ -248,6 +249,14 @@ function BusinessOnboardingFlow({
       ? ""
       : "Skriv inn fødselsdagen din som dd.mm.åååå."; // [F]
   const mailErr = emailError(email, true);
+  // The optional contact fields are checked only when filled in (walk
+  // 2026-12-26: Nettside took «osloka», the contact address anything).
+  const webErr = webAddressError(web);
+  const contactErr =
+    contact.trim() && !isEmailShape(contact)
+      ? "Skriv en gyldig e-postadresse, som hei@bedrift.no." // [F]
+      : "";
+  const menuErr = webAddressError(menu);
   const missing =
     step === S_PERSON
       ? ownerErr || orgErr || birthdayErr || mailErr
@@ -259,7 +268,9 @@ function BusinessOnboardingFlow({
           : "Skriv inn navnet." // [F]
         : step === S_WHERE && area === null
           ? "Velg et område." // [F]
-          : "";
+          : step === S_CONTACT
+            ? webErr || contactErr || menuErr
+            : "";
   const shown = (e: string) => (tried && e ? e : undefined);
 
   const back = () => {
@@ -613,6 +624,7 @@ function BusinessOnboardingFlow({
                   type="url"
                   value={web}
                   onChangeText={setWeb}
+                  error={shown(webErr)}
                   returnKeyType="next"
                   onSubmitEditing={() => phoneRef.current?.focus()}
                 />
@@ -632,6 +644,7 @@ function BusinessOnboardingFlow({
                   type="email"
                   value={contact}
                   onChangeText={setContact}
+                  error={shown(contactErr)}
                   inputRef={contactRef}
                   returnKeyType="next"
                   onSubmitEditing={() => instaRef.current?.focus()}
@@ -672,6 +685,7 @@ function BusinessOnboardingFlow({
                   type="url"
                   value={menu}
                   onChangeText={setMenu}
+                  error={shown(menuErr)}
                   inputRef={menuRef}
                   returnKeyType="done"
                 />

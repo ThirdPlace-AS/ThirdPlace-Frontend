@@ -81,6 +81,27 @@ describe("Legg til, controls review 2026-12-24", () => {
     expect(screen.getByPlaceholderText(PLACE_TITLE)).toBeTruthy();
   });
 
+  // Walk 2026-12-26: back from a flow opened by a link showed the menu the
+  // person never saw; a flow picked from the menu still goes back to it.
+  it("back from a `kind` link's first step returns to the page it came from", () => {
+    const { router } = jest.requireMock("expo-router") as {
+      router: { back: jest.Mock };
+    };
+    router.back.mockClear();
+    mockParams = { kind: "place", at: "2" };
+    const view = render(<AddWizard />, { wrapper });
+    fireEvent.press(screen.getAllByLabelText("Tilbake")[0]!);
+    expect(router.back).toHaveBeenCalledTimes(1);
+    view.unmount();
+    mockParams = {};
+    router.back.mockClear();
+    render(<AddWizard />, { wrapper });
+    fireEvent.press(screen.getByText("Sted"));
+    fireEvent.press(screen.getAllByLabelText("Tilbake")[0]!);
+    expect(router.back).not.toHaveBeenCalled();
+    expect(screen.getByText("Hva vil du legge til?")).toBeTruthy();
+  });
+
   it("a start time already gone is dimmed and cannot be picked", () => {
     const onPress = jest.fn();
     render(

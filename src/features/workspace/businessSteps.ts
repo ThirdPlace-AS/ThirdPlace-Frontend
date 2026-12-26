@@ -42,7 +42,13 @@ export function businessSteps({
       key: "experience",
       label: "Legg til en opplevelse",
       done: hasExperience,
-      href: "/add" as Href,
+      // Straight to the Opplevelse flow, as Bli Skaper's row does (walk
+      // 2026-12-26: «/add» opened the Sted/Opplevelse/Gruppe menu). The
+      // stamp tells repeat taps apart; the steps are built each render.
+      href: {
+        pathname: "/add",
+        params: { kind: "experience", at: String(Date.now()) },
+      },
     },
   ];
 }
