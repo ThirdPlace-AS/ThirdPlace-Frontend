@@ -172,12 +172,38 @@ function ProfileCard() {
  *  resting state (some bases hold only defs, the drawing is in the layers).
  *  Om deg's page has the profile card instead. */
 const PART_ART: Partial<
-  Record<RevealStepId, { name: SceneName; on: Record<string, boolean> }>
+  Record<
+    RevealStepId,
+    { name: SceneName; on: (a: OnbAnswers) => Record<string, boolean> }
+  >
 > = {
-  37: { name: "dayCafe", on: { Ettermiddag: true } },
-  38: { name: "picnic", on: { m: true } },
-  39: { name: "spend", on: { m: true } },
+  // Each drawing as its question left it: the evening café after «Kveld»,
+  // not the afternoon one (phone walk 2026-12-26). Unanswered, the rest.
+  37: {
+    name: "dayCafe",
+    on: (a) => ({ [a.time[a.time.length - 1] ?? "Ettermiddag"]: true }),
+  },
+  38: {
+    name: "picnic",
+    on: (a) => ({ [layerOf(SOCIAL_LAYERS, a.social)]: true }),
+  },
+  39: {
+    name: "spend",
+    on: (a) => ({ [layerOf(SPEND_LAYERS, a.spend)]: true }),
+  },
 };
+const SOCIAL_LAYERS: Record<string, string> = {
+  "Liten gruppe": "s",
+  Middels: "m",
+  Stor: "l",
+};
+const SPEND_LAYERS: Record<string, string> = {
+  Budsjett: "b",
+  Moderat: "m",
+  Raus: "r",
+};
+const layerOf = (map: Record<string, string>, v: string | null) =>
+  (v && map[v]) || "m";
 const FEW_ROWS = 2;
 
 function Reveal({ n }: StepPageProps) {
@@ -185,6 +211,7 @@ function Reveal({ n }: StepPageProps) {
   const cards = useRevealCards();
   const origin = useOrigin();
   const saved = useOnbDraft((s) => s.saved);
+  const answers = useOnbDraft((s) => s.answers);
   const patch = useOnbDraft((s) => s.patch);
   const savedSet = useMemo(() => new Set(saved.map(savedKey)), [saved]);
   const toggle = (key: string) => {
@@ -215,7 +242,7 @@ function Reveal({ n }: StepPageProps) {
               step walk, which hid an OnbStage here (emulator check 0743). */}
           <SceneView
             name={PART_ART[id]!.name}
-            on={PART_ART[id]!.on}
+            on={PART_ART[id]!.on(answers)}
             style={{ width: "100%", maxWidth: 360, alignSelf: "center" }}
           />
         </View>

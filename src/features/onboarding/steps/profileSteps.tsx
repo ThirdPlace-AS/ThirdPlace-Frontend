@@ -206,9 +206,10 @@ const CheckRow = memo(function CheckRow({
       accessibilityLabel={label}
       onPress={() => onToggle(label)}
       feedback="fill"
-      // The prototype's .arow: inset 10/14, a 36 pt icon tile that turns ink
-      // when picked, the label bold when picked (audit 0676).
-      contentClassName={`flex-row items-center gap-3 py-2 pl-3 pr-4 ${
+      // The prototype's .arow: a 36 pt icon tile that turns ink when picked,
+      // the label bold when picked (audit 0676); inset 16 like the group's
+      // title and the answer card above (walk 2026-12-26).
+      contentClassName={`flex-row items-center gap-3 px-4 py-2 ${
         divider ? "border-b border-line" : ""
       }`}
       contentStyle={{ minHeight: 56 }}
@@ -285,9 +286,16 @@ function FoldGroups({
         const on = g.items
           .map((i) => i.label)
           .filter((l) => picked.includes(l));
-        const sub = on.length
-          ? `${on.length} valgt · ${on.join(", ")}` // [F]
-          : g.items.map((i) => i.label).join(", ");
+        // Closed, the line says what is inside (or what is picked); open, the
+        // rows show it, so only the count stays (phone walk 2026-12-26: an
+        // open group repeated its own rows above them).
+        const sub = open.has(gi)
+          ? on.length
+            ? `${on.length} valgt` // [F]
+            : undefined
+          : on.length
+            ? `${on.length} valgt · ${on.join(", ")}` // [F]
+            : g.items.map((i) => i.label).join(", ");
         return (
           <View
             key={g.title}
