@@ -23,15 +23,20 @@ describe("Add flow steps", () => {
     ]);
   });
 
-  // PDF p11–p12: seven steps, plus the optional "plan" step (Phase 12 H5b:
-  // what is included / what you will do) before the photos.
-  it("experience = 7 PDF steps + optional plan, ending in review", () => {
-    const s = stepsFor("experience");
-    expect(s).toHaveLength(8);
-    expect(s.indexOf("plan")).toBe(s.indexOf("photos") - 1);
-    expect(s[0]).toBe("about");
-    expect(s[1]).toBe("when");
-    expect(s[s.length - 1]).toBe("review");
+  // Critique 2026-12-16 (0814): what publishing needs first (about, when,
+  // where, photos, places and price on one step), then mood and the
+  // optional plan, then review.
+  it("experience = required steps first, mood and plan last, then review", () => {
+    expect(stepsFor("experience")).toEqual([
+      "about",
+      "when",
+      "where",
+      "photos",
+      "frame",
+      "mood",
+      "plan",
+      "review",
+    ]);
   });
 });
 

@@ -49,6 +49,7 @@ import {
   Button,
   useOriginRect,
   LINK_SLOP,
+  LINK_TARGET,
 } from "@/components/ui";
 import {
   PLACE_KIND_LABEL,
@@ -99,7 +100,12 @@ export type ExperiencePageProps = {
    *  it, built from the draft. Nothing that acts is shown (join, chat,
    *  reviews, report, other experiences); each part has «Endre», which goes
    *  back to the wizard step that holds it. */
-  preview?: { onEdit: (part: ExperiencePart) => void };
+  preview?: {
+    onEdit: (part: ExperiencePart) => void;
+    /** Shown under the title's Endre links (the short page's «Legg til
+     *  stemning og program»). */
+    afterTitle?: ReactNode;
+  };
 };
 
 /** The parts of an experience the Add wizard edits, one step each. */
@@ -110,6 +116,7 @@ export type ExperiencePart =
   | "when"
   | "where"
   | "frame"
+  | "price"
   | "plan";
 
 /** "1 time" → "Ca. 1 time"; "Hele dagen" stays. */
@@ -323,6 +330,7 @@ export function ExperiencePage({
               ]}
             />
           ) : null}
+          {preview?.afterTitle ?? null}
 
           {/* PR-03: once joined, the page says so and keeps the next steps.
               Not for a guest or the host. */}
@@ -411,6 +419,19 @@ export function ExperiencePage({
               }
               action={action}
             />
+            {/* Se over (A2): the price shows on the page's booking card,
+                which the preview leaves out, so it gets its own row. */}
+            {preview ? (
+              <InfoRow
+                icon="pricetag-outline"
+                title={
+                  exp.priceNok ? `${exp.priceNok} kr per person` : "Gratis"
+                }
+                subtitle={exp.priceNok ? exp.cancellation : undefined}
+                onPress={edit("price")}
+                action={action}
+              />
+            ) : null}
             {group ? (
               <InfoRow
                 icon="people-outline"
@@ -429,12 +450,21 @@ export function ExperiencePage({
         <>
           <View className="h-px bg-line" />
 
-          <PreviewPart
-            preview={preview}
-            label="programmet"
-            onEdit={edit("plan")}
-          >
-            <ItinerarySection exp={exp} />
+          <PreviewPart preview={preview} label="stegene" onEdit={edit("plan")}>
+            {preview && exp.itinerary.length === 0 ? (
+              // Se over with no programme (phone check of 0807: an empty
+              // gap above «Endre programmet», now «Endre stegene»): say it is not there yet.
+              <View className="gap-1">
+                <Text variant="h1" accessibilityRole="header">
+                  Hva dere skal gjøre
+                </Text>
+                <Text variant="body" tone="muted">
+                  Ikke lagt til ennå.
+                </Text>
+              </View>
+            ) : (
+              <ItinerarySection exp={exp} />
+            )}
           </PreviewPart>
 
           <View className="h-px bg-line" />
@@ -889,6 +919,7 @@ export function EditLinks({
           accessibilityRole="button"
           accessibilityLabel={`Endre ${l.label}`}
           hitSlop={LINK_SLOP}
+          style={LINK_TARGET}
           onPress={l.onPress}
         >
           <Text variant="label" weight="semibold" className="underline">

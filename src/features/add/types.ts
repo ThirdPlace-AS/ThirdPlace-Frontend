@@ -4,6 +4,7 @@
 // discarded on reload — there is no backend to submit or publish to.
 
 import type { MockChatAccess, MockExperience } from "@/fixtures";
+import { interestById, interestForLabel } from "@/fixtures/catalog/interests";
 import { clock, isoDay } from "@/lib/dates";
 
 // The Add menu (PDF p10 "Hva vil du legge til?") offers Sted and Opplevelse;
@@ -17,6 +18,9 @@ export type AddDraft = {
   category: string | null;
   // Place: chosen Oslo area. Experience: a place name or "Annet sted: <area>".
   area: string | null;
+  // Place: the street address, optional and as typed (critique 2026-12-16:
+  // an area alone can't place a café). No geocoding: BLOCKED_CONTRACT_GAP.
+  street: string;
   meetingPoint: string;
   // Indexes into the demo photo pool (bundled sample art); first = hovedbilde.
   // Indexes from the pool's length on are `ownPhotos` (A3).
@@ -35,6 +39,9 @@ export type AddDraft = {
   repeat: string;
   // Experience "Rammene" (p12).
   capacity: string;
+  // Betalt chosen on Pris (critique 2026-12-16: Betalt with no amount
+  // published as Gratis); the amount is `price`.
+  paid: boolean;
   price: string;
   access: string;
   cancellation: string;
@@ -46,6 +53,18 @@ export type AddDraft = {
   // "Hva dere skal gjøre" section).
   included: string[];
   steps: string[];
+  // What happens in each step, by the same index (optional; user 2026-12-17:
+  // the wizard covers what the experience page shows).
+  stepTexts: string[];
+  // Each step's photo by the same index: a draft photo index (the pool, then
+  // ownPhotos), or null for the listing's photos in turn (user 2026-12-17).
+  stepPhotos: (number | null)[];
+  // Experience: the viewer's group it belongs to ("" = none), so its page
+  // shows the Gruppe row and the group lists it (user 2026-12-17).
+  groupId: string;
+  // Experience at an area: Tilgjengelighet the host ticks (a place has its
+  // own; user 2026-12-17).
+  accessibility: string[];
   // Group: interests and who can join.
   interests: string[];
   groupAccess: MockChatAccess;
@@ -59,6 +78,7 @@ export const EMPTY_DRAFT: AddDraft = {
   summary: "",
   category: null,
   area: null,
+  street: "",
   meetingPoint: "",
   photos: [],
   ownPhotos: [],
@@ -69,6 +89,7 @@ export const EMPTY_DRAFT: AddDraft = {
   duration: "2 timer",
   repeat: "Gjentas ikke",
   capacity: "",
+  paid: false,
   price: "",
   access: "Alle",
   cancellation: "Gratis frem til 24 t før",
@@ -77,6 +98,10 @@ export const EMPTY_DRAFT: AddDraft = {
   languages: ["Norsk"],
   included: [],
   steps: [],
+  stepTexts: [],
+  stepPhotos: [],
+  groupId: "",
+  accessibility: [],
   interests: [],
   groupAccess: "open",
   groupRules: "",
@@ -90,33 +115,44 @@ export type StepKey =
   | "details"
   | "when"
   | "frame"
+  // Gratis or Betalt, the price and refunds (A2: its own step).
+  | "price"
   | "mood"
   | "plan"
   | "access"
+  // A group's interests (A2: off «Om gruppen», which kept the whole picker).
+  | "topic"
   | "review";
 
 // Step order per the design: place 5 steps (p10–p11), experience 7 (p11–p12)
 // plus the optional "plan" step (what's included, what you'll do), group 5.
+// An experience is step pages, never one page (user 2026-12-17).
 export function stepsFor(kind: AddKind | null): StepKey[] {
   if (kind === "place")
     return ["about", "where", "photos", "details", "review"];
+  // Required first, then the optional-feeling ones (critique 2026-12-16):
+  // photos follow Hvor; places and price share one step.
   if (kind === "experience")
     return [
       "about",
       "when",
       "where",
+      "photos",
       "frame",
       "mood",
       "plan",
-      "photos",
       "review",
     ];
-  if (kind === "group") return ["about", "where", "photos", "access", "review"];
+  if (kind === "group")
+    // Hvem kan bli med sits on Se over (critique 2026-12-16): 5 steps.
+    return ["about", "topic", "where", "photos", "review"];
   return ["kind"];
 }
 
 /** Photos a kind needs: a group shows a gallery, so at least two. */
-export const minPhotos = (kind: AddKind | null) => (kind === "group" ? 2 : 1);
+// One photo in every flow (critique 2026-12-16: a group's two was our own
+// choice in 0242, not a spec rule).
+export const minPhotos = (_kind: AddKind | null) => 1;
 
 // Kalender "Rediger" opens the experience flow pre-filled with everything
 // the experience says: what a copy keeps (place, photos, vibes, frame, plan)
@@ -159,9 +195,13 @@ export function draftCopyOf(
     | "cancellation"
     | "vibes"
     | "energy"
+    | "energyUnset"
     | "languages"
     | "included"
     | "itinerary"
+    | "groupId"
+    | "accessibility"
+    | "interestId"
   >,
   extra: { area: string | null; photos: number[]; ownPhotos?: string[] },
 ): AddDraft {
@@ -178,18 +218,31 @@ export function draftCopyOf(
     duration: e.duration,
     repeat: e.repeat,
     capacity: String(e.capacity),
+    paid: (e.priceNok ?? 0) > 0,
     price: e.priceNok ? String(e.priceNok) : "",
     access: e.access,
     cancellation: e.cancellation,
     vibes: [...e.vibes],
-    energy: e.energy,
+    energy: e.energyUnset ? null : e.energy,
     languages: [...e.languages],
     included: [...e.included],
     steps: e.itinerary.map((s) => s.title),
+    stepTexts: e.itinerary.map((s) => s.text),
+    groupId: e.groupId,
+    accessibility: [...(e.accessibility ?? [])],
+    // Only an interest picked on purpose, not the category's own one.
+    interests:
+      e.interestId && interestForLabel(e.category)?.id !== e.interestId
+        ? [interestById(e.interestId)?.label ?? ""].filter(Boolean)
+        : [],
   };
 }
 
 // Minimal per-step validation, so "Neste" only enables when the step is filled.
+/** Kapasitet is a whole number above 0. */
+export const capacityOk = (d: AddDraft) =>
+  /^\d+$/.test(d.capacity.trim()) && Number(d.capacity) > 0;
+
 export function canAdvance(step: StepKey, d: AddDraft): boolean {
   switch (step) {
     case "kind":
@@ -197,8 +250,10 @@ export function canAdvance(step: StepKey, d: AddDraft): boolean {
     case "about":
       return (
         d.title.trim().length >= 3 &&
-        (d.kind === "group" ? d.interests.length > 0 : d.category !== null)
+        (d.kind === "group" || d.category !== null)
       );
+    case "topic":
+      return d.interests.length > 0;
     case "where":
       return d.area !== null;
     case "photos":
@@ -206,9 +261,11 @@ export function canAdvance(step: StepKey, d: AddDraft): boolean {
     case "when":
       return d.date !== null && d.startTime !== null;
     case "frame":
-      return /^\d+$/.test(d.capacity.trim()) && Number(d.capacity) > 0;
+      return capacityOk(d) && canAdvance("price", d);
     case "mood":
       return d.vibes.length > 0;
+    case "price":
+      return !d.paid || Number(d.price) > 0;
     default:
       return true;
   }
@@ -224,19 +281,23 @@ export function advanceHint(step: StepKey, d: AddDraft): string | null {
     case "about":
       return d.title.trim().length < 3
         ? "Navnet trenger minst 3 tegn."
-        : d.kind === "group"
-          ? "Velg minst én interesse."
-          : "Velg en kategori.";
+        : "Velg en kategori.";
+    case "topic":
+      return "Velg minst én interesse.";
     case "where":
-      return "Velg et område.";
+      return d.kind === "experience"
+        ? "Velg et sted eller et område."
+        : "Velg et område.";
     case "photos":
-      return d.kind === "group"
-        ? "Legg til minst to bilder."
-        : "Legg til minst ett bilde.";
+      return "Legg til minst ett bilde.";
     case "when":
       return "Velg dato og starttid.";
     case "frame":
-      return "Skriv antall plasser som et tall.";
+      return capacityOk(d)
+        ? "Skriv en pris, eller velg Gratis."
+        : "Velg hvor mange som kan bli med.";
+    case "price":
+      return "Skriv en pris, eller velg Gratis.";
     case "mood":
       return "Velg minst én stemning.";
     default:

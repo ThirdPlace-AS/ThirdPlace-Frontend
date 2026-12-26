@@ -25,14 +25,18 @@ export const LIBRARY = LIBRARY_FULL;
 
 export type LibraryKey = keyof typeof LIBRARY;
 
+/** A library photo, or one picked from the phone in Legg til (a file uri:
+ *  a created group keeps both, critique 2026-12-16). */
+export type PhotoRef = LibraryKey | { uri: string };
+
 /** Full photo (≤1080 px): galleries, cards, the photo viewer. */
-export function libImage(key: LibraryKey): ImageSourcePropType {
-  return LIBRARY_FULL[key];
+export function libImage(key: PhotoRef): ImageSourcePropType {
+  return typeof key === "string" ? LIBRARY_FULL[key] : key;
 }
 
 /** Small photo (≤480 px, portraits 256 px): rails, thumbnails, rows, avatars. */
-export function libThumb(key: LibraryKey): ImageSourcePropType {
-  return LIBRARY_SMALL[key];
+export function libThumb(key: PhotoRef): ImageSourcePropType {
+  return typeof key === "string" ? LIBRARY_SMALL[key] : key;
 }
 
 export type SwipeKey = keyof typeof SWIPE_FULL;
