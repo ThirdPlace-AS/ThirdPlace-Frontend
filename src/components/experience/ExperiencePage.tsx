@@ -73,7 +73,14 @@ import {
 } from "@/fixtures";
 import { isHostedByMe, useCreatedVersion } from "@/fixtures/created";
 import { libImage } from "@/fixtures/images";
-import { formatRating, membersLabel, reviewCountLabel } from "@/lib/format";
+import {
+  hasScore,
+  membersLabel,
+  ratingShort,
+  ratingSpoken,
+  ratingTag,
+  reviewCountLabel,
+} from "@/lib/format";
 import { isFull } from "@/lib/going";
 import { useMapInvitedBy } from "@/lib/inviteParam";
 import { whenLabel } from "@/lib/whenLabel";
@@ -365,14 +372,16 @@ export function ExperiencePage({
             {count > 0 ? (
               <UIPressable
                 accessibilityRole="link"
-                accessibilityLabel={`${formatRating(score)} av 5, ${reviewCountLabel(count)}. Gå til vurderingene`}
+                accessibilityLabel={`${ratingSpoken(score, count)}, ${reviewCountLabel(count)}. Gå til vurderingene`}
                 onPress={toReviews}
                 hitSlop={LINK_SLOP}
                 contentClassName="mt-1 flex-row items-center gap-1"
               >
-                <Icon name="star" size="sm" tone="ink" />
+                {hasScore(count) ? (
+                  <Icon name="star" size="sm" tone="ink" />
+                ) : null}
                 <Text variant="caption" weight="semibold">
-                  {formatRating(score)}
+                  {ratingShort(score, count)}
                 </Text>
                 <Text variant="caption" tone="muted">
                   ·
@@ -666,13 +675,15 @@ export function ExperiencePage({
                         experienceKindLabel(e),
                         when,
                         price,
-                        r.count ? `${formatRating(r.score)} av 5` : null,
+                        ratingSpoken(r.score, r.count),
                       ]
                         .filter(Boolean)
                         .join(", ")}
                       lines={[
                         `${experienceKindLabel(e)} · ${when}`,
-                        `${price}${r.count ? ` · ★ ${formatRating(r.score)}` : ""}`,
+                        [price, ratingTag(r.score, r.count)]
+                          .filter(Boolean)
+                          .join(" · "),
                       ]}
                       onPress={() => onNavigate(`/experience/${e.id}` as Href)}
                     />

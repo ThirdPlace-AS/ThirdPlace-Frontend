@@ -104,7 +104,7 @@ type CardItem = Pick<
 /** A Bedrift or Byrom card wears its opening as a badge on the photo, and its
  *  line gives the distance instead (user 2026-11-09: Bedrift first, then
  *  "city spaces should also have the same open close as the business").
- *  An Organisasjon card stays as it was. */
+ *  An Organisasjon card keeps its opening in the line. */
 function opensOnPhoto(item: CardItem): boolean {
   return (
     item.kind === "place" && (item.type === "bedrift" || item.type === "byrom")
@@ -115,23 +115,23 @@ function opensOnPhoto(item: CardItem): boolean {
  *  - a Bedrift or a Byrom: its kind and how far away it is ("Buldresenter ·
  *    1,2 km", from the person, the number the list is sorted by; 2026-11-09,
  *    the kind of business since 2026-11-11);
- *  - an Organisasjon: the type and its opening ("Organisasjon · Åpent");
+ *  - an Organisasjon: the type, how far away and its opening
+ *    ("Organisasjon · 1,2 km · Åpent"; user 2026-12-26, E1: the list is
+ *    sorted by a distance its cards did not show);
  *  - an experience: its activity and its time ("Klatring · Lør 10:00",
  *    a festival "Klatring · Festival · Lør 10:00"; 2026-11-09). */
 export function browseCardLine(item: CardItem): string {
-  const extra =
-    item.kind === "experience"
-      ? item.when
-      : opensOnPhoto(item)
-        ? item.distanceM === undefined
-          ? undefined
-          : formatDistance(item.distanceM)
-        : item.openNow === undefined
-          ? undefined
-          : item.openNow
-            ? "Åpent"
-            : "Stengt";
-  return [item.typeLabel, extra].filter(Boolean).join(" · ");
+  if (item.kind === "experience")
+    return [item.typeLabel, item.when].filter(Boolean).join(" · ");
+  const distance =
+    item.distanceM === undefined ? undefined : formatDistance(item.distanceM);
+  const open =
+    opensOnPhoto(item) || item.openNow === undefined
+      ? undefined
+      : item.openNow
+        ? "Åpent"
+        : "Stengt";
+  return [item.typeLabel, distance, open].filter(Boolean).join(" · ");
 }
 
 export type OpenBadge = {

@@ -166,6 +166,7 @@ export default function PeopleScreen() {
         renderItem={({ item }) => (
           <PersonRow
             person={item}
+            shared={shared(item)}
             following={following.has(item.id)}
             onPress={() => router.push(`/people/${item.id}` as Href)}
             onFollow={() => toggleFollow(item.id)}
@@ -222,13 +223,18 @@ export default function PeopleScreen() {
 
 // A flat row, as Følgere and Venner (design audit 2026-12-25): the Følg
 // button sits beside the pressable part, never inside it.
+// The line says why they are here when it is a fact from both profiles:
+// the interests you share, as Følgere says it (user 2026-12-26, B5); else
+// their area.
 function PersonRow({
   person,
+  shared,
   following,
   onPress,
   onFollow,
 }: {
   person: MockPerson;
+  shared: readonly string[];
   following: boolean;
   onPress: () => void;
   onFollow: () => void;
@@ -236,7 +242,7 @@ function PersonRow({
   return (
     <PersonListRow
       person={person}
-      line={person.area}
+      line={shared.length > 0 ? `Felles: ${shared.join(", ")}` : person.area}
       onPress={onPress}
       action={
         <FollowButton

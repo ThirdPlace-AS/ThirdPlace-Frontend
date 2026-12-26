@@ -79,9 +79,12 @@ import {
   photosForPlace,
 } from "@/fixtures/images";
 import {
-  formatRating,
+  hasScore,
   membersLabel,
   placeCountLabel,
+  ratingShort,
+  ratingSpoken,
+  ratingTag,
   reviewCountLabel,
 } from "@/lib/format";
 import { isPlaceOpen, openStatusLine } from "@/lib/openingHours";
@@ -345,7 +348,7 @@ export function PlacePage({
     count > 0 ? (
       <UIPressable
         accessibilityRole="link"
-        accessibilityLabel={`${formatRating(score)} av 5, ${reviewCountLabel(count)}. Gå til vurderingene`}
+        accessibilityLabel={`${ratingSpoken(score, count)}, ${reviewCountLabel(count)}. Gå til vurderingene`}
         onPress={toReviews}
         hitSlop={LINK_SLOP}
         // The tag chips 12 dp below take taps in their own boxes, so
@@ -355,9 +358,9 @@ export function PlacePage({
         className="-mb-3 -mt-2"
         contentClassName="flex-row items-center gap-1 py-3"
       >
-        <Icon name="star" size="sm" tone="ink" />
+        {hasScore(count) ? <Icon name="star" size="sm" tone="ink" /> : null}
         <Text variant="caption" weight="semibold">
-          {formatRating(score)}
+          {ratingShort(score, count)}
         </Text>
         <Text variant="caption" tone="muted">
           ·
@@ -675,7 +678,7 @@ export function PlacePage({
                         </Text>
                         {r.count ? (
                           <Text variant="caption" tone="muted">
-                            {`· ★ ${formatRating(r.score)}`}
+                            {`· ${ratingTag(r.score, r.count)}`}
                           </Text>
                         ) : null}
                       </View>

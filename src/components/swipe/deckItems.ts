@@ -36,7 +36,7 @@ import {
   type MockPlace,
 } from "@/fixtures";
 import { libImage, photosForPlace } from "@/fixtures/images";
-import { formatRating, reviewCountLabel } from "@/lib/format";
+import { ratingShort, reviewCountLabel } from "@/lib/format";
 import { isPlaceOpen } from "@/lib/openingHours";
 import { distanceMeters } from "@/lib/distance";
 import { distanceLabelFor, getOrigin, type Origin } from "@/lib/origin";
@@ -152,7 +152,7 @@ export function placeToDeckItem(
         ? [
             {
               icon: "star-outline" as const,
-              text: `${formatRating(score)} · ${reviewCountLabel(count)}`,
+              text: `${ratingShort(score, count)} · ${reviewCountLabel(count)}`,
             },
           ]
         : []),

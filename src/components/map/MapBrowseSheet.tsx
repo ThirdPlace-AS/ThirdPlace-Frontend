@@ -44,7 +44,7 @@ import {
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { areaFor, type MockWeather } from "@/fixtures";
 import { useOrigin } from "@/lib/origin";
-import { formatRating } from "@/lib/format";
+import { formatRating, hasScore } from "@/lib/format";
 import { GoingLine } from "@/components/GoingLine";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import { PhotoPager } from "./PhotoPager";
@@ -684,16 +684,18 @@ export const BrowseCard = memo(function BrowseCard({
             >
               {item.title}
             </Text>
-            {item.rating != null ? (
-              <View className="flex-row items-center gap-1">
-                <Icon name="star" size="sm" tone="ink" />
-                <Text variant="label">{formatRating(item.rating)}</Text>
-                {item.reviewCount != null ? (
+            {item.rating != null && (item.reviewCount ?? 0) > 0 ? (
+              hasScore(item.reviewCount ?? 0) ? (
+                <View className="flex-row items-center gap-1">
+                  <Icon name="star" size="sm" tone="ink" />
+                  <Text variant="label">{formatRating(item.rating)}</Text>
                   <Text variant="caption" tone="muted">
                     ({item.reviewCount})
                   </Text>
-                ) : null}
-              </View>
+                </View>
+              ) : (
+                <Text variant="label">Ny</Text>
+              )
             ) : null}
           </View>
           {line ? (

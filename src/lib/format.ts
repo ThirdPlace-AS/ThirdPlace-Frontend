@@ -13,6 +13,33 @@ export function formatRating(n: number): string {
   return formatDecimal(n, 1);
 }
 
+/** Below this many reviews a score says «Ny» instead of stars (user
+ *  2026-12-26, D1: «5,0 · 1» claimed more than one review can carry). */
+export const NEW_RATING_BELOW = 2;
+
+/** Whether a score is shown: at least NEW_RATING_BELOW reviews. */
+export function hasScore(count: number): boolean {
+  return count >= NEW_RATING_BELOW;
+}
+
+/** The score as shown: «4,5», «Ny» with too few reviews, null with none. */
+export function ratingShort(score: number, count: number): string | null {
+  if (count <= 0) return null;
+  return hasScore(count) ? formatRating(score) : "Ny";
+}
+
+/** The score as read aloud: «4,5 av 5», «Ny», null with none. */
+export function ratingSpoken(score: number, count: number): string | null {
+  if (count <= 0) return null;
+  return hasScore(count) ? `${formatRating(score)} av 5` : "Ny";
+}
+
+/** A compact tag for a meta line: «★ 4,5», «Ny», null with none. */
+export function ratingTag(score: number, count: number): string | null {
+  if (count <= 0) return null;
+  return hasScore(count) ? `★ ${formatRating(score)}` : "Ny";
+}
+
 /** "1 vurdering", "3 vurderinger" (whole-app review 2026-12-19, Detail #5). */
 export function reviewCountLabel(n: number): string {
   return `${n} ${n === 1 ? "vurdering" : "vurderinger"}`;
