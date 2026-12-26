@@ -6,7 +6,7 @@ import MyListingsScreen from "@/features/marketplace/MyListingsScreen";
 export default function Route() {
   return (
     <GuestPage
-      title="Mine listings"
+      title="Mine annonser"
       illustration="guestShop"
       message="Logg inn for å se listingene dine."
       action="se listingene dine"

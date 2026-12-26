@@ -1,6 +1,9 @@
 {
   "extends": "expo/tsconfig.base",
   "compilerOptions": {
+    // TS 6 loads no @types packages by default; @types/jest 29 used to pull
+    // Node in through a reference, Jest 30 does not.
+    "types": ["jest", "node"],
     "strict": true,
     "noUncheckedIndexedAccess": true,
     "noImplicitOverride": true,

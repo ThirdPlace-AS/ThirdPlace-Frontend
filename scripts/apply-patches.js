@@ -19,24 +19,6 @@ const ROOT = path.join(__dirname, "..");
 
 const PATCHES = [
   {
-    // Android SIGSEGV in MountingCoordinator::pullTransaction on a cold
-    // launch (ledger TP-FE-20261110-0351), fixed upstream in 4.28.0.
-    pkg: "react-native-screens",
-    version: "4.26.2",
-    fixedIn: "4.28.0",
-    file: "react-native-screens+4.26.2.patch",
-    markers: [
-      [
-        "android/src/main/cpp/NativeProxy.cpp",
-        "removalListener()->setListener(",
-      ],
-      [
-        "cpp/RNSScreenRemovalListener.cpp",
-        "RNSScreenRemovalListener::setListener(",
-      ],
-    ],
-  },
-  {
     // The map page sheet's lower part went unpainted on a slow drag down
     // (ledger TP-PHASE0-FE-0576): gorhom animated its content mask height on
     // every drag frame; its bottom padding followed the drag too, which laid
@@ -70,6 +52,25 @@ const PATCHES = [
       [
         "lib/commonjs/components/bottomSheet/BottomSheetContent.js",
         "ThirdPlace patch: fixed mask padding (0931)",
+      ],
+    ],
+  },
+  {
+    // React Native 0.88 warns when its ImageBackground export is read, and
+    // css-interop read it at start-up for a className mapping the app never
+    // uses (ledger TP-PHASE0-FE-0967). No upstream fix yet.
+    pkg: "react-native-css-interop",
+    version: "0.2.7",
+    fixedIn: null,
+    file: "react-native-css-interop+0.2.7.patch",
+    markers: [
+      [
+        "dist/runtime/components.js",
+        "ThirdPlace patch: no ImageBackground (0967)",
+      ],
+      [
+        "src/runtime/components.ts",
+        "ThirdPlace patch: no ImageBackground (0967)",
       ],
     ],
   },

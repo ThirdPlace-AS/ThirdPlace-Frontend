@@ -1,5 +1,6 @@
 // Design-system primitives (docs/design/DESIGN_SYSTEM.md §4).
 export { Badge, type BadgeTone } from "./Badge";
+export { Tag, type TagTone } from "./Tag";
 export {
   Button,
   type ButtonProps,
@@ -9,7 +10,9 @@ export {
 export { Chip, type ChipProps, type ChipSize, type ChipVariant } from "./Chip";
 export { Segmented, type SegmentedProps } from "./Segmented";
 export { CheckboxMark, RadioMark } from "./CheckboxMark";
+export { Card, cardClass, type CardPadding, type CardProps } from "./Card";
 export { Divider } from "./Divider";
+export { IconDisc, type IconDiscSize, type IconDiscTone } from "./IconDisc";
 export { Icon, type IconName, type IconProps, type IconTone } from "./Icon";
 export { PinGlyph, isPinGlyph, type PinGlyphName } from "./PinGlyph";
 export {
@@ -55,13 +58,19 @@ export {
   dismissKeyboard,
   KeyboardAvoider,
   KeyboardRoot,
+  onKeyboardShown,
 } from "./KeyboardAvoider";
 export { FormPage, Page, pageBody, type PageDensity } from "./Page";
 export { Field, Section } from "./Section";
 export { ScrollRow } from "./ScrollRow";
 export { FadeSwap } from "./FadeSwap";
 export { Avatar, initialsOf, type AvatarSize } from "./Avatar";
-export { Input, type InputProps, type InputType } from "./Input";
+export {
+  Input,
+  useCursorColors,
+  type InputProps,
+  type InputType,
+} from "./Input";
 export { ListRow, MetaRow, type ListRowVariant } from "./ListRow";
 export { SearchBar } from "./SearchBar";
 export { Overlay, type OverlayEnter } from "./Overlay";
@@ -79,6 +88,7 @@ export { LoadingImage } from "./LoadingImage";
 export { RootPortal, RootPortalHost } from "./RootPortal";
 export {
   Sheet,
+  SheetActions,
   SheetHandle,
   SheetHeader,
   SHEET_RADIUS,
@@ -102,6 +112,7 @@ export {
 export { FilterPills, type FilterPill } from "./FilterPills";
 export { FollowButton } from "./FollowButton";
 export { HeartToggle, type HeartKind } from "./HeartToggle";
+export { StarInput, starLabel } from "./StarInput";
 export { PopIcon } from "./PopIcon";
 export {
   Skeleton,

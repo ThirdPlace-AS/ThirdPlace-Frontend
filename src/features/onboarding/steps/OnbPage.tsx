@@ -10,6 +10,7 @@ import {
   useState,
   type ReactNode,
   type RefObject,
+  type ComponentRef,
 } from "react";
 import {
   Keyboard,
@@ -18,6 +19,8 @@ import {
   View,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
+  type ScrollViewInstance,
+  type HostInstance,
 } from "react-native";
 
 import { Icon, Text } from "@/components/ui";
@@ -38,7 +41,7 @@ type Props = {
   /** Scroll the page (default); a page that lays out its own list says no. */
   scroll?: boolean;
   /** The page's ScrollView, for a page that scrolls something into view. */
-  scrollRef?: RefObject<ScrollView | null>;
+  scrollRef?: RefObject<ScrollViewInstance | null>;
   /** While the keyboard is up, keep the page scrolled to its end: for a
    *  page that ends with its field and that field's error line (Navn,
    *  Fødselsdag), so neither sits under the footer (parity audit
@@ -138,9 +141,9 @@ export function OnbPage({
  *  `getInnerViewNode` gives a number, and under the new architecture
  *  `measureLayout` wants a view, so it warned on every search and did not
  *  scroll (onboarding walk 2026-12-21: Område, Nasjonalitet, Interesser). */
-export function scrollChildToTop(sv: ScrollView, child: View) {
+export function scrollChildToTop(sv: ScrollViewInstance, child: HostInstance) {
   const inner = (
-    sv as unknown as { getInnerViewRef?: () => View | null }
+    sv as unknown as { getInnerViewRef?: () => HostInstance | null }
   ).getInnerViewRef?.();
   if (!inner) return;
   child.measureLayout(inner, (_x, y) =>
@@ -153,8 +156,8 @@ export function scrollChildToTop(sv: ScrollView, child: View) {
  *  sit above the keyboard (prototype v69: the field with its hits under it;
  *  parity audit 2026-12-13 M5). The drawing stays in the page, above. */
 export function useScrollToWhileTyping(
-  scrollRef: RefObject<ScrollView | null>,
-  target: RefObject<View | null>,
+  scrollRef: RefObject<ScrollViewInstance | null>,
+  target: RefObject<ComponentRef<typeof View> | null>,
   active: boolean,
 ) {
   const kb = useKeyboardUp();
@@ -184,12 +187,12 @@ function ScrollingBody({
   keyboardEnd,
   children,
 }: {
-  scrollRef?: RefObject<ScrollView | null>;
+  scrollRef?: RefObject<ScrollViewInstance | null>;
   keyboardEnd: boolean;
   children: ReactNode;
 }) {
   const c = useThemeColors();
-  const own = useRef<ScrollView | null>(null);
+  const own = useRef<ScrollViewInstance | null>(null);
   const ref = scrollRef ?? own;
   const [box, setBox] = useState(0);
   const [content, setContent] = useState(0);

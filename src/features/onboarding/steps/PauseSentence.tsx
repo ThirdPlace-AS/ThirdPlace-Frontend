@@ -8,7 +8,7 @@
 // before it, a space's width between words. One accessible text reads the
 // whole sentence; the token layer is hidden from screen readers.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { View } from "react-native";
+import { View, type HostInstance } from "react-native";
 
 import { Text } from "@/components/ui";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
@@ -94,7 +94,7 @@ export function PauseSentence({
   );
   const isKeyed = useMemo(() => new Set(keyed.map((k) => k.key)), [keyed]);
   const [tokens, setTokens] = useState<readonly TokenSpec[]>([]);
-  const refs = useRef(new Map<string, View | null>());
+  const refs = useRef(new Map<string, HostInstance | null>());
 
   const show = useCallback((key: string) => {
     setShown((s) => {

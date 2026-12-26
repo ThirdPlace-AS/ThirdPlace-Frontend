@@ -132,17 +132,40 @@ export function withLastSent<
   return last ? { ...chat, last: `Du: ${last.text}`, time: last.time } : chat;
 }
 
+const WEEKDAYS = ["Søn", "Man", "Tir", "Ons", "Tor", "Fre", "Lør"];
+
+/** How many days back a list's time label is ("18:42" today, under 1; "I går" 1,
+ *  a weekday the days since it, a date or anything else further back than
+ *  a week); null for no label. Only orders what the list already shows. */
+export function labelDaysAgo(
+  label: string | undefined,
+  now: Date,
+): number | null {
+  if (!label) return null;
+  // Today: a later time is fewer days back (still under one).
+  const hm = /^(\d{1,2})[:.](\d{2})$/.exec(label);
+  if (hm) return (1440 - Number(hm[1]) * 60 - Number(hm[2])) / 1441;
+  if (label === "I går") return 1;
+  const day = WEEKDAYS.indexOf(label);
+  if (day >= 0) return (now.getDay() - day + 7) % 7 || 7;
+  return 8;
+}
+
 /** Chats you wrote in this session first, the latest send on top; the rest
- *  keep their order (phone sweep 2026-11-26: a chat stayed where it was in
- *  the Chat list after a send). */
-export function byLastSent<C extends { id: string }>(
+ *  newest first by the time the row shows (walk 2026-12-24: "I går / Man /
+ *  I går / Søn" read as unsorted), in their own order where it is the same
+ *  (phone sweep 2026-11-26: a chat stayed where it was in the Chat list
+ *  after a send). */
+export function byLastSent<C extends { id: string; time?: string }>(
   list: readonly C[],
   threads: Readonly<Record<string, Thread>>,
+  now: Date = new Date(),
 ): C[] {
   const at = (c: C) => threads[c.id]?.sentAt ?? 0;
+  const ago = (c: C) => labelDaysAgo(c.time, now) ?? 0;
   return list
     .map((c, i) => ({ c, i }))
-    .sort((a, b) => at(b.c) - at(a.c) || a.i - b.i)
+    .sort((a, b) => at(b.c) - at(a.c) || ago(a.c) - ago(b.c) || a.i - b.i)
     .map(({ c }) => c);
 }
 

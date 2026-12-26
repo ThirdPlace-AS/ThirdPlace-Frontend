@@ -6,7 +6,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import ChatScreen from "../app/(tabs)/chat";
-import { chatPicture } from "@/features/chat/chatPicture";
+import { chatPicture, chatTitle } from "@/features/chat/chatPicture";
 import { chatById, chats } from "@/fixtures";
 import { resetThreads } from "@/lib/chatThreads";
 
@@ -85,7 +85,7 @@ describe("a chat's picture", () => {
   it("a tap on the picture shows it with Åpne samtalen and Info", () => {
     const c2 = chatById("c2")!;
     render(<ChatScreen />, { wrapper });
-    fireEvent(rowOf(c2.name), "accessibilityAction", {
+    fireEvent(rowOf(chatTitle(c2)), "accessibilityAction", {
       nativeEvent: { actionName: "picture" },
     });
     expect(screen.getByLabelText("Åpne samtalen")).toBeTruthy();
@@ -96,12 +96,12 @@ describe("a chat's picture", () => {
   it("Åpne samtalen opens the chat; Lukk just closes", () => {
     const c2 = chatById("c2")!;
     render(<ChatScreen />, { wrapper });
-    fireEvent(rowOf(c2.name), "accessibilityAction", {
+    fireEvent(rowOf(chatTitle(c2)), "accessibilityAction", {
       nativeEvent: { actionName: "picture" },
     });
     fireEvent.press(screen.getByLabelText("Lukk"));
     expect(mockPush).not.toHaveBeenCalled();
-    fireEvent(rowOf(c2.name), "accessibilityAction", {
+    fireEvent(rowOf(chatTitle(c2)), "accessibilityAction", {
       nativeEvent: { actionName: "picture" },
     });
     fireEvent.press(screen.getByLabelText("Åpne samtalen"));

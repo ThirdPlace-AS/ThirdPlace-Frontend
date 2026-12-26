@@ -116,7 +116,7 @@ export const KULTUR_A: InterestSeed[] = [
     arrangement: {
       title: "Bokhelgen på Årnes",
       hostId: "u47",
-      when: "Lør 11:00",
+      when: "Lør 11.00",
       days: 2,
       venue: "organisasjon",
       organizer: "organisasjon",
@@ -136,22 +136,22 @@ export const KULTUR_A: InterestSeed[] = [
       photos: ["litteratur-2", "litteratur-5"],
       steps: [
         [
-          "Lør 11:00 · Bokbyttet åpner",
+          "Lør 11.00 · Bokbyttet åpner",
           "Ta med bøker du er ferdig med, og bytt dem mot nye.",
           "litteratur-4",
         ],
         [
-          "Lør 14:00 · Opplesninger",
+          "Lør 14.00 · Opplesninger",
           "Medlemmer leser fra bøker de er glade i.",
           "litteratur-2",
         ],
         [
-          "Søn 12:00 · Samtale om skriving",
+          "Søn 12.00 · Samtale om skriving",
           "Lokale skrivere forteller om hvordan de jobber.",
           "litteratur-5",
         ],
         [
-          "Søn 14:00 · Loppemarked for bøker",
+          "Søn 14.00 · Loppemarked for bøker",
           "Kasser med brukte bøker til små penger.",
           "litteratur-1",
         ],
@@ -340,7 +340,7 @@ export const KULTUR_A: InterestSeed[] = [
     opplevelse: {
       title: "Jazzjam for amatører",
       hostId: "u48",
-      when: "Ons 19:30",
+      when: "Ons 19.30",
       repeat: "Ukentlig",
       venue: "bedrift",
       capacity: 12,
@@ -403,7 +403,7 @@ export const KULTUR_A: InterestSeed[] = [
     arrangement: {
       title: "Jazzhelgen på Bassgangen",
       hostId: "u48",
-      when: "Fre 19:00",
+      when: "Fre 19.00",
       days: 2,
       venue: "bedrift",
       organizer: "organisasjon",
@@ -424,22 +424,22 @@ export const KULTUR_A: InterestSeed[] = [
       photos: ["jazz-2", "jazz-5"],
       steps: [
         [
-          "Fre 19:00 · Dørene åpner",
+          "Fre 19.00 · Dørene åpner",
           "Bordene fylles, og første band rigger.",
           "jazz-5",
         ],
         [
-          "Fre 20:00 · Tre band fra Follo",
+          "Fre 20.00 · Tre band fra Follo",
           "Korte konserter med pause mellom hvert band.",
           "jazz-1",
         ],
         [
-          "Lør 19:00 · Trio på scenen",
+          "Lør 19.00 · Trio på scenen",
           "En rolig trio åpner den andre kvelden.",
           "jazz-4",
         ],
         [
-          "Lør 20:30 · Lang jam",
+          "Lør 20.30 · Lang jam",
           "Scenen er åpen for alle som har med instrument.",
           "jazz-3",
         ],
@@ -648,7 +648,7 @@ export const KULTUR_A: InterestSeed[] = [
     opplevelse: {
       title: "Akustisk torsdag",
       hostId: "u49",
-      when: "Tor 19:00",
+      when: "Tor 19.00",
       repeat: "Ukentlig",
       venue: "bedrift",
       capacity: 60,
@@ -722,7 +722,7 @@ export const KULTUR_A: InterestSeed[] = [
     arrangement: {
       title: "Konserthelgen på Jessheim",
       hostId: "u49",
-      when: "Fre 18:00",
+      when: "Fre 18.00",
       days: 2,
       venue: "bedrift",
       organizer: "organisasjon",
@@ -743,22 +743,22 @@ export const KULTUR_A: InterestSeed[] = [
       photos: ["konserter-4", "konserter-2"],
       steps: [
         [
-          "Fre 18:00 · Dørene åpner",
+          "Fre 18.00 · Dørene åpner",
           "Mat, kaffe og de første tonene fra scenen.",
           "konserter-1",
         ],
         [
-          "Fre 19:00 · Tre band",
+          "Fre 19.00 · Tre band",
           "Tre band fra Romerike med korte pauser.",
           "konserter-2",
         ],
         [
-          "Lør 18:00 · Andre kveld",
+          "Lør 18.00 · Andre kveld",
           "Dørene åpner igjen, og første band går på.",
           "konserter-4",
         ],
         [
-          "Lør 20:00 · Siste band",
+          "Lør 20.00 · Siste band",
           "Kvelden avsluttes med et band mange har ventet på.",
           "konserter-1",
         ],

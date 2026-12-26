@@ -1,19 +1,14 @@
 import { Image } from "expo-image";
 import { useState, type ReactNode } from "react";
 import { media } from "@/theme";
-import {
-  ActivityIndicator,
-  Pressable,
-  StyleSheet,
-  View,
-  type ImageSourcePropType,
-} from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 
 import { imagePreview } from "@/fixtures/images";
 import { useAfterPaint } from "@/hooks/useAfterPaint";
 import { useLoadPhase } from "@/hooks/useLoadPhase";
 import { useScreenReader } from "@/hooks/useScreenReader";
 
+import type { PhotoSource } from "@/fixtures/photoSource";
 // Full-bleed photo carousel: progress pills at the top. In the details hero,
 // tap the left/right 40 % of the upper area to step photos; on the deck card
 // the deck's tap gesture steps them from anywhere on the card (the zones here
@@ -37,7 +32,7 @@ export function PhotoCarousel({
   // Drawn over the photo but under the photo indicator (the deck card's head
   // band, so the pills stay bright on top of it).
   overlay?: ReactNode;
-  photos: ImageSourcePropType[];
+  photos: PhotoSource[];
   interactive?: boolean;
   // Show the photo indicator (defaults to `interactive`). The deck's next card
   // shows it before it can be tapped, so nothing appears when it moves up.
@@ -62,10 +57,10 @@ export function PhotoCarousel({
   const [i, setI] = useState(0);
   // Loading rule (DESIGN_SYSTEM §5): the neutral block below is the skeleton
   // while a photo decodes; past 2 s a spinner joins it.
-  const [loaded, setLoaded] = useState<ReadonlySet<ImageSourcePropType>>(
+  const [loaded, setLoaded] = useState<ReadonlySet<PhotoSource>>(
     () => new Set(),
   );
-  const markLoaded = (src: ImageSourcePropType | undefined) => {
+  const markLoaded = (src: PhotoSource | undefined) => {
     if (src == null) return;
     setLoaded((cur) => {
       if (cur.has(src)) return cur;
@@ -199,14 +194,14 @@ export function PhotoCarousel({
                   key={k}
                   style={{ width: 8, height: 4 }}
                   className={`rounded-full ${
-                    k === idx ? "bg-white" : "bg-white/30"
+                    k === idx ? "bg-onMedia" : "bg-onMedia/50"
                   }`}
                 />
               ) : (
                 <View
                   key={k}
                   className={`h-1 flex-1 rounded-full ${
-                    k === idx ? "bg-white" : "bg-white/30"
+                    k === idx ? "bg-onMedia" : "bg-onMedia/50"
                   }`}
                 />
               ),

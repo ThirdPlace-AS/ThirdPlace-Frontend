@@ -7,9 +7,11 @@ import { act, render, screen } from "@testing-library/react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import ChatScreen from "../app/(tabs)/chat";
+import { chatTitle } from "@/features/chat/chatPicture";
 import { chatById } from "@/fixtures";
 import {
   byLastSent,
+  labelDaysAgo,
   resetThreads,
   sendMessage,
   useThreads,
@@ -61,7 +63,7 @@ describe("chat list after a send", () => {
       screen
         .getAllByRole("button")
         .some((b) =>
-          new RegExp(`^${c1.name}, Du: Hei alle, \\d{2}:\\d{2}`).test(
+          new RegExp(`^${c1.name}, Du: Hei alle, \\d{2}\\.\\d{2}`).test(
             String(b.props.accessibilityLabel ?? ""),
           ),
         ),
@@ -81,10 +83,10 @@ describe("chat list after a send", () => {
     act(() => sendMessage("c1", "Andre"));
     let rows = rowNames();
     expect(rows[0]!.startsWith(`${c1.name}, Du: Andre`)).toBe(true);
-    expect(rows[1]!.startsWith(`${c2.name}, Du: Første`)).toBe(true);
+    expect(rows[1]!.startsWith(`${chatTitle(c2)}, Du: Første`)).toBe(true);
     act(() => sendMessage("c2", "Tredje"));
     rows = rowNames();
-    expect(rows[0]!.startsWith(`${c2.name}, Du: Tredje`)).toBe(true);
+    expect(rows[0]!.startsWith(`${chatTitle(c2)}, Du: Tredje`)).toBe(true);
   });
 
   it("keeps the order of chats you have not written in", () => {
@@ -98,5 +100,32 @@ describe("chat list after a send", () => {
     }
     render(<Read />);
     expect(byLastSent(list, threads).map((c) => c.id)).toEqual(["c", "a", "b"]);
+  });
+
+  it("orders the other chats newest first by the time they show", () => {
+    // Thursday 24 December 2026.
+    const now = new Date(2026, 11, 24, 20, 0);
+    expect(labelDaysAgo("18:42", now)).toBeLessThan(
+      labelDaysAgo("09:12", now)!,
+    );
+    expect(labelDaysAgo("09:12", now)).toBeLessThan(1);
+    expect(labelDaysAgo("I går", now)).toBe(1);
+    expect(labelDaysAgo("Man", now)).toBe(3);
+    expect(labelDaysAgo("Tor", now)).toBe(7);
+    expect(labelDaysAgo("12. juli", now)).toBe(8);
+    const list = [
+      { id: "a", time: "I går" },
+      { id: "b", time: "Man" },
+      { id: "c", time: "I går" },
+      { id: "d", time: "Søn" },
+      { id: "e", time: "18:42" },
+    ];
+    expect(byLastSent(list, {}, now).map((c) => c.id)).toEqual([
+      "e",
+      "a",
+      "c",
+      "b",
+      "d",
+    ]);
   });
 });

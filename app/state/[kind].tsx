@@ -1,12 +1,21 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { Linking, ScrollView, View } from "react-native";
-import { Icon, Screen, Text, type IconName, Button } from "@/components/ui";
+import {
+  BACK_ICON,
+  Button,
+  Card,
+  Icon,
+  IconButton,
+  IconDisc,
+  type IconName,
+  Screen,
+  Text,
+} from "@/components/ui";
 import { SystemState } from "@/components/states/SystemState";
-import { showToast } from "@/components/Toast";
-import { confirmToast } from "@/copy";
 import { experienceById } from "@/fixtures";
+import { useComplaintSent } from "@/features/system/complaint";
 import NotFoundScreen from "@/features/system/NotFoundScreen";
-import { resetTo } from "@/lib/navigation";
+import { goBackOr, resetTo } from "@/lib/navigation";
 import { storeUrl } from "@/lib/storeLink";
 import { signOut } from "@/lib/signOut";
 
@@ -26,6 +35,7 @@ type Kind =
 
 export default function SystemStateRoute() {
   const { kind } = useLocalSearchParams<{ kind: Kind }>();
+  const complaintSent = useComplaintSent();
 
   // Review PR-05: one system page (SystemState). Suspended (copy waiting on
   // the founder, docs/decisions/COPY_DRAFT_SUPPORT_2026-11-23.md) and the
@@ -42,12 +52,14 @@ export default function SystemStateRoute() {
         action={{ label: "Til kartet", onPress: () => resetTo("/map") }}
       />
     );
+  // The crash screen's line (fix-all 2026-12-25): what happened, with no
+  // «Prøv igjen» that repeats a button or promises a time.
   if (kind === "error")
     return (
       <SystemState
         art="error"
         title="Noe gikk galt"
-        body="Prøv igjen om litt."
+        body="Det oppsto en uventet feil i appen."
         action={{ label: "Til kartet", onPress: () => resetTo("/map") }}
       />
     );
@@ -85,6 +97,17 @@ export default function SystemStateRoute() {
   if (kind === "suspended" || kind === "invite")
     return (
       <Screen>
+        {kind === "invite" ? (
+          // A way back, as on every page (controls review 2026-12-24,
+          // item 110): where the link was opened from, else the map.
+          <View className="flex-row px-2">
+            <IconButton
+              icon={BACK_ICON}
+              label="Tilbake"
+              onPress={() => goBackOr("/map")}
+            />
+          </View>
+        ) : null}
         <ScrollView contentContainerClassName="flex-grow justify-center gap-6 p-gutter">
           {kind === "suspended" ? (
             <State
@@ -95,22 +118,31 @@ export default function SystemStateRoute() {
               {/* No «Vi gjennomgår saken og svarer deg» (whole-app review
                   2026-12-19, honesty): the spec sets no review or reply for
                   a complaint yet. */}
-              <Text variant="title" accessibilityRole="header">
-                Hva kan du gjøre
-              </Text>
-              <Button
-                label="Send klage"
-                variant="ink"
-                onPress={() => showToast(confirmToast.complaintSent)}
-              />
-              {/* A way out (HIG review ACCOUNT-04, 0835): help, and signing
-                  out to the welcome screen. */}
-              <Button
-                label="Få hjelp"
-                variant="secondary"
-                onPress={() => router.push("/settings/help")}
-              />
-              <Button label="Logg ut" variant="ghost" onPress={signOut} />
+              {/* The complaint is written on the support form, which
+                  comes back here; once sent the button is off and says so,
+                  so it cannot be sent twice (controls review 2026-12-24,
+                  item 29). */}
+              <View className="gap-2">
+                <Button
+                  label={complaintSent ? "Klage sendt" : "Send klage"}
+                  variant="ink"
+                  disabled={complaintSent}
+                  onPress={() =>
+                    router.push({
+                      pathname: "/settings/support",
+                      params: { complaint: "1" },
+                    })
+                  }
+                />
+                {/* A way out (HIG review ACCOUNT-04, 0835): help, and signing
+                    out to the welcome screen. */}
+                <Button
+                  label="Få hjelp"
+                  variant="secondary"
+                  onPress={() => router.push("/settings/help")}
+                />
+                <Button label="Logg ut" variant="ghost" onPress={signOut} />
+              </View>
             </State>
           ) : (
             <Invite />
@@ -134,16 +166,18 @@ function State({
 }) {
   return (
     <View className="gap-6">
-      <View className="items-center gap-3">
-        <View className="h-20 w-20 items-center justify-center rounded-full bg-surfaceMuted">
+      <View className="items-center gap-4">
+        <IconDisc size="xl">
           <Icon name={icon} size="2xl" tone="ink" />
+        </IconDisc>
+        <View className="items-center gap-2">
+          <Text variant="h1" className="text-center" accessibilityRole="header">
+            {title}
+          </Text>
+          <Text variant="body" tone="muted" className="px-4 text-center">
+            {body}
+          </Text>
         </View>
-        <Text variant="h1" weight="bold" className="text-center">
-          {title}
-        </Text>
-        <Text variant="body" tone="muted" className="px-4 text-center">
-          {body}
-        </Text>
       </View>
       {children}
     </View>
@@ -155,23 +189,21 @@ function Invite() {
   const exp = experienceById("e1");
   return (
     <View className="gap-4">
-      <Text variant="caption" tone="muted" className="text-center">
-        thirdplace.app/join/{exp?.id ?? "e1"}
-      </Text>
-      <Text variant="h1" className="text-center" accessibilityRole="text">
+      <Text variant="h1" className="text-center" accessibilityRole="header">
         {exp?.title ?? "Opplevelse"}
       </Text>
-      <Text variant="caption" tone="muted" className="text-center">
+      {/* Body, the page's running text (design audit 2026-12-25). */}
+      <Text variant="body" tone="muted" className="text-center">
         {exp?.when}
       </Text>
-      <View className="gap-1 rounded-md border border-line bg-surface p-4">
+      <Card className="gap-1">
         <Text variant="body" weight="semibold" className="text-center">
           Du er invitert!
         </Text>
         <Text variant="caption" tone="muted" className="text-center">
           Vert: {exp?.host}
         </Text>
-      </View>
+      </Card>
       <Button
         label="Åpne i ThirdPlace"
         variant="ember"

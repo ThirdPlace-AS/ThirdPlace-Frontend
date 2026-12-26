@@ -50,10 +50,10 @@ export function formatMoney(m: {
     : `${grouped},${String(ore).padStart(2, "0")} kr`;
 }
 
-/** «18:52»: the time a message was sent or a chat made this session
+/** «18.52»: the time a message was sent or a chat made this session
  *  (review 2026-12-19, Chat #14: sends said «Nå» forever). */
 export function clockLabel(at: Date = new Date()): string {
   const hh = String(at.getHours()).padStart(2, "0");
   const mm = String(at.getMinutes()).padStart(2, "0");
-  return `${hh}:${mm}`;
+  return `${hh}.${mm}`;
 }

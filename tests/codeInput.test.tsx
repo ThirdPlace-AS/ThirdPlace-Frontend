@@ -31,6 +31,19 @@ describe("CodeInput", () => {
     expect(view.getByLabelText("Kode, 6 siffer")).toBeTruthy();
   });
 
+  it("is an edit box to a screen reader, seen by it (walk 0996)", () => {
+    const { field } = setup();
+    // No "text" role (Android made it a TextView) and not fully transparent
+    // (Android leaves an alpha-0 view out of TalkBack's tree).
+    expect(field.props.accessibilityRole).toBeUndefined();
+    const flat = [field.props.style].flat(Infinity) as { opacity?: number }[];
+    const opacity = flat.reduce<number | undefined>(
+      (o, s) => (s && s.opacity !== undefined ? s.opacity : o),
+      undefined,
+    );
+    expect(opacity).toBeGreaterThan(0);
+  });
+
   it("keeps the digits of a pasted code", () => {
     const { view, field, onChange } = setup();
     fireEvent.changeText(field, "Kode: 123 456");

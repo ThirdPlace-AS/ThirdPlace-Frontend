@@ -44,6 +44,7 @@ import {
 } from "@/lib/myProfile";
 import { markNewAccount, resetNewAccount } from "@/lib/newAccount";
 import { signOut } from "@/lib/signOut";
+import { restoreLeaveGuards } from "@/lib/useConfirmLeave";
 
 const mockPush = jest.fn();
 const mockBack = jest.fn();
@@ -82,8 +83,9 @@ afterEach(() => {
     resetNewAccount();
     resetCreated();
     resetMyProfile();
-    // signOut() leaves the app a guest.
+    // signOut() leaves the app a guest, its pages unguarded for a moment.
     setGuestMode(false);
+    restoreLeaveGuards();
   });
 });
 
@@ -146,6 +148,20 @@ describe("Kontoinformasjon is a real draft (#7)", () => {
     }) => void;
     act(() => onRemove({ data: { action: { type: "GO_BACK" } } }));
     expect(screen.getByText("Forkaste endringene?")).toBeTruthy();
+  });
+
+  it("Logg ut lets a page with changes go (phone check 2026-12-24)", () => {
+    const preventRemove = jest.mocked(usePreventRemove);
+    preventRemove.mockClear();
+    const dirty = () => preventRemove.mock.calls.at(-1)?.[0];
+    render(<AccountScreen />, { wrapper });
+    fireEvent.changeText(screen.getByDisplayValue(DEMO_PHONE), "+47 99");
+    expect(dirty()).toBe(true);
+    act(() => signOut());
+    expect(dirty()).toBe(false);
+    expect(screen.queryByText("Forkaste endringene?")).toBeNull();
+    act(() => restoreLeaveGuards());
+    expect(dirty()).toBe(true);
   });
 
   it("a phone number is digits, spaces and a leading +, 8 digits or more", () => {
@@ -256,15 +272,18 @@ describe("«Logg ut alle andre enheter» asks first (#21)", () => {
   });
 });
 
-describe("danger links are 44 pt tall (#22)", () => {
+describe("danger links are 48 dp tall (#22; 48 since the audit of 2026-12-24)", () => {
   it("Slett konto and Logg ut alle andre enheter", () => {
     render(<AccountScreen />, { wrapper });
-    for (const name of ["Slett konto", "Logg ut alle andre enheter"]) {
-      const style = StyleSheet.flatten(
-        screen.getByRole("button", { name }).props.style,
-      );
-      expect(style?.minHeight).toBe(44);
-    }
+    // Logg ut alle andre enheter stays a text link with the 48 dp target;
+    // Slett konto is a full-width danger row since the design audit of
+    // 2026-12-25 (Personvern's look), so the whole row takes the tap.
+    const style = StyleSheet.flatten(
+      screen.getByRole("button", { name: "Logg ut alle andre enheter" }).props
+        .style,
+    );
+    expect(style?.minHeight).toBe(48);
+    expect(screen.getByRole("button", { name: "Slett konto" })).toBeTruthy();
   });
 });
 

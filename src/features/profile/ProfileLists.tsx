@@ -1,19 +1,18 @@
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { router, type Href } from "expo-router";
-import {
-  StyleSheet,
-  useWindowDimensions,
-  View,
-  type ImageSourcePropType,
-} from "react-native";
+import { StyleSheet, useWindowDimensions, View } from "react-native";
 
 import { MiniPin } from "@/components/map/MiniPin";
 import { Stars } from "@/components/reviews/ReviewCard";
 import {
+  Badge,
+  cardClass,
+  EmptyState,
   Icon,
   type IconName,
   Pressable as UIPressable,
+  Section,
   Text,
 } from "@/components/ui";
 import { tagIcon } from "@/components/swipe/SwipeCard";
@@ -22,6 +21,7 @@ import { type PublicExperience } from "@/features/people/PersonProfileBody";
 import { HOSTING_NOTE, useMyPlans } from "@/lib/myPlans";
 import { useViewer } from "@/lib/newAccount";
 import { clock, dayLabel, monthShort } from "@/lib/dates";
+import { cn } from "@/lib/utils";
 import { whenLabel } from "@/lib/whenLabel";
 import { coverForPlace, libThumb } from "@/fixtures/images";
 import { gutterPx } from "@/theme";
@@ -29,6 +29,7 @@ import { media } from "@/theme/media";
 
 import { styles, TicketStub } from "./ProfileCards";
 
+import type { PhotoSource } from "@/fixtures/photoSource";
 // The tile icon names what the experience is (camera for a photo walk, cup for
 // coffee), not the user's role in it. Broad tags only win when nothing more
 // specific maps.
@@ -40,13 +41,10 @@ function experienceIcon(tags: readonly string[]): IconName {
   return pick ? tagIcon(pick) : "tp-experience";
 }
 
-// A new account has nothing here yet (0637): one plain line says so.
-function EmptyLine({ text }: { text: string }) {
-  return (
-    <Text variant="label" tone="muted" className="px-gutter py-4 text-center">
-      {text}
-    </Text>
-  );
+// A new account has nothing here yet (0637): the empty state says so, sized
+// to its content under the profile's tabs.
+function EmptyLine({ icon, text }: { icon: IconName; text: string }) {
+  return <EmptyState fill={false} icon={icon} title={text} />;
 }
 
 // Each tab laid out for what it holds (user 2026-12-19: «Make each profile
@@ -64,25 +62,11 @@ function nextStart(expId: string, now: Date): Date | undefined {
     : undefined;
 }
 
-// A small heading inside a tab.
-function TabHeading({ children }: { children: string }) {
-  return (
-    <Text
-      variant="label"
-      weight="semibold"
-      accessibilityRole="header"
-      className="px-gutter pb-2 pt-4"
-    >
-      {children}
-    </Text>
-  );
-}
-
 type Memory = {
   key: string;
   href: Href;
   title: string;
-  photo?: ImageSourcePropType;
+  photo?: PhotoSource;
   icon: IconName;
   /** «Arrangert» or «Deltok», on the tile's top left. */
   role: string;
@@ -106,14 +90,21 @@ export function ActivityList() {
   const plans = useMyPlans();
   // What is ahead comes first: published and joined this session or in the
   // account's plans (J1 + A4), then the history the account already has.
-  const ahead = plans.filter(
+  const upcoming = plans.filter(
     (p) =>
       p.state === "upcoming" &&
       !activity.some((a) => a.experienceId === p.experienceId),
   );
-  if (activity.length === 0 && ahead.length === 0)
+  // The first upcoming plan is the «Neste plan» card right above (layout
+  // review 2026-12-24: shown once, there).
+  const next = plans.find((p) => p.state === "upcoming");
+  const ahead = upcoming.filter((p) => p.experienceId !== next?.experienceId);
+  if (activity.length === 0 && upcoming.length === 0)
     return (
-      <EmptyLine text="Opplevelser du blir med på eller arrangerer, vises her." />
+      <EmptyLine
+        icon="tp-experience"
+        text="Opplevelser du blir med på eller arrangerer, vises her."
+      />
     );
   const now = new Date();
   const tickets: Ticket[] = ahead.flatMap((p) => {
@@ -151,21 +142,23 @@ export function ActivityList() {
   });
   return (
     <View testID="profile-activity">
+      {/* Sections of a tab root: title under the profile's h1 (1037). */}
       {tickets.length > 0 ? (
-        <>
-          <TabHeading>Kommende</TabHeading>
-          <View className="gap-3 px-gutter">
+        <Section title="Kommende" className="px-gutter pt-4">
+          <View className="gap-3">
             {tickets.map((t) => (
               <TicketRow key={t.key} ticket={t} now={now} />
             ))}
           </View>
-        </>
+        </Section>
       ) : null}
       {memories.length > 0 ? (
-        <>
-          <TabHeading>Tidligere</TabHeading>
-          <MemoryWall items={memories} />
-        </>
+        <Section title="Tidligere" className="px-gutter pt-4">
+          {/* The wall runs edge to edge under the heading. */}
+          <View style={{ marginHorizontal: -gutterPx }}>
+            <MemoryWall items={memories} />
+          </View>
+        </Section>
       ) : null}
     </View>
   );
@@ -180,25 +173,21 @@ function TicketRow({ ticket: t, now }: { ticket: Ticket; now: Date }) {
       accessibilityRole="button"
       accessibilityLabel={`${t.title}, ${day}${t.line}, ${t.role}`}
       onPress={() => router.push(t.href)}
-      pressedScale={0.98}
+      press="card"
       contentClassName="flex-row overflow-hidden rounded-md bg-surfaceMuted"
     >
       {t.start ? (
         <TicketStub start={t.start} testID="plan-ticket-stub" />
       ) : null}
       <View className="flex-1 justify-center gap-1 px-4 py-3">
-        <Text variant="label" weight="semibold" numberOfLines={2}>
+        <Text variant="title" numberOfLines={2}>
           {t.title}
         </Text>
         <Text variant="caption" tone="muted" numberOfLines={1}>
           {t.line}
         </Text>
         <View className="flex-row pt-1">
-          <View className="rounded-full bg-background px-2 py-1">
-            <Text variant="caption" weight="semibold">
-              {t.role}
-            </Text>
-          </View>
+          <Badge kind="status" label={t.role} />
         </View>
       </View>
     </UIPressable>
@@ -222,7 +211,6 @@ function MemoryWall({ items }: { items: readonly Memory[] }) {
           accessibilityRole="button"
           accessibilityLabel={`${it.title}, ${it.role}, ${it.meta}`}
           onPress={() => router.push(it.href)}
-          pressedScale={0.97}
           contentClassName="overflow-hidden bg-surfaceMuted"
           contentStyle={{ width: tile, height: Math.round((tile * 4) / 3) }}
         >
@@ -243,7 +231,9 @@ function MemoryWall({ items }: { items: readonly Memory[] }) {
             style={styles.gridFade}
             pointerEvents="none"
           />
-          <View className="absolute left-1 top-1 flex-row items-center gap-1 rounded-full bg-ink/60 px-2 py-1">
+          {/* The scrim, not ink: ink turns white in dark mode, and the
+              white words sat on a white pill. */}
+          <View className="absolute left-1 top-1 flex-row items-center gap-1 rounded-full bg-scrim/60 px-2 py-1">
             <Icon
               name={it.role === "Arrangert" ? "flag" : "checkmark"}
               size="sm"
@@ -291,7 +281,12 @@ export function HostingList({
 }) {
   const w = useCardWidth();
   if (hosted.length === 0)
-    return <EmptyLine text="Opplevelser du arrangerer, vises her." />;
+    return (
+      <EmptyLine
+        icon="flag-outline"
+        text="Opplevelser du arrangerer, vises her."
+      />
+    );
   const now = new Date();
   return (
     <View
@@ -312,7 +307,6 @@ export function HostingList({
             accessibilityRole="button"
             accessibilityLabel={`${h.title}, ${day}${line}`}
             onPress={() => router.push(`/experience/${h.id}` as Href)}
-            pressedScale={0.97}
             contentClassName="gap-2"
             contentStyle={{ width: w }}
           >
@@ -322,7 +316,7 @@ export function HostingList({
             >
               {h.photo ? (
                 <Image
-                  source={h.photo as ImageSourcePropType}
+                  source={h.photo as PhotoSource}
                   style={StyleSheet.absoluteFill}
                   contentFit="cover"
                   accessible={false}
@@ -344,7 +338,7 @@ export function HostingList({
               ) : null}
             </View>
             <View className="gap-1">
-              <Text variant="label" weight="semibold" numberOfLines={2}>
+              <Text variant="title" numberOfLines={2}>
                 {h.title}
               </Text>
               <Text variant="caption" tone="muted" numberOfLines={1}>
@@ -365,7 +359,12 @@ export function PlacesList() {
   const { visited } = useViewer();
   const w = useCardWidth();
   if (visited.length === 0)
-    return <EmptyLine text="Steder du har vært på, vises her." />;
+    return (
+      <EmptyLine
+        icon="location-outline"
+        text="Steder du har vært på, vises her."
+      />
+    );
   return (
     <View
       testID="profile-places"
@@ -381,7 +380,6 @@ export function PlacesList() {
                 accessibilityRole="button"
                 accessibilityLabel={`${place.name}, ${place.category}, ${v.when}`}
                 onPress={() => router.push(`/place/${place.id}` as Href)}
-                pressedScale={0.97}
                 contentClassName="gap-2"
                 contentStyle={{ width: w }}
               >
@@ -400,7 +398,7 @@ export function PlacesList() {
                   </View>
                 </View>
                 <View className="gap-1">
-                  <Text variant="label" weight="semibold" numberOfLines={1}>
+                  <Text variant="title" numberOfLines={1}>
                     {place.name}
                   </Text>
                   <Text variant="caption" tone="muted" numberOfLines={1}>
@@ -421,7 +419,9 @@ export function PlacesList() {
 export function ReviewsList() {
   const { reviews } = useViewer();
   if (reviews.length === 0)
-    return <EmptyLine text="Anmeldelsene dine vises her." />;
+    return (
+      <EmptyLine icon="star-outline" text="Anmeldelsene dine vises her." />
+    );
   return (
     <View testID="profile-reviews" className="gap-4 px-gutter pt-4">
       {reviews.flatMap((r) => {
@@ -435,8 +435,11 @@ export function ReviewsList() {
                 onPress={() =>
                   router.push(`/place/${place.id}/reviews` as Href)
                 }
-                pressedScale={0.98}
-                contentClassName="overflow-hidden rounded-md bg-surfaceMuted"
+                press="card"
+                contentClassName={cn(
+                  cardClass,
+                  "overflow-hidden bg-surfaceMuted",
+                )}
               >
                 <View style={styles.reviewPhoto}>
                   <Image
@@ -451,12 +454,7 @@ export function ReviewsList() {
                     pointerEvents="none"
                   />
                   <View className="absolute inset-x-0 bottom-0 px-4 pb-3">
-                    <Text
-                      variant="title"
-                      weight="semibold"
-                      tone="onMedia"
-                      numberOfLines={1}
-                    >
+                    <Text variant="title" tone="onMedia" numberOfLines={1}>
                       {place.name}
                     </Text>
                     <Text variant="caption" tone="onMedia" numberOfLines={1}>

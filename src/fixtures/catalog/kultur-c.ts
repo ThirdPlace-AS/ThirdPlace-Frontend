@@ -167,7 +167,7 @@ export const KULTUR_C: InterestSeed[] = [
     opplevelse: {
       title: "Filmkveld med samtale",
       hostId: "u53",
-      when: "Ons 19:00",
+      when: "Ons 19.00",
       repeat: "Ukentlig",
       venue: "organisasjon",
       capacity: 25,
@@ -234,7 +234,7 @@ export const KULTUR_C: InterestSeed[] = [
     arrangement: {
       title: "Kortfilmhelgen i Vestby",
       hostId: "u53",
-      when: "Lør 12:00",
+      when: "Lør 12.00",
       days: 2,
       venue: "organisasjon",
       organizer: "organisasjon",
@@ -254,22 +254,22 @@ export const KULTUR_C: InterestSeed[] = [
       photos: ["film-2", "film-1"],
       steps: [
         [
-          "Lør 12:00 · Første blokk",
+          "Lør 12.00 · Første blokk",
           "En time med korte filmer fra Follo.",
           "film-2",
         ],
         [
-          "Lør 13:30 · Møt filmskaperne",
+          "Lør 13.30 · Møt filmskaperne",
           "Noen av filmskaperne svarer på spørsmål fra salen.",
           "film-4",
         ],
         [
-          "Søn 12:00 · Andre blokk",
+          "Søn 12.00 · Andre blokk",
           "Kortfilmer fra resten av landet.",
           "film-3",
         ],
         [
-          "Søn 13:30 · Publikums favoritter",
+          "Søn 13.30 · Publikums favoritter",
           "Vi viser filmene som fikk flest stemmer.",
           "film-1",
         ],
@@ -478,7 +478,7 @@ export const KULTUR_C: InterestSeed[] = [
     opplevelse: {
       title: "Improteater for voksne",
       hostId: "u54",
-      when: "Tor 19:00",
+      when: "Tor 19.00",
       repeat: "Ukentlig",
       venue: "organisasjon",
       capacity: 16,
@@ -550,7 +550,7 @@ export const KULTUR_C: InterestSeed[] = [
     arrangement: {
       title: "To dager med impro på Harestua",
       hostId: "u54",
-      when: "Lør 14:00",
+      when: "Lør 14.00",
       days: 2,
       venue: "organisasjon",
       organizer: "organisasjon",
@@ -570,22 +570,22 @@ export const KULTUR_C: InterestSeed[] = [
       photos: ["teater-2", "teater-5"],
       steps: [
         [
-          "Lør 14:00 · Kortformat",
+          "Lør 14.00 · Kortformat",
           "Korte scener basert på forslag fra publikum.",
           "teater-5",
         ],
         [
-          "Lør 15:30 · Publikum på scenen",
+          "Lør 15.30 · Publikum på scenen",
           "Den som tør, får være med i en scene.",
           "teater-3",
         ],
         [
-          "Søn 14:00 · Kaffe og prat",
+          "Søn 14.00 · Kaffe og prat",
           "Møt spillerne før forestillingen.",
           "teater-1",
         ],
         [
-          "Søn 15:00 · Langformat",
+          "Søn 15.00 · Langformat",
           "En lang forestilling som blir til underveis.",
           "teater-2",
         ],
@@ -806,7 +806,7 @@ export const KULTUR_C: InterestSeed[] = [
     opplevelse: {
       title: "Omvisning i Radiostua",
       hostId: "u55",
-      when: "Tir 18:00",
+      when: "Tir 18.00",
       repeat: "Ukentlig",
       venue: "bedrift",
       capacity: 12,
@@ -873,7 +873,7 @@ export const KULTUR_C: InterestSeed[] = [
     arrangement: {
       title: "Museumsdag i Radiostua",
       hostId: "u55",
-      when: "Lør 11:00",
+      when: "Lør 11.00",
       days: 1,
       venue: "bedrift",
       organizer: "organisasjon",
@@ -893,22 +893,22 @@ export const KULTUR_C: InterestSeed[] = [
       photos: ["museer-5", "museer-3"],
       steps: [
         [
-          "11:00 · Dørene åpner",
+          "11.00 · Dørene åpner",
           "Første omvisning starter med en gang.",
           "museer-5",
         ],
         [
-          "12:00 · Samlernes bord",
+          "12.00 · Samlernes bord",
           "Samlere fra Romerike viser fram sine egne radioer.",
           "museer-4",
         ],
         [
-          "13:30 · Lytterommet",
+          "13.30 · Lytterommet",
           "Gamle opptak du kan sette deg ned og høre på.",
           "museer-3",
         ],
         [
-          "15:00 · Siste omvisning",
+          "15.00 · Siste omvisning",
           "Den siste runden før vi stenger.",
           "museer-1",
         ],

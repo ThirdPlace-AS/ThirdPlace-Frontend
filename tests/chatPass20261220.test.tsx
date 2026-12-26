@@ -10,6 +10,7 @@ import { AccessibilityInfo } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import ChatThreadScreen from "../app/chat/[id]/index";
+import { chatTitle } from "@/features/chat/chatPicture";
 import { ChatInviteScreen, membersOf } from "@/features/chat/ChatInfoScreens";
 import NewChatScreen from "@/features/chat/NewChatScreen";
 import StoryComposerScreen from "@/features/stories/StoryComposerScreen";
@@ -95,7 +96,7 @@ afterEach(() => {
 
 describe("a message you send (Chat #14)", () => {
   it("carries your first name and the time it was sent", () => {
-    expect(clockLabel(new Date(2026, 11, 20, 9, 5))).toBe("09:05");
+    expect(clockLabel(new Date(2026, 11, 20, 9, 5))).toBe("09.05");
     let sent: ReturnType<typeof useThread>["sent"] = [];
     function Probe() {
       sent = useThread("c1").sent;
@@ -105,7 +106,7 @@ describe("a message you send (Chat #14)", () => {
     act(() => sendMessage("c1", "Hei"));
     const m = sent[0]!;
     expect(m.author).toBe(getMyProfile().name.split(" ")[0]);
-    expect(m.time).toMatch(/^\d{2}:\d{2}$/);
+    expect(m.time).toMatch(/^\d{2}\.\d{2}$/);
     expect(m.time).not.toBe("Nå");
   });
 });
@@ -190,6 +191,24 @@ describe("the thread", () => {
     ).toBeTruthy();
   });
 
+  // Controls review 2026-12-24, item 77: the header is one button.
+  it("the header opens the person in a direct message, chat info elsewhere", async () => {
+    mockParams = { id: "c2" };
+    const dm = chatById("c2")!;
+    const view = render(<ChatThreadScreen />, { wrapper });
+    await act(async () => {});
+    fireEvent.press(screen.getByLabelText(`${chatTitle(dm)}. Se profil`));
+    expect(mockPush).toHaveBeenLastCalledWith(`/people/${dm.personId}`);
+    view.unmount();
+    mockParams = { id: "c1" };
+    render(<ChatThreadScreen />, { wrapper });
+    await act(async () => {});
+    fireEvent.press(
+      screen.getByLabelText(`${chatById("c1")!.name}. Åpne chat-info`),
+    );
+    expect(mockPush).toHaveBeenLastCalledWith("/chat/c1/info");
+  });
+
   it("back from a cold link goes to the chat list (Chat #10)", async () => {
     mockCanGoBack = false;
     render(<ChatThreadScreen />, { wrapper });
@@ -205,9 +224,35 @@ describe("Inviter til chat (Chat #15, #20)", () => {
     expect(screen.queryByText("Kopier lenke")).toBeNull();
     expect(screen.queryByText("QR-kode")).toBeNull();
     expect(screen.queryByText(/thirdplace\.app\/join/)).toBeNull();
-    const first = people[0]!;
-    fireEvent.press(screen.getByLabelText(`Inviter ${first.name}`));
-    expect(screen.getByLabelText(`Invitert ${first.name}`)).toBeTruthy();
+    const button = screen.getAllByLabelText(/^Inviter /)[0]!;
+    const name = String(button.props.accessibilityLabel).replace(
+      "Inviter ",
+      "",
+    );
+    fireEvent.press(button);
+    expect(screen.getByLabelText(`Invitert ${name}`)).toBeTruthy();
+  });
+
+  // Controls review 2026-12-24, item 12.
+  it("leaves out members, sends an invite once and says when nobody matches", () => {
+    const chat = chatById("c1")!;
+    const members = new Set(
+      membersOf(chat, getMyProfile()).map((m) => m.person.id),
+    );
+    render(<ChatInviteScreen />, { wrapper });
+    for (const p of people.filter((x) => members.has(x.id)))
+      expect(screen.queryByLabelText(`Inviter ${p.name}`)).toBeNull();
+    const button = screen.getAllByLabelText(/^Inviter /)[0]!;
+    const name = String(button.props.accessibilityLabel).replace(
+      "Inviter ",
+      "",
+    );
+    fireEvent.press(button);
+    expect(
+      screen.getByLabelText(`Invitert ${name}`).props.accessibilityState,
+    ).toMatchObject({ disabled: true });
+    fireEvent.changeText(screen.getByPlaceholderText("Søk brukere …"), "zzzq");
+    expect(screen.getByText("Ingen treff på «zzzq».")).toBeTruthy();
   });
 });
 

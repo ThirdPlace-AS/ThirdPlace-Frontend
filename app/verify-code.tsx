@@ -6,20 +6,21 @@ import {
   type Href,
 } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { AccessibilityInfo, Pressable, ScrollView, View } from "react-native";
+import { AccessibilityInfo, ScrollView, View } from "react-native";
 
 import {
   BACK_ICON,
   Button,
   dismissKeyboard,
-  Icon,
+  IconButton,
   KeyboardAvoider,
-  LINK_SLOP,
   Screen,
   StickyFooter,
   Text,
+  TextLink,
 } from "@/components/ui";
 import { CodeInput } from "@/components/auth/CodeInput";
+import { ErrorLine } from "@/components/auth/ErrorLine";
 import { showToast } from "@/components/Toast";
 import { confirmToast } from "@/copy/confirm";
 import { isGuestMode, setGuestMode } from "@/components/map/hooks/useGuestMode";
@@ -35,9 +36,11 @@ import {
   requestEmailFocus,
   useSignupProgress,
 } from "@/lib/signupProgress";
+import { useAccountContact } from "@/lib/accountContact";
 import { enableTwoFactor, twoFactorMethodOf } from "@/lib/twoFactor";
-import { useThemeColors } from "@/theme";
+import { maskPhone } from "@/features/settings/maskPhone";
 
+const START = { alignSelf: "flex-start" } as const;
 const RESEND_SECONDS = 60;
 const LEN = 6;
 const MISSING = "Skriv inn alle 6 sifrene."; // [F]
@@ -76,8 +79,12 @@ function VerifyCode() {
     method?: string;
   }>();
   const identity = mode === "identity";
+  // Totrinnsbekreftelse by app: the code comes from the authenticator, so
+  // nothing is sent and there is nothing to wait for or send again (controls
+  // review 2026-12-24, item 6). By SMS: the code went to the account's number.
+  const byApp = identity && twoFactorMethodOf(method) === "app";
+  const smsTo = maskPhone(useAccountContact().phone);
   const navigation = useNavigation();
-  const c = useThemeColors();
   const { onboarded } = useSignupProgress();
   const sentTo = getSignupEmail();
   const [code, setCode] = useState("");
@@ -91,10 +98,10 @@ function VerifyCode() {
   const autoSent = useRef(false);
 
   useEffect(() => {
-    if (left <= 0) return;
+    if (byApp || left <= 0) return;
     const t = setTimeout(() => setLeft((s) => s - 1), 1000);
     return () => clearTimeout(t);
-  }, [left]);
+  }, [byApp, left]);
 
   useEffect(() => {
     if (identity) return;
@@ -133,15 +140,19 @@ function VerifyCode() {
       // One reset of the root stack, not dismissAll then replace: between
       // the two, one frame showed this page unpadded over «Du er inne»
       // (parity audit 2026-12-13 M4). The same session boundary: nothing
-      // to go back to.
-      try {
+      // to go back to. React Navigation 8 (SDK 58) refuses a partial reset
+      // with only a warning, so the state starts from the stack's own (its
+      // key, routeNames and seq) and swaps the routes (0980).
+      const state = navigation.getState();
+      if (state) {
         navigation.reset({
+          ...state,
           index: 0,
-          routes: [{ name: "onboarding-done" as never }],
-        });
-      } catch {
-        resetTo("/onboarding-done" as Href);
-      }
+          routes: [
+            { key: `onboarding-done-${Date.now()}`, name: "onboarding-done" },
+          ],
+        } as never);
+      } else resetTo("/onboarding-done" as Href);
     } else if (nextHref === "/map") startSession();
     // The questions start a fresh stack: back from their first page must
     // not return to the filled-in Lag kontoen din (review #8).
@@ -154,7 +165,10 @@ function VerifyCode() {
     autoSent.current = false;
     setRound((r) => r + 1);
     setLeft(RESEND_SECONDS);
-    showToast({ title: "Ny kode er sendt", icon: "mail-outline" });
+    showToast({
+      title: "Ny kode er sendt",
+      icon: identity ? "chatbubble-outline" : "mail-outline",
+    });
   };
 
   const changeAddress = () => {
@@ -167,15 +181,11 @@ function VerifyCode() {
     <Screen edges={["top"]}>
       <KeyboardAvoider>
         <View className="flex-row items-center px-2">
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Tilbake"
+          <IconButton
+            icon={BACK_ICON}
+            label="Tilbake"
             onPress={() => goBackOr("/welcome")}
-            hitSlop={8}
-            className="h-11 w-11 items-center justify-center"
-          >
-            <Icon name={BACK_ICON} />
-          </Pressable>
+          />
         </View>
         {!identity && onboarded ? (
           <View className="pb-2 pt-1">
@@ -184,16 +194,34 @@ function VerifyCode() {
         ) : null}
         <ScrollView
           className="flex-1"
-          contentContainerClassName="gap-6 px-6 pb-6 pt-4"
+          // The gutter, so the text lines up with the button in the footer
+          // (layout review 2026-12-24).
+          contentContainerClassName="gap-6 px-gutter pb-6 pt-4"
           keyboardShouldPersistTaps="handled"
         >
           <View className="gap-2">
             <Text variant="display" accessibilityRole="header">
               {identity ? "Bekreft identiteten" : "Sjekk innboksen"}
             </Text>
-            {identity ? (
+            {byApp ? (
               <Text variant="body" tone="muted">
-                Skriv inn 6-sifret kode fra SMS eller appen din.
+                Skriv inn koden fra autentiseringsappen.
+                {/* [F] */}
+              </Text>
+            ) : identity && smsTo ? (
+              <View>
+                <Text variant="body" tone="muted">
+                  Skriv inn den 6-sifrede koden vi sendte på SMS til
+                  {/* [F] */}
+                </Text>
+                <Text variant="body" weight="semibold" numberOfLines={1}>
+                  {smsTo}
+                </Text>
+              </View>
+            ) : identity ? (
+              <Text variant="body" tone="muted">
+                Skriv inn den 6-sifrede koden vi sendte på SMS.
+                {/* [F] */}
               </Text>
             ) : sentTo ? (
               // The address on a line of its own, never broken inside
@@ -219,22 +247,12 @@ function VerifyCode() {
               </Text>
             )}
             {!identity ? (
-              <Pressable
-                accessibilityRole="link"
-                onPress={changeAddress}
-                hitSlop={LINK_SLOP}
-                className="min-h-11 justify-center self-start"
-              >
-                <Text
-                  variant="label"
-                  weight="semibold"
-                  tone="ember"
-                  className="underline"
-                >
+              <TextLink onPress={changeAddress} style={START}>
+                <Text variant="label" tone="ember">
                   Endre e-postadresse
                   {/* [F] */}
                 </Text>
-              </Pressable>
+              </TextLink>
             ) : null}
           </View>
           <View className="gap-2">
@@ -251,30 +269,13 @@ function VerifyCode() {
               }}
               marked={missing ? "empty" : null}
             />
-            {missing ? (
-              <View
-                className="flex-row items-start gap-2"
-                accessibilityLiveRegion="polite"
-              >
-                {/* The error text's red (salmon in dark), as the onboarding
-                    footer's line (parity audit 2026-12-13 M7). */}
-                <Icon
-                  name="alert-circle-outline"
-                  size="sm"
-                  color={c.dangerText}
-                />
-                <Text variant="caption" tone="danger" className="flex-1">
-                  {MISSING}
-                </Text>
-              </View>
-            ) : null}
+            {missing ? <ErrorLine>{MISSING}</ErrorLine> : null}
           </View>
           {mail ? (
             <Button
               label="Åpne e-post" // [F]
               icon="mail-outline"
               variant="outline"
-              rounded="full"
               onPress={() => {
                 // Where no mail app answers, the button goes.
                 void openMail().then((ok) => {
@@ -284,38 +285,34 @@ function VerifyCode() {
             />
           ) : null}
           {/* One line that switches (walk 2026-12-12 S4): the wait while
-              locked, then the «Send på nytt» link. */}
-          {locked ? (
+              locked, then the «Send på nytt» link. None for an
+              authenticator app's code. */}
+          {byApp ? null : locked ? (
             <View
-              className="min-h-11 items-center justify-center"
+              className="min-h-target items-center justify-center"
               accessibilityLiveRegion="none"
             >
-              <Text variant="caption" tone="muted">
+              <Text variant="label" weight="regular" tone="muted">
                 {waitLine(left)}
               </Text>
             </View>
           ) : (
             <View className="flex-row flex-wrap items-center justify-center">
-              <Text variant="caption" tone="muted">
+              <Text variant="label" weight="regular" tone="muted">
                 Fikk du ikke koden?{" "}
               </Text>
-              <Pressable
-                accessibilityRole="button"
-                onPress={resend}
-                hitSlop={LINK_SLOP}
-                className="min-h-11 justify-center"
-              >
-                <Text variant="caption" weight="semibold" tone="ember">
+              <TextLink accessibilityRole="button" onPress={resend}>
+                <Text variant="label" tone="ember">
                   Send på nytt
                 </Text>
-              </Pressable>
+              </TextLink>
             </View>
           )}
           {/* No «Mistet tilgang? Bruk en av backupkodene …» box: this page
               only turns totrinnsbekreftelse on (0847), so no backup codes
               exist yet (emulator check of the Medium pass, 0851). */}
         </ScrollView>
-        <StickyFooter safeBottom surface border={false}>
+        <StickyFooter safeBottom surface>
           <Button
             label="Bekreft"
             // The disabled look (muted label) while digits are missing; the

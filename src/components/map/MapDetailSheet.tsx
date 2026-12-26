@@ -15,6 +15,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type ComponentRef,
 } from "react";
 import { useFocusEffect } from "expo-router";
 import {
@@ -24,6 +25,7 @@ import {
   View,
   useWindowDimensions,
   type LayoutChangeEvent,
+  type HostInstance,
 } from "react-native";
 import Animated, {
   Easing,
@@ -43,6 +45,7 @@ import {
   HeartToggle,
   BACK_ICON,
   IconButton,
+  type IconButtonSize,
   RootPortal,
   SheetHeader,
   Skeleton,
@@ -53,18 +56,21 @@ import {
   useSheetChrome,
 } from "@/components/ui";
 import { SignInPrompt } from "@/components/SignInPrompt";
+import { showToast } from "@/components/Toast";
+import { placeIdOfKey, useOwnBusiness } from "@/components/place/PlacePage";
 import { PageScrollContext, scrollAnchorIn } from "@/components/pageScroll";
 import { PAGE_BAR_ROW } from "@/components/experience/ExperiencePage";
-import { chatForPlace, experienceById, placeById } from "@/fixtures";
+import { experienceById, placeById } from "@/fixtures";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
+import { openDirections } from "@/lib/directions";
 import { useOrigin } from "@/lib/origin";
+import { factsLine } from "@/lib/factsLine";
 import {
   duration,
   easing,
   presentation,
   spring,
   useElevation,
-  gutterPx,
   useThemeColors,
 } from "@/theme";
 
@@ -109,6 +115,10 @@ const SHEET_SPRING = { ...spring.sheet };
 // undefined, or gorhom puts back its English default label).
 // The page sheet's handle; the floating card is placed under it (0581).
 const PAGE_HANDLE_H = 24;
+// The header keeps the body sides (px-6, the page sides since 0555), so the
+// name and the buttons line up with the content (sheets review 2026-12-24:
+// the header sat at 16, the body at 24).
+const HEADER_SIDE = { paddingHorizontal: 24 } as const;
 const BACKDROP_SILENT = {
   accessible: false,
   accessibilityLabel: null,
@@ -118,7 +128,8 @@ const BACKDROP_SILENT = {
 
 // Google-Maps-style expandable detail sheet (@gorhom/bottom-sheet) with three
 // snaps — peek, mid, full. Marker taps open it at the peek; the user drags up
-// for more or pulls down to dismiss. Above the peek a backdrop dims the map.
+// for more or pulls down to dismiss. The map stays live at the peek and the
+// middle snap (founder 2026-12-25, #42); a backdrop dims it towards the top.
 // Drilling in (reviews, attendees, …) swaps content on the in-sheet stack.
 //
 // Experiences (Phase 11 G5, the founder's reference video) and places of
@@ -276,8 +287,7 @@ export const MapDetailSheet = memo(
     // the handle and ✕ showed above the floating join card. The page peek is
     // at least PAGE_PEEK_MIN dp, so the top of the gallery shows.
     const compact = winH < 700;
-    // The stacked action card at large text is taller (PlaceChatBar,
-    // ExperienceJoinBar): the page leaves room so it hides nothing (HIG
+    // The stacked action card at large text is taller (ExperienceJoinBar): the page leaves room so it hides nothing (HIG
     // review PHONE-02, 0837).
     const large = useLargeText();
     const snapPoints = useMemo(
@@ -310,9 +320,9 @@ export const MapDetailSheet = memo(
     // A link on the page brings one of its sections into view (pageScroll.ts):
     // at the top snap it scrolls there; lower, the sheet rises first and the
     // scroll follows once it rests (tryScrollBack).
-    const pageBox = useRef<View>(null);
+    const pageBox = useRef<ComponentRef<typeof View>>(null);
     const scrollToAnchor = useCallback(
-      (anchor: View | null) =>
+      (anchor: HostInstance | null) =>
         scrollAnchorIn(pageBox.current, anchor, 16, (y) => {
           if (Math.round(animatedIndex.get()) >= 2) {
             scrollRef.current?.scrollTo({ y, animated: true });
@@ -483,15 +493,26 @@ export const MapDetailSheet = memo(
     // first rows mount once the sheet has come to rest at a snap (onChange),
     // or after STAGE_FALLBACK_MS should no snap event come; the rest a
     // moment later. Pushed views render everything (the sheet is open).
-    // The backdrop catches taps only at rest above the peek (0577): set here,
-    // when the sheet has stopped, never mid-drag.
+    // The backdrop catches taps only at rest at the top snap (0577; the
+    // middle snap leaves the map live since 2026-12-25): set here, when the
+    // sheet has stopped, never mid-drag.
     const [backdropTouchable, setBackdropTouchable] = useState(false);
     const lastSnap = useRef(-1);
+    // A place's action row is in the header only at the peek (walk 4): it
+    // goes when the sheet sets off for the middle or the top and comes back
+    // when it sets off for the peek, one relayout per snap (never per frame,
+    // 0572). Faded out but kept, it left a ~40 dp empty band under the kind
+    // label at the middle snap (emulator check 2026-12-25).
+    const [peekRow, setPeekRow] = useState(true);
+    const handleAnimate = useCallback((_from: number, to: number) => {
+      if (to >= 0) setPeekRow(to === 0);
+    }, []);
     const handleSnap = useCallback(
       (i: number) => {
         if (pageCapable && lastSnap.current === 2 && i === 1) onCollapse?.();
         lastSnap.current = i;
-        setBackdropTouchable(i >= 1);
+        if (i >= 0) setPeekRow(i === 0);
+        setBackdropTouchable(i >= 2);
         if (i >= 0) {
           setSettledKey(rootKeyRef.current);
           resting.current = true;
@@ -505,6 +526,45 @@ export const MapDetailSheet = memo(
       },
       [clearShown, tryScrollBack, pageCapable, onCollapse],
     );
+    // Closed while the map lost focus (Android back from a page picked on
+    // Søk closes it and opens Søk in the same frame): the portal unmounted
+    // mid-slide, so the -1 snap above never came. Settle as if it had, or the
+    // sheet came back closed with its full-screen backdrop still catching
+    // every touch on the map and the tab bar (emulator walk 2026-12-23, W2).
+    const settleClosed = useCallback(() => {
+      if (openRef.current) return;
+      lastSnap.current = -1;
+      setBackdropTouchable(false);
+      scrollY.current = 0;
+      pendingScroll.current = null;
+      preOpened.current = false;
+      setRestore(null);
+      clearShown();
+    }, [clearShown]);
+    useEffect(() => {
+      if (focused || open) return;
+      const t = setTimeout(settleClosed, 0);
+      return () => clearTimeout(t);
+    }, [focused, open, settleClosed]);
+    // Opened while the map was not in front (a «Vis på kartet» link from a
+    // page): the open above ran with no sheet mounted, and the sheet mounted
+    // at its snap stayed at the closed position on Android for the peek
+    // (walk 2026-12-24). Once it mounts, it is sent to its snap again.
+    const wasFocused = useRef(focused);
+    const snapRef = useRef(openIndex);
+    useEffect(() => {
+      snapRef.current = restore?.index ?? openIndex;
+    }, [restore, openIndex]);
+    useEffect(() => {
+      const back = focused && !wasFocused.current;
+      wasFocused.current = focused;
+      if (!back || !openRef.current) return;
+      const t = setTimeout(
+        () => sheetRef.current?.snapToIndex(snapRef.current, openConfig),
+        0,
+      );
+      return () => clearTimeout(t);
+    }, [focused, openConfig]);
     useEffect(() => {
       if (!open) return;
       const key = rootKey;
@@ -522,16 +582,9 @@ export const MapDetailSheet = memo(
 
     // A floating action card on the full-screen page (PageActionCard, top snap
     // only; user 2026-11-09): an experience's join action (PDF p6 + video, "Bli
-    // med"), a place's chat (user 2026-11-09: "a sticky action section but it
-    // should focus on the chat"; PDF p6 draws a chat bar under places too).
-    const footerKind: "experience" | "place" | null = !top
-      ? null
-      : topIsExperience
-        ? "experience"
-        : top.kind === "place" && chatForPlace(top.id)
-          ? "place"
-          : null;
-    const footerId = footerKind && top ? top.id : null;
+    // med"). A place has none since 2026-12-25 (founder: its chat shows once,
+    // in the page's Samtalen section).
+    const footerId = top && topIsExperience ? top.id : null;
 
     // "Nylig sett": a place or experience whose detail actually opened.
     const topKind = top?.kind;
@@ -564,10 +617,9 @@ export const MapDetailSheet = memo(
     // where gorhom put it there.
     const renderFooter = useCallback(
       (_props: BottomSheetFooterProps) =>
-        footerKind && footerId ? (
+        footerId ? (
           <PageFooterBox winH={winH}>
             <PageActionCard
-              kind={footerKind}
               id={footerId}
               animatedIndex={animatedIndex}
               // The portal sheet reaches the screen bottom (gesture bar).
@@ -577,15 +629,7 @@ export const MapDetailSheet = memo(
             />
           </PageFooterBox>
         ) : null,
-      [
-        winH,
-        footerKind,
-        footerId,
-        animatedIndex,
-        pageCapable,
-        insets.bottom,
-        compact,
-      ],
+      [winH, footerId, animatedIndex, pageCapable, insets.bottom, compact],
     );
 
     // Under the full-screen page the backdrop has nothing to show or catch,
@@ -682,6 +726,7 @@ export const MapDetailSheet = memo(
             enableDynamicSizing={false}
             enablePanDownToClose
             onChange={handleSnap}
+            onAnimate={handleAnimate}
             backdropComponent={renderBackdrop}
             // The floating card shows on the full-screen page only: it mounts
             // once the sheet has come to rest, not in the open (0381).
@@ -714,10 +759,7 @@ export const MapDetailSheet = memo(
                   // Under the page top bar it has faded out: no stray taps.
                   renderToHardwareTextureAndroid
                   pointerEvents={isPage && topIsPage ? "none" : "auto"}
-                  style={[
-                    { paddingHorizontal: gutterPx, overflow: "hidden" },
-                    headerStyle,
-                  ]}
+                  style={[HEADER_SIDE, { overflow: "hidden" }, headerStyle]}
                 >
                   <View className="pb-2" onLayout={onHeaderLayout}>
                     <SheetHeader
@@ -737,7 +779,22 @@ export const MapDetailSheet = memo(
                       }
                       onBack={nested ? onBack : undefined}
                       onClose={onClose}
-                      actions={pageInfo ? <ShareSave info={pageInfo} /> : null}
+                      // Icons beside ✕ (user 2026-12-26: a place's
+                      // Veibeskrivelse and Del «only icons … beside the close
+                      // button»; its Lagre goes with Del, as an experience's).
+                      actions={
+                        !pageInfo ? null : top.kind === "place" ? (
+                          peekRow ? (
+                            <PeekPlaceActions
+                              id={top.id}
+                              info={pageInfo}
+                              position={animatedIndex}
+                            />
+                          ) : null
+                        ) : (
+                          <ShareSave info={pageInfo} size="sm" />
+                        )
+                      }
                     />
                   </View>
                 </Animated.View>
@@ -897,14 +954,16 @@ const PeekTitle = memo(function PeekTitle({
             {summary.name}
           </Text>
           <View className="flex-row items-center gap-2">
-            <MiniPin target={target} />
+            {/* An experience says what it is in words; no pin icon
+                (user 2026-12-26). */}
+            {target.kind === "place" ? <MiniPin target={target} /> : null}
             <Text
               variant="caption"
               tone="muted"
               numberOfLines={2}
               className="flex-1"
             >
-              {summary.facts.join(" · ")}
+              {factsLine(summary.facts)}
             </Text>
           </View>
         </View>
@@ -917,13 +976,8 @@ const PeekTitle = memo(function PeekTitle({
         style={[StyleSheet.absoluteFill, kindStyle]}
       >
         <View className="flex-1 flex-row items-center gap-2">
-          <MiniPin target={target} />
-          <Text
-            variant="label"
-            weight="semibold"
-            numberOfLines={1}
-            className="flex-1"
-          >
+          {target.kind === "place" ? <MiniPin target={target} /> : null}
+          <Text variant="label" numberOfLines={1} className="flex-1">
             {typeLabel}
           </Text>
         </View>
@@ -932,30 +986,111 @@ const PeekTitle = memo(function PeekTitle({
   );
 });
 
+// A place's actions in the peek, as icons beside ✕ (walk 4 «Peek and page»;
+// icons only, user 2026-12-26): Veibeskrivelse, Del, Lagre. They hand off
+// with the name (PEEK_HANDOFF): from the middle snap up the page's own row
+// under its name takes over, so one set shows at each snap. During a drag
+// they only fade; the sheet takes them out once it sets off for a higher
+// snap (peekRow). Faded out they take no taps and are out of the screen
+// reader's way.
+const ROW = { flexDirection: "row", alignItems: "center" } as const;
+
+const PeekPlaceActions = memo(function PeekPlaceActions({
+  id,
+  info,
+  position,
+}: {
+  id: string;
+  info: PageInfo;
+  position: SharedValue<number>;
+}) {
+  const place = placeById(id);
+  const [live, setLive] = useState(true);
+  const half = (PEEK_HANDOFF[0] + PEEK_HANDOFF[1]) / 2;
+  useAnimatedReaction(
+    () => position.value < half,
+    (now, prev) => {
+      if (now !== prev) runOnJS(setLive)(now);
+    },
+    [half],
+  );
+  const style = useAnimatedStyle(() => ({
+    opacity: interpolate(
+      position.value,
+      PEEK_HANDOFF,
+      [1, 0],
+      Extrapolation.CLAMP,
+    ),
+  }));
+  if (!place) return null;
+  return (
+    <Animated.View
+      style={[ROW, style]}
+      pointerEvents={live ? "auto" : "none"}
+      importantForAccessibility={live ? "auto" : "no-hide-descendants"}
+      accessibilityElementsHidden={!live}
+    >
+      <IconButton
+        icon="navigate-outline"
+        label={`Veibeskrivelse til ${place.name}`}
+        size="sm"
+        onPress={() => {
+          void openDirections(place.coord).then((opened) => {
+            if (!opened)
+              showToast({
+                title: "Fikk ikke åpnet kartappen",
+                icon: "alert-circle-outline",
+              });
+          });
+        }}
+      />
+      <ShareSave info={info} size="sm" />
+    </Animated.View>
+  );
+});
+
 // The reference page's top bar: back (to 60 %), small centred caption, share
 // and save. Grows in with the drag; tappable only once the page is settled.
 /** Del + Lagre for a page (experience or place): in the page top bar, and
  *  next to ✕ in the sheet header at the lower snaps (they left the page
- *  body: no fact twice). */
-function ShareSave({ info }: { info: PageInfo }) {
+ *  body: no fact twice). `size="sm"` in the sheet header, the ✕'s size
+ *  (sheets review 2026-12-24: they were a size larger than it). */
+function ShareSave({
+  info,
+  size = "md",
+}: {
+  info: PageInfo;
+  size?: IconButtonSize;
+}) {
   const { isGuest } = useGuestMode();
   const { isSaved, toggle } = useMapSaved();
   const [promptOpen, setPromptOpen] = useState(false);
   const saved = isSaved(info.savedKey);
+  // No bookmark of your own place (business review 2026-12-25, B-46).
+  const own = useOwnBusiness(placeIdOfKey(info.savedKey)) != null;
   return (
     <>
       <IconButton
         icon="share-outline"
         label="Del"
+        size={size}
         onPress={() =>
           void Share.share({ message: info.shareMessage }).catch(() => {})
         }
       />
-      <HeartToggle
-        selected={saved}
-        variant="ghost"
-        onToggle={() => (isGuest ? setPromptOpen(true) : toggle(info.savedKey))}
-      />
+      {/* Lagre is a bookmark, as on the cards; a heart means a like
+          (controls review 2026-12-24 item 43). */}
+      {own ? null : (
+        <HeartToggle
+          kind="bookmark"
+          selected={saved}
+          size={size}
+          variant="ghost"
+          onToggle={() =>
+            isGuest ? setPromptOpen(true) : toggle(info.savedKey)
+          }
+        />
+      )}
       <SignInPrompt
         visible={promptOpen}
         onClose={() => setPromptOpen(false)}
@@ -1020,16 +1155,19 @@ function PageTopBar({
           <View className="flex-1 flex-row">
             <IconButton icon={BACK_ICON} label="Tilbake" onPress={onBack} />
           </View>
-          <Text
-            variant="caption"
-            weight="semibold"
-            tone="muted"
-            className="text-center"
-            style={{ flex: 2 }}
-            numberOfLines={1}
-          >
-            {info.caption}
-          </Text>
+          {/* The caption sits in its own centred box: a centred Text with
+              flex and one line clipped its start on Android at large text
+              ("‹affe · Grüner…", 0976) instead of ending in an ellipsis. */}
+          <View style={{ flex: 2 }} className="items-center">
+            <Text
+              variant="caption"
+              weight="semibold"
+              tone="muted"
+              numberOfLines={1}
+            >
+              {info.caption}
+            </Text>
+          </View>
           <View className="flex-1 flex-row justify-end">
             <ShareSave info={info} />
           </View>
@@ -1086,7 +1224,7 @@ function PeekSkeleton({ pulse }: { pulse: SharedValue<number> }) {
     >
       <View
         className="h-12 flex-row items-center gap-3 pb-2"
-        style={{ paddingHorizontal: gutterPx }}
+        style={HEADER_SIDE}
       >
         {/* The name and its line (PeekTitle). */}
         <View className="flex-1 gap-2">

@@ -7,18 +7,31 @@ import { View } from "react-native";
 import { CheckboxMark, Icon, RadioMark } from "@/components/ui";
 
 describe("selection marks", () => {
-  it("RadioMark is the ink radio glyph, on and off", () => {
+  it("RadioMark is the radio glyph: ink when on, the edge grey when off", () => {
+    // Off matches the checkbox's idle `border-edge` box (fix-all 2026-12-25).
     for (const on of [true, false]) {
       expect(render(<RadioMark checked={on} />).toJSON()).toEqual(
         render(
           <Icon
             name={on ? "radio-button-on" : "radio-button-off"}
             size="lg"
-            tone="ink"
+            tone={on ? "ink" : "edge"}
           />,
         ).toJSON(),
       );
     }
+  });
+
+  it("the off ring is the edge token's colour, not ink", () => {
+    const off = JSON.stringify(render(<RadioMark checked={false} />).toJSON());
+    const edge = JSON.stringify(
+      render(<Icon name="radio-button-off" size="lg" tone="edge" />).toJSON(),
+    );
+    const ink = JSON.stringify(
+      render(<Icon name="radio-button-off" size="lg" tone="ink" />).toJSON(),
+    );
+    expect(edge).not.toEqual(ink);
+    expect(off).toEqual(edge);
   });
 
   it("CheckboxMark is the square box, with a check only when on", () => {

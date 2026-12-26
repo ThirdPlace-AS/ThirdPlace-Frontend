@@ -5,11 +5,7 @@
 // it larger with the chat's actions (ChatPeek, user 2026-11-26; "Vis bilde"
 // for screen readers). The same quick actions sit behind a swipe to the
 // left (ChatSwipe; HIG review CREATE-19), for people who do not hold.
-import { useRef, type ReactNode } from "react";
-import { Pressable, View } from "react-native";
-import ReanimatedSwipeable, {
-  type SwipeableMethods,
-} from "react-native-gesture-handler/ReanimatedSwipeable";
+import { Pressable, View, type HostInstance } from "react-native";
 
 import {
   useTitleWrap,
@@ -19,21 +15,16 @@ import {
   Pressable as UIPressable,
   type Rect,
   Text,
-  type IconName,
 } from "@/components/ui";
 import type { MockChat } from "@/fixtures";
 import { unreadOf, useChatReads } from "@/lib/chatReads";
+import { chatDraft } from "@/lib/chatDrafts";
+import { useIsChatMuted } from "@/lib/mutedChats";
 
-import { chatPicture } from "./chatPicture";
+import { chatIcon, chatPicture, chatTitle } from "./chatPicture";
+import { SwipeActionsRow, type SwipeAction } from "./SwipeActions";
 
-/** The glyph a chat without a face shows (experience or place). */
-export function chatIcon(chat: MockChat): IconName | undefined {
-  return chat.type === "experience"
-    ? "tp-experience"
-    : chat.type === "place" || chat.type === "business"
-      ? "cafe-outline"
-      : undefined;
-}
+export { chatIcon };
 
 export function ChatRow({
   chat,
@@ -51,17 +42,28 @@ export function ChatRow({
   pinned?: boolean;
 }) {
   const icon = chatIcon(chat);
+  const title = chatTitle(chat);
   // Name and last message take two lines at large text (HIG review
   // PHONE-04, 0837: the name was mostly lost).
   const wrap = useTitleWrap();
   // Opening a chat reads it this session (src/lib/chatReads.ts).
   const count = unreadOf(chat, useChatReads());
-  const unread = count > 0 ? `, ${count} uleste` : "";
+  const unread =
+    count > 0 ? `, ${count} ${count === 1 ? "ulest" : "uleste"}` : "";
   const pin = pinned ? ", festet" : "";
+  // A muted chat shows a struck bell and says so (controls review
+  // 2026-12-24 item 82); a half-written message shows as «Utkast: …» in place of
+  // the last message, as WhatsApp and Telegram show it (item 83). The draft map
+  // is read on each render; the Chat tab renders again when it comes back
+  // into focus.
+  const muted = useIsChatMuted(chat.id);
+  const draft = chatDraft(chat.id).trim();
+  const preview = draft ? `Utkast: ${draft}` : chat.last;
+  const mute = muted ? ", dempet" : "";
   return (
     <UIPressable
       accessibilityRole="button"
-      accessibilityLabel={`${chat.name}, ${chat.last}, ${chat.time}${unread}${pin}`}
+      accessibilityLabel={`${title}, ${preview}, ${chat.time}${unread}${pin}${mute}`}
       onPress={onPress}
       onLongPress={onLongPress}
       delayLongPress={320}
@@ -74,14 +76,18 @@ export function ChatRow({
         if (name === "longpress") onLongPress?.();
         else if (name === "picture") onPicturePress?.(null);
       }}
-      pressedScale={0.99}
-      // A card in both themes (HIG review PHONE-20, 0846): on the white
-      // page the surface alone left light mode with loose rows.
-      contentClassName="flex-row items-center gap-3 rounded-md border border-line bg-surface px-4 py-3"
+      // A full-width row: the ink wash, not a scale (design audit
+      // 2026-12-25).
+      feedback="fill"
+      // A flat row with a 56 dp picture, as Instagram's, WhatsApp's and
+      // Messenger's inboxes (user 2026-12-25, «optimize the hierarchy and
+      // layout»): the picture and the bold unread name carry the row, no card
+      // frame around each chat (was a bordered card, HIG review PHONE-20).
+      contentClassName="flex-row items-center gap-3 rounded-md bg-background py-2"
     >
       <Pressable
         onPress={(e) =>
-          measureRect(e.currentTarget as unknown as View, (rect) =>
+          measureRect(e.currentTarget as unknown as HostInstance, (rect) =>
             onPicturePress?.(rect),
           )
         }
@@ -94,39 +100,45 @@ export function ChatRow({
         importantForAccessibility="no-hide-descendants"
       >
         <Avatar
-          name={chat.name}
+          name={title}
           initials={chat.initials}
           // Its own photo where it has one (review 2026-12-22, F8), as
           // WhatsApp and Instagram show on every row.
           source={chatPicture(chat)}
           icon={icon}
-          size="md"
+          size="lg"
           decorative
         />
       </Pressable>
       {/* Unread rows read as unread: bold name, ink preview and time. */}
       <View className="flex-1 gap-1">
         <Text variant="body" weight={count > 0 ? "bold" : "semibold"} {...wrap}>
-          {chat.name}
+          {title}
         </Text>
+        {/* layout review 2026-12-24: the preview reads a step above the time.
+            Unread: semibold ink; read: regular muted (design audit
+            2026-12-25, as Instagram's and Messenger's inboxes). */}
         <Text
-          variant="caption"
-          tone={count > 0 ? "ink" : "muted"}
-          weight={count > 0 ? "medium" : "regular"}
+          variant="label"
+          tone={draft ? "ember" : count > 0 ? "ink" : "muted"}
+          weight={count > 0 ? "semibold" : "regular"}
           {...wrap}
         >
-          {chat.last}
+          {preview}
         </Text>
       </View>
       <View className="items-end gap-1">
         <Text
           variant="caption"
           tone={count > 0 ? "ink" : "muted"}
-          weight={count > 0 ? "semibold" : "regular"}
+          weight="regular"
         >
           {chat.time}
         </Text>
         <View className="h-5 flex-row items-center gap-1">
+          {muted ? (
+            <Icon name="notifications-off-outline" size="sm" tone="muted" />
+          ) : null}
           {pinned ? <Icon name="pin" size="sm" tone="muted" /> : null}
           {count > 0 ? (
             <View className="h-5 min-w-5 items-center justify-center rounded-full bg-emberStrong px-2">
@@ -135,6 +147,9 @@ export function ChatRow({
                 weight="bold"
                 tone="onEmber"
                 className="normal-case"
+                // Fixed size like the tab badge: at large text the count
+                // outgrew its 20 dp pill (0976).
+                allowFontScaling={false}
               >
                 {String(count)}
               </Text>
@@ -146,68 +161,8 @@ export function ChatRow({
   );
 }
 
-const ACTION_W = 72;
+export type { SwipeAction };
 
-export type SwipeAction = {
-  /** What a screen reader says ("Fest øverst"). */
-  label: string;
-  /** The word under the icon ("Fest"). */
-  short: string;
-  icon: IconName;
-  onPress: () => void;
-};
-
-/** A chat row with its quick actions behind a swipe to the left, as in the
- *  notifications list. One row open at a time through `onOpen`. */
-export function ChatSwipe({
-  actions,
-  onOpen,
-  children,
-}: {
-  actions: readonly SwipeAction[];
-  onOpen: (row: SwipeableMethods) => void;
-  children: ReactNode;
-}) {
-  const ref = useRef<SwipeableMethods>(null);
-  return (
-    <ReanimatedSwipeable
-      ref={ref}
-      friction={1.5}
-      rightThreshold={ACTION_W / 2}
-      overshootRight={false}
-      onSwipeableWillOpen={() => {
-        if (ref.current) onOpen(ref.current);
-      }}
-      renderRightActions={() => (
-        // Behind the row and the same as its "Flere valg" action, so a
-        // screen reader does not meet them twice.
-        <View
-          className="flex-row gap-2 pl-2"
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-        >
-          {actions.map((a) => (
-            <Pressable
-              key={a.label}
-              accessibilityRole="button"
-              accessibilityLabel={a.label}
-              onPress={() => {
-                ref.current?.close();
-                a.onPress();
-              }}
-              className="items-center justify-center gap-1 rounded-md bg-surfaceMuted"
-              style={{ width: ACTION_W }}
-            >
-              <Icon name={a.icon} size="md" tone="ink" />
-              <Text variant="caption" weight="semibold" numberOfLines={1}>
-                {a.short}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
-      )}
-    >
-      {children}
-    </ReanimatedSwipeable>
-  );
-}
+/** A chat row with its quick actions behind a swipe to the left, in the
+ *  same tiles as the notifications list (SwipeActionsRow). */
+export const ChatSwipe = SwipeActionsRow;

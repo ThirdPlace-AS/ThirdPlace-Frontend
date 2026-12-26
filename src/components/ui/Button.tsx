@@ -33,7 +33,7 @@ export type ButtonProps = {
   onPress?: () => void;
   variant?: ButtonVariant;
   size?: ButtonSize;
-  /** "md" = 12 px corners (default, as the PDF CTAs), "full" = pill. */
+  /** "md" = 8 px corners (radius sm, the default), "full" = pill. */
   rounded?: "md" | "full";
   icon?: IconName;
   disabled?: boolean;

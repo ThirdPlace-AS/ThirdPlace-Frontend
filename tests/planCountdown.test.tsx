@@ -6,7 +6,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { CountdownChip, planCountdown } from "@/components/CountdownChip";
 import PlansScreen from "@/features/saved/PlansScreen";
-import { experienceById, profile } from "@/fixtures";
+import { experienceById, placeById, profile } from "@/fixtures";
 import { countdownLabel } from "@/lib/dates";
 
 jest.mock("expo-router", () => ({
@@ -71,14 +71,20 @@ describe("plans count down", () => {
     for (const p of upcoming) {
       const exp = experienceById(p.experienceId)!;
       const label = planCountdown(exp, NOW)!;
+      const place = exp.placeId ? placeById(exp.placeId)?.name : undefined;
+      const meta = [exp.when, place].filter(Boolean).join(" · ");
+      // A chip that would repeat the time under it («I morgen» over «I
+      // morgen 19.00») is left out (walk 4 2026-12-25 #35).
+      if (exp.when.toLowerCase().startsWith(label.toLowerCase())) {
+        expect(screen.getByLabelText(`${exp.title}, ${meta}`)).toBeTruthy();
+        continue;
+      }
       // The chip is decorative for screen readers: the row label says it.
       expect(
         screen.getByText(label, { includeHiddenElements: true }),
       ).toBeTruthy();
       expect(
-        screen.getByLabelText(
-          `${exp.title}, ${exp.when}, ${label.toLowerCase()}`,
-        ),
+        screen.getByLabelText(`${exp.title}, ${meta}, ${label.toLowerCase()}`),
       ).toBeTruthy();
     }
   });

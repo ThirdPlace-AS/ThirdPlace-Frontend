@@ -1,15 +1,22 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useState } from "react";
-import { Pressable, Share, View } from "react-native";
+import { FlatList, Share, View } from "react-native";
 import {
-  ICON_TARGET,
-  Icon,
-  Text,
-  Pressable as UIPressable,
+  Avatar,
   Button,
-  Chip,
+  Card,
+  ChipGroup,
+  Divider,
+  Icon,
+  IconDisc,
   Input,
+  ListRow,
+  Pressable as UIPressable,
+  SearchBar,
   Sheet,
+  SheetActions,
+  StarInput,
+  Text,
 } from "@/components/ui";
 import { showToastAfterSheet } from "@/components/Toast";
 import { blockedToast, confirmToast } from "@/copy";
@@ -21,8 +28,11 @@ import {
   byLastSent,
 } from "@/lib/chatThreads";
 import { copyLink } from "@/lib/clipboard";
+import { foldNb } from "@/lib/foldNb";
+import { chatIcon, chatPicture } from "@/features/chat/chatPicture";
 import { isMember, useJoinedChats } from "@/lib/joinedChats";
 import { chats } from "@/fixtures";
+import { presentation } from "@/theme";
 
 // Shared action sheets, per the design (PDF p23): Del, Rapporter, Blokkere,
 // Forlate opplevelsen, Bli med på ventelisten. BLOCKED_CONTRACT_GAP: no share
@@ -37,7 +47,9 @@ type Base = { onClose: () => void };
 // chats inside the sheet and puts the link in the one you pick (HIG review
 // PAGES-02, 0835: it used to say «Delt i en melding» with nothing sent);
 // «Kopier» copies through the clipboard or, without one, opens the system
-// share sheet.
+// share sheet. Controls review 2026-12-24 items 28 and 93: a tap on a chat only
+// picks it, «Send» sends (one tap used to post, so a slip of the finger
+// landed in a group), with a search over your chats and their own pictures.
 export function ShareSheet({
   title,
   slug,
@@ -57,10 +69,11 @@ export function ShareSheet({
         onClose={onClose}
         title="Send til"
         onBack={() => setStep("main")}
+        fullHeight
       >
         {(close) => (
           <ShareToChat
-            onPick={(chatId) => {
+            onSend={(chatId) => {
               sendMessage(chatId, `${title}: ${link}`);
               close();
               showToastAfterSheet(confirmToast.sharedInMessage);
@@ -73,14 +86,12 @@ export function ShareSheet({
     <Sheet visible onClose={onClose} title="Del">
       {(close) => (
         <View className="gap-4">
-          <View className="gap-1 rounded-md border border-line bg-surface p-3">
-            <Text variant="label" weight="semibold">
-              {title}
-            </Text>
+          <Card className="gap-1" padding="compact">
+            <Text variant="label">{title}</Text>
             <Text variant="caption" tone="muted">
               thirdplace.app/{slug}
             </Text>
-          </View>
+          </Card>
           <View className="flex-row gap-6">
             {actions.map((a) => (
               <UIPressable
@@ -97,13 +108,16 @@ export function ShareSheet({
                     return;
                   }
                   // The system share sheet, with the item link.
-                  setTimeout(() => void Share.share({ message: link }), 240);
+                  setTimeout(
+                    () => void Share.share({ message: link }),
+                    presentation.afterExit,
+                  );
                 }}
                 contentClassName="items-center gap-1"
               >
-                <View className="h-12 w-12 items-center justify-center rounded-full bg-surfaceMuted">
+                <IconDisc size="lg">
                   <Icon name={a.icon} size="md" tone="ink" />
-                </View>
+                </IconDisc>
                 <Text variant="caption">{a.label}</Text>
               </UIPressable>
             ))}
@@ -114,10 +128,13 @@ export function ShareSheet({
   );
 }
 
-// Your chats, the one you wrote in last first (as the Chat tab lists them).
-function ShareToChat({ onPick }: { onPick: (chatId: string) => void }) {
+// Your chats, the one you wrote in last first (as the Chat tab lists them):
+// a search on top, one chat picked at a time, «Send» pinned at the foot.
+function ShareToChat({ onSend }: { onSend: (chatId: string) => void }) {
   const joined = useJoinedChats();
   const threads = useThreads();
+  const [q, setQ] = useState("");
+  const [picked, setPicked] = useState<string | null>(null);
   const mine = byLastSent(
     chats
       .filter((c) => c.status === "active" && isMember(c, joined))
@@ -126,30 +143,70 @@ function ShareToChat({ onPick }: { onPick: (chatId: string) => void }) {
   );
   if (mine.length === 0)
     return (
-      <Text variant="body" tone="muted">
+      <Text variant="body" tone="muted" className="py-6 text-center">
         Du har ingen chatter ennå.
       </Text>
     );
+  const needle = foldNb(q.trim());
+  const shown = needle
+    ? mine.filter((c) => foldNb(c.name).includes(needle))
+    : mine;
+  const pickedChat = mine.find((c) => c.id === picked);
   return (
-    <View className="gap-1">
-      {mine.map((c) => (
-        <UIPressable
-          key={c.id}
-          accessibilityRole="button"
-          accessibilityLabel={`Send til ${c.name}`}
-          onPress={() => onPick(c.id)}
-          contentClassName="min-h-12 flex-row items-center gap-3 py-2"
-        >
-          <View className="h-10 w-10 items-center justify-center rounded-full bg-surfaceMuted">
-            <Text variant="caption" weight="semibold">
-              {c.initials}
-            </Text>
-          </View>
-          <Text variant="body" className="flex-1" numberOfLines={2}>
-            {c.name}
+    // No bottom padding of its own: the full-height sheet pads its foot
+    // (sheets review 2026-12-24: «Send» sat 16 px high).
+    <View className="flex-1 gap-3">
+      <SearchBar
+        size="sm"
+        value={q}
+        onChangeText={setQ}
+        placeholder="Søk i chattene dine"
+        accessibilityLabel="Søk i chattene dine"
+      />
+      <FlatList
+        data={shown}
+        keyExtractor={(c) => c.id}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        accessibilityRole="radiogroup"
+        accessibilityLabel="Send til"
+        // Hairlines between the rows, as every pick list (Velg sted,
+        // Søk brukere).
+        ItemSeparatorComponent={Divider}
+        ListEmptyComponent={
+          <Text variant="body" tone="muted" className="py-6 text-center">
+            Ingen chatter matcher «{q.trim()}».
           </Text>
-        </UIPressable>
-      ))}
+        }
+        renderItem={({ item: c }) => (
+          <ListRow
+            variant="sheet"
+            title={c.name}
+            selected={picked === c.id}
+            onPress={() => setPicked(c.id)}
+            leading={
+              <Avatar
+                name={c.name}
+                initials={c.initials}
+                source={chatPicture(c)}
+                icon={chatIcon(c)}
+                size="md"
+                decorative
+              />
+            }
+          />
+        )}
+      />
+      <View className="border-t border-line bg-background pt-3">
+        <Button
+          label={pickedChat ? `Send til ${pickedChat.name}` : "Send"}
+          variant="ink"
+          disabled={!pickedChat}
+          onPress={() => {
+            if (pickedChat) onSend(pickedChat.id);
+          }}
+        />
+      </View>
     </View>
   );
 }
@@ -184,41 +241,33 @@ export function ItemActionsSheet({
   actions,
   onClose,
 }: Base & { title: string; subtitle?: string; actions: ItemAction[] }) {
+  const ordered = destructiveLast(actions);
+  const firstDanger = ordered.findIndex((a) => a.destructive);
   return (
-    <Sheet visible onClose={onClose} title={title}>
+    <Sheet visible onClose={onClose} title={title} description={subtitle}>
       {(close) => (
-        <View className="gap-1">
-          {subtitle ? (
-            <Text variant="caption" tone="muted" className="pb-2">
-              {subtitle}
-            </Text>
-          ) : null}
-          {destructiveLast(actions).map((a) => (
-            <UIPressable
-              key={a.label}
-              accessibilityRole="button"
-              onPress={() => {
-                close();
-                if (a.afterClose) setTimeout(a.onPress, 240);
-                else a.onPress();
-              }}
-              contentClassName="flex-row items-center gap-3 rounded-sm py-3"
-            >
-              <View className="h-10 w-10 items-center justify-center rounded-full bg-surfaceMuted">
-                <Icon
-                  name={a.icon}
-                  size="md"
-                  tone={a.destructive ? "danger" : "ink"}
-                />
-              </View>
-              <Text
-                variant="body"
-                tone={a.destructive ? "danger" : undefined}
-                className="flex-1"
-              >
-                {a.label}
-              </Text>
-            </UIPressable>
+        <View>
+          {ordered.map((a, i) => (
+            <View key={a.label}>
+              {/* The destructive group sits apart from the rest (sheets
+                  review 2026-12-24). */}
+              {i === firstDanger && i > 0 ? <Divider /> : null}
+              {/* The row's own bare icon, as every ••• menu (design audit
+                  2026-12-25: some menus had discs, some bare icons). */}
+              <ListRow
+                variant="sheet"
+                icon={a.icon}
+                title={a.label}
+                danger={a.destructive}
+                chevron={false}
+                onPress={() => {
+                  close();
+                  if (a.afterClose)
+                    setTimeout(a.onPress, presentation.afterExit);
+                  else a.onPress();
+                }}
+              />
+            </View>
           ))}
         </View>
       )}
@@ -232,47 +281,72 @@ const REASONS = [
   "Trakassering",
   "Falsk informasjon",
   "Annet",
-];
+] as const;
+
+// The free text under «Annet».
+const OTHER = "Annet";
 
 // Rapporter (p23): reason picker. Whether a report is anonymous is a policy
-// the spec leaves open, so the sheet does not say (Phase 15).
-export function ReportSheet({ onClose }: Base) {
+// the spec leaves open, so the sheet does not say (Phase 15). Controls review
+// 2026-12-24 item 30: the reasons are one radio group, «Annet» opens an optional
+// text field, and the title names what is reported when the caller knows.
+export function ReportSheet({
+  onClose,
+  target,
+}: Base & {
+  /** Who or what is reported («Anna», «meldingen fra Anna»). */
+  target?: string;
+}) {
   const [reason, setReason] = useState<string | null>(null);
+  const [details, setDetails] = useState("");
   return (
-    <Sheet visible onClose={onClose} title="Rapporter">
+    <Sheet
+      visible
+      onClose={onClose}
+      title={target ? `Rapporter ${target}` : "Rapporter"}
+      description="Hva er galt?"
+    >
       {(close) => (
-        <View className="gap-3">
-          <Text variant="caption" tone="muted">
-            Hva er galt?
-          </Text>
-          {REASONS.map((r) => (
-            <UIPressable
-              key={r}
-              accessibilityRole="radio"
-              accessibilityState={{ checked: reason === r }}
-              onPress={() => setReason(r)}
-              contentClassName="flex-row items-center justify-between rounded-md border border-line bg-surface px-4 py-4"
-              pressedScale={0.99}
-            >
-              <Text variant="label">{r}</Text>
-              <View
-                className={`h-5 w-5 rounded-full border-2 ${
-                  reason === r ? "border-ink bg-ink" : "border-line"
-                }`}
+        <>
+          {/* Plain radio rows, not five bordered cards (sheets review
+              2026-12-24). */}
+          <View
+            accessibilityRole="radiogroup"
+            accessibilityLabel="Hva er galt?"
+          >
+            {REASONS.map((r) => (
+              <ListRow
+                key={r}
+                variant="sheet"
+                title={r}
+                selected={reason === r}
+                onPress={() => setReason(r)}
               />
-            </UIPressable>
-          ))}
-
-          <Button
-            label="Send rapport"
-            variant="ink"
-            disabled={!reason}
-            onPress={() => {
-              close();
-              showToastAfterSheet(confirmToast.reportSent);
-            }}
-          />
-        </View>
+            ))}
+          </View>
+          {reason === OTHER ? (
+            <Input
+              label="Fortell oss mer (valgfritt)"
+              placeholder="Hva skjedde?"
+              value={details}
+              onChangeText={setDetails}
+              multiline
+              maxLength={500}
+            />
+          ) : null}
+          <SheetActions>
+            <Button
+              label="Send rapport"
+              variant="ink"
+              disabled={!reason}
+              onPress={() => {
+                close();
+                showToastAfterSheet(confirmToast.reportSent);
+              }}
+            />
+            <Button label="Avbryt" variant="secondary" onPress={close} />
+          </SheetActions>
+        </>
       )}
     </Sheet>
   );
@@ -290,14 +364,14 @@ export function BlockSheet({
 }) {
   const first = name.split(" ")[0];
   return (
-    <Sheet visible onClose={onClose} title={`Blokkere ${first}?`}>
+    <Sheet
+      visible
+      onClose={onClose}
+      title={`Blokkere ${first}?`}
+      description={`${first} legges til under Blokkerte brukere i Personvern. Der kan du oppheve blokkeringen.`}
+    >
       {(close) => (
-        <View className="gap-3">
-          <Text variant="caption" tone="muted">
-            {first} legges til under Blokkerte brukere i Personvern. Der kan du
-            oppheve blokkeringen.
-          </Text>
-
+        <SheetActions>
           {/* The confirm names who it acts on, in the danger tone (review
             2026-11-18 CMP-09). */}
           <Button
@@ -312,24 +386,26 @@ export function BlockSheet({
           {/* The safe choice is the quiet one; only the red button is
               filled (HIG review PAGES-05). */}
           <Button label="Avbryt" variant="secondary" onPress={close} />
-        </View>
+        </SheetActions>
       )}
     </Sheet>
   );
 }
 
-// Forlate opplevelsen (p23).
+// Forlate opplevelsen (p23). Also confirms leaving a waiting list, with its
+// own words on the button.
 export function LeaveSheet({
-  title = "Forlate opplevelsen?",
+  title = "Vil du forlate opplevelsen?",
+  confirmLabel = "Forlat",
   onClose,
   onConfirm,
-}: Base & { title?: string; onConfirm: () => void }) {
+}: Base & { title?: string; confirmLabel?: string; onConfirm: () => void }) {
   return (
     <Sheet visible onClose={onClose} title={title}>
       {(close) => (
-        <View className="gap-3">
+        <SheetActions>
           <Button
-            label="Forlat"
+            label={confirmLabel}
             variant="danger"
             onPress={() => {
               onConfirm();
@@ -337,7 +413,7 @@ export function LeaveSheet({
             }}
           />
           <Button label="Bli værende" variant="secondary" onPress={close} />
-        </View>
+        </SheetActions>
       )}
     </Sheet>
   );
@@ -352,7 +428,7 @@ export function WaitlistSheet({
   return (
     <Sheet visible onClose={onClose} title="Bli med på ventelisten?">
       {(close) => (
-        <View className="gap-3">
+        <SheetActions>
           <Button
             label="Sett meg på ventelisten"
             variant="ink"
@@ -362,7 +438,7 @@ export function WaitlistSheet({
             }}
           />
           <Button label="Avbryt" variant="secondary" onPress={close} />
-        </View>
+        </SheetActions>
       )}
     </Sheet>
   );
@@ -387,34 +463,37 @@ export function PaySheet({
   return (
     <Sheet visible onClose={onClose} title="Bli med">
       {(close) => (
-        <View className="gap-3">
-          <View className="gap-1 rounded-md border border-line bg-surface p-3">
-            <Text variant="label" weight="semibold">
-              {title}
-            </Text>
-            <Text variant="caption" tone="muted">
-              {when}
-            </Text>
-          </View>
-          <View className="flex-row justify-between px-1">
-            <Text variant="caption" tone="muted">
-              Billett
-            </Text>
-            <Text variant="label" weight="semibold">
-              {priceNok} kr
-            </Text>
-          </View>
-
-          <Button
-            label="Reserver plass"
-            variant="ink"
-            onPress={() => {
-              onJoined();
-              close();
-            }}
-          />
-          <Button label="Avbryt" variant="secondary" onPress={close} />
-        </View>
+        <>
+          {/* The ticket line inside the item's card, the price as large as
+              the name (sheets review 2026-12-24: a 14 pt price floated
+              under the card). */}
+          <Card className="gap-3" padding="compact">
+            <View className="gap-1">
+              <Text variant="title">{title}</Text>
+              <Text variant="caption" tone="muted">
+                {when}
+              </Text>
+            </View>
+            <Divider />
+            <View className="flex-row items-center justify-between">
+              <Text variant="body" tone="muted">
+                Billett
+              </Text>
+              <Text variant="title">{priceNok} kr</Text>
+            </View>
+          </Card>
+          <SheetActions>
+            <Button
+              label="Reserver plass"
+              variant="ink"
+              onPress={() => {
+                onJoined();
+                close();
+              }}
+            />
+            <Button label="Avbryt" variant="secondary" onPress={close} />
+          </SheetActions>
+        </>
       )}
     </Sheet>
   );
@@ -431,12 +510,14 @@ export function CancelSheet({
 }: Base & { title: string; going: number; onConfirm: () => void }) {
   const [reason, setReason] = useState("");
   return (
-    <Sheet visible onClose={onClose} title={`Avlyse ${title}?`}>
+    <Sheet
+      visible
+      onClose={onClose}
+      title={`Avlyse ${title}?`}
+      description={`${going} er påmeldt. Du kan skrive en årsak (valgfritt).`}
+    >
       {(close) => (
-        <View className="gap-3">
-          <Text variant="caption" tone="muted">
-            {going} er påmeldt. Du kan skrive en årsak (valgfritt).
-          </Text>
+        <>
           <Input
             label="Årsak (vises for deltakerne)"
             placeholder="F.eks. sykdom i bandet …"
@@ -445,21 +526,22 @@ export function CancelSheet({
             multiline
             maxLength={200}
           />
-
-          <Button
-            label="Avlys"
-            variant="danger"
-            onPress={() => {
-              onConfirm();
-              close();
-            }}
-          />
-          <Button
-            label="Behold opplevelsen"
-            variant="secondary"
-            onPress={close}
-          />
-        </View>
+          <SheetActions>
+            <Button
+              label="Avlys"
+              variant="danger"
+              onPress={() => {
+                onConfirm();
+                close();
+              }}
+            />
+            <Button
+              label="Behold opplevelsen"
+              variant="secondary"
+              onPress={close}
+            />
+          </SheetActions>
+        </>
       )}
     </Sheet>
   );
@@ -468,35 +550,36 @@ export function CancelSheet({
 // "En plass åpnet seg!" (PDF p24): a waitlist offer with a response window.
 export function SpotOfferSheet({ title, onClose }: Base & { title: string }) {
   return (
-    <Sheet visible onClose={onClose} title="En plass åpnet seg!">
+    <Sheet
+      visible
+      onClose={onClose}
+      title="En plass åpnet seg!"
+      description="Vil du ta plassen?"
+    >
       {(close) => (
-        <View className="gap-3">
-          <View className="gap-1 rounded-md border border-line bg-surface p-3">
-            <Text variant="label" weight="semibold">
-              {title}
-            </Text>
-          </View>
-          <Text variant="caption" tone="muted">
-            Vil du ta plassen?
-          </Text>
-
-          <Button
-            label="Ta plassen"
-            variant="ember"
-            onPress={() => {
-              close();
-              showToastAfterSheet(confirmToast.spotTaken);
-            }}
-          />
-          <Button
-            label="Gi den videre"
-            variant="secondary"
-            onPress={() => {
-              close();
-              showToastAfterSheet(confirmToast.spotPassed);
-            }}
-          />
-        </View>
+        <>
+          <Card padding="compact">
+            <Text variant="title">{title}</Text>
+          </Card>
+          <SheetActions>
+            <Button
+              label="Ta plassen"
+              variant="ember"
+              onPress={() => {
+                close();
+                showToastAfterSheet(confirmToast.spotTaken);
+              }}
+            />
+            <Button
+              label="Gi den videre"
+              variant="secondary"
+              onPress={() => {
+                close();
+                showToastAfterSheet(confirmToast.spotPassed);
+              }}
+            />
+          </SheetActions>
+        </>
       )}
     </Sheet>
   );
@@ -523,61 +606,43 @@ export function RateSheet({
   const [stars, setStars] = useState(0);
   const [liked, setLiked] = useState<string[]>([]);
   return (
-    <Sheet visible onClose={onClose} title={heading}>
+    <Sheet visible onClose={onClose} title={heading} description={title}>
       {(close) => (
-        <View className="gap-3">
-          <Text variant="caption" tone="muted">
-            {title}
-          </Text>
-          {/* One choice of five: a radio group, each star 44 × 44 (HIG
-              review PAGES-06, 0836; WriteReviewScreen does the same). */}
-          <View className="flex-row" accessibilityRole="radiogroup">
-            {[1, 2, 3, 4, 5].map((n) => (
-              <Pressable
-                key={n}
-                accessibilityRole="radio"
-                accessibilityState={{ checked: n === stars }}
-                accessibilityLabel={`${n} av 5 stjerner`}
-                onPress={() => setStars(n)}
-                style={ICON_TARGET}
-              >
-                <Icon
-                  name={n <= stars ? "star" : "star-outline"}
-                  size="xl"
-                  tone={n <= stars ? "ember" : "muted"}
-                />
-              </Pressable>
-            ))}
+        <>
+          {/* One choice of five, the same control as Skriv anmeldelse
+              (controls review 2026-12-24 item 113). */}
+          <StarInput value={stars} onChange={setStars} label={heading} />
+          <View className="gap-3">
+            <Text variant="title" importantForAccessibility="no">
+              {chipsLabel}
+            </Text>
+            {/* Several can be picked: checkboxes (controls review item 112). */}
+            <ChipGroup
+              multiple
+              label={chipsLabel}
+              options={chips}
+              value={liked}
+              onChange={(p) =>
+                setLiked((s) =>
+                  s.includes(p) ? s.filter((x) => x !== p) : [...s, p],
+                )
+              }
+            />
           </View>
-          <Text variant="label" weight="semibold">
-            {chipsLabel}
-          </Text>
-          <View className="flex-row flex-wrap gap-2">
-            {chips.map((p) => (
-              <Chip
-                key={p}
-                label={p}
-                selected={liked.includes(p)}
-                onPress={() =>
-                  setLiked((s) =>
-                    s.includes(p) ? s.filter((x) => x !== p) : [...s, p],
-                  )
-                }
-              />
-            ))}
-          </View>
-          <Button
-            label="Send vurdering"
-            variant="ink"
-            disabled={stars === 0}
-            onPress={() => {
-              onSent?.({ stars, liked });
-              close();
-              showToastAfterSheet(confirmToast.ratingSent);
-            }}
-          />
-          <Button label="Hopp over" variant="secondary" onPress={close} />
-        </View>
+          <SheetActions>
+            <Button
+              label="Send vurdering"
+              variant="ink"
+              disabled={stars === 0}
+              onPress={() => {
+                onSent?.({ stars, liked });
+                close();
+                showToastAfterSheet(confirmToast.ratingSent);
+              }}
+            />
+            <Button label="Hopp over" variant="secondary" onPress={close} />
+          </SheetActions>
+        </>
       )}
     </Sheet>
   );

@@ -48,6 +48,8 @@ describe("Legg til, unfinished steps", () => {
     render(<AddWizard />, { wrapper });
     fireEvent.press(screen.getByText("Sted"));
     expect(screen.queryByText("Minst 3 tegn.")).toBeNull();
+    // Nothing typed yet: no reason under the button (walk 4 #19).
+    expect(screen.queryByText("Navnet trenger minst 3 tegn.")).toBeNull();
     fireEvent.press(screen.getByText("Neste"));
     // Still on the first step, with the field marked.
     expect(screen.getByText("Minst 3 tegn.")).toBeTruthy();
@@ -157,7 +159,7 @@ describe("Legg til, an experience's choices (0791)", () => {
     // Når: Starter picks one time of day (or Annet tidspunkt), Varighet is
     // a slider, Gjentas one segment; nothing reads as a checkbox.
     expect(screen.getByText("Når skjer det?")).toBeTruthy();
-    expect(screen.getByRole("radio", { name: /^18:00/ })).toBeTruthy();
+    expect(screen.getByRole("radio", { name: /^18\.00/ })).toBeTruthy();
     expect(screen.getByRole("radio", { name: "Annet tidspunkt" })).toBeTruthy();
     // Varighet is a slider (its stops wait for a layout jest never runs).
     expect(screen.getByText("Varighet")).toBeTruthy();
@@ -194,9 +196,11 @@ describe("Legg til, an experience step by step", () => {
 });
 
 // Add review 2026-12-15: the photo order was the order of taps; the picked
-// photos now list in order with up and down, the first being the main one.
+// photos now list in order (dragged by a handle since controls review
+// 2026-12-24 #71, with «Gjør til hovedbilde» and «Fjern» per row), the
+// first being the main one.
 describe("Legg til, photo order (0796)", () => {
-  it("moves a photo up to become the main photo", () => {
+  it("moves a photo up to become the main photo", async () => {
     render(<AddWizard />, { wrapper });
     fireEvent.press(screen.getByText("Gruppe"));
     fireEvent.changeText(
@@ -204,7 +208,8 @@ describe("Legg til, photo order (0796)", () => {
       "Løpegjengen",
     );
     fireEvent.press(screen.getByText("Neste"));
-    fireEvent.press(screen.getAllByRole("checkbox")[0]!);
+    // The interests mount the frame after the step's title (walk 3).
+    fireEvent.press((await screen.findAllByRole("checkbox"))[0]!);
     fireEvent.press(screen.getByText("Neste"));
     fireEvent.press(screen.getByLabelText("Område, ikke valgt"));
     fireEvent.press(screen.getByLabelText("Grünerløkka"));
@@ -215,11 +220,13 @@ describe("Legg til, photo order (0796)", () => {
     fireEvent.press(screen.getByLabelText("Bilde 3"));
     expect(screen.getByText("Rekkefølge")).toBeTruthy();
     // The grid's badges follow: photo 3 is second until moved up.
-    fireEvent.press(screen.getByLabelText("Gjør til hovedbilde"));
-    const third = screen.getByLabelText("Bilde 3");
+    fireEvent.press(screen.getByLabelText("Gjør bilde 2 til hovedbilde"));
+    // A picked photo says its place to a screen reader (walk 0996).
+    const third = screen.getByLabelText("Bilde 3, hovedbilde");
+    expect(third.props.accessibilityState).toMatchObject({ checked: true });
     expect(within(third).getByText("Hovedbilde")).toBeTruthy();
     expect(
-      within(screen.getByLabelText("Bilde 1")).getByText("2"),
+      within(screen.getByLabelText("Bilde 1, nummer 2")).getByText("2"),
     ).toBeTruthy();
   });
 });

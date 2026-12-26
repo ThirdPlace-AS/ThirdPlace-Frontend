@@ -20,6 +20,7 @@ import {
   type NativeSyntheticEvent,
   ScrollView,
   View,
+  type ScrollViewInstance,
 } from "react-native";
 
 import {
@@ -36,6 +37,7 @@ import {
   LINK_TARGET,
   Pressable,
   Screen,
+  Section,
   Text,
 } from "@/components/ui";
 import { placeById } from "@/fixtures";
@@ -98,12 +100,7 @@ function SectionTab({
       contentStyle={LINK_TARGET}
       contentClassName="justify-end"
     >
-      <Text
-        variant="label"
-        weight="semibold"
-        tone={selected ? "ink" : "muted"}
-        className="pb-2"
-      >
+      <Text variant="label" tone={selected ? "ink" : "muted"} className="pb-2">
         {title}
       </Text>
       <View
@@ -146,8 +143,8 @@ export default function MenuScreen() {
   // A tapped photo pages through its section's photographed items (0458).
   const photos = useMenuPhotos();
 
-  const page = useRef<ScrollView>(null);
-  const bar = useRef<ScrollView>(null);
+  const page = useRef<ScrollViewInstance>(null);
+  const bar = useRef<ScrollViewInstance>(null);
   // Where each section starts on the page, and each chip in the row.
   const sectionY = useRef<number[]>([]);
   const chipX = useRef<number[]>([]);
@@ -231,7 +228,7 @@ export default function MenuScreen() {
             />
           ) : (
             <>
-              <Text variant="label" tone="muted">
+              <Text variant="label" weight="medium" tone="muted">
                 {place.name}
               </Text>
               {!menu || !offering ? (
@@ -317,21 +314,18 @@ export default function MenuScreen() {
               </Text>
             ) : (
               sections.map((s, i) => (
-                <View
-                  key={s.title}
-                  className="gap-4"
-                  onLayout={measureSection(i)}
-                >
-                  <Text variant="h2" accessibilityRole="header">
-                    {s.title}
-                  </Text>
-                  {s.items.map((it) => (
-                    <MenuItemRow
-                      key={it.name}
-                      item={it}
-                      onPhoto={(from) => photos.open(s.items, it, from)}
-                    />
-                  ))}
+                <View key={s.title} onLayout={measureSection(i)}>
+                  <Section title={s.title} size="medium">
+                    <View className="gap-4">
+                      {s.items.map((it) => (
+                        <MenuItemRow
+                          key={it.name}
+                          item={it}
+                          onPhoto={(from) => photos.open(s.items, it, from)}
+                        />
+                      ))}
+                    </View>
+                  </Section>
                 </View>
               ))
             )}

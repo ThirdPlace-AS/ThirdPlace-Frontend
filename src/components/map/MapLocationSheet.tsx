@@ -1,6 +1,6 @@
 import { Linking, View } from "react-native";
 
-import { Icon, Text, Button, Sheet } from "@/components/ui";
+import { Icon, Text, Button, Section, Sheet } from "@/components/ui";
 import { CategoryArt } from "@/components/illustrations/CategoryArt";
 import { AreaChips } from "@/components/pickers/AreaChips";
 import type { MockArea } from "@/fixtures";
@@ -31,19 +31,28 @@ export function MapLocationSheet({
   const granted = status === "granted";
 
   return (
-    <Sheet visible={visible} onClose={onClose} title="Posisjon">
+    <Sheet
+      visible={visible}
+      onClose={onClose}
+      title="Posisjon"
+      // The explanation is the sheet's own description line, as in every
+      // sheet (design audit 2026-12-25); the notices below share one text
+      // role and the notice radius (sheets review 2026-12-24).
+      description="Vi bruker posisjonen din bare til å vise steder og opplevelser i nærheten. Du kan også velge et område manuelt."
+    >
       <View className="items-center">
         <CategoryArt name="location" size={96} />
       </View>
-      <Text variant="caption" tone="muted">
-        Vi bruker posisjonen din bare til å vise steder og opplevelser i
-        nærheten. Du kan også velge et område manuelt.
-      </Text>
 
       {denied ? (
-        <View className="flex-row items-start gap-2 rounded-sm border border-line bg-surfaceMuted px-3 py-2">
+        <View className="flex-row items-start gap-2 rounded-sm border border-line bg-surfaceMuted p-3">
           <Icon name="information-circle-outline" size="md" tone="muted" />
-          <Text variant="caption" tone="muted" className="flex-1">
+          <Text
+            variant="label"
+            weight="regular"
+            tone="muted"
+            className="flex-1"
+          >
             Posisjon er avslått. Du kan slå den på i innstillinger, eller velge
             et område under.
           </Text>
@@ -51,9 +60,14 @@ export function MapLocationSheet({
       ) : null}
 
       {unavailable ? (
-        <View className="flex-row items-start gap-2 rounded-sm border border-line bg-surfaceMuted px-3 py-2">
+        <View className="flex-row items-start gap-2 rounded-sm border border-line bg-surfaceMuted p-3">
           <Icon name="warning-outline" size="md" tone="muted" />
-          <Text variant="caption" tone="muted" className="flex-1">
+          <Text
+            variant="label"
+            weight="regular"
+            tone="muted"
+            className="flex-1"
+          >
             Fant ikke posisjonen din. Sjekk at posisjon er slått på i telefonen
             og prøv igjen, eller velg et område under.
           </Text>
@@ -61,7 +75,7 @@ export function MapLocationSheet({
       ) : null}
 
       {granted && areaLabel ? (
-        <View className="flex-row items-center gap-2 rounded-sm border border-success bg-success/10 px-3 py-2">
+        <View className="flex-row items-center gap-2 rounded-sm border border-success bg-success/10 p-3">
           <Icon name="location" size="md" tone="success" />
           <Text variant="label" weight="regular" className="flex-1">
             {areaLabel}
@@ -99,12 +113,9 @@ export function MapLocationSheet({
         />
       ) : null}
 
-      <View className="gap-2">
-        <Text variant="label" weight="semibold">
-          Velg område
-        </Text>
+      <Section title="Velg område">
         <AreaChips value={selectedAreaName ?? null} onChange={onSelectArea} />
-      </View>
+      </Section>
     </Sheet>
   );
 }

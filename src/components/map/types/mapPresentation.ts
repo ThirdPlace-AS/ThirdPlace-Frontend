@@ -73,6 +73,9 @@ export type DiscoveryItem = {
   // An experience's price ("250 kr" or "Gratis"); places show none on the
   // browse card (founder 2026-11-08).
   price?: string;
+  // An experience with no free spots: lists put it after the open ones,
+  // each part in its own order (user 2026-12-26: «Full ones last»).
+  full?: boolean;
 };
 
 // Result of resolving a discovery mode over the fixtures.
@@ -81,6 +84,8 @@ export type ModeResult = {
   demo: boolean; // non-personalized shell (DEMO_MODES); no UI marker (2026-11-06)
   note?: string;
   emptyMessage: string;
+  /** Lagret: things are saved, but the search or filters hide them all. */
+  hiddenBySearch?: boolean;
 };
 
 export function markerId(kind: SheetKind, id: string): string {

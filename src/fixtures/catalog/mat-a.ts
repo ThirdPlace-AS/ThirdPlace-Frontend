@@ -109,7 +109,7 @@ export const MAT_A: InterestSeed[] = [
     opplevelse: {
       title: "Matvandring i sentrum",
       hostId: "u7",
-      when: "Ons 17:30",
+      when: "Ons 17.30",
       repeat: "Ukentlig",
       venue: "byrom",
       capacity: 12,
@@ -180,7 +180,7 @@ export const MAT_A: InterestSeed[] = [
     arrangement: {
       title: "Matfestivalen i Nydalen",
       hostId: "u7",
-      when: "Lør 12:00",
+      when: "Lør 12.00",
       days: 2,
       venue: "organisasjon",
       organizer: "organisasjon",
@@ -201,22 +201,22 @@ export const MAT_A: InterestSeed[] = [
       photos: ["mat-2", "mat-5"],
       steps: [
         [
-          "Lør 12:00 · Bodene åpner",
+          "Lør 12.00 · Bodene åpner",
           "Medlemmene står ved hvert sitt bord med mat fra hjemlandet.",
           "mat-2",
         ],
         [
-          "Lør 14:00 · Kokkekamp",
+          "Lør 14.00 · Kokkekamp",
           "Tre medlemmer lager samme rett hver på sin måte, og publikum smaker.",
           "mat-5",
         ],
         [
-          "Søn 12:00 · Familiedag",
+          "Søn 12.00 · Familiedag",
           "Barna får lage sin egen pizza ved et eget bord.",
           "mat-3",
         ],
         [
-          "Søn 15:00 · Felles middag",
+          "Søn 15.00 · Felles middag",
           "Vi deler det som er igjen ved langbordet.",
           "mat-1",
         ],
@@ -369,7 +369,7 @@ export const MAT_A: InterestSeed[] = [
     opplevelse: {
       title: "Krydder fra bunnen",
       hostId: "u5",
-      when: "Tor 18:00",
+      when: "Tor 18.00",
       repeat: "Ukentlig",
       venue: "organisasjon",
       capacity: 12,
@@ -444,7 +444,7 @@ export const MAT_A: InterestSeed[] = [
     arrangement: {
       title: "Grilldagen i parken",
       hostId: "u5",
-      when: "Søn 13:00",
+      when: "Søn 13.00",
       days: 1,
       venue: "byrom",
       organizer: "organisasjon",
@@ -463,22 +463,22 @@ export const MAT_A: InterestSeed[] = [
       photos: ["matlaging-1", "matlaging-5"],
       steps: [
         [
-          "13:00 · Grillene tennes",
+          "13.00 · Grillene tennes",
           "Laget rigger opp på grillområdet.",
           "matlaging-5",
         ],
         [
-          "13:30 · Marinader",
+          "13.30 · Marinader",
           "Erik viser tre marinader, og du får blande din egen.",
           "matlaging-1",
         ],
         [
-          "14:30 · Flatbrød på grillen",
+          "14.30 · Flatbrød på grillen",
           "Alle som vil, baker sitt eget brød.",
           "matlaging-3",
         ],
         [
-          "16:00 · Siste runde",
+          "16.00 · Siste runde",
           "Vi rydder sammen og deler det som er igjen.",
           "matlaging-6",
         ],
@@ -628,7 +628,7 @@ export const MAT_A: InterestSeed[] = [
     arrangement: {
       title: "Vinhelgen på Lysaker",
       hostId: "u7",
-      when: "Fre 18:00",
+      when: "Fre 18.00",
       days: 2,
       venue: "organisasjon",
       organizer: "organisasjon",
@@ -648,22 +648,22 @@ export const MAT_A: InterestSeed[] = [
       photos: ["vin-4", "vin-2"],
       steps: [
         [
-          "Fre 18:00 · Musserende",
+          "Fre 18.00 · Musserende",
           "Vi starter med bobler og en kort innføring.",
           "vin-2",
         ],
         [
-          "Fre 19:30 · Hvitvin",
+          "Fre 19.30 · Hvitvin",
           "Seks hvitviner side om side ved langbordet.",
           "vin-1",
         ],
         [
-          "Lør 18:00 · Rødvin og mat",
+          "Lør 18.00 · Rødvin og mat",
           "Rødviner sammen med små retter fra klubbens kokker.",
           "vin-4",
         ],
         [
-          "Lør 20:30 · Favoritten",
+          "Lør 20.30 · Favoritten",
           "Vi stemmer over helgens beste vin.",
           "vin-1",
         ],

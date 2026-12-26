@@ -1,6 +1,6 @@
 // The page sheet's floating action card: an experience's join card (PDF p6,
-// the reference video) or a place's chat (user 2026-11-09: "a sticky action
-// section but it should focus on the chat"). It shows only when the page is
+// the reference video). A place's chat card went (founder 2026-12-25: the
+// chat shows once, in the page's Samtalen section). It shows only when the page is
 // full screen (user 2026-11-09: "should only show when the screen is full"):
 // it fades in once the sheet is at the top snap and fades out as soon as it
 // leaves it (0461: a card tied to the drag covered the rows while the page
@@ -29,10 +29,11 @@ import {
   useRaisedEdge,
 } from "@/theme";
 
+import { useMapAcceptInvite } from "@/lib/inviteParam";
+
 import { atPageTop } from "../pageTarget";
 
 import { ExperienceJoinBar } from "./ExperienceJoinBar";
-import { PlaceChatBar } from "./PlaceChatBar";
 
 /** dp the card rises while it fades in (none with reduced motion). */
 const RISE = 12;
@@ -40,14 +41,13 @@ const ENTER = Easing.bezier(...easing.enter);
 const EXIT = Easing.bezier(...easing.exit);
 
 export function PageActionCard({
-  kind,
   id,
   animatedIndex,
   bottomPad,
   compact,
   onManage,
 }: {
-  kind: "experience" | "place";
+  /** The experience the page shows. */
   id: string;
   /** The sheet's gorhom animatedIndex. */
   animatedIndex: SharedValue<number>;
@@ -58,16 +58,22 @@ export function PageActionCard({
   /** Opens the host view (the viewer hosts this experience, 0464). */
   onManage?: () => void;
 }) {
+  // A Godta link opened on the map (/map?focus=…&join=1): the card answers it.
+  const acceptInvite = useMapAcceptInvite(id);
   const elev = useElevation();
   const reduce = useReducedMotion();
   const edge = useRaisedEdge();
-  // Starts hidden: the sheet opens at the peek or mid snap, and the reaction
-  // reports the real position on its first run (a remount at the top too).
-  const [atTop, setAtTop] = useState(false);
+  // Starts where the sheet is: hidden at the peek or mid snap, shown when it
+  // mounts on a page already at the top (a pick on Søk opens straight there).
+  // Walk 4 (2026-12-25): started hidden, the reaction's first run showed it
+  // through the UI thread before its view was mounted, and the card stayed
+  // invisible for 4–6 s; the first render now draws it shown.
+  const [mountedAtTop] = useState(() => atPageTop(animatedIndex.value));
+  const [atTop, setAtTop] = useState(mountedAtTop);
   // Its touch and TalkBack state follow once the sheet has stopped (0572):
   // set as a slow drag left the top, the render dropped frames. The fade
   // below still runs at once on the UI thread.
-  const atTopNow = useRef(false);
+  const atTopNow = useRef(mountedAtTop);
   const poll = useRef<ReturnType<typeof setInterval> | null>(null);
   const report = useCallback(
     (now: boolean) => {
@@ -93,7 +99,7 @@ export function PageActionCard({
     [],
   );
   // 0 hidden · 1 shown; timed, not tied to the drag.
-  const shown = useSharedValue(0);
+  const shown = useSharedValue(mountedAtTop ? 1 : 0);
   useAnimatedReaction(
     () => atPageTop(animatedIndex.value),
     (now, prev) => {
@@ -133,11 +139,11 @@ export function PageActionCard({
         }`}
         style={elev.e2}
       >
-        {kind === "place" ? (
-          <PlaceChatBar placeId={id} />
-        ) : (
-          <ExperienceJoinBar id={id} onManage={onManage} />
-        )}
+        <ExperienceJoinBar
+          id={id}
+          onManage={onManage}
+          acceptInvite={acceptInvite}
+        />
       </View>
     </Animated.View>
   );

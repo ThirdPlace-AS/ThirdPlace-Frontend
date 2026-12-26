@@ -20,7 +20,7 @@ import Animated, {
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { haptics } from "@/lib/haptics";
 
-import { motion, useThemeColors, useElevation } from "@/theme";
+import { motion, useScheme, useThemeColors, useElevation } from "@/theme";
 import { Text } from "@/components/ui";
 
 import { dragIntent } from "./sliderGesture";
@@ -46,6 +46,7 @@ export function SteppedSlider({
   onChange,
   tapLabels = false,
   unset = false,
+  label,
 }: {
   labels: string[];
   index: number;
@@ -58,9 +59,12 @@ export function SteppedSlider({
    *  thumb on any scale (the prototype's .slider.unset; audit 0687; Avstand's
    *  six stops too since walk 2026-12-12 S6). A tap or a drag answers. */
   unset?: boolean;
+  /** What TalkBack names the slider ("Avstand"): the section's title. */
+  label: string;
 }) {
   const elev = useElevation();
   const colors = useThemeColors();
+  const dark = useScheme() === "dark";
   const [trackW, setTrackW] = useState(0);
   const trackWRef = useRef(0);
   // Where the touch went down on the track, and whether it has become a drag.
@@ -169,10 +173,25 @@ export function SteppedSlider({
 
   return (
     <View>
+      {/* The track, not the thumb, is the screen reader's slider: the thumb
+          is transparent while unset, and TalkBack skipped it, so Avstand
+          could not be answered (walk 0996). */}
       <View
         {...pan.panHandlers}
         onLayout={onLayout}
         className="h-7 justify-center"
+        accessible
+        accessibilityRole="adjustable"
+        accessibilityLabel={label}
+        accessibilityValue={{
+          text: unset ? "Ikke valgt" /* [F] */ : (labels[index] ?? ""),
+        }}
+        accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
+        onAccessibilityAction={(e) => {
+          const d = e.nativeEvent.actionName === "increment" ? 1 : -1;
+          // From unset, the first step answers with the stop shown.
+          onChange(unset ? index : Math.min(last, Math.max(0, index + d)));
+        }}
       >
         {/* Each stop's mark centred on its point of the track, so the end
             ones sit under the thumb, not past the track's ends (parity
@@ -239,16 +258,6 @@ export function SteppedSlider({
         ) : null}
         <Animated.View
           pointerEvents="none"
-          accessibilityRole="adjustable"
-          accessibilityLabel="Verdi"
-          accessibilityValue={{
-            text: unset ? "Ikke valgt" /* [F] */ : labels[index],
-          }}
-          accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
-          onAccessibilityAction={(e) => {
-            const d = e.nativeEvent.actionName === "increment" ? 1 : -1;
-            onChange(Math.min(last, Math.max(0, index + d)));
-          }}
           style={[
             {
               position: "absolute",
@@ -256,9 +265,12 @@ export function SteppedSlider({
               width: THUMB,
               height: THUMB,
               borderRadius: THUMB / 2,
-              backgroundColor: colors.surface,
+              backgroundColor: colors.surfaceRaised,
               borderWidth: unset ? 2 : 1,
-              borderColor: colors.line,
+              // Dark has no shadow to lift the thumb: its ring is the
+              // control edge (≥ 3:1 on the sheet); light keeps the hairline
+              // (design audit 2026-12-25).
+              borderColor: dark ? colors.edge : colors.line,
               ...(unset ? null : elev.card),
               opacity: unset ? 0 : 1,
             },

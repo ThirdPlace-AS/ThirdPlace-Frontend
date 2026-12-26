@@ -164,7 +164,7 @@ export const NATUR_B: InterestSeed[] = [
     opplevelse: {
       title: "Teleskopkurs for nybegynnere",
       hostId: "u29",
-      when: "Tir 18:00",
+      when: "Tir 18.00",
       repeat: "Ukentlig",
       venue: "bedrift",
       capacity: 8,
@@ -239,7 +239,7 @@ export const NATUR_B: InterestSeed[] = [
     arrangement: {
       title: "Stjernehelgen på Ås",
       hostId: "u29",
-      when: "Fre 18:00",
+      when: "Fre 18.00",
       days: 2,
       venue: "organisasjon",
       organizer: "organisasjon",
@@ -260,22 +260,22 @@ export const NATUR_B: InterestSeed[] = [
       photos: ["astronomi-1", "astronomi-5"],
       steps: [
         [
-          "Fre 18:00 · Dørene åpner",
+          "Fre 18.00 · Dørene åpner",
           "Kakao, boller og teleskoper satt opp på plenen.",
           "astronomi-1",
         ],
         [
-          "Fre 18:30 · Månen og planetene",
+          "Fre 18.30 · Månen og planetene",
           "Et kort foredrag om hva du kan se med et lite teleskop.",
           "astronomi-6",
         ],
         [
-          "Lør 18:00 · Bilder fra klubben",
+          "Lør 18.00 · Bilder fra klubben",
           "Medlemmene viser astrofoto de har tatt, og forteller hvordan.",
           "astronomi-3",
         ],
         [
-          "Lør 19:00 · Kikking ute",
+          "Lør 19.00 · Kikking ute",
           "Er det klart, ser vi gjennom teleskopene. Er det overskyet, fortsetter vi med bilder inne.",
           "astronomi-2",
         ],
@@ -492,7 +492,7 @@ export const NATUR_B: InterestSeed[] = [
     opplevelse: {
       title: "Fiksekveld for klær og sykler",
       hostId: "u23",
-      when: "Man 18:00",
+      when: "Man 18.00",
       repeat: "Ukentlig",
       venue: "organisasjon",
       capacity: 12,
@@ -566,7 +566,7 @@ export const NATUR_B: InterestSeed[] = [
     arrangement: {
       title: "Fiksedagen på Grorud",
       hostId: "u23",
-      when: "Søn 12:00",
+      when: "Søn 12.00",
       days: 1,
       venue: "organisasjon",
       organizer: "organisasjon",
@@ -586,22 +586,22 @@ export const NATUR_B: InterestSeed[] = [
       photos: ["baerekraft-4", "baerekraft-6"],
       steps: [
         [
-          "12:00 · Dørene åpner",
+          "12.00 · Dørene åpner",
           "Du skriver deg på listen ved det bordet som passer det du har med.",
           "baerekraft-3",
         ],
         [
-          "12:30 · Sying og sykler",
+          "12.30 · Sying og sykler",
           "Frivillige jobber sammen med deg ved symaskinene og i sykkelhjørnet.",
           "bike-repair-1",
         ],
         [
-          "14:00 · Byttekroken",
+          "14.00 · Byttekroken",
           "Legg igjen klær du ikke bruker lenger, og ta med deg noe du liker.",
           "baerekraft-4",
         ],
         [
-          "15:30 · Det vi fikset",
+          "15.30 · Det vi fikset",
           "Vi teller opp hvor mange ting som fikk et nytt liv, og rydder sammen.",
           "baerekraft-6",
         ],
@@ -819,7 +819,7 @@ export const NATUR_B: InterestSeed[] = [
     opplevelse: {
       title: "Hverdagslydighet for hund og eier",
       hostId: "u30",
-      when: "Tir 18:30",
+      when: "Tir 18.30",
       repeat: "Ukentlig",
       venue: "organisasjon",
       capacity: 8,
@@ -901,7 +901,7 @@ export const NATUR_B: InterestSeed[] = [
     arrangement: {
       title: "Hundedagen på Årnes",
       hostId: "u30",
-      when: "Lør 11:00",
+      when: "Lør 11.00",
       days: 1,
       venue: "organisasjon",
       organizer: "organisasjon",
@@ -922,22 +922,22 @@ export const NATUR_B: InterestSeed[] = [
       photos: ["hund-4", "hund-5"],
       steps: [
         [
-          "11:00 · Velkommen",
+          "11.00 · Velkommen",
           "Kaffe, pølser og en rolig runde der hundene får hilse.",
           "hund-6",
         ],
         [
-          "11:30 · Prøv agility",
+          "11.30 · Prøv agility",
           "Instruktørene hjelper deg og hunden gjennom en enkel bane.",
           "hund-4",
         ],
         [
-          "13:30 · Lydighetsvisning",
+          "13.30 · Lydighetsvisning",
           "Medlemmene viser hva hundene deres har lært, og forteller hvordan.",
           "hund-3",
         ],
         [
-          "15:00 · Beste triks",
+          "15.00 · Beste triks",
           "Alle som vil, viser fram et triks. Publikum kårer vinneren.",
           "hund-5",
         ],
@@ -1089,7 +1089,7 @@ export const NATUR_B: InterestSeed[] = [
     opplevelse: {
       title: "Dyrk på balkongen",
       hostId: "u15",
-      when: "Ons 18:00",
+      when: "Ons 18.00",
       repeat: "Ukentlig",
       venue: "organisasjon",
       capacity: 10,
@@ -1164,7 +1164,7 @@ export const NATUR_B: InterestSeed[] = [
     arrangement: {
       title: "Plantebyttedagen",
       hostId: "u15",
-      when: "Søn 12:00",
+      when: "Søn 12.00",
       days: 1,
       venue: "organisasjon",
       organizer: "organisasjon",
@@ -1184,22 +1184,22 @@ export const NATUR_B: InterestSeed[] = [
       photos: ["hage-6", "hage-2"],
       steps: [
         [
-          "12:00 · Sett ut plantene",
+          "12.00 · Sett ut plantene",
           "Du legger det du har med på riktig bord og får en lapp å skrive navn på.",
           "hage-6",
         ],
         [
-          "12:30 · Byttingen starter",
+          "12.30 · Byttingen starter",
           "Alle går rundt, prater og bytter med hverandre.",
           "hage-5",
         ],
         [
-          "13:30 · Spør dyrkerne",
+          "13.30 · Spør dyrkerne",
           "Medlemmene svarer på spørsmål om frø, stell og hva som passer hvor.",
           "hage-1",
         ],
         [
-          "14:30 · Omvisning i hagen",
+          "14.30 · Omvisning i hagen",
           "Vi går en runde i parsellene og drivhuset før vi rydder.",
           "hage-3",
         ],

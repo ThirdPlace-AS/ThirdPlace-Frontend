@@ -61,10 +61,9 @@ composing hooks and components under `src/components/map/`.
   full-screen page. It fades in with the page top bar through `pageReveal`, is
   opaque and takes taps once `atPageTop` (both in `pageTarget.ts`), and tracks
   the snap itself because gorhom remounts a footer whose render callback
-  changes. An experience shows its join card (`ExperienceJoinBar`); a place its
-  chat (`PlaceChatBar`: the last message and "Bli med i samtalen" / "Åpne
-  samtalen"; guests get the sign-in prompt). Since 2026-11-10 a place's body
-  keeps its Samtalen section too, like an experience's.
+  changes. Experiences only: the join card (`ExperienceJoinBar`). A place has
+  no card since 2026-12-25 (founder: its chat shows once, in the page's
+  Samtalen section, on the map sheet and on `/place`; `PlaceChatBar` removed).
 - **Waiting sheet** (0384): the page sheet stays mounted while the map is
   focused, closed at index -1 in the portal, so a tap only animates it up
   (no mount and layout pass first). Closed, its body sits below the screen
@@ -160,12 +159,28 @@ composing hooks and components under `src/components/map/`.
   edge outside an experience's ink ring, which alone vanished on night maps
   (user 2026-11-11). The selection ring (`PIN_SELECTED_RING`) stays outside
   both. SoftMap draws the same with a shadow and padding.
-- Size: a full pin is 33 dp across with a 16 dp glyph (`PIN_SIZE`,
+- Size: a full pin is 26 dp across with a 12 dp glyph (`PIN_SIZE`,
   `PIN_GLYPH`). 0950 tried 15 dp, the basemap's own icon size; the user
-  put the old size back the same day (0956). The selection ring, the
+  put the old 33 dp back the same day (0956), then asked for «a lil
+  smaller» twice (29 dp in 0974, 26 dp in 0976). The selection ring, the
   title's offset (`PIN_TITLE_OFFSET`) and the room a pin needs to show
   (`REVEAL_BOX`) scale with it; the invisible tap
   target stays 48 dp.
+- Experiences are photo cards (user 2026-12-24, 0978): its first photo as
+  a rounded card with a white border and two dimmed cards fanned behind it,
+  its name under it in the same size and weight as every pin's name (user
+  2026-12-24, 0992); places keep the round pin. The cards are
+  composed at build time, one WebP per fixture experience
+  (`node scripts/build-map-cards.js`, Python PIL; rerun when fixture photos
+  or `EXP_CARD` change), registered as Mapbox images from
+  `src/fixtures/mapCards.ts` and drawn by the `point-card` SymbolLayer
+  with the glyph's reveal filter, so they fade like glyphs. `EXP_CARD`
+  in `pinStyle.ts` holds the sizes (64 × 53 dp, half size at city zoom)
+  and `pinReveal` rooms a card by them. The card's icon padding is 0: with
+  Mapbox's 2 dp the card met its own name's box and the name was dropped.
+  Selection draws `ring.webp` round the front card. An experience with no
+  card (made in Legg til) keeps the round pin. BLOCKED_CONTRACT_GAP: real
+  data needs a server-made thumbnail per experience.
 - No colour key on the map (user 2026-11-11); the detail sheet's type label
   carries the item's pin in its colour (`MiniPin` through `SheetHeader`'s
   `labelIcon`), and a long label shrinks a little (to 85 %) beside it.
@@ -233,12 +248,19 @@ composing hooks and components under `src/components/map/`.
     when zooming out. On the phone, Google without a search shows about 5–10
     named pins per screen, more on each zoom step; with a search the top
     results are pins and the rest small red dots.
-  - Here (`services/pinReveal.ts`, pure): experiences come first (user
-    2026-12-23: "Experiences should have the highest rank of the markers on
-    the map page"), then places, each group in the list order (`orderItems`);
-    `pinPriorities` turns that into the priority and the `rank` property
-    that decides title collisions, ties by id. A grouping, nothing scored
-    (0958).
+  - Here (`services/pinReveal.ts`, pure): pins come in four tiers (user
+    2026-12-24: "experiences at the top then places, organizations and then
+    business"; 0958 first put experiences first): every experience (an
+    Arrangement too), then city spaces (Byrom), organisations, businesses
+    (`pinTier`; a place of no known kind goes with the businesses). Inside
+    a tier all pins rank the same; the list order (`orderItems`) only says
+    who is tried first. `pinPriorities` turns tier and list order into the
+    priority and the `rank` property that decides title collisions, ties by
+    id. A grouping, nothing scored (0992). `buildReveal` places one tier on
+    every level before the next tier starts, and a lower tier's pin also
+    leaves room for an upper tier's pin that shows only at a later level
+    (checked at that level), so a business never holds the spot an
+    experience needs one step further in.
     `buildReveal` places pins greedily on half-zoom levels from 4 to 17 in
     world space (web mercator, 512 dp per tile, as Mapbox's zoom), each pin's
     room the pin plus its name below it (`REVEAL_BOX`: about 6.5 dp per
@@ -256,7 +278,9 @@ composing hooks and components under `src/components/map/`.
     shape. The level store (`createLevelStore`, moved from the cluster code:
     written on every camera frame, held 0.1 past each edge, `aim` for the
     app's own camera moves so the levels on the way are skipped, `release` on
-    a touch or at rest) renders `PinsSource` only when the level changes. The
+    a touch, `settle` at rest: the resting zoom's own level with no hold, so
+    a flight that skipped a frame past an edge cannot leave out pins the
+    results frame counted, 0974) renders `PinsSource` only when the level changes. The
     pins a change adds grow in over 250 ms (`motion.duration.pinReveal`), the
     ones it drops shrink out over 150 ms (`pinHide`), in the pop's twin layers
     picked by a `minLevel` range; titles fade by Mapbox's own symbol fade. A

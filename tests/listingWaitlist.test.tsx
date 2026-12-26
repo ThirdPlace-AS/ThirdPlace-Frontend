@@ -76,7 +76,14 @@ describe("Venteliste (PDF p18)", () => {
 
   it("Mine listings links a full listing to its Venteliste", () => {
     render(<MyListingsScreen />, { wrapper });
-    fireEvent.press(screen.getByText(`Venteliste (${waitlist.length})`));
+    // Business review 2026-12-25 (B-36): a «Venteliste · N venter» row with a
+    // chevron, no longer an underlined «Venteliste (N)» link.
+    expect(screen.getByText(`${waitlist.length} venter`)).toBeTruthy();
+    fireEvent.press(
+      screen.getByLabelText(
+        `Venteliste for ${listing.title}, ${waitlist.length} venter`,
+      ),
+    );
     expect(mockPush).toHaveBeenLastCalledWith("/my-listings/m1/waitlist");
   });
 });

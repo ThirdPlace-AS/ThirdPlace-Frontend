@@ -2,6 +2,7 @@
 // back, a small centred caption, share and save. Saving is an account action:
 // guests get the sign-in prompt. Back falls back to the map on a cold deep
 // link (goBackOr).
+import { router, type Href } from "expo-router";
 import { useState } from "react";
 import { Share, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -10,7 +11,10 @@ import { PAGE_BAR_ROW } from "@/components/experience/ExperiencePage";
 import { useGuestMode } from "@/components/map/hooks/useGuestMode";
 import { useMapSaved } from "@/components/map/hooks/useMapSaved";
 import { SignInPrompt } from "@/components/SignInPrompt";
+import { showToast } from "@/components/Toast";
+import { confirmToast } from "@/copy/confirm";
 import { BACK_ICON, HeartToggle, IconButton, Text } from "@/components/ui";
+import { placeIdOfKey, useOwnBusiness } from "@/components/place/PlacePage";
 import { goBackOr } from "@/lib/navigation";
 
 // One md IconButton (40): the right side has one more button than the left.
@@ -35,6 +39,8 @@ export function PageTopBar({
   const { isSaved, toggle } = useMapSaved();
   const [signIn, setSignIn] = useState(false);
   const saved = isSaved(savedKey);
+  // No bookmark of your own place (business review 2026-12-25, B-46).
+  const own = useOwnBusiness(placeIdOfKey(savedKey)) != null;
   return (
     <View
       className="flex-row items-center gap-1 border-b border-line bg-background px-2"
@@ -47,7 +53,7 @@ export function PageTopBar({
       />
       {/* Balances Del + Lagre on the right so the caption sits on the
           screen's centre line, not left of it. */}
-      <View style={{ width: CAPTION_BALANCE }} />
+      {own ? null : <View style={{ width: CAPTION_BALANCE }} />}
       <Text
         variant="caption"
         weight="semibold"
@@ -66,11 +72,30 @@ export function PageTopBar({
           void Share.share({ message: shareMessage }).catch(() => {})
         }
       />
-      <HeartToggle
-        selected={saved}
-        variant="ghost"
-        onToggle={() => (isGuest ? setSignIn(true) : toggle(savedKey))}
-      />
+      {/* Save is the bookmark everywhere (controls review 2026-12-24, item 43;
+          the heart is Sveip's like), and says so when it saves (item 47). */}
+      {own ? null : (
+        <HeartToggle
+          kind="bookmark"
+          selected={saved}
+          variant="ghost"
+          onToggle={() => {
+            if (isGuest) return setSignIn(true);
+            toggle(savedKey);
+            showToast(
+              saved
+                ? { title: "Fjernet fra Lagret", icon: "bookmark-outline" }
+                : {
+                    ...confirmToast.saved,
+                    action: {
+                      label: "Vis lagrede",
+                      onPress: () => router.push("/saved" as Href),
+                    },
+                  },
+            );
+          }}
+        />
+      )}
       <SignInPrompt
         visible={signIn}
         onClose={() => setSignIn(false)}

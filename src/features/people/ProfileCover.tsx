@@ -5,13 +5,11 @@
 // others see (0860). Pulling the page down past its top stretches the photo
 // (iOS bounce; Android has no negative scroll), not with Reduser bevegelse.
 import type { ImageProps } from "expo-image";
-import { LinearGradient } from "expo-linear-gradient";
 import type { ReactNode } from "react";
 import { Animated, View } from "react-native";
 
 import { LoadingImage, Pressable } from "@/components/ui";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
-import { media } from "@/theme";
 
 /** Full-width height; about 2.4 : 1 on a 360 dp phone. */
 export const COVER_HEIGHT = 150;
@@ -43,8 +41,9 @@ export function ProfileCover({
    *  profiles, 0871). */
   bottomRight?: ReactNode;
   /** How far the cover reaches up behind the status bar and the page's bar
-   *  (0873: «cover all the top section»); the photo grows by it and fades
-   *  dark at its top so white over it reads. */
+   *  (0873: «cover all the top section»); the photo grows by it. The dark
+   *  fade that keeps white over it readable is `CoverTopBar`'s, fixed under
+   *  the bar so it does not scroll away (design audit 2026-12-25). */
   topInset?: number;
   /** Your own empty band opens Rediger profil to pick a photo (0885). */
   onPressBand?: () => void;
@@ -106,21 +105,6 @@ export function ProfileCover({
           feedback="none"
           className="absolute inset-0"
           contentClassName="flex-1"
-        />
-      ) : null}
-      {source && topInset > 0 ? (
-        <LinearGradient
-          pointerEvents="none"
-          colors={media.coverTopFade}
-          locations={media.coverTopFadeAt}
-          style={{
-            position: "absolute",
-            top: 0,
-            left: 0,
-            right: 0,
-            // Past the page's bar, which sits in the inset (0885).
-            height: topInset + 32,
-          }}
         />
       ) : null}
       {topLeft ? (

@@ -163,7 +163,7 @@ export const KREATIVT_A: InterestSeed[] = [
     arrangement: {
       title: "Linsegjengens fotomaraton",
       hostId: "u65",
-      when: "Lør 10:00",
+      when: "Lør 10.00",
       days: 1,
       venue: "byrom",
       organizer: "organisasjon",
@@ -184,22 +184,22 @@ export const KREATIVT_A: InterestSeed[] = [
       photos: ["fotografi-1", "fotografi-2"],
       steps: [
         [
-          "10:00 · Start",
+          "10.00 · Start",
           "Du får de tre første temaene og går ut i byen.",
           "fotografi-5",
         ],
         [
-          "12:00 · Nye temaer",
+          "12.00 · Nye temaer",
           "Vi møtes igjen og får tre nye temaer.",
           "fotografi-1",
         ],
         [
-          "14:00 · Velg bildene",
+          "14.00 · Velg bildene",
           "Hver deltaker velger seks bilder, ett per tema.",
           "fotografi-2",
         ],
         [
-          "15:30 · Visning",
+          "15.30 · Visning",
           "Vi ser på alle bildene sammen på storskjerm.",
           "fotografi-3",
         ],
@@ -355,7 +355,7 @@ export const KREATIVT_A: InterestSeed[] = [
     opplevelse: {
       title: "Dreiekurs for nybegynnere",
       hostId: "u66",
-      when: "Ons 18:00",
+      when: "Ons 18.00",
       repeat: "Ukentlig",
       venue: "organisasjon",
       capacity: 8,
@@ -430,7 +430,7 @@ export const KREATIVT_A: InterestSeed[] = [
     arrangement: {
       title: "Glasurgjengens åpne verksted",
       hostId: "u66",
-      when: "Lør 11:00",
+      when: "Lør 11.00",
       days: 1,
       venue: "organisasjon",
       organizer: "organisasjon",
@@ -450,22 +450,22 @@ export const KREATIVT_A: InterestSeed[] = [
       photos: ["keramikk-4", "keramikk-1"],
       steps: [
         [
-          "11:00 · Dørene åpner",
+          "11.00 · Dørene åpner",
           "Medlemmene dreier mens du ser på.",
           "keramikk-2",
         ],
         [
-          "12:00 · Prøv selv",
+          "12.00 · Prøv selv",
           "Du får en klump leire og hjelp til å forme noe.",
           "keramikk-5",
         ],
         [
-          "13:00 · Salgsbordet",
+          "13.00 · Salgsbordet",
           "Kopper og skåler laget av medlemmene.",
           "keramikk-4",
         ],
         [
-          "13:30 · Ovnen",
+          "13.30 · Ovnen",
           "Torgeir viser fram ovnen og forteller om brenningen.",
           "keramikk-3",
         ],
@@ -670,7 +670,7 @@ export const KREATIVT_A: InterestSeed[] = [
     opplevelse: {
       title: "Lær å strikke",
       hostId: "u67",
-      when: "Man 18:00",
+      when: "Man 18.00",
       repeat: "Ukentlig",
       venue: "organisasjon",
       capacity: 10,
@@ -734,7 +734,7 @@ export const KREATIVT_A: InterestSeed[] = [
     arrangement: {
       title: "Maskenes garnbyttedag",
       hostId: "u67",
-      when: "Lør 11:00",
+      when: "Lør 11.00",
       days: 1,
       venue: "organisasjon",
       organizer: "organisasjon",
@@ -754,21 +754,21 @@ export const KREATIVT_A: InterestSeed[] = [
       photos: ["strikking-3", "strikking-2"],
       steps: [
         [
-          "11:00 · Legg fram garnet",
+          "11.00 · Legg fram garnet",
           "Alle legger garnet sitt på de store bordene.",
           "strikking-3",
         ],
         [
-          "11:30 · Bytt",
+          "11.30 · Bytt",
           "Ta det du trenger, og gi bort det du ikke bruker.",
           "strikking-5",
         ],
         [
-          "12:30 · Strikkehjelp",
+          "12.30 · Strikkehjelp",
           "Få hjelp med mønstre og masker ved eget bord.",
           "strikking-1",
         ],
-        ["13:30 · Vafler", "Vi avslutter med vafler og kaffe.", "strikking-2"],
+        ["13.30 · Vafler", "Vi avslutter med vafler og kaffe.", "strikking-2"],
       ],
       reviews: [
         [

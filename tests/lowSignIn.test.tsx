@@ -97,7 +97,7 @@ describe("buttons and links", () => {
 
   it("the provider buttons share the buttons' radius", () => {
     render(<SocialAuthButtons verb="Logg inn med" onContinue={() => {}} />);
-    const surfaces = screen.UNSAFE_queryAllByProps({ pressedScale: 0.99 });
+    const surfaces = screen.UNSAFE_queryAllByProps({ press: "control" });
     expect(surfaces.length).toBeGreaterThan(0);
     for (const s of surfaces) {
       expect(s.props.contentClassName).toContain("rounded-sm");
@@ -105,11 +105,11 @@ describe("buttons and links", () => {
     }
   });
 
-  it("text links have a 44 pt box and dim while pressed", () => {
+  it("text links have a 48 dp box and dim while pressed", () => {
     render(<Login />, { wrapper });
     for (const name of ["Glemt passord?", "Registrer deg"]) {
       const link = screen.getByRole("link", { name });
-      expect(StyleSheet.flatten(link.props.style).minHeight).toBe(44);
+      expect(StyleSheet.flatten(link.props.style).minHeight).toBe(48);
     }
     render(
       <TextLink onPress={() => {}}>

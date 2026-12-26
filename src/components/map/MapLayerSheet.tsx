@@ -1,8 +1,8 @@
 import { Image } from "expo-image";
 import { useState } from "react";
-import { View, type ImageSourcePropType } from "react-native";
+import { View } from "react-native";
 
-import { IconButton, Pressable, Text, Sheet } from "@/components/ui";
+import { IconButton, Pressable, Section, Text, Sheet } from "@/components/ui";
 import { env } from "@/lib/env";
 
 import {
@@ -13,9 +13,11 @@ import {
   type MapType,
 } from "./mapStyles";
 
-// Kartlag, laid out after the founder's reference (2026-11-07): a centred
-// title and preview tiles in a three-column grid, the name under each and a
-// pink ring on the one in use.
+import type { PhotoSource } from "@/fixtures/photoSource";
+// Kartlag, laid out after the founder's reference (2026-11-07): preview tiles
+// in a three-column grid, the name under each and a pink ring on the one in
+// use. The title sits left like every other sheet's (sheets review
+// 2026-12-24; the reference centred it).
 // - Karttype (founder, 2026-11-07): Standard, Satellitt, Terreng.
 // - Kartstil: Auto (follow the time of day) and the four times of day; ⓘ says
 //   what Auto does and credits the previews' map sources.
@@ -31,7 +33,7 @@ import {
 // bottom of the map layer modal"), the way the map's own ⓘ holds its credits. SoftMap (web, Expo Go) has no styles, so
 // a choice only changes the native map.
 
-const STYLE_PREVIEW: Record<MapStylePeriod | "auto", ImageSourcePropType> = {
+const STYLE_PREVIEW: Record<MapStylePeriod | "auto", PhotoSource> = {
   auto: require("../../../assets/map-styles/auto.webp"),
   dawn: require("../../../assets/map-styles/dawn.webp"),
   day: require("../../../assets/map-styles/day.webp"),
@@ -39,10 +41,7 @@ const STYLE_PREVIEW: Record<MapStylePeriod | "auto", ImageSourcePropType> = {
   night: require("../../../assets/map-styles/night.webp"),
 };
 
-const TYPE_PREVIEW: Record<
-  Exclude<MapType, "satellite">,
-  ImageSourcePropType
-> = {
+const TYPE_PREVIEW: Record<Exclude<MapType, "satellite">, PhotoSource> = {
   standard: require("../../../assets/map-styles/type-standard.webp"),
   terrain: require("../../../assets/map-styles/type-terrain.webp"),
 };
@@ -99,6 +98,11 @@ export function MapLayerSheet({
   };
   const tileWidth =
     width > 0 ? Math.floor((width - GAP * (COLUMNS - 1)) / COLUMNS) : 0;
+  // The pixels the floor leaves go into the gaps, so the third tile ends on
+  // the gutter like the first starts on it (sheets review 2026-12-24: the
+  // right edge sat off the left's). Whole or half pixels: the sum is exact.
+  const gap =
+    tileWidth > 0 ? (width - tileWidth * COLUMNS) / (COLUMNS - 1) : GAP;
   const satelliteUri = satellitePreviewUri(tileWidth);
 
   const typeTiles = MAP_TYPES.map((t) => ({
@@ -132,33 +136,39 @@ export function MapLayerSheet({
   ];
 
   return (
-    <Sheet visible={visible} onClose={close} title="Kartlag" centerTitle>
+    <Sheet visible={visible} onClose={close} title="Kartlag">
       <View
         testID="kartlag-body"
         className="gap-6"
-        onLayout={(e) => setWidth(Math.round(e.nativeEvent.layout.width))}
+        // Down, not to the nearest: a width rounded up made the tiles one
+        // pixel too wide for the row, and the third wrapped.
+        onLayout={(e) => setWidth(Math.floor(e.nativeEvent.layout.width))}
       >
-        <View className="gap-3">
-          <Text variant="title" accessibilityRole="header">
-            Karttype
-          </Text>
-          <TileGrid label="Karttype" tiles={typeTiles} tileWidth={tileWidth} />
-        </View>
+        <Section title="Karttype">
+          <TileGrid
+            label="Karttype"
+            tiles={typeTiles}
+            tileWidth={tileWidth}
+            gap={gap}
+          />
+        </Section>
 
-        <View className="gap-3">
-          <View className="flex-row items-center gap-2">
-            <Text variant="title" accessibilityRole="header">
-              Kartstil
-            </Text>
+        <Section
+          title="Kartstil"
+          trailing={
             <IconButton
               icon="information-circle-outline"
               label={info ? "Skjul forklaringen" : "Om kartstilene og kildene"}
               size="sm"
               variant="ghost"
               selected={info}
+              // The row keeps the heading's height, so Kartstil sits as far
+              // above its tiles as Karttype does above its own.
+              className="-my-2"
               onPress={() => setInfo((v) => !v)}
             />
-          </View>
+          }
+        >
           {info ? (
             <View className="gap-1">
               <Text variant="caption" tone="muted">
@@ -174,8 +184,13 @@ export function MapLayerSheet({
               </Text>
             </View>
           ) : null}
-          <TileGrid label="Kartstil" tiles={styleTiles} tileWidth={tileWidth} />
-        </View>
+          <TileGrid
+            label="Kartstil"
+            tiles={styleTiles}
+            tileWidth={tileWidth}
+            gap={gap}
+          />
+        </Section>
       </View>
     </Sheet>
   );
@@ -184,7 +199,7 @@ export function MapLayerSheet({
 type Tile = {
   key: string;
   label: string;
-  image: ImageSourcePropType | null;
+  image: PhotoSource | null;
   selected: boolean;
   onPress: () => void;
 };
@@ -193,17 +208,20 @@ function TileGrid({
   label,
   tiles,
   tileWidth,
+  gap,
 }: {
   label: string;
   tiles: Tile[];
   tileWidth: number;
+  /** Across and down alike. */
+  gap: number;
 }) {
   return (
     <View
       accessibilityRole="radiogroup"
       accessibilityLabel={label}
       className="flex-row flex-wrap"
-      style={{ gap: GAP }}
+      style={{ gap }}
     >
       {tileWidth > 0
         ? tiles.map((t) => (
@@ -229,7 +247,7 @@ function StyleTile({
   onPress,
 }: {
   label: string;
-  image: ImageSourcePropType | null;
+  image: PhotoSource | null;
   selected: boolean;
   width: number;
   onPress: () => void;
@@ -240,7 +258,6 @@ function StyleTile({
       accessibilityState={{ checked: selected }}
       accessibilityLabel={label}
       onPress={onPress}
-      pressedScale={0.97}
       style={{ width }}
       contentClassName="gap-2"
     >

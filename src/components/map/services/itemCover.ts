@@ -1,16 +1,16 @@
 // Bundled demo photo for a discovery item (browse cards). Fixture art only —
 // no media contract. Returns undefined when the item has no photo, so the
 // card can fall back to its placeholder.
-import type { ImageSourcePropType } from "react-native";
 
 import { experienceById, groupById, placeById } from "@/fixtures";
 import { coverForPlace, libImage, photosForPlace } from "@/fixtures/images";
 
 import type { DiscoveryItem } from "../types/mapPresentation";
 
+import type { PhotoSource } from "@/fixtures/photoSource";
 export function coverForItem(
   item: Pick<DiscoveryItem, "kind" | "id">,
-): ImageSourcePropType | undefined {
+): PhotoSource | undefined {
   switch (item.kind) {
     case "place": {
       const p = placeById(item.id);
@@ -31,7 +31,7 @@ export function coverForItem(
  * item since 2026-11-06). Empty when there is none. */
 export function photosForItem(
   item: Pick<DiscoveryItem, "kind" | "id">,
-): ImageSourcePropType[] {
+): PhotoSource[] {
   switch (item.kind) {
     case "experience":
       return experienceById(item.id)?.photos ?? [];

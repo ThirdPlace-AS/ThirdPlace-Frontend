@@ -9,6 +9,7 @@ import { View } from "react-native";
 
 import { haptics } from "@/lib/haptics";
 
+import { CheckboxMark, RadioMark } from "./CheckboxMark";
 import { Icon, type IconName } from "./Icon";
 import { Pressable } from "./Pressable";
 import { Text, useTitleWrap, type TextTone } from "./Text";
@@ -36,6 +37,7 @@ export function MetaRow({
       />
       <Text
         variant={media ? "label" : "caption"}
+        weight={media ? "medium" : undefined}
         tone={media ? "onMedia" : "ink"}
         numberOfLines={numberOfLines}
         className="flex-1"
@@ -46,10 +48,14 @@ export function MetaRow({
   );
 }
 
-export type ListRowVariant = "plain" | "card";
+// "sheet": a row inside a <Sheet>, which already pads to the gutter, so the
+// row adds no side padding of its own and keeps the 44 pt target (sheets
+// review 2026-12-24: plain rows sat 32 in under a title at 16).
+export type ListRowVariant = "plain" | "card" | "sheet";
 
 export function ListRow({
   title,
+  titleLines,
   subtitle,
   subtitleTone = "muted",
   leading,
@@ -64,8 +70,13 @@ export function ListRow({
   danger = false,
   accessibilityLabel,
   accessibilityHint,
+  selected,
+  selection = "radio",
 }: {
   title: string;
+  /** Lines the title may wrap to before it is cut (default one, two with
+   *  large text). For a list of long names, such as Innsendinger's. */
+  titleLines?: number;
   subtitle?: string;
   subtitleTone?: TextTone;
   /** Custom leading node, e.g. <Avatar />. */
@@ -90,13 +101,27 @@ export function ListRow({
   danger?: boolean;
   accessibilityLabel?: string;
   accessibilityHint?: string;
+  /** A pick-one or pick-many row: draws the mark at the end and reads as a
+   *  radio or checkbox. Leave unset for a plain row. */
+  selected?: boolean;
+  selection?: "radio" | "check";
 }) {
-  const showChevron = chevron ?? !!onPress;
-  const titleWrap = useTitleWrap();
+  const picking = selected !== undefined;
+  const showChevron = chevron ?? (!!onPress && !picking);
+  const textWrap = useTitleWrap();
+  const titleWrap =
+    titleLines && titleLines > (textWrap.numberOfLines ?? 1)
+      ? {
+          numberOfLines: titleLines,
+          android_hyphenationFrequency: "normal" as const,
+        }
+      : textWrap;
   const shell =
     variant === "card"
       ? "flex-row items-center gap-3 rounded-md border border-line bg-surface p-3"
-      : "flex-row items-center gap-3 px-gutter py-3";
+      : variant === "sheet"
+        ? "min-h-target flex-row items-center gap-3 py-3"
+        : "flex-row items-center gap-3 px-gutter py-3";
   const body = (
     <>
       {leading ??
@@ -126,11 +151,22 @@ export function ListRow({
         ) : null}
       </View>
       {value ? (
-        <Text variant="caption" tone="muted">
+        <Text variant="label" weight="regular" tone="muted">
           {value}
         </Text>
       ) : null}
-      {trailing}
+      {/* A one-line row centres its trailing node on the title: a Badge
+          (self-start, so it never stretches in a column) sat at the top
+          of a row whose photo is taller than the title (fix-all
+          2026-12-25). With a subtitle it stays by the title's line. */}
+      {trailing && !subtitle ? <View>{trailing}</View> : trailing}
+      {picking ? (
+        selection === "check" ? (
+          <CheckboxMark checked={!!selected} />
+        ) : (
+          <RadioMark checked={!!selected} />
+        )
+      ) : null}
       {showChevron ? (
         <Icon name="chevron-forward" size="md" tone="muted" />
       ) : null}
@@ -151,8 +187,17 @@ export function ListRow({
           : undefined
       }
       delayLongPress={320}
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel ?? title}
+      accessibilityRole={
+        picking ? (selection === "check" ? "checkbox" : "radio") : "button"
+      }
+      accessibilityState={picking ? { checked: !!selected } : undefined}
+      // The label replaces the row's own text for a screen reader, so it
+      // carries the subtitle and value too (TalkBack walk 2026-12-24: the
+      // title alone left «Kontoinformasjon», «Når plass åpner seg» unsaid).
+      accessibilityLabel={
+        accessibilityLabel ??
+        [title, subtitle, value].filter(Boolean).join(", ")
+      }
       accessibilityHint={accessibilityHint}
       accessibilityActions={
         onLongPress ? [{ name: "longpress", label: longPressLabel }] : undefined
@@ -167,7 +212,7 @@ export function ListRow({
       // A full-width row pressed to 99 % moved a few pixels: it tints
       // instead; a card still scales (HIG review DS-18).
       feedback={variant === "card" ? "scale" : "fill"}
-      pressedScale={0.98}
+      press="card"
       contentClassName={shell}
     >
       {body}

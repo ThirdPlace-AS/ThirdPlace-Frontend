@@ -83,7 +83,7 @@ describe("item types", () => {
   });
 
   it("label every map item with its kind and area", () => {
-    // "Lør 10:00" is a weekday label only from Sunday to Thursday (0559).
+    // "Lør 10.00" is a weekday label only from Sunday to Thursday (0559).
     jest.useFakeTimers({ now: comingWednesdayNoon() });
     const r = resultForMode({
       mode: "explore",
@@ -96,7 +96,7 @@ describe("item types", () => {
       expect(i.subtitle.startsWith(`${i.typeLabel} · ${i.area} · `)).toBe(true);
     }
     const fest = r.items.find((i) => i.id === "e-klatring-arr")!;
-    expect(fest.subtitle).toBe("Klatring · Festival · Kolsås · Lør 10:00");
+    expect(fest.subtitle).toBe("Klatring · Festival · Kolsås · Lør 10.00");
   });
 
   it("names an experience by its activity (2026-11-09)", () => {
@@ -238,7 +238,10 @@ describe("search", () => {
     );
     expect(g.groups.map((r) => r.id)).toContain("g-klatring");
     const gym = g.places.find((r) => r.id === "p-klatring-b")!;
-    expect(gym.subtitle).toMatch(/^Buldresenter · Lillestrøm · ★ \d,\d$/);
+    // Each row says how far away it is (controls review 2026-12-24, item 40).
+    expect(gym.subtitle).toMatch(
+      /^Buldresenter · Lillestrøm · [\d,]+ k?m · ★ \d,\d$/,
+    );
     expect(g.groups.find((r) => r.id === "g-klatring")!.subtitle).toBe(
       "Gruppe · 46 medlemmer",
     );

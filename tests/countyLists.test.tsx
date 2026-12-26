@@ -46,6 +46,7 @@ import {
   places,
 } from "@/fixtures";
 import { distanceMeters } from "@/lib/distance";
+import { isFull } from "@/lib/going";
 import { resetOrigin, setOriginArea, type Origin } from "@/lib/origin";
 
 const METRICS = {
@@ -78,6 +79,15 @@ const ascending = (xs: number[]) =>
   xs.every((x, i) => i === 0 || xs[i - 1]! <= x);
 const descending = (xs: number[]) =>
   xs.every((x, i) => i === 0 || xs[i - 1]! >= x);
+// Full experiences come after the open items (user 2026-12-26); each part
+// keeps the list's own order. Checks the split and returns both parts.
+const parts = <T extends { full?: boolean }>(items: readonly T[]): T[][] => {
+  const cut = items.findIndex((i) => i.full);
+  const open = cut < 0 ? [...items] : items.slice(0, cut);
+  const full = cut < 0 ? [] : items.slice(cut);
+  expect(full.every((i) => i.full)).toBe(true);
+  return [open, full];
+};
 
 describe("the list order", () => {
   it("is nearest first, places and experiences mixed", () => {
@@ -85,7 +95,8 @@ describe("the list order", () => {
     const items = listFrom(o);
     for (const i of items)
       expect(i.distanceM).toBeCloseTo(distanceMeters(o.coord, i.coord), 6);
-    expect(ascending(items.map((i) => i.distanceM!))).toBe(true);
+    for (const part of parts(items))
+      expect(ascending(part.map((i) => i.distanceM!))).toBe(true);
     // Mixed, not places first: an experience comes before the last place.
     const kinds = items.map((i) => i.kind);
     expect(kinds.indexOf("experience")).toBeLessThan(
@@ -108,13 +119,15 @@ describe("the list order", () => {
       filters: DEFAULT_FILTERS,
       origin: at("Grünerløkka"),
     }).items;
-    const n = items.map((i) => i.reviewCount ?? 0);
-    expect(descending(n)).toBe(true);
-    for (let k = 1; k < items.length; k++)
-      if (n[k] === n[k - 1])
-        expect(items[k - 1]!.distanceM!).toBeLessThanOrEqual(
-          items[k]!.distanceM!,
-        );
+    for (const part of parts(items)) {
+      const n = part.map((i) => i.reviewCount ?? 0);
+      expect(descending(n)).toBe(true);
+      for (let k = 1; k < part.length; k++)
+        if (n[k] === n[k - 1])
+          expect(part[k - 1]!.distanceM!).toBeLessThanOrEqual(
+            part[k]!.distanceM!,
+          );
+    }
   });
 
   it("a chosen rating sort wins over distance and Trending", () => {
@@ -127,11 +140,13 @@ describe("the list order", () => {
         filters: { ...DEFAULT_FILTERS, ratingSort: "best" },
         origin: at("Grünerløkka"),
       }).items;
-      expect(descending(best.map((i) => i.rating ?? 0))).toBe(true);
+      for (const part of parts(best))
+        expect(descending(part.map((i) => i.rating ?? 0))).toBe(true);
       expect(new Set(best.map((i) => i.kind)).size).toBe(2);
     }
     const most = listFrom(at("Grünerløkka"), { ratingSort: "most" });
-    expect(descending(most.map((i) => i.reviewCount ?? 0))).toBe(true);
+    for (const part of parts(most))
+      expect(descending(part.map((i) => i.reviewCount ?? 0))).toBe(true);
   });
 
   it("keeps the input order on equal keys", () => {
@@ -159,7 +174,10 @@ describe("the list order", () => {
       filters: DEFAULT_FILTERS,
       origin: o,
     }).items;
-    expect(ascending(live.map((i) => i.distanceM!))).toBe(true);
+    // Live keeps waitlisted experiences, so a full one that runs now is
+    // listed too, after the open ones (1094); each part nearest first.
+    for (const part of parts(live))
+      expect(ascending(part.map((i) => i.distanceM!))).toBe(true);
     const savedIds = ["place:p1", "place:p-klatring-r", "experience:e1"];
     const saved = resultForMode({
       mode: "saved",
@@ -279,8 +297,14 @@ describe("Sveip decks", () => {
         placesTab
           ? placeById(id)!.coord
           : experienceById(id)!.meetingPoint.coord;
-      const d = deck.map((c) => distanceMeters(o.coord, coordOf(c.id)));
-      expect(ascending(d)).toBe(true);
+      // Full experiences last (user 2026-12-26), each part nearest first.
+      const full = (id: string) => !placesTab && isFull(experienceById(id)!);
+      for (const part of parts(
+        deck.map((c) => ({ id: c.id, full: full(c.id) })),
+      ))
+        expect(
+          ascending(part.map((c) => distanceMeters(o.coord, coordOf(c.id)))),
+        ).toBe(true);
       expect(deck).toHaveLength(
         placesTab
           ? applyFilters(places, "", DEFAULT_FILTERS, o).length

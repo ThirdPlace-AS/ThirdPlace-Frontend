@@ -2,9 +2,14 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
 
-import { Icon, Text, Pressable as UIPressable, Button } from "@/components/ui";
+import {
+  Button,
+  Card,
+  Icon,
+  Text,
+  Pressable as UIPressable,
+} from "@/components/ui";
 import { CancelSheet } from "@/components/actions/ActionSheets";
-import { Card } from "@/components/Card";
 import {
   attendeesForExperience,
   experienceById,
@@ -50,13 +55,13 @@ export function HostContent({ id, push }: { id: string; push: PushFn }) {
       </View>
 
       <UIPressable
-        pressedScale={0.99}
+        press="card"
         accessibilityRole="button"
         // The host sees every guest (the public list names only those who
         // opted in, Phase 16).
         onPress={() => push({ kind: "guests", id: exp.id })}
       >
-        <Card>
+        <Card padding="compact">
           <View className="flex-row items-center justify-between">
             <View className="flex-row items-center gap-2">
               <Icon name="people-outline" size="md" tone="ink" />
@@ -72,26 +77,29 @@ export function HostContent({ id, push }: { id: string; push: PushFn }) {
       {/* Host actions (PDF p6): Rediger opens the Add flow; Avlys confirms in
           a sheet first. The earlier "Marker som fullført" / "Gjenåpne"
           controls were invented and are removed. */}
-      <View className="gap-3">
-        <Button
-          label="Rediger"
-          variant="secondary"
-          onPress={() =>
-            router.navigate({
-              pathname: "/add",
-              params: { edit: exp.id, at: String(Date.now()) },
-            })
-          }
-        />
+      <Button
+        label="Rediger"
+        variant="secondary"
+        onPress={() =>
+          router.navigate({
+            pathname: "/add",
+            params: { edit: exp.id, at: String(Date.now()) },
+          })
+        }
+      />
 
-        {status === "cancelled" ? null : (
+      {/* Avlys reads as the destructive one, set apart from Rediger
+          (controls review 2026-12-24 item 61); the sheet still asks first.
+          16 above and below the line (sheets review 2026-12-24: 28 / 16). */}
+      {status === "cancelled" ? null : (
+        <View className="border-t border-line pt-4">
           <Button
             label="Avlys"
-            variant="secondary"
+            variant="danger"
             onPress={() => setCancelOpen(true)}
           />
-        )}
-      </View>
+        </View>
+      )}
       {cancelOpen ? (
         <CancelSheet
           title={exp.title}

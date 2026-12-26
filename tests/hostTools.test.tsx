@@ -107,14 +107,19 @@ describe("Start fra en tidligere opplevelse", () => {
   });
 
   it("the first Opplevelse step fills in from the picked one", () => {
+    // One Profil lists as Arrangert (e1 is Deltok since the phone walk
+    // 2026-12-24: Maria hosts it).
+    const hosted = experienceById("e6")!;
     render(<AddWizard />, { wrapper });
     fireEvent.press(screen.getByText("Opplevelse"));
     fireEvent.press(screen.getByText("Start fra en tidligere opplevelse"));
     fireEvent.press(
-      screen.getByLabelText(`${e1.title}, ${e1.category}, ${e1.when}`),
+      screen.getByLabelText(
+        `${hosted.title}, ${hosted.category}, ${hosted.when}`,
+      ),
     );
-    expect(screen.getByDisplayValue(e1.title)).toBeTruthy();
-    expect(screen.getByDisplayValue(e1.about)).toBeTruthy();
+    expect(screen.getByDisplayValue(hosted.title)).toBeTruthy();
+    expect(screen.getByDisplayValue(hosted.about)).toBeTruthy();
     // Filled in: the offer steps aside.
     expect(screen.queryByText("Start fra en tidligere opplevelse")).toBeNull();
   });

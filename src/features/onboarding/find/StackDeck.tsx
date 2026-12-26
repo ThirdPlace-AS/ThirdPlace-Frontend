@@ -49,9 +49,9 @@ import {
 } from "@/components/swipe/deckLogic";
 import {
   Icon,
-  LINK_SLOP,
   Pressable,
   Text,
+  TextLink,
   type IconName,
 } from "@/components/ui";
 import { areaFor, type MockPlace } from "@/fixtures";
@@ -85,16 +85,12 @@ const ACTIVATE_PX = 6;
 const VEIL_NEXT = 0.55;
 const VEIL_BACK = 0.75;
 // The name's backing fades in from the photo instead of a hard-edged band.
-const WORDS_FADE = [
-  "rgba(0,0,0,0)",
-  "rgba(0,0,0,0.45)",
-  "rgba(0,0,0,0.75)",
-] as const;
+const WORDS_FADE = media.nameFoot;
 // Each action takes the same column, so the three sit evenly and centred
 // whatever their labels' widths; the discs share one centre line.
 const ACTION_COL = 88;
-// The prototype's discs: ~60 pt, the middle one ~48, glyphs ~28 and ~24 on
-// an opaque disc in both themes (parity audit 2026-12-13 M11).
+// The prototype's discs: ~60 pt, the middle one ~48, on an opaque disc in
+// both themes (parity audit 2026-12-13 M11); glyphs 32 and 24 from the scale.
 const DISC_XL = 60;
 const DISC_LG = 48;
 const FLY_EASE = Easing.bezier(0.3333, 0.2222, 0.6667, 0.5556);
@@ -333,7 +329,7 @@ function Card({
               <View
                 key={k}
                 style={{ width: 8, height: 4 }}
-                className={`rounded-full ${n === Math.min(photo, photos.length - 1) ? "bg-white" : "bg-white/30"}`}
+                className={`rounded-full ${n === Math.min(photo, photos.length - 1) ? "bg-onMedia" : "bg-onMedia/50"}`}
               />
             ))}
           </Animated.View>
@@ -391,7 +387,12 @@ function Card({
                     borderColor: media.hairlineStrong,
                   }}
                 >
-                  <Text variant="label" tone="onMedia" numberOfLines={1}>
+                  <Text
+                    variant="label"
+                    weight="medium"
+                    tone="onMedia"
+                    numberOfLines={1}
+                  >
                     {v}
                   </Text>
                 </View>
@@ -407,7 +408,7 @@ function Card({
   );
 }
 
-const PILLS_FADE = ["rgba(0,0,0,0.3)", "rgba(0,0,0,0)"] as const;
+const PILLS_FADE = media.topFade;
 const PILLS_FADE_H = 48;
 /** At most this many vibe chips under the name (one row, as on Sveip). */
 const VIBES = 3;
@@ -451,13 +452,13 @@ function Disc({
           className="items-center justify-center rounded-full"
           style={{ width: d, height: d, backgroundColor: media.disc }}
         >
-          <View
-            style={
-              size === "xl" ? { transform: [{ scale: 28 / 24 }] } : undefined
-            }
-          >
-            <Icon name={icon} size="lg" tone={tone ?? "onMedia"} />
-          </View>
+          {/* Sizes from the icon scale (design audit 2026-12-25): xl on the
+              big disc, lg on the middle one, not a 28 pt rescale. */}
+          <Icon
+            name={icon}
+            size={size === "xl" ? "xl" : "lg"}
+            tone={tone ?? "onMedia"}
+          />
         </View>
       </View>
       <View accessible={false} importantForAccessibility="no-hide-descendants">
@@ -491,7 +492,7 @@ function nameFit(name: string, room: number) {
 }
 
 /** The end of the stack: every card fanned out on a grey panel with its kind,
- *  name and mark (skipped ones dimmed, no mark), and an underlined way back
+ *  name and mark (skipped ones dimmed, no mark), and a text-link way back
  *  to the top (prototype v69; audit 2026-12-09 a20). */
 function StackEnd({
   items,
@@ -602,16 +603,9 @@ function StackEnd({
               : "Se dem igjen, eller gå videre." /* [F] */
           }
         </Text>
-        <Pressable
-          accessibilityRole="button"
-          hitSlop={LINK_SLOP}
-          onPress={onAgain}
-          className="min-h-12 justify-center"
-        >
-          <Text variant="label" weight="semibold" className="underline">
-            Se kortene igjen
-          </Text>
-        </Pressable>
+        <TextLink accessibilityRole="button" onPress={onAgain}>
+          <Text variant="label">Se kortene igjen</Text>
+        </TextLink>
       </View>
     </View>
   );

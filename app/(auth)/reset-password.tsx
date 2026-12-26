@@ -1,5 +1,10 @@
 import { useRef, useState } from "react";
-import { AccessibilityInfo, ScrollView, TextInput, View } from "react-native";
+import {
+  AccessibilityInfo,
+  ScrollView,
+  View,
+  type TextInputInstance,
+} from "react-native";
 
 import {
   Button,
@@ -7,8 +12,8 @@ import {
   KeyboardAvoider,
   pageBody,
   Screen,
+  TitleBlock,
 } from "@/components/ui";
-import { ScreenHeader } from "@/components/ScreenHeader";
 import { showToast } from "@/components/Toast";
 import { confirmToast } from "@/copy/confirm";
 import { resetTo } from "@/lib/navigation";
@@ -26,7 +31,7 @@ export default function ResetPassword() {
   const [pw, setPw] = useState("");
   const [again, setAgain] = useState("");
   const [tried, setTried] = useState(false);
-  const againRef = useRef<TextInput>(null);
+  const againRef = useRef<TextInputInstance>(null);
   const shortErr = tried && pw.length < PW_MIN ? PW_SHORT : undefined;
   const diffErr =
     (tried || again.length > 0) && again !== pw ? PW_DIFF : undefined;
@@ -50,10 +55,12 @@ export default function ResetPassword() {
           contentContainerClassName={pageBody.sections}
           keyboardShouldPersistTaps="handled"
         >
-          <ScreenHeader
+          <TitleBlock
+            // The sign-in pages' one title size (layout review 2026-12-24).
+            size="display"
             title="Lag nytt passord"
             subtitle="Velg et sterkt passord du ikke bruker andre steder."
-            showBack
+            back
           />
           <View className="gap-4">
             <Input

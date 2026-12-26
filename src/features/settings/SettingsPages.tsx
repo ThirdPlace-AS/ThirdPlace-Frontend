@@ -6,26 +6,36 @@
 // session, preference, consent or support backend). Confirmations go back,
 // then toast in product voice.
 import { router, type Href } from "expo-router";
-import { useState } from "react";
-import { Linking, View } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import {
+  AccessibilityInfo,
+  Linking,
+  View,
+  type TextInputInstance,
+} from "react-native";
 
 import { DiscardChangesSheet } from "@/components/DiscardChangesSheet";
 import { showToast, showToastAfterSheet } from "@/components/Toast";
+import { businessAvatar } from "@/components/AccountSwitcher";
 import {
+  Avatar,
+  Button,
+  Card,
+  Chip,
+  EmptyState,
+  Field,
+  FormPage,
+  type IconName,
+  Input,
   LINK_SLOP,
   LINK_TARGET,
-  FormPage,
-  Icon,
+  ListRow,
   Page,
   Pressable as UIPressable,
-  RadioMark,
   Section,
   Sheet,
+  SheetActions,
   Text,
-  type IconName,
-  Button,
-  Chip,
-  Input,
 } from "@/components/ui";
 import { confirmToast } from "@/copy";
 import { useBusinessAccount } from "@/lib/ownedBusinesses";
@@ -37,10 +47,11 @@ import {
 import {
   phoneError,
   setAccountContact,
+  signInEmail,
   useAccountContact,
 } from "@/lib/accountContact";
 import { emailError } from "@/lib/emailShape";
-import { useMyProfile } from "@/lib/myProfile";
+import { photoSource, useMyProfile } from "@/lib/myProfile";
 import { useConfirmLeave } from "@/lib/useConfirmLeave";
 import { setA11yPrefs, useA11yPrefs } from "@/lib/a11yPrefs";
 import { setBlocked, useBlocked } from "@/lib/blocked";
@@ -54,6 +65,7 @@ import {
 } from "@/lib/notificationPrefs";
 import { signOut } from "@/lib/signOut";
 
+import { setForgotEmail } from "./forgotEmail";
 import {
   NavRow,
   SettingsCard,
@@ -74,55 +86,28 @@ function Session({
   /** Other devices (PDF p19): "Logg ut". This device has none. */
   onSignOut?: () => void;
 }) {
+  // A row of the sessions' one grouped card (design audit 2026-12-25: a
+  // card per device, where the other settings lists are one card); the
+  // device's action is a small button at its end, not a text link.
   return (
-    <View className="flex-row items-center gap-3 rounded-md border border-line bg-surface p-3">
-      <Icon name={icon} size="md" tone="ink" />
-      <View className="flex-1">
-        <Text variant="label" weight="semibold">
-          {name}
-        </Text>
-        <Text variant="caption" tone="muted">
-          {meta}
-        </Text>
-      </View>
-      {onSignOut ? (
-        <UIPressable
-          accessibilityRole="button"
-          accessibilityLabel={`Logg ut ${name}`}
-          onPress={onSignOut}
-          hitSlop={LINK_SLOP}
-        >
-          <Text variant="label" weight="semibold">
-            Logg ut
-          </Text>
-        </UIPressable>
-      ) : null}
-    </View>
-  );
-}
-
-// Passord on Kontoinformasjon (PDF p19): "•••••••• · Endre", drawn like the
-// fields above it.
-function PasswordRow() {
-  return (
-    <View className="gap-2">
-      <Text variant="label" weight="semibold">
-        Passord
-      </Text>
-      <UIPressable
-        accessibilityRole="button"
-        accessibilityLabel="Passord. Endre"
-        onPress={() => router.push("/settings/password" as Href)}
-        pressedScale={0.99}
-        contentClassName="min-h-12 flex-row items-center gap-2 rounded-md border border-line bg-surface px-3"
-      >
-        <Text variant="body" className="flex-1" numberOfLines={1}>
-          {"•".repeat(8)}
-        </Text>
-        <Text variant="label" weight="semibold">
-          Endre
-        </Text>
-      </UIPressable>
+    <View className="border-b border-line">
+      <ListRow
+        icon={icon}
+        title={name}
+        subtitle={meta}
+        trailing={
+          onSignOut ? (
+            <Button
+              label="Logg ut"
+              size="sm"
+              variant="secondary"
+              fullWidth={false}
+              accessibilityLabel={`Logg ut ${name}`}
+              onPress={onSignOut}
+            />
+          ) : undefined
+        }
+      />
     </View>
   );
 }
@@ -153,43 +138,9 @@ const SESSIONS: DeviceSession[] = [
   },
 ];
 
-function LinkRow({
-  icon,
-  label,
-  href,
-  value,
-}: {
-  icon: IconName;
-  label: string;
-  href: Href;
-  /** The setting's state before the chevron («På», «Av»). */
-  value?: string;
-}) {
-  return (
-    <UIPressable
-      accessibilityRole="button"
-      accessibilityLabel={value ? `${label}, ${value}` : undefined}
-      onPress={() => router.push(href)}
-      contentClassName="flex-row items-center gap-3 rounded-md border border-line bg-surface p-3"
-      pressedScale={0.99}
-    >
-      <Icon name={icon} size="md" tone="ink" />
-      <Text variant="label" weight="semibold" className="flex-1">
-        {label}
-      </Text>
-      {value ? (
-        <Text variant="label" weight="regular" tone="muted">
-          {value}
-        </Text>
-      ) : null}
-      <Icon name="chevron-forward" size="sm" tone="muted" />
-    </UIPressable>
-  );
-}
-
 // Kontoinformasjon (PDF p19): E-post, Telefon, Passord, Aktive økter.
 // HIG review Low (0856): «Lagre endringer» turns on once E-post or Telefon
-// has changed (ACCOUNT-03), and Slett konto has a link at the foot of the
+// has changed (ACCOUNT-03), and Slett konto has a row at the foot of the
 // page, where account actions are looked for (ACCOUNT-02; Personvern keeps
 // its row too). Whole-app review 2026-12-19 (Profil #7): the two fields are
 // a draft over src/lib/accountContact.ts, which Lagre writes; the address
@@ -204,6 +155,11 @@ export function AccountScreen() {
   const leave = useConfirmLeave(changed);
   const [sessions, setSessions] = useState(SESSIONS);
   const [signOutOthers, setSignOutOthers] = useState(false);
+  // One device's Logg ut asks first, as «Logg ut alle andre enheter» does
+  // (controls review 2026-12-24, item 104).
+  // The device stays named while the sheet slides away.
+  const [oneDevice, setOneDevice] = useState<DeviceSession | null>(null);
+  const [askOne, setAskOne] = useState(false);
   const others = sessions.filter((s) => !s.current);
   const twoFactor = useTwoFactor();
   return (
@@ -243,38 +199,52 @@ export function AccountScreen() {
         onChangeText={setPhone}
         error={tried ? phoneError(phone) || undefined : undefined}
       />
-      <PasswordRow />
-      <LinkRow
-        icon="shield-checkmark-outline"
-        label="Totrinnsbekreftelse"
-        href="/two-factor"
-        value={twoFactor ? "På" : "Av"}
-      />
-      <LinkRow
-        icon="id-card-outline"
-        label="Aldersverifisering"
-        href="/age-verification"
-      />
+      {/* One card of settings rows (audit P9: three hand-drawn boxes, the
+          password one drawn like a field it was not). PDF p19 «•••••••• ·
+          Endre» keeps its word as the row's value. */}
+      <SettingsCard>
+        <NavRow
+          icon="lock-closed-outline"
+          label="Passord"
+          value="Endre"
+          onPress={() => router.push("/settings/password" as Href)}
+        />
+        <NavRow
+          icon="shield-checkmark-outline"
+          label="Totrinnsbekreftelse"
+          value={twoFactor ? "På" : "Av"}
+          onPress={() => router.push("/two-factor" as Href)}
+        />
+        <NavRow
+          icon="id-card-outline"
+          label="Aldersverifisering"
+          onPress={() => router.push("/age-verification" as Href)}
+        />
+      </SettingsCard>
       <Section title="Aktive økter" className="pt-2">
-        {sessions.map((s) => (
-          <Session
-            key={s.id}
-            icon={s.icon}
-            name={s.name}
-            meta={s.meta}
-            onSignOut={
-              s.current
-                ? undefined
-                : () => {
-                    setSessions((list) => list.filter((x) => x.id !== s.id));
-                    showToast(confirmToast.sessionSignedOut);
-                  }
-            }
-          />
-        ))}
+        <SettingsCard>
+          {sessions.map((s) => (
+            <Session
+              key={s.id}
+              icon={s.icon}
+              name={s.name}
+              meta={s.meta}
+              onSignOut={
+                s.current
+                  ? undefined
+                  : () => {
+                      setOneDevice(s);
+                      setAskOne(true);
+                    }
+              }
+            />
+          ))}
+        </SettingsCard>
         {others.length > 0 ? (
           // Asks first (whole-app review 2026-12-19, Profil #21); a 44 pt
-          // target like every text link (#22).
+          // target like every text link (item 22). Ink, as signing out is
+          // everywhere (design audit 2026-12-25): nothing is lost, the
+          // device can sign in again; danger is for what cannot come back.
           <UIPressable
             accessibilityRole="button"
             onPress={() => setSignOutOthers(true)}
@@ -283,36 +253,33 @@ export function AccountScreen() {
             feedback="dim"
             className="self-start"
           >
-            <Text variant="label" weight="semibold" tone="danger">
-              Logg ut alle andre enheter
-            </Text>
+            <Text variant="label">Logg ut alle andre enheter</Text>
           </UIPressable>
         ) : null}
       </Section>
-      <UIPressable
-        accessibilityRole="button"
-        onPress={() => router.push("/settings/delete" as Href)}
-        hitSlop={LINK_SLOP}
-        style={LINK_TARGET}
-        feedback="dim"
-        className="self-start pt-2"
-      >
-        <Text variant="label" weight="semibold" tone="danger">
-          Slett konto
-        </Text>
-      </UIPressable>
+      {/* Personvern's danger row (design audit 2026-12-25: a bare red link
+          here, a row with its icon there). */}
+      <SettingsCard>
+        <NavRow
+          icon="trash-outline"
+          label="Slett konto"
+          danger
+          onPress={() => router.push("/settings/delete" as Href)}
+        />
+      </SettingsCard>
       <Sheet
         visible={signOutOthers}
         onClose={() => setSignOutOthers(false)}
         title="Logg ut alle andre enheter?"
+        description={`${others.map((s) => s.name).join(", ")} blir logget ut. Denne enheten er fortsatt logget inn.`}
       >
-        <Text variant="label" weight="regular">
-          {`${others.map((s) => s.name).join(", ")} blir logget ut. Denne enheten er fortsatt logget inn.`}
-        </Text>
-        <View className="mt-1 gap-2">
+        <SheetActions>
+          {/* Ink like Innstillinger's «Logg ut» (design audit 2026-12-25):
+              signing out loses nothing; danger is for what cannot come
+              back (Slett konto, Forkast). */}
           <Button
             label="Logg ut andre enheter"
-            variant="danger"
+            variant="ink"
             onPress={() => {
               setSignOutOthers(false);
               setSessions((list) => list.filter((x) => x.current));
@@ -324,7 +291,31 @@ export function AccountScreen() {
             variant="secondary"
             onPress={() => setSignOutOthers(false)}
           />
-        </View>
+        </SheetActions>
+      </Sheet>
+      <Sheet
+        visible={askOne}
+        onClose={() => setAskOne(false)}
+        title={`Logg ut ${oneDevice?.name ?? "enheten"}?`}
+        description={`${oneDevice?.name ?? "Enheten"} blir logget ut. Denne enheten er fortsatt logget inn.`}
+      >
+        <SheetActions>
+          <Button
+            label="Logg ut"
+            variant="ink"
+            onPress={() => {
+              const id = oneDevice?.id;
+              setAskOne(false);
+              setSessions((list) => list.filter((x) => x.id !== id));
+              showToastAfterSheet(confirmToast.sessionSignedOut);
+            }}
+          />
+          <Button
+            label="Avbryt"
+            variant="secondary"
+            onPress={() => setAskOne(false)}
+          />
+        </SheetActions>
       </Sheet>
       <DiscardChangesSheet
         visible={leave.asking}
@@ -337,77 +328,115 @@ export function AccountScreen() {
 
 // Endre passord, from Passord on Kontoinformasjon. The fields and the
 // 8-character minimum follow "Lag nytt passord" (PDF p1), plus the current
-// password. MOCK: checked here and discarded; nothing is stored
+// password. Controls review 2026-12-24, item 101: built like Lag nytt passord
+// (reset-password): errors under their fields, return goes field to field
+// and saves from the last, the mismatch shows once the second field is left
+// (not from its first letter), the button always takes the tap and names
+// what is missing, and «Glemt passord?» is here for whoever no longer knows
+// the current one. MOCK: checked here and discarded; nothing is stored
 // (BLOCKED_CONTRACT_GAP).
+const PW_MIN = 8;
+const PW_CURRENT = "Skriv inn passordet du har nå.";
+const PW_SHORT = "Passordet må ha minst 8 tegn.";
+const PW_DIFF = "Passordene er ikke like.";
+
 export function ChangePasswordScreen() {
   const [current, setCurrent] = useState("");
   const [pw, setPw] = useState("");
   const [again, setAgain] = useState("");
-  const short = pw.length > 0 && pw.length < 8;
-  const mismatch = again.length > 0 && again !== pw;
-  const ok = current.length > 0 && pw.length >= 8 && again === pw;
-  const needCurrent = current.length === 0 && pw.length > 0;
+  const [tried, setTried] = useState(false);
+  const [pwLeft, setPwLeft] = useState(false);
+  const [againLeft, setAgainLeft] = useState(false);
+  const pwRef = useRef<TextInputInstance>(null);
+  const againRef = useRef<TextInputInstance>(null);
+  const currentErr = tried && !current ? PW_CURRENT : undefined;
+  const shortErr =
+    pw.length < PW_MIN && (tried || (pwLeft && pw.length > 0))
+      ? PW_SHORT
+      : undefined;
+  const diffErr =
+    again !== pw && (tried || (againLeft && again.length > 0))
+      ? PW_DIFF
+      : undefined;
+
+  const save = () => {
+    setTried(true);
+    const e = !current
+      ? PW_CURRENT
+      : pw.length < PW_MIN
+        ? PW_SHORT
+        : again !== pw
+          ? PW_DIFF
+          : "";
+    if (e) {
+      AccessibilityInfo.announceForAccessibility(e);
+      return;
+    }
+    goBackOr("/settings/account" as Href);
+    showToast(confirmToast.passwordChanged);
+  };
+
   return (
     <FormPage
       title="Endre passord"
       footer={
-        <Button
-          label="Lagre nytt passord"
-          variant="ink"
-          disabled={!ok}
-          onPress={() => {
-            goBackOr("/settings/account" as Href);
-            showToast(confirmToast.passwordChanged);
-          }}
-        />
+        <Button label="Lagre nytt passord" variant="ink" onPress={save} />
       }
     >
-      <View className="gap-1">
+      <View className="gap-2">
         <Input
           label="Nåværende passord"
           type="password"
           secureTextEntry
           value={current}
           onChangeText={setCurrent}
+          error={currentErr}
+          returnKeyType="next"
+          onSubmitEditing={() => pwRef.current?.focus()}
         />
-        {/* HIG review ACCOUNT-32 (0856): the button waited on this field
-            with nothing saying so. */}
-        {needCurrent ? (
-          <Text variant="caption" tone="muted">
-            Skriv inn passordet du har nå.
+        <UIPressable
+          accessibilityRole="link"
+          onPress={() => {
+            setForgotEmail(signInEmail());
+            router.push("/forgot-password" as Href);
+          }}
+          hitSlop={LINK_SLOP}
+          style={LINK_TARGET}
+          feedback="dim"
+          className="self-start"
+        >
+          <Text variant="label" tone="ember">
+            Glemt passord?
           </Text>
-        ) : null}
+        </UIPressable>
       </View>
-      <View className="gap-1">
-        <Input
-          label="Nytt passord"
-          placeholder="Minst 8 tegn"
-          type="newPassword"
-          secureTextEntry
-          value={pw}
-          onChangeText={setPw}
-        />
-        {short ? (
-          <Text variant="caption" tone="danger">
-            Passordet må ha minst 8 tegn.
-          </Text>
-        ) : null}
-      </View>
-      <View className="gap-1">
-        <Input
-          label="Bekreft passord"
-          placeholder="Gjenta passordet"
-          type="newPassword"
-          secureTextEntry
-          value={again}
-          onChangeText={setAgain}
-        />
-        {mismatch ? (
-          <Text variant="caption" tone="danger">
-            Passordene er ikke like.
-          </Text>
-        ) : null}
-      </View>
+      <Input
+        label="Nytt passord"
+        type="newPassword"
+        secureTextEntry
+        value={pw}
+        onChangeText={setPw}
+        onBlur={() => setPwLeft(true)}
+        error={shortErr}
+        helper="Minst 8 tegn"
+        helperTone={pw.length >= PW_MIN ? "success" : "muted"}
+        inputRef={pwRef}
+        returnKeyType="next"
+        onSubmitEditing={() => againRef.current?.focus()}
+      />
+      <Input
+        label="Bekreft passord"
+        placeholder="Gjenta passordet"
+        type="newPassword"
+        secureTextEntry
+        value={again}
+        onChangeText={setAgain}
+        onBlur={() => setAgainLeft(true)}
+        error={diffErr}
+        inputRef={againRef}
+        returnKeyType="done"
+        onSubmitEditing={save}
+      />
     </FormPage>
   );
 }
@@ -415,70 +444,72 @@ export function ChangePasswordScreen() {
 // Koblede kontoer (PDF p20).
 export function LinkedAccountsScreen() {
   const me = useMyProfile();
-  // "aktiv nå" follows the account switch (G-Q8), not always Utforsker.
+  // The ✓ follows the account switch (G-Q8), not always Utforsker.
   const activeBiz = useActiveBusinessId();
   // The business this person runs, if any (0638: a new account runs only
   // what it set up; one without a business has no row for it).
   const acct = useBusinessAccount();
   const biz = acct?.business;
   const bizActive = !!biz && activeBiz === biz.id;
+  // The accounts are the Bytt konto sheet's radio picks (design audit
+  // 2026-12-25: a ✓ and «Bytt til» here, radios there), each with its
+  // picture, in one grouped card as the other settings lists. Picking an
+  // account switches to it (controls review 2026-12-24, item 102: the
+  // active one is selected, not a disabled row).
+  const how = `Har du en bedrift eller er Skaper, kan du koble kontoene her.${
+    acct && biz
+      ? " Trykk på en konto for å bytte, eller hold inne Profil-fanen."
+      : ""
+  }`;
   return (
     <Page title="Koblede kontoer">
-      <UIPressable
-        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-        accessibilityRole="button"
-        disabled={!bizActive}
-        dimWhenDisabled={false}
-        onPress={switchToPersonal}
-        contentClassName="flex-row items-center gap-3 rounded-md border border-line bg-surface p-3"
-        pressedScale={0.99}
-      >
-        <Icon name="person-circle-outline" size="md" tone="ink" />
-        <View className="flex-1">
-          <Text variant="label" weight="semibold">
-            {me.name}
-          </Text>
-          <Text variant="caption" tone="muted">
-            {bizActive ? "Utforsker" : "Utforsker · aktiv nå"}
-          </Text>
-        </View>
-        {bizActive ? (
-          <Text variant="caption" weight="semibold">
-            Bytt til
-          </Text>
-        ) : null}
-      </UIPressable>
-      {acct && biz ? (
-        <UIPressable
-          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-          accessibilityRole="button"
-          onPress={() => {
-            switchToBusiness(biz.id);
-            router.push("/workspace" as Href);
-          }}
-          contentClassName="flex-row items-center gap-3 rounded-md border border-line bg-surface p-3"
-          pressedScale={0.99}
-        >
-          <Icon name="tp-business" size="md" tone="ink" />
-          <View className="flex-1">
-            <Text variant="label" weight="semibold">
-              {acct.title}
-            </Text>
-            <Text variant="caption" tone="muted">
-              {bizActive ? `${acct.kind} · aktiv nå` : acct.kind}
-            </Text>
+      <View accessibilityRole="radiogroup" accessibilityLabel="Kontoer">
+        <SettingsCard>
+          <View className="border-b border-line">
+            <ListRow
+              leading={
+                <Avatar
+                  name={me.name}
+                  source={photoSource(me.avatar)}
+                  size="md"
+                  decorative
+                />
+              }
+              title={me.name}
+              subtitle="Utforsker"
+              selected={!bizActive}
+              onPress={switchToPersonal}
+            />
           </View>
-          <Text variant="caption" weight="semibold">
-            {bizActive ? "Åpne" : "Bytt til"}
-          </Text>
-        </UIPressable>
-      ) : null}
+          {acct && biz ? (
+            <View className="border-b border-line">
+              <ListRow
+                leading={
+                  <Avatar
+                    name={acct.title}
+                    {...businessAvatar(biz)}
+                    size="md"
+                    decorative
+                  />
+                }
+                title={acct.title}
+                subtitle={acct.kind}
+                selected={bizActive}
+                accessibilityHint="Åpner Arbeidsflate"
+                onPress={() => {
+                  switchToBusiness(biz.id);
+                  router.push("/workspace" as Href);
+                }}
+              />
+            </View>
+          ) : null}
+        </SettingsCard>
+      </View>
       {/* The on-screen way to switch (HIG review NAV-08, 0849): the rows
           above. Profil keeps its long hold as the quick way (user
           2026-11-26, 0537: no chip on Profil). */}
       <Text variant="caption" tone="muted">
-        Har du en bedrift eller er Skaper, kan du koble kontoene her. Du bytter
-        med «Bytt til», eller ved å holde inne Profil-fanen.
+        {how}
       </Text>
     </Page>
   );
@@ -494,9 +525,9 @@ function PhonePermissionCard() {
   if (permission !== "ask" && permission !== "blocked") return null;
   const blocked = permission === "blocked";
   return (
-    <View className="gap-3 rounded-md border border-line bg-surface p-4">
+    <Card className="gap-3">
       <View accessible className="gap-1">
-        <Text variant="label" weight="semibold">
+        <Text variant="title">
           {blocked
             ? "Varsler er slått av for ThirdPlace"
             : "Varsler er ikke slått på ennå"}
@@ -515,7 +546,7 @@ function PhonePermissionCard() {
           else void askNotificationPermission().then(refresh);
         }}
       />
-    </View>
+    </Card>
   );
 }
 
@@ -526,7 +557,7 @@ export function NotificationSettingsScreen() {
   return (
     <Page title="Varsler" density="sections">
       <PhonePermissionCard />
-      <Section title="Push" rows>
+      <SettingsSection title="Push">
         <ToggleList
           values={prefs}
           onChange={setNotificationPref}
@@ -557,28 +588,31 @@ export function NotificationSettingsScreen() {
             },
           ]}
         />
-      </Section>
-      <Section title="Stille timer" rows>
+      </SettingsSection>
+      <SettingsSection title="Stille timer">
         <ToggleList
           values={prefs}
           onChange={setNotificationPref}
           items={[{ label: "Ikke forstyrr 23–08", icon: "moon-outline" }]}
         />
-      </Section>
+      </SettingsSection>
     </Page>
   );
 }
 
 // Språk og region (PDF p19). The app is in Norwegian only: p19's other
 // languages, Valuta and Tidssone changed nothing and are hidden until they
-// exist (review 2026-11-18 IJ6; which languages: IJ-Q8).
+// exist (review 2026-11-18 IJ6; which languages: IJ-Q8). With one language
+// the row is read-only, not a radio with nothing to choose (controls review
+// 2026-12-24, item 109).
 export function LanguageScreen() {
   return (
     <Page title="Språk og region" density="sections">
-      <View className="flex-row items-center justify-between rounded-md border border-line bg-surface px-4 py-4">
-        <Text variant="body">Norsk (bokmål)</Text>
-        <RadioMark checked />
-      </View>
+      <SettingsCard>
+        {/* Labelled, with the language as its value (audit P15: a lone
+            «Norsk (bokmål)» said nothing about what it was). */}
+        <NavRow icon="language-outline" label="Språk" value="Norsk (bokmål)" />
+      </SettingsCard>
     </Page>
   );
 }
@@ -589,8 +623,31 @@ export function LanguageScreen() {
 // with the step-free filter. p19's "Høy kontrast" and "Skjermleser-
 // optimalisert" are hidden until their behaviour is defined (founder
 // 2026-11-07); the phone's own screen reader works throughout.
+// The phone's own reduce-motion setting (controls review 2026-12-24, item 108):
+// when it is on, animations are already toned down whatever the switch says,
+// and the row's hint says so.
+function usePhoneReducesMotion(): boolean {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    let live = true;
+    void AccessibilityInfo.isReduceMotionEnabled().then(
+      (v) => live && setOn(v),
+    );
+    const sub = AccessibilityInfo.addEventListener(
+      "reduceMotionChanged",
+      setOn,
+    );
+    return () => {
+      live = false;
+      sub.remove();
+    };
+  }, []);
+  return on;
+}
+
 export function AccessibilitySettingsScreen() {
   const prefs = useA11yPrefs();
+  const phoneReduces = usePhoneReducesMotion();
   return (
     <Page title="Tilgjengelighet" density="sections">
       <SettingsCard>
@@ -606,7 +663,11 @@ export function AccessibilitySettingsScreen() {
         <ToggleRow
           icon="pause-circle-outline"
           label="Reduser bevegelse"
-          hint="Demper animasjoner"
+          hint={
+            phoneReduces
+              ? "Telefonen demper allerede animasjoner"
+              : "Demper animasjoner"
+          }
           value={prefs.reduceMotion}
           onValueChange={(v) => setA11yPrefs({ reduceMotion: v })}
         />
@@ -647,8 +708,20 @@ export function HelpScreen() {
     <Page title="Hjelp og støtte">
       <SettingsSection title="Vanlige spørsmål">
         {faq.map((q) => (
-          // Topics only: no answers exist yet, so the rows are not links.
-          <NavRow key={q} icon="help-circle-outline" label={q} />
+          // No written answers exist yet: a row opens a support case with
+          // the question filled in, so it does something when tapped
+          // (controls review 2026-12-24, item 107).
+          <NavRow
+            key={q}
+            icon="help-circle-outline"
+            label={q}
+            onPress={() =>
+              router.push({
+                pathname: "/settings/support",
+                params: { subject: q },
+              } as Href)
+            }
+          />
         ))}
       </SettingsSection>
       <Button
@@ -668,46 +741,57 @@ export function HelpScreen() {
   );
 }
 
+/** «Blokkert 10. juli» wraps as one piece, never «10. / juli» (walk
+ *  2026-12-25): non-breaking spaces inside the last part of the line. */
+function glueDate(detail: string): string {
+  const parts = detail.split(" · ");
+  const last = parts.pop() ?? "";
+  return [...parts, last.replace(/ /g, "\u00A0")].join(" · ");
+}
+
 // Blokkerte brukere (PDF p21): the shared block list (src/lib/blocked.ts),
 // so a Blokker elsewhere shows up here. Avblokkér / Angre flip the row.
 export function BlockedUsersScreen() {
   const list = useBlocked();
   return (
     <Page title="Blokkerte brukere">
-      <Text variant="caption" tone="muted">
-        Personer du har blokkert. Du kan oppheve en blokkering her.
-      </Text>
-      {list.map((b) => (
-        <View
-          key={b.key}
-          className="flex-row items-center gap-3 rounded-md border border-line bg-surface p-3"
-        >
-          <View className="flex-1">
-            <Text variant="label" weight="semibold">
-              {b.name}
-            </Text>
-            <Text variant="caption" tone="muted">
-              {b.blocked ? b.detail : "Ikke blokkert"}
-            </Text>
-          </View>
-          <UIPressable
-            accessibilityRole="button"
-            accessibilityLabel={
-              b.blocked ? `Avblokkér ${b.name}` : `Blokker ${b.name} igjen`
-            }
-            hitSlop={LINK_SLOP}
-            onPress={() => setBlocked(b.key, !b.blocked)}
-          >
-            <Text
-              variant="caption"
-              weight="semibold"
-              tone={b.blocked ? "ember" : "ink"}
-            >
-              {b.blocked ? "Avblokkér" : "Angre"}
-            </Text>
-          </UIPressable>
-        </View>
-      ))}
+      {/* An empty list says so (controls review 2026-12-24, item 98). */}
+      {list.length === 0 ? (
+        <EmptyState
+          icon="ban-outline"
+          title="Ingen blokkerte brukere"
+          message="Når du blokkerer noen, ser du dem her."
+        />
+      ) : null}
+      {/* One grouped card, as Aktive økter and the other settings lists
+          (walk 2026-12-25: a card per person); each row's action is a small
+          Button at its end. */}
+      {list.length > 0 ? (
+        <SettingsCard>
+          {list.map((b) => (
+            <View key={b.key} className="border-b border-line">
+              <ListRow
+                title={b.name}
+                subtitle={b.blocked ? glueDate(b.detail) : "Ikke blokkert"}
+                trailing={
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    fullWidth={false}
+                    label={b.blocked ? "Avblokkér" : "Angre"}
+                    accessibilityLabel={
+                      b.blocked
+                        ? `Avblokkér ${b.name}`
+                        : `Blokker ${b.name} igjen`
+                    }
+                    onPress={() => setBlocked(b.key, !b.blocked)}
+                  />
+                }
+              />
+            </View>
+          ))}
+        </SettingsCard>
+      ) : null}
     </Page>
   );
 }
@@ -718,6 +802,7 @@ export function DeleteAccountScreen() {
   const reasons = ["Bruker det ikke", "Personvern", "Annen app", "Annet"];
   const [reason, setReason] = useState<string | null>(null);
   const [confirm, setConfirm] = useState("");
+  const confirmed = confirm.trim().toUpperCase() === "SLETT";
   return (
     <FormPage
       title="Slett konto"
@@ -726,16 +811,20 @@ export function DeleteAccountScreen() {
           <Button
             label="Slett kontoen min"
             variant="danger"
-            disabled={confirm.trim() !== "SLETT"}
+            // «slett» counts too: a keyboard's capital letter or a lower-case
+            // word must not leave the button off with nothing said
+            // (controls review 2026-12-24, item 9).
+            disabled={!confirmed}
             onPress={() => {
               // Deleting ends the session like Logg ut (Phase 15).
               signOut();
               showToast(confirmToast.accountDeleted);
             }}
           />
+          {/* Lighter than the delete (controls review 2026-12-24, item 103). */}
           <Button
             label="Avbryt"
-            variant="ink"
+            variant="secondary"
             onPress={() => goBackOr("/privacy" as Href)}
           />
         </>
@@ -745,23 +834,33 @@ export function DeleteAccountScreen() {
           kontoen din: …" are left out: the spec has deletion, anonymising and
           retention under legal holds, with timing the app must explain once it
           is decided (founder 2026-11-07, Phase 15). */}
-      <Text variant="label" weight="semibold">
-        Hvorfor sletter du?
-      </Text>
-      <View className="flex-row flex-wrap gap-2">
-        {reasons.map((r) => (
-          <Chip
-            key={r}
-            label={r}
-            selected={reason === r}
-            onPress={() => setReason(r)}
-          />
-        ))}
-      </View>
+      {/* One reason or none: a radio group that a second tap clears
+          (controls review 2026-12-24, item 103). */}
+      {/* Label and chips as one field, 8 apart like the input below (P16). */}
+      <Field label="Hvorfor sletter du? (valgfritt)">
+        <View
+          className="flex-row flex-wrap gap-2"
+          accessibilityRole="radiogroup"
+          accessibilityLabel="Hvorfor sletter du? (valgfritt)"
+        >
+          {reasons.map((r) => (
+            <Chip
+              key={r}
+              label={r}
+              role="radio"
+              selected={reason === r}
+              onPress={() => setReason((cur) => (cur === r ? null : r))}
+            />
+          ))}
+        </View>
+      </Field>
       <Input
         label="Skriv «SLETT» for å bekrefte"
         value={confirm}
         onChangeText={setConfirm}
+        autoCapitalize="characters"
+        autoCorrect={false}
+        autoComplete="off"
         maxLength={10}
       />
     </FormPage>

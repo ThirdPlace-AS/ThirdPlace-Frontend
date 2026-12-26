@@ -105,7 +105,7 @@ export const NATUR_A: InterestSeed[] = [
     opplevelse: {
       title: "Søndagstur fra Turbua",
       hostId: "u25",
-      when: "Søn 10:00",
+      when: "Søn 10.00",
       repeat: "Ukentlig",
       venue: "bedrift",
       capacity: 14,
@@ -184,7 +184,7 @@ export const NATUR_A: InterestSeed[] = [
     arrangement: {
       title: "Turdagen på Vardåsen",
       hostId: "u25",
-      when: "Lør 10:00",
+      when: "Lør 10.00",
       days: 1,
       venue: "byrom",
       organizer: "bedrift",
@@ -205,22 +205,22 @@ export const NATUR_A: InterestSeed[] = [
       photos: ["friluftsliv-6", "friluftsliv-3"],
       steps: [
         [
-          "10:00 · Oppmøte",
+          "10.00 · Oppmøte",
           "Vi deler inn i grupper etter hvor langt dere vil gå.",
           "friluftsliv-1",
         ],
         [
-          "10:30 · Turene starter",
+          "10.30 · Turene starter",
           "Tre ruter: en kort, en middels og en lang rundt hele åsen.",
           "friluftsliv-2",
         ],
         [
-          "13:30 · Bål og suppe",
+          "13.30 · Bål og suppe",
           "Alle gruppene møtes ved bålet til suppe og varm drikke.",
           "friluftsliv-4",
         ],
         [
-          "14:30 · Kortkurs i turpakking",
+          "14.30 · Kortkurs i turpakking",
           "Anne viser hva som er lurt å ha i sekken på en dagstur.",
           "friluftsliv-5",
         ],
@@ -429,7 +429,7 @@ export const NATUR_A: InterestSeed[] = [
     opplevelse: {
       title: "Soppkurs for nybegynnere",
       hostId: "u26",
-      when: "Ons 18:00",
+      when: "Ons 18.00",
       repeat: "Ukentlig",
       venue: "organisasjon",
       capacity: 16,
@@ -504,7 +504,7 @@ export const NATUR_A: InterestSeed[] = [
     arrangement: {
       title: "Soppdagen i Vestby",
       hostId: "u26",
-      when: "Lør 11:00",
+      when: "Lør 11.00",
       days: 1,
       venue: "organisasjon",
       organizer: "organisasjon",
@@ -524,22 +524,22 @@ export const NATUR_A: InterestSeed[] = [
       photos: ["sopp-1", "sopp-4"],
       steps: [
         [
-          "11:00 · Utstillingen åpner",
+          "11.00 · Utstillingen åpner",
           "Tørket sopp og bilder fra skogene rundt Vestby, med navn og kjennetegn.",
           "sopp-4",
         ],
         [
-          "12:00 · Foredrag om vekststeder",
+          "12.00 · Foredrag om vekststeder",
           "Hvor i skogen ulike arter vokser, og hvorfor.",
           "sopp-5",
         ],
         [
-          "13:30 · Soppkontrollen forteller",
+          "13.30 · Soppkontrollen forteller",
           "Hvordan kontrollen jobber, og hva den ser etter.",
           "sopp-2",
         ],
         [
-          "15:00 · Kaffe og prat",
+          "15.00 · Kaffe og prat",
           "Kaffe, boller og tid til å spørre foreningen om alt.",
           "sopp-1",
         ],
@@ -742,7 +742,7 @@ export const NATUR_A: InterestSeed[] = [
     opplevelse: {
       title: "Fugletur ved Bjørkelangen",
       hostId: "u27",
-      when: "Søn 08:30",
+      when: "Søn 08.30",
       repeat: "Ukentlig",
       venue: "organisasjon",
       capacity: 12,
@@ -818,7 +818,7 @@ export const NATUR_A: InterestSeed[] = [
     arrangement: {
       title: "Fugledagen på Fornebu",
       hostId: "u27",
-      when: "Lør 09:00",
+      when: "Lør 09.00",
       days: 1,
       venue: "bedrift",
       organizer: "bedrift",
@@ -838,22 +838,22 @@ export const NATUR_A: InterestSeed[] = [
       photos: ["dyreliv-4", "dyreliv-6"],
       steps: [
         [
-          "09:00 · Guidet tur",
+          "09.00 · Guidet tur",
           "Tur til Storøykilen med kikkerter til utlån.",
           "dyreliv-1",
         ],
         [
-          "11:00 · Hva så vi?",
+          "11.00 · Hva så vi?",
           "Vi går gjennom artene vi så, med bilder og lyder.",
           "dyreliv-2",
         ],
         [
-          "12:30 · Bygg en fuglekasse",
+          "12.30 · Bygg en fuglekasse",
           "Alt materiale ligger klart, og du tar kassen med hjem.",
           "dyreliv-6",
         ],
         [
-          "13:30 · Fugler i hagen",
+          "13.30 · Fugler i hagen",
           "En prat om hvordan du gjør hagen eller balkongen fin for fugler.",
           "dyreliv-3",
         ],
@@ -1060,7 +1060,7 @@ export const NATUR_A: InterestSeed[] = [
     opplevelse: {
       title: "Fluebinding for nye",
       hostId: "u28",
-      when: "Tir 18:00",
+      when: "Tir 18.00",
       repeat: "Ukentlig",
       venue: "bedrift",
       capacity: 6,
@@ -1135,7 +1135,7 @@ export const NATUR_A: InterestSeed[] = [
     arrangement: {
       title: "Kastedagen ved Sandvikselva",
       hostId: "u28",
-      when: "Lør 11:00",
+      when: "Lør 11.00",
       days: 1,
       venue: "byrom",
       organizer: "bedrift",
@@ -1155,22 +1155,22 @@ export const NATUR_A: InterestSeed[] = [
       photos: ["fiske-1", "fiske-6"],
       steps: [
         [
-          "11:00 · Oppmøte",
+          "11.00 · Oppmøte",
           "Vi møtes ved elva og deler ut stenger.",
           "fiske-6",
         ],
         [
-          "11:30 · Grunnkast",
+          "11.30 · Grunnkast",
           "Instruktørene viser grunnkastet, og alle øver i små grupper.",
           "fiske-1",
         ],
         [
-          "13:00 · Kast i strøm",
+          "13.00 · Kast i strøm",
           "Vi øver på å kaste der elva renner, og hvordan fluen driver.",
           "fiske-2",
         ],
         [
-          "14:30 · Bål og historier",
+          "14.30 · Bål og historier",
           "Kaffe på bålet og fiskehistorier, noen mer sanne enn andre.",
           "fiske-5",
         ],

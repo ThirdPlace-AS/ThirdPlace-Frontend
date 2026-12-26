@@ -158,7 +158,7 @@ export const KREATIVT_D: InterestSeed[] = [
     opplevelse: {
       title: "Sy om et plagg",
       hostId: "u74",
-      when: "Man 18:00",
+      when: "Man 18.00",
       repeat: "Ukentlig",
       venue: "bedrift",
       capacity: 8,
@@ -222,7 +222,7 @@ export const KREATIVT_D: InterestSeed[] = [
     arrangement: {
       title: "Klesbyttelagets byttemarked",
       hostId: "u74",
-      when: "Lør 11:00",
+      when: "Lør 11.00",
       days: 1,
       venue: "organisasjon",
       organizer: "organisasjon",
@@ -241,14 +241,14 @@ export const KREATIVT_D: InterestSeed[] = [
       tags: ["Klesbytte", "Gratis", "Lørdag"],
       photos: ["mote-3", "mote-5"],
       steps: [
-        ["11:00 · Lever inn", "Du leverer klærne dine ved døra.", "mote-4"],
+        ["11.00 · Lever inn", "Du leverer klærne dine ved døra.", "mote-4"],
         [
-          "11:30 · Bytt",
+          "11.30 · Bytt",
           "Stativene er fulle, og du finner noe nytt.",
           "mote-3",
         ],
-        ["12:30 · Syhjørnet", "Få hjelp til en knapp eller en søm.", "mote-2"],
-        ["13:30 · Siste runde", "De siste plaggene får nye eiere.", "mote-5"],
+        ["12.30 · Syhjørnet", "Få hjelp til en knapp eller en søm.", "mote-2"],
+        ["13.30 · Siste runde", "De siste plaggene får nye eiere.", "mote-5"],
       ],
       reviews: [
         [
@@ -455,7 +455,7 @@ export const KREATIVT_D: InterestSeed[] = [
     opplevelse: {
       title: "Ompolstring for nybegynnere",
       hostId: "u75",
-      when: "Tor 18:00",
+      when: "Tor 18.00",
       repeat: "Ukentlig",
       venue: "bedrift",
       capacity: 6,
@@ -532,7 +532,7 @@ export const KREATIVT_D: InterestSeed[] = [
     arrangement: {
       title: "Interiørlagets bruktmøbelmarked",
       hostId: "u75",
-      when: "Lør 10:00",
+      when: "Lør 10.00",
       days: 2,
       venue: "organisasjon",
       organizer: "organisasjon",
@@ -552,18 +552,18 @@ export const KREATIVT_D: InterestSeed[] = [
       photos: ["interior-3", "interior-1"],
       steps: [
         [
-          "Lør 10:00 · Dørene åpner",
+          "Lør 10.00 · Dørene åpner",
           "Møblene står klare i lokalet.",
           "interior-1",
         ],
-        ["Lør 13:00 · Spør om råd", "Ta med en stol og få tips.", "interior-2"],
+        ["Lør 13.00 · Spør om råd", "Ta med en stol og få tips.", "interior-2"],
         [
-          "Søn 11:00 · Andre dag",
+          "Søn 11.00 · Andre dag",
           "Nye ting er satt fram over natta.",
           "interior-3",
         ],
         [
-          "Søn 15:00 · Siste runde",
+          "Søn 15.00 · Siste runde",
           "De siste møblene finner nye hjem.",
           "interior-5",
         ],
@@ -785,7 +785,7 @@ export const KREATIVT_D: InterestSeed[] = [
     opplevelse: {
       title: "Plantekveld: ompotting og stiklinger",
       hostId: "u76",
-      when: "Ons 18:00",
+      when: "Ons 18.00",
       repeat: "Ukentlig",
       venue: "bedrift",
       capacity: 12,
@@ -860,7 +860,7 @@ export const KREATIVT_D: InterestSeed[] = [
     arrangement: {
       title: "Stueplanteklubbens planteloppis",
       hostId: "u76",
-      when: "Søn 12:00",
+      when: "Søn 12.00",
       days: 1,
       venue: "organisasjon",
       organizer: "organisasjon",
@@ -880,14 +880,14 @@ export const KREATIVT_D: InterestSeed[] = [
       photos: ["planter-1", "planter-5"],
       steps: [
         [
-          "12:00 · Dørene åpner",
+          "12.00 · Dørene åpner",
           "Bordene er fulle av planter og krukker.",
           "planter-1",
         ],
-        ["12:30 · Bytt", "Ta med egne stiklinger og bytt.", "planter-4"],
-        ["13:30 · Plantebordet", "Få råd om planter som sliter.", "planter-3"],
+        ["12.30 · Bytt", "Ta med egne stiklinger og bytt.", "planter-4"],
+        ["13.30 · Plantebordet", "Få råd om planter som sliter.", "planter-3"],
         [
-          "14:30 · Siste runde",
+          "14.30 · Siste runde",
           "De siste plantene finner nye hjem.",
           "planter-2",
         ],

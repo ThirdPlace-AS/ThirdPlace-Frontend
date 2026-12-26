@@ -65,7 +65,14 @@ describe("resultForMode", () => {
     // Counts are the lengths of each item's review list (no stored counts).
     const reviews = r.items.map((i) => i.reviewCount ?? 0);
     expect(reviews.every((n) => n > 0)).toBe(true);
-    expect([...reviews].sort((a, b) => b - a)).toEqual(reviews);
+    // Full experiences after the open items (user 2026-12-26), each part
+    // most-reviewed first.
+    const cut = r.items.findIndex((i) => i.full);
+    const split =
+      cut < 0 ? [reviews] : [reviews.slice(0, cut), reviews.slice(cut)];
+    if (cut >= 0) expect(r.items.slice(cut).every((i) => i.full)).toBe(true);
+    for (const part of split)
+      expect([...part].sort((a, b) => b - a)).toEqual(part);
   });
 
   it("live returns only open/waitlist experiences", () => {
@@ -136,7 +143,7 @@ describe("resultForMode", () => {
     const r = resultForMode({ ...base, mode: "live", now });
     const e1Item = r.items.find((i) => i.id === "e1");
     // Running: the card and its label say the same thing.
-    expect(e1Item?.when).toMatch(/^Pågår til \d\d:\d\d$/);
+    expect(e1Item?.when).toMatch(/^Pågår til \d\d\.\d\d$/);
     expect(e1Item?.subtitle.endsWith(e1Item.when!)).toBe(true);
     for (const i of r.items) {
       const e = experienceById(i.id)!;
@@ -176,19 +183,49 @@ describe("resultForMode", () => {
     expect(weekday.items.some((i) => i.id === "e3")).toBe(false); // full
   });
 
-  it("saved shows every saved item, ignoring filters, search and status", () => {
+  // Controls review 2026-12-24 item 18 (reverses 0104): Lagret goes through the
+  // same search and filters as every other mode.
+  it("saved shows every saved item when no search or filter is on", () => {
     const r = resultForMode({
+      ...base,
+      mode: "saved",
+      savedIds: ["experience:e3", `place:${places[0]!.id}`],
+    });
+    const ids = r.items.map((i) => i.id);
+    expect(ids).toContain("e3"); // status "full" still shows
+    expect(ids).toContain(places[0]!.id);
+    expect(r.hiddenBySearch).toBe(false);
+  });
+
+  it("saved narrows with the search and filters, and says why it is empty", () => {
+    const savedIds = ["experience:e3", `place:${places[0]!.id}`];
+    const hidden = resultForMode({
       ...base,
       mode: "saved",
       places: [], // the screen's filtered place list is empty
       query: "finnes-ikke",
-      time: "Helg",
       hasSpots: true,
-      savedIds: ["experience:e3", `place:${places[0]!.id}`],
+      savedIds,
     });
-    const ids = r.items.map((i) => i.id);
-    expect(ids).toContain("e3"); // status "full", day/spots don't match
+    expect(hidden.items).toHaveLength(0);
+    expect(hidden.hiddenBySearch).toBe(true);
+    expect(hidden.emptyMessage).toBe(
+      "Ingen av de lagrede passer søket eller filtrene.",
+    );
+
+    const spots = resultForMode({
+      ...base,
+      mode: "saved",
+      hasSpots: true,
+      savedIds,
+    });
+    const ids = spots.items.map((i) => i.id);
+    expect(ids).not.toContain("e3"); // full: Ledige plasser drops it
     expect(ids).toContain(places[0]!.id);
+
+    const none = resultForMode({ ...base, mode: "saved" });
+    expect(none.hiddenBySearch).toBe(false);
+    expect(none.emptyMessage).toBe("Du har ikke lagret noe ennå.");
   });
 });
 

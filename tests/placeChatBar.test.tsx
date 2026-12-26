@@ -1,7 +1,7 @@
-// The place sheet's pinned chat card (user 2026-11-09: "The details map sheet
-// should also have a sticky action section but it should focus on the
-// chat"): the place's chat with its last message, "Bli med i samtalen" (then
-// "Åpne samtalen"), and the sign-in prompt for guests.
+// A place's chat shows once, in its page's Samtalen section (founder
+// 2026-12-25: the floating chat card went, on the map's page sheet and on
+// /place). The section joins the chat and opens it, and asks a guest to sign
+// in first.
 import { afterEach, describe, expect, it, jest } from "@jest/globals";
 import {
   act,
@@ -12,10 +12,10 @@ import {
 } from "@testing-library/react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
-import { PlaceChatBar } from "@/components/map/content/PlaceChatBar";
 import { PlaceContent } from "@/components/map/content/PlaceContent";
 import { useGuestMode } from "@/components/map/hooks/useGuestMode";
-import { chatForPlace, messagesForChat } from "@/fixtures";
+import { PlacePageBody } from "@/features/place/PlaceScreen";
+import { chatForPlace, placeById } from "@/fixtures";
 import { resetJoinedChats } from "@/lib/joinedChats";
 
 const mockPush = jest.fn();
@@ -27,6 +27,7 @@ jest.mock("expo-router", () => ({
     canGoBack: () => true,
   },
   useLocalSearchParams: () => ({}),
+  useFocusEffect: () => {},
 }));
 
 const METRICS = {
@@ -47,51 +48,36 @@ afterEach(() => {
   mockPush.mockClear();
 });
 
-describe("PlaceChatBar", () => {
-  it("shows the place's chat and its last message", () => {
+describe("a place's chat", () => {
+  it("the sheet's page body has its Samtalen section, which joins and opens", () => {
     const chat = chatForPlace(PLACE)!;
-    const last = messagesForChat(chat.id).at(-1)!;
-    render(<PlaceChatBar placeId={PLACE} />, { wrapper });
-    expect(screen.getByText("Samtalen")).toBeTruthy();
-    expect(screen.getByText(`${last.author}: ${last.text}`)).toBeTruthy();
-  });
-
-  it("joins the chat and opens it; then offers to open it", () => {
-    const chat = chatForPlace(PLACE)!;
-    render(<PlaceChatBar placeId={PLACE} />, { wrapper });
+    render(<PlaceContent id={PLACE} />, { wrapper });
+    expect(screen.getAllByText("Samtalen")).toHaveLength(1);
     fireEvent.press(screen.getByText("Bli med i samtalen"));
     expect(mockPush).toHaveBeenCalledWith(`/chat/${chat.id}`);
-    expect(screen.getByText("Åpne samtalen")).toBeTruthy();
+  });
+
+  it("/place shows it once, with no floating card", () => {
+    jest.useFakeTimers();
+    try {
+      render(<PlacePageBody place={placeById(PLACE)!} />, { wrapper });
+      act(() => jest.runOnlyPendingTimers());
+      expect(screen.getAllByText("Samtalen")).toHaveLength(1);
+      expect(screen.getAllByText("Bli med i samtalen")).toHaveLength(1);
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it("asks a guest to sign in before joining", () => {
     const g = renderHook(() => useGuestMode());
     act(() => g.result.current.setGuest(true));
     try {
-      render(<PlaceChatBar placeId={PLACE} />, { wrapper });
+      render(<PlaceContent id={PLACE} />, { wrapper });
       fireEvent.press(screen.getByText("Bli med i samtalen"));
       expect(mockPush).not.toHaveBeenCalled();
-      expect(screen.getByText("Bli med i samtalen")).toBeTruthy();
     } finally {
       act(() => g.result.current.setGuest(false));
     }
-  });
-
-  it("shows nothing for an unknown place", () => {
-    // No wrapper: the safe-area provider would render on its own.
-    const { toJSON } = render(<PlaceChatBar placeId="nope" />);
-    expect(toJSON()).toBeNull();
-  });
-
-  // User 2026-11-10: every place, business and experience has a chat on the
-  // details sheet, "same as the experiances": the body keeps its Samtalen
-  // section (it used to leave it to this card, 0340), and the card stays at
-  // full screen.
-  it("the sheet's page body keeps its own Samtalen section", () => {
-    const chat = chatForPlace(PLACE)!;
-    render(<PlaceContent id={PLACE} />, { wrapper });
-    expect(screen.getByText("Samtalen")).toBeTruthy();
-    fireEvent.press(screen.getByText("Bli med i samtalen"));
-    expect(mockPush).toHaveBeenCalledWith(`/chat/${chat.id}`);
   });
 });

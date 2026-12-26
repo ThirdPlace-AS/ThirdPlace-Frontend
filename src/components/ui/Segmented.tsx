@@ -5,7 +5,7 @@
 // Layering per CLAUDE.md: core Pressable/View carry className, the thumb's
 // Animated.View takes style only.
 import { memo, useEffect, useState } from "react";
-import { Pressable, View, type LayoutChangeEvent } from "react-native";
+import { View, type LayoutChangeEvent } from "react-native";
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -14,8 +14,9 @@ import Animated, {
 } from "react-native-reanimated";
 
 import { useReducedMotion } from "@/hooks/useReducedMotion";
-import { motion, useElevation, useRaisedEdge } from "@/theme";
+import { motion, touchTarget, useElevation, useRaisedEdge } from "@/theme";
 
+import { Pressable } from "./Pressable";
 import { Text } from "./Text";
 
 const PAD = 4;
@@ -101,14 +102,17 @@ export const Segmented = memo(function Segmented({
             accessibilityState={{ checked: on }}
             accessibilityLabel={o.replace(/\n/g, " ")}
             onPress={() => onChange(i)}
-            // A real 44 pt row (a style: NativeWind's height steps use a
+            // The sliding thumb is the press answer; ours adds the focus ring.
+            feedback="none"
+            // A real 48 dp row (a style: NativeWind's height steps use a
             // 14 px rem).
-            style={{ minHeight: 44 }}
+            style={{ minHeight: touchTarget }}
             className="flex-1 items-center justify-center px-2 py-2"
           >
             <Text
               variant="label"
-              weight={on ? "semibold" : "medium"}
+              // label is 600 by default: the pick keeps it, the rest read lighter.
+              weight={on ? undefined : "medium"}
               tone={on ? "ink" : "muted"}
               className="text-center"
               numberOfLines={2}

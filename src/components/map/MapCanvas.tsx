@@ -19,9 +19,11 @@ import type { FocusPadding } from "./services/pinCamera";
 import type { CameraTarget } from "./hooks/useMapCamera";
 import { markerPaint } from "./pinStyle";
 import { basemapPlaceholder } from "./mapStyles";
-import { USER_PUCK } from "./userPuck";
+import { PuckWedge } from "./PuckWedge";
+import { PUCK_OUTER, USER_PUCK } from "./userPuck";
+import type { FrameGoal } from "./services/bounds";
 import { markerIcon } from "./services/markerIcon";
-import { PinGlyph, Text } from "@/components/ui";
+import { Card, PinGlyph, Text } from "@/components/ui";
 
 // Pins sit on the map, not the app surface: the light palette in every theme
 // (as the native pins), category fills from pinStyle.
@@ -86,6 +88,10 @@ type MapProps = {
   // frames them when too few are in view. SoftMap ignores it (it frames
   // its markers itself).
   frameRequest?: number;
+  frameGoal?: FrameGoal;
+  // The camera's centre at rest (Posisjon's filled state). SoftMap never
+  // reports one.
+  onCameraIdle?: (center: [number, number]) => void;
 };
 
 // User-location puck for the SoftMap fallback: an ember dot with a white ring
@@ -101,8 +107,9 @@ function SoftUserPuck({
   box: SoftBox;
 }) {
   const { x, y } = projectToUnit(coord, box);
-  const size = USER_PUCK.haloRadius * 2;
-  const dot = (USER_PUCK.dotRadius + USER_PUCK.ringWidth) * 2;
+  const size = USER_PUCK.wedgeBox;
+  const dot = PUCK_OUTER * 2;
+  const edge = dot + 3;
   return (
     <View
       pointerEvents="none"
@@ -115,35 +122,24 @@ function SoftUserPuck({
         transform: [{ translateX: -size / 2 }, { translateY: -size / 2 }],
       }}
     >
-      {/* Same look as the native puck: halo, white ring, ember dot. */}
+      {/* Same look as the native puck: dark edge, white ring, blue dot. */}
       <View
         className="absolute"
         style={{
-          width: size,
-          height: size,
-          borderRadius: size / 2,
-          backgroundColor: USER_PUCK.halo,
-          opacity: USER_PUCK.haloOpacity,
+          width: edge,
+          height: edge,
+          borderRadius: edge / 2,
+          backgroundColor: USER_PUCK.edge,
+          opacity: USER_PUCK.edgeOpacity * 0.6,
         }}
       />
       {heading != null ? (
         // Rotation layer centered on the dot: the arrow orbits to the heading.
         <View
-          className="absolute inset-0 items-center"
+          className="absolute inset-0"
           style={{ transform: [{ rotate: `${heading}deg` }] }}
         >
-          <View
-            style={{
-              width: 0,
-              height: 0,
-              borderLeftWidth: 5,
-              borderRightWidth: 5,
-              borderBottomWidth: 8,
-              borderLeftColor: "transparent",
-              borderRightColor: "transparent",
-              borderBottomColor: USER_PUCK.dot,
-            }}
-          />
+          <PuckWedge />
         </View>
       ) : null}
       <View
@@ -275,7 +271,7 @@ function SoftMap({
         const left = `${c.x * 100}%` as const;
         const top = `${c.y * 100}%` as const;
         if (c.items.length > 1) {
-          // 44×44 transparent hit box centered on the coord; the visible badge
+          // 48×48 transparent hit box centered on the coord; the visible badge
           // sits inside it. Cluster members have no individual target, so a tap
           // expands the browse list (onClusterPress) instead of silently picking
           // only the first item.
@@ -286,11 +282,11 @@ function SoftMap({
               accessibilityLabel={`${c.items.length} steder her. Åpne listen.`}
               onPress={() => onClusterPress?.()}
               hitSlop={8}
-              className="absolute h-11 w-11 items-center justify-center"
+              className="absolute h-target w-target items-center justify-center"
               style={{
                 left,
                 top,
-                transform: [{ translateX: -22 }, { translateY: -22 }],
+                transform: [{ translateX: -24 }, { translateY: -24 }],
               }}
             >
               <View className="h-8 w-8 items-center justify-center rounded-full border-2 border-surface bg-ink">
@@ -304,7 +300,7 @@ function SoftMap({
         const item = c.items[0]!;
         const selected = item.markerId === selectedMarkerId;
         const look = markerPaint(item, PIN);
-        // 44×44 transparent hit box centered on the coord so the touch rect
+        // 48×48 transparent hit box centered on the coord so the touch rect
         // aligns with the visible dot (a transformed small box used to miss).
         return (
           <Pressable
@@ -314,11 +310,11 @@ function SoftMap({
             accessibilityState={{ selected }}
             onPress={() => onSelectMarker?.(item.markerId)}
             hitSlop={8}
-            className="absolute h-11 w-11 items-center justify-center"
+            className="absolute h-target w-target items-center justify-center"
             style={{
               left,
               top,
-              transform: [{ translateX: -22 }, { translateY: -22 }],
+              transform: [{ translateX: -24 }, { translateY: -24 }],
             }}
           >
             {/* The native pins' edges: a soft shadow under every pin and,
@@ -355,14 +351,15 @@ function SoftMap({
               className="absolute items-center"
               style={{ top: selected ? 38 : 34, left: -40, width: 124 }}
             >
-              <View
+              <Card
                 style={elev.e1}
-                className="max-w-full rounded-md border border-line bg-surface px-2 py-1"
+                className="max-w-full px-2 py-1"
+                padding="none"
               >
                 <Text numberOfLines={1} variant="caption" weight="semibold">
                   {item.title}
                 </Text>
-              </View>
+              </Card>
             </View>
           </Pressable>
         );
@@ -399,6 +396,8 @@ export const MapCanvas = memo(function MapCanvas({
   initialFocus,
   searchActive,
   frameRequest,
+  frameGoal,
+  onCameraIdle,
   height = 160,
   fill = false,
 }: MapProps & { height?: number; fill?: boolean }) {
@@ -440,6 +439,8 @@ export const MapCanvas = memo(function MapCanvas({
           initialFocus={initialFocus}
           searchActive={searchActive}
           frameRequest={frameRequest}
+          frameGoal={frameGoal}
+          onCameraIdle={onCameraIdle}
         />
       ) : (
         <SoftMap

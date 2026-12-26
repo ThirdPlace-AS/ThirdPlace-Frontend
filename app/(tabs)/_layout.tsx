@@ -1,14 +1,22 @@
 import { router, useIsFocused, useSegments } from "expo-router";
 
-import { Tabs } from "expo-router/js-tabs";
+import { Tabs, type BottomTabBarButtonProps } from "expo-router/js-tabs";
 import { useEffect, useRef, useState } from "react";
-import { type ColorValue, Keyboard, Pressable } from "react-native";
+import {
+  type ColorValue,
+  Keyboard,
+  Pressable,
+  useWindowDimensions,
+} from "react-native";
 
 import { AddTabIcon } from "@/components/AddTabIcon";
 import { useGuestMode } from "@/components/map/hooks/useGuestMode";
 import { Icon, type IconName } from "@/components/ui";
 import { useUnreadChatCount } from "@/lib/chatReads";
-import { openAccountSheet } from "@/components/AccountSwitcher";
+import {
+  openAccountSheet,
+  useActiveBusinessAccount,
+} from "@/components/AccountSwitcher";
 import { markHintSeen } from "@/lib/hints";
 import { TabFade } from "@/components/TabFade";
 import { useAddFlowOpen } from "@/lib/addFlow";
@@ -35,7 +43,83 @@ function icon(idle: IconName, active: IconName) {
   return Comp;
 }
 
+// Made once (user 2026-12-25, «optimize the bottom navs components»): the
+// navigator draws every icon twice (open and closed, cross-faded), and the
+// layout renders again on each keyboard, unread count or route change.
+const MapIcon = icon("map-outline", "map");
+const SwipeIcon = icon("albums-outline", "albums");
+const ChatIcon = icon("chatbubbles-outline", "chatbubbles");
+// TikTok's stacked button in our colours (founder 2026-11-08), the same open
+// or not; on Sveip's black bar it takes the dark theme's look (white face).
+const AddIcon = () => <AddTabIcon />;
+const AddIconOnBlack = () => (
+  <SchemeScope scheme="dark">
+    <AddTabIcon />
+  </SchemeScope>
+);
+// Its own component, so its hooks (guest mode, your photo, the active
+// business) stay out of the navigator's icon slot, which calls it as a plain
+// function.
+const ProfileIcon = (p: { color: ColorValue; focused: boolean }) => (
+  <ProfileTabIcon color={p.color} focused={p.focused} />
+);
+
+// The unread badge: 18 dp with a 2 dp ring in the bar's colour, so it reads
+// as a mark on the icon's corner rather than a disc over it (Instagram's).
+const BADGE = 18;
+const BADGE_RING = 2;
+
 const TAB_CENTRE = { justifyContent: "center" } as const;
+
+type TabButtonProps = BottomTabBarButtonProps & {
+  /** Out of the screen reader's tree (under the map's page or Søk). */
+  covered: boolean;
+  /** What the tab's long press does, as an accessibility action. */
+  longPressLabel?: string;
+};
+
+// No grey press ripple on the tab icons (user 2026-11-26): the default
+// button draws Android's borderless ripple; a core Pressable without it
+// keeps the press, long press and accessibility props.
+function TabButton({
+  android_ripple: _ripple,
+  pressOpacity: _opacity,
+  hoverEffect: _hover,
+  href: _href,
+  ref: _ref,
+  covered,
+  longPressLabel,
+  ...props
+}: TabButtonProps) {
+  const onLongPress = props.onLongPress;
+  return (
+    <Pressable
+      {...props}
+      // The navigator lays a tab out from its top, room left for the label
+      // under the icon; with the labels gone the icons sat high and uneven
+      // (user 2026-12-19, «The bottom navigation need realigning»). Centred,
+      // every icon shares the bar's middle line.
+      style={[props.style, TAB_CENTRE]}
+      importantForAccessibility={
+        covered ? "no-hide-descendants" : props.importantForAccessibility
+      }
+      accessibilityElementsHidden={covered || props.accessibilityElementsHidden}
+      accessibilityActions={
+        longPressLabel && onLongPress
+          ? [{ name: "longpress", label: longPressLabel }]
+          : props.accessibilityActions
+      }
+      onAccessibilityAction={
+        longPressLabel && onLongPress
+          ? (e) => {
+              if (e.nativeEvent.actionName === "longpress")
+                onLongPress(e as never);
+            }
+          : props.onAccessibilityAction
+      }
+    />
+  );
+}
 
 // The tab bar is always visible. It used to collapse as the map browse sheet
 // reached full extent; that is gone — the sheet tops out within the screen
@@ -94,6 +178,11 @@ export default function TabsLayout() {
   // A guest has no chats of their own (IJ2): no count on the tab.
   const { isGuest } = useGuestMode();
   const unreadChats = isGuest ? 0 : demoUnread;
+  // The business account Profil shows while it is active (B-08).
+  const activeBusiness = useActiveBusinessAccount();
+  // The tab badge is a fixed-size mark (react-navigation scales its text
+  // with the phone but not its circle): divide the phone's scale back out.
+  const { fontScale } = useWindowDimensions();
   return (
     <Tabs
       // System back returns to the tab you came from (0454), not to Kart
@@ -131,29 +220,7 @@ export default function TabsLayout() {
         // No grey press ripple on the tab icons (user 2026-11-26): the default
         // button draws Android's borderless ripple; a core Pressable without
         // it keeps the press, long press and accessibility props.
-        tabBarButton: ({
-          android_ripple: _ripple,
-          pressOpacity: _opacity,
-          hoverEffect: _hover,
-          href: _href,
-          ref: _ref,
-          ...props
-        }) => (
-          <Pressable
-            {...props}
-            // The navigator lays a tab out from its top, room left for the
-            // label under the icon; with the labels gone the icons sat high
-            // and uneven (user 2026-12-19, «The bottom navigation need
-            // realigning»). Centred, every icon shares the bar's middle line.
-            style={[props.style, TAB_CENTRE]}
-            importantForAccessibility={
-              covered ? "no-hide-descendants" : props.importantForAccessibility
-            }
-            accessibilityElementsHidden={
-              covered || props.accessibilityElementsHidden
-            }
-          />
-        ),
+        tabBarButton: (props) => <TabButton {...props} covered={covered} />,
         tabBarStyle: {
           backgroundColor: onSwipe ? media.black : colors.surface,
           borderTopColor: onSwipe ? media.black : colors.line,
@@ -169,7 +236,7 @@ export default function TabsLayout() {
           // Android names a tab only from its visible label, and the labels
           // are hidden (0870): every tab names itself for TalkBack (0938).
           tabBarAccessibilityLabel: "Kart",
-          tabBarIcon: icon("map-outline", "map"),
+          tabBarIcon: MapIcon,
         }}
       />
       <Tabs.Screen
@@ -179,7 +246,7 @@ export default function TabsLayout() {
           tabBarAccessibilityLabel: "Sveip",
           // Ionicons' stacked cards, drawn like the other tabs' icons (user
           // 2026-11-26: the tilted custom glyph did not match them).
-          tabBarIcon: icon("albums-outline", "albums"),
+          tabBarIcon: SwipeIcon,
           // The page's black behind it, so it fades in from black, not from
           // the theme's background (0586).
           sceneStyle: { backgroundColor: media.black },
@@ -190,30 +257,29 @@ export default function TabsLayout() {
         options={{
           title: "Legg til",
           tabBarAccessibilityLabel: "Legg til",
-          // TikTok's stacked button in our colours (founder 2026-11-08); the
-          // same look open or not.
-          // On Sveip's black bar it takes the dark theme's look (white face).
-          tabBarIcon: () =>
-            onSwipe ? (
-              <SchemeScope scheme="dark">
-                <AddTabIcon />
-              </SchemeScope>
-            ) : (
-              <AddTabIcon />
-            ),
+          tabBarIcon: onSwipe ? AddIconOnBlack : AddIcon,
         }}
       />
       <Tabs.Screen
         name="chat"
         options={{
           title: "Chat",
-          tabBarIcon: icon("chatbubbles-outline", "chatbubbles"),
+          tabBarIcon: ChatIcon,
           tabBarBadge: unreadChats > 0 ? unreadChats : undefined,
           tabBarBadgeStyle: {
             backgroundColor: colors.emberStrong,
             color: colors.onEmber,
             fontFamily: fontFamilyFor("bold"),
-            fontSize: 11,
+            fontSize: 11 / Math.max(1, fontScale),
+            height: BADGE,
+            minWidth: BADGE,
+            borderRadius: BADGE / 2,
+            borderWidth: BADGE_RING,
+            borderColor: onSwipe ? media.black : colors.surface,
+            lineHeight: BADGE - BADGE_RING * 2,
+            paddingHorizontal: 3,
+            top: -5,
+            end: -7,
           },
           tabBarAccessibilityLabel:
             unreadChats > 0
@@ -239,9 +305,23 @@ export default function TabsLayout() {
         }}
         options={{
           title: "Profil",
-          tabBarAccessibilityLabel: "Profil",
+          // The account the tab shows (B-08): its photo is the business's
+          // while one is active, so its name is read with the tab's.
+          tabBarAccessibilityLabel: activeBusiness
+            ? `Profil, ${activeBusiness.title}`
+            : "Profil",
+          // The long press, named for the screen reader (controls review
+          // 2026-12-24, item 125): TalkBack reads «dobbelttrykk og hold for å
+          // Bytt konto», VoiceOver lists it under Handlinger.
+          tabBarButton: (props) => (
+            <TabButton
+              {...props}
+              covered={covered}
+              longPressLabel="Bytt konto"
+            />
+          ),
           // Your own photo (user 2026-12-18, 0870); a guest's person glyph.
-          tabBarIcon: ProfileTabIcon,
+          tabBarIcon: ProfileIcon,
         }}
       />
     </Tabs>

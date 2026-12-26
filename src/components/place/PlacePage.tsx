@@ -7,7 +7,7 @@
 // vite (tilgjengelighet, spesielle åpningstider, kilde); footer links. Every
 // fact once. MOCK fixture data; no booking or ranking (BLOCKED_CONTRACT_GAP).
 import type { Href } from "expo-router";
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState, type ComponentRef } from "react";
 import {
   useSheetStageFirst,
   useSheetStageReady,
@@ -33,21 +33,29 @@ import {
   InfoRow,
 } from "@/components/experience/ExperiencePage";
 import { MenuSection } from "@/components/place/MenuSection";
+import { PlaceActions } from "@/components/place/PlaceActions";
 import { AccountHeader } from "@/components/profile/AccountHeader";
 import { MomentsRow } from "@/components/stories/StoryRows";
 import { placeOwner } from "@/lib/stories";
 import { usePageScroll } from "@/components/pageScroll";
 import { ReviewsSection } from "@/components/reviews/ReviewsSection";
 import {
+  Button,
+  Card,
+  Divider,
   Icon,
   LoadingImage,
+  Section,
   Text,
   Pressable as UIPressable,
   LINK_SLOP,
+  Tag,
 } from "@/components/ui";
+import { useGuestMode } from "@/components/map/hooks/useGuestMode";
+import { switchToBusiness } from "@/lib/activeAccount";
+import { useOwnedBusinesses } from "@/lib/ownedBusinesses";
 import {
   PLACE_KIND_LABEL,
-  areaLabel,
   businessForPlace,
   chatForPlace,
   experiences,
@@ -60,6 +68,7 @@ import {
   priceBandFor,
   ratingOf,
   reviewsForPlace,
+  type MockBusiness,
   type MockPlace,
 } from "@/fixtures";
 import { useCreatedVersion } from "@/fixtures/created";
@@ -80,26 +89,66 @@ import { isPlaceOpen } from "@/lib/openingHours";
 import {
   ITEM_TYPE_ICON,
   experienceTypeLabel,
+  placeTypeLabel,
 } from "@/components/map/services/itemType";
 import { NEARBY_M, distanceMeters } from "@/lib/distance";
 import { distanceLabelFor, useOrigin } from "@/lib/origin";
 import { whenLabel } from "@/lib/whenLabel";
 
+/** The signed-in person's business that runs this place, if any (business
+ *  review 2026-12-25, B-46): its owner sees the page without Lagre and
+ *  «Skriv en anmeldelse», with a way to its Arbeidsflate. A guest owns
+ *  nothing. */
+export function useOwnBusiness(
+  placeId: string | undefined,
+): MockBusiness | undefined {
+  const { isGuest } = useGuestMode();
+  const owned = useOwnedBusinesses();
+  if (isGuest || !placeId) return undefined;
+  return owned.find((b) => b.placeId === placeId);
+}
+
+/** The place a saved-store key names (`markerId("place", id)`), else
+ *  undefined: the page top bars know their page only by that key. */
+export function placeIdOfKey(key: string): string | undefined {
+  return key.startsWith("place:") ? key.slice("place:".length) : undefined;
+}
+
+/** The owner's way to their business's Arbeidsflate (B-46). It acts as the
+ *  business, so the hub shows this one (B-08). */
+function OwnerCard({
+  business,
+  onNavigate,
+}: {
+  business: MockBusiness;
+  onNavigate: (href: Href) => void;
+}) {
+  return (
+    <Card className="flex-row items-center gap-3">
+      <Text variant="body" weight="semibold" className="flex-1">
+        Dette er din bedrift
+      </Text>
+      <Button
+        label="Arbeidsflate"
+        variant="secondary"
+        size="sm"
+        // Not full width: the line beside it needs the room (phone check
+        // 2026-12-25 drew the card tall with the text squeezed out).
+        fullWidth={false}
+        onPress={() => {
+          switchToBusiness(business.id);
+          onNavigate("/workspace" as Href);
+        }}
+      />
+    </Card>
+  );
+}
+
 /** "✓ Verifisert" under a verified business's name (PDF p6). */
 function VerifiedChip() {
-  return (
-    <View
-      accessible
-      accessibilityLabel="Verifisert bedrift"
-      // The same small pill as the tags beside it (0614).
-      className="flex-row items-center gap-1 rounded-sm bg-success/15 px-2 py-1"
-    >
-      <Icon name="checkmark-circle" size="sm" tone="success" />
-      <Text variant="caption" weight="semibold" tone="success">
-        Verifisert
-      </Text>
-    </View>
-  );
+  // The same small tag as the ones beside it (0614). The row reads it out
+  // as «Verifisert bedrift» with the tags.
+  return <Tag label="Verifisert" tone="success" icon="checkmark-circle" />;
 }
 
 /** Chips: vibes, then tags not already a vibe (each once). */
@@ -178,12 +227,15 @@ export function placeThingsToKnow(p: MockPlace): Know[] {
           : []),
       ],
     });
+  // The fixture line starts «Kilde: …»; the row's title already says it.
+  const bare = p.source.replace(/^Kilde:\s*/i, "");
+  const source = bare.charAt(0).toUpperCase() + bare.slice(1);
   items.push({
     key: "kilde",
     icon: "shield-checkmark-outline",
     title: "Kilde",
-    summary: p.source,
-    detail: [{ icon: "information-circle-outline", text: p.source }],
+    summary: source,
+    detail: [{ icon: "information-circle-outline", text: source }],
   });
   return items;
 }
@@ -192,17 +244,12 @@ export function PlacePage({
   place,
   onNavigate,
   hideGallery = false,
-  chatInCard = false,
 }: {
   place: MockPlace;
   onNavigate: (href: Href) => void;
   /** Leaves out the photo gallery (Sveip's details show the card's photo
    *  above the page). */
   hideGallery?: boolean;
-  /** The host shows the chat in its floating card the whole time (the
-   *  /place route): the page leaves out its own Samtalen so the chat shows
-   *  once (whole-app review 2026-12-19, Detail #7). */
-  chatInCard?: boolean;
 }) {
   // In the map sheet: the open shows the gallery (what the peek shows), the
   // first rows come once the sheet rests, the rest a moment later (0381).
@@ -217,7 +264,7 @@ export function PlacePage({
   // The rating link brings the page's own reviews into view (Airbnb
   // tap-through 2026-11-26); without a scrolling host, or before they have
   // mounted, it opens all reviews as before.
-  const reviewsAnchor = useRef<View>(null);
+  const reviewsAnchor = useRef<ComponentRef<typeof View>>(null);
   const pageScroll = usePageScroll();
   const toReviews = () => {
     if (!pageScroll?.scrollToAnchor(reviewsAnchor.current))
@@ -240,6 +287,8 @@ export function PlacePage({
   // Phase 19: who runs it, what happens here, which groups meet here.
   const business =
     place.kind === "bedrift" ? businessForPlace(place.id) : undefined;
+  // The owner's view (B-46): no review of their own place.
+  const ownBusiness = useOwnBusiness(place.id);
   const org =
     place.kind === "organisasjon" ? organizationForPlace(place.id) : undefined;
   const contact = org ? personById(org.contactPersonId) : undefined;
@@ -287,13 +336,23 @@ export function PlacePage({
         <Text variant="caption" tone="muted">
           ·
         </Text>
-        <Text variant="caption" weight="semibold" className="underline">
+        <Text variant="caption" weight="semibold">
           {reviewCountLabel(count)}
         </Text>
       </UIPressable>
     ) : null;
+  const chips = placeChips(place);
   const chipsRow = (center: boolean) => (
     <View
+      // One stop for the whole row: TalkBack stopped on every tag, six
+      // stops of single words before the address (walk 2026-12-24).
+      accessible
+      accessibilityLabel={[
+        business?.verified ? "Verifisert bedrift" : null,
+        ...chips,
+      ]
+        .filter(Boolean)
+        .join(", ")}
       className={
         center
           ? "mt-1 flex-row flex-wrap justify-center gap-2"
@@ -303,12 +362,8 @@ export function PlacePage({
       {/* The place page is the business's one profile (user 2026-11-10),
           so its verified mark sits here, as PDF p6 draws it. */}
       {business?.verified ? <VerifiedChip /> : null}
-      {placeChips(place).map((c) => (
-        <View key={c} className="rounded-sm bg-surfaceMuted px-2 py-1">
-          <Text variant="caption" weight="medium" tone="muted">
-            {c}
-          </Text>
-        </View>
+      {chips.map((c) => (
+        <Tag key={c} label={c} />
       ))}
     </View>
   );
@@ -321,13 +376,23 @@ export function PlacePage({
 
       {first ? (
         <>
+          {ownBusiness ? (
+            <OwnerCard business={ownBusiness} onNavigate={onNavigate} />
+          ) : null}
           {account ? (
             // A business's or an organisation's place page is its profile
             // (one profile, 0370): the account header, as a community's and
             // an enterprise's page (2026-12-19).
             <AccountHeader
               name={place.name}
-              line={`${PLACE_KIND_LABEL[place.kind]} · ${place.category}`}
+              // The word the top bar leaves out: it already says «Kafé» for a
+              // business and «Organisasjon» for an organisation (phone walk
+              // 2026-12-24: «Kafé» showed twice).
+              line={
+                placeTypeLabel(place) === place.category
+                  ? PLACE_KIND_LABEL[place.kind]
+                  : place.category || PLACE_KIND_LABEL[place.kind]
+              }
               about={place.about}
               logo={libThumb(coverForPlace(place))}
               ownerId={placeOwner(place.id)}
@@ -359,8 +424,14 @@ export function PlacePage({
               {chipsRow(true)}
             </View>
           )}
+          {/* Veibeskrivelse, Lagre, Del under the name (walk 4, user
+              2026-12-25: «Peek and page»); the gap above stays the
+              section gap's half. */}
+          <View className="-mt-4">
+            <PlaceActions place={place} own={ownBusiness != null} />
+          </View>
 
-          <View className="h-px bg-line" />
+          <Divider />
 
           <View className="gap-1">
             <InfoRow
@@ -368,12 +439,15 @@ export function PlacePage({
               title={place.address}
               // How far away it is, from the person (the map's place sheet showed
               // it before it became this page, 2026-11-09).
-              subtitle={`${place.category} · ${areaLabel(place.coord)} · ${distanceLabelFor(place.coord, origin)}`}
+              // Category and area left out (layout review 2026-12-24: shown
+              // once, in the title block and the address).
+              subtitle={distanceLabelFor(place.coord, origin)}
             />
             <InfoRow
               icon="time-outline"
               title={isPlaceOpen(place) ? "Åpent nå" : "Stengt nå"}
               subtitle={place.hours}
+              lines={2}
             />
             <InfoRow
               icon="pricetag-outline"
@@ -448,26 +522,38 @@ export function PlacePage({
           />
           {isMenuVenue(place) ? (
             <>
-              <View className="h-px bg-line" />
+              <Divider />
               <MenuSection place={place} onNavigate={onNavigate} />
             </>
           ) : null}
 
-          <View className="h-px bg-line" />
+          <Divider />
 
           <View ref={reviewsAnchor} collapsable={false}>
             <ReviewsSection
               reviews={reviews}
               onShowAll={() => onNavigate(reviewsHref)}
+              // Beside the reviews, not in the footer (controls review
+              // 2026-12-24, item 51). Not on the owner's own place (B-46).
+              onWrite={
+                ownBusiness
+                  ? undefined
+                  : gate("skrive en anmeldelse", () =>
+                      onNavigate(`/review/place/${place.id}` as Href),
+                    )
+              }
             />
           </View>
 
-          <View className="h-px bg-line" />
+          <Divider />
 
-          <View className="gap-3">
-            <Text variant="h1" accessibilityRole="header">
-              Hvor du finner oss
-            </Text>
+          {/* A city space has no "us" to find (walk 4, 2026-12-25). */}
+          <Section
+            size="large"
+            title={
+              place.kind === "byrom" ? "Hvor det ligger" : "Hvor du finner oss"
+            }
+          >
             <AddressRow
               name={place.name}
               address={place.address}
@@ -478,64 +564,56 @@ export function PlacePage({
               label={place.name}
               onShowOnMap={() =>
                 onNavigate(
-                  `/map?focus=place:${place.id}&at=${Date.now()}` as Href,
+                  `/map?focus=place:${place.id}&peek=1&at=${Date.now()}` as Href,
                 )
               }
             />
-          </View>
+          </Section>
 
           {happening.length > 0 ? (
-            <View className="gap-1">
-              <Text variant="h1" accessibilityRole="header" className="mb-2">
-                Hva skjer her
-              </Text>
-              {happening.map((e) => (
-                <InfoRow
-                  key={e.id}
-                  icon={
-                    e.format === "event" ? "calendar-outline" : "tp-experience"
-                  }
-                  title={e.title}
-                  subtitle={`${experienceTypeLabel(e)} · ${whenLabel(e)}`}
-                  onPress={() => onNavigate(`/experience/${e.id}` as Href)}
-                />
-              ))}
-            </View>
+            <Section size="large" title="Hva skjer her">
+              <View className="gap-1">
+                {happening.map((e) => (
+                  <InfoRow
+                    key={e.id}
+                    icon={
+                      e.format === "event"
+                        ? "calendar-outline"
+                        : "tp-experience"
+                    }
+                    title={e.title}
+                    subtitle={`${experienceTypeLabel(e)} · ${whenLabel(e)}`}
+                    onPress={() => onNavigate(`/experience/${e.id}` as Href)}
+                  />
+                ))}
+              </View>
+            </Section>
           ) : null}
 
           {meetingHere.length > 0 ? (
-            <View className="gap-1">
-              <Text variant="h1" accessibilityRole="header" className="mb-2">
-                Grupper som møtes her
-              </Text>
-              {meetingHere.map((g) => (
-                <InfoRow
-                  key={g.id}
-                  icon="people-outline"
-                  title={g.name}
-                  subtitle={`Gruppe · ${membersLabel(g.memberCount)}`}
-                  onPress={() => onNavigate(`/group/${g.id}` as Href)}
-                />
-              ))}
-            </View>
+            <Section size="large" title="Grupper som møtes her">
+              <View className="gap-1">
+                {meetingHere.map((g) => (
+                  <InfoRow
+                    key={g.id}
+                    icon="people-outline"
+                    title={g.name}
+                    subtitle={`Gruppe · ${membersLabel(g.memberCount)}`}
+                    onPress={() => onNavigate(`/group/${g.id}` as Href)}
+                  />
+                ))}
+              </View>
+            </Section>
           ) : null}
 
           {/* Every place has its chat here, in the map sheet too (user
           2026-11-10: "every place, business and experiances must have a chat
-          on the details modal sheet", "same as the experiances"); at full
-          screen the map sheet also keeps its floating chat card. */}
-          {chatInCard ? null : (
-            <ChatSection
-              chat={chatForPlace(place.id)}
-              onNavigate={onNavigate}
-            />
-          )}
+          on the details modal sheet", "same as the experiances"). The only
+          place it shows: the floating chat card went (founder 2026-12-25). */}
+          <ChatSection chat={chatForPlace(place.id)} onNavigate={onNavigate} />
 
           {nearby.length > 0 ? (
-            <View className="gap-3">
-              <Text variant="h1" accessibilityRole="header">
-                Flere steder i nærheten
-              </Text>
+            <Section size="large" title="Flere steder i nærheten">
               <RailScrollView
                 horizontal
                 showsHorizontalScrollIndicator={false}
@@ -553,7 +631,7 @@ export function PlacePage({
                       onPress={() => onNavigate(`/place/${p.id}` as Href)}
                       style={{ width: 176 }}
                       contentClassName="gap-2"
-                      pressedScale={0.98}
+                      press="card"
                     >
                       <LoadingImage
                         thumb
@@ -562,35 +640,40 @@ export function PlacePage({
                         transition={150}
                         style={{ width: 176, height: 176, borderRadius: 14 }}
                       />
-                      <Text variant="label" weight="semibold" numberOfLines={1}>
+                      <Text variant="title" numberOfLines={1}>
                         {p.name}
                       </Text>
-                      <Text variant="caption" tone="muted" numberOfLines={1}>
-                        {`${p.category} · ${distanceLabelFor(p.coord, origin)}${
-                          r.count ? ` · ★ ${formatRating(r.score)}` : ""
-                        }`}
-                      </Text>
+                      {/* The rating keeps its place; the category gives way
+                          (design audit 2026-12-25: «★ 4..» was cut). */}
+                      <View className="flex-row items-center gap-1">
+                        <Text
+                          variant="caption"
+                          tone="muted"
+                          numberOfLines={1}
+                          className="shrink"
+                        >
+                          {`${p.category} · ${distanceLabelFor(p.coord, origin)}`}
+                        </Text>
+                        {r.count ? (
+                          <Text variant="caption" tone="muted">
+                            {`· ★ ${formatRating(r.score)}`}
+                          </Text>
+                        ) : null}
+                      </View>
                     </UIPressable>
                   );
                 })}
               </RailScrollView>
-            </View>
+            </Section>
           ) : null}
 
-          <View className="h-px bg-line" />
+          <Divider />
 
           <KnowSection items={placeThingsToKnow(place)} />
 
-          <View className="h-px bg-line" />
+          <Divider />
 
           <View className="gap-1">
-            <FooterLink
-              icon="create-outline"
-              label="Skriv en anmeldelse"
-              onPress={gate("skrive en anmeldelse", () =>
-                onNavigate(`/review/place/${place.id}` as Href),
-              )}
-            />
             <FooterLink
               quiet
               icon="flag-outline"

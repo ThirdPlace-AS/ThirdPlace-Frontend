@@ -1,10 +1,5 @@
-import { ScrollView, View } from "react-native";
-
-import { Icon, pageBody, Screen, Text } from "@/components/ui";
-import { RouteHeader } from "@/components/RouteHeader";
-
-import { SettingsSection } from "./settingsUi";
 import { GuestPage } from "@/components/GuestPage";
+import { EmptyState, Page, Section } from "@/components/ui";
 
 // Payments (STRUCTURE ONLY). Reached from Settings → Betaling. This renders the
 // layout of a payment-methods / history screen and NOTHING more. It never
@@ -14,33 +9,29 @@ import { GuestPage } from "@/components/GuestPage";
 // snart" (review 2026-11-18 IJ24).
 function PaymentsScreenContent() {
   return (
-    <Screen edges={["top"]}>
-      <RouteHeader title="Betaling" />
-      <ScrollView contentContainerClassName={pageBody.sections}>
-        <SettingsSection title="Betalingsmetoder">
-          <View className="items-center gap-2 px-4 py-8">
-            <Icon name="card-outline" size="xl" tone="muted" />
-            <Text variant="label">Ingen betalingsmetoder</Text>
-            <Text variant="caption" tone="muted" className="px-4 text-center">
-              Lagrede betalingsmetoder vises her.
-            </Text>
-          </View>
-        </SettingsSection>
+    // The title in the bar, as the other pages under Innstillinger (P8).
+    // Each empty state sits uncarded under a Section title, as on
+    // Utbetalinger (design audit 2026-12-25: no card around a state).
+    <Page title="Betaling" density="sections">
+      <Section title="Betalingsmetoder">
+        <EmptyState
+          fill={false}
+          icon="card-outline"
+          title="Ingen betalingsmetoder"
+        />
+      </Section>
 
-        <SettingsSection title="Historikk">
-          <View className="items-center gap-2 px-4 py-8">
-            <Icon name="receipt-outline" size="xl" tone="muted" />
-            <Text variant="label">Ingen transaksjoner</Text>
-            <Text variant="caption" tone="muted" className="px-4 text-center">
-              Kvitteringene dine vises her.
-            </Text>
-          </View>
-        </SettingsSection>
+      <Section title="Historikk">
+        <EmptyState
+          fill={false}
+          icon="receipt-outline"
+          title="Ingen transaksjoner"
+        />
+      </Section>
 
-        {/* BLOCKED_CONTRACT_GAP: no payment/billing contract. Structure only:
+      {/* BLOCKED_CONTRACT_GAP: no payment/billing contract. Structure only:
             no card or bank inputs, nothing is charged. */}
-      </ScrollView>
-    </Screen>
+    </Page>
   );
 }
 

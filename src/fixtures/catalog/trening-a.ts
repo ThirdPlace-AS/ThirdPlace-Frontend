@@ -153,7 +153,7 @@ export const TRENING_A: InterestSeed[] = [
     opplevelse: {
       title: "Buldring for nye",
       hostId: "u6",
-      when: "Tir 16:30",
+      when: "Tir 16.30",
       repeat: "Ukentlig",
       venue: "bedrift",
       capacity: 10,
@@ -228,7 +228,7 @@ export const TRENING_A: InterestSeed[] = [
     arrangement: {
       title: "Hengetak-dagene",
       hostId: "u6",
-      when: "Lør 10:00",
+      when: "Lør 10.00",
       days: 2,
       venue: "byrom",
       organizer: "organisasjon",
@@ -247,22 +247,22 @@ export const TRENING_A: InterestSeed[] = [
       photos: ["klatring-8", "klatring-7"],
       steps: [
         [
-          "Lør 10:00 · Åpning",
+          "Lør 10.00 · Åpning",
           "Laget tar imot nede ved stien og deler folk inn etter erfaring.",
           "klatring-8",
         ],
         [
-          "Lør 12:00 · Tau for nye",
+          "Lør 12.00 · Tau for nye",
           "Ruter med tau ferdig satt opp, med folk fra laget ved hver vegg.",
           "klatring-7",
         ],
         [
-          "Lør 17:00 · Kaffe og prat",
+          "Lør 17.00 · Kaffe og prat",
           "Vi samles ved stien og snakker om dagen.",
           "klatring-5",
         ],
         [
-          "Søn 10:00 · Buldring i skogen",
+          "Søn 10.00 · Buldring i skogen",
           "Buldrematter fram til blokkene og en rolig avslutning utover dagen.",
           "klatring-6",
         ],
@@ -471,7 +471,7 @@ export const TRENING_A: InterestSeed[] = [
     arrangement: {
       title: "Morgenløpet ved Lutvann",
       hostId: "u2",
-      when: "Søn 09:00",
+      when: "Søn 09.00",
       days: 1,
       venue: "byrom",
       organizer: "organisasjon",
@@ -490,22 +490,22 @@ export const TRENING_A: InterestSeed[] = [
       photos: ["loping-4", "loping-1"],
       steps: [
         [
-          "Søn 09:00 · Oppmøte",
+          "Søn 09.00 · Oppmøte",
           "Vi samles ved stien på vestsiden og deler oss i grupper etter tempo.",
           "loping-1",
         ],
         [
-          "Søn 09:15 · Første runde",
+          "Søn 09.15 · Første runde",
           "Rundt vannet på merket sti, med en fra laget først og sist i hver gruppe.",
           "loping-3",
         ],
         [
-          "Søn 10:00 · Runde to for den som vil",
+          "Søn 10.00 · Runde to for den som vil",
           "De som har lyst tar en runde til. Resten går bort til badeplassen.",
           "loping-4",
         ],
         [
-          "Søn 10:30 · Kaffe ved badeplassen",
+          "Søn 10.30 · Kaffe ved badeplassen",
           "Boller, kaffe og prat før vi går hver til vårt.",
           "loping-6",
         ],
@@ -715,7 +715,7 @@ export const TRENING_A: InterestSeed[] = [
     opplevelse: {
       title: "Fotball for voksne nybegynnere",
       hostId: "u14",
-      when: "Tor 19:00",
+      when: "Tor 19.00",
       repeat: "Ukentlig",
       venue: "bedrift",
       capacity: 20,
@@ -793,7 +793,7 @@ export const TRENING_A: InterestSeed[] = [
     arrangement: {
       title: "Femmerturneringen",
       hostId: "u14",
-      when: "Søn 12:00",
+      when: "Søn 12.00",
       days: 1,
       venue: "bedrift",
       organizer: "organisasjon",
@@ -814,22 +814,22 @@ export const TRENING_A: InterestSeed[] = [
       photos: ["fotball-2", "fotball-6"],
       steps: [
         [
-          "Søn 12:00 · Lagtrekning",
+          "Søn 12.00 · Lagtrekning",
           "Alle skriver navnet sitt på en lapp, og lagene trekkes fra en bøtte.",
           "fotball-6",
         ],
         [
-          "Søn 12:30 · Gruppespill",
+          "Søn 12.30 · Gruppespill",
           "Korte kamper på alle fire banene, med pauser mellom.",
           "fotball-2",
         ],
         [
-          "Søn 15:00 · Sluttspill",
+          "Søn 15.00 · Sluttspill",
           "De fire beste lagene møtes i semifinaler.",
           "fotball-3",
         ],
         [
-          "Søn 16:30 · Finale og premie",
+          "Søn 16.30 · Finale og premie",
           "Finale på bane 1, og premie til laget med best stemning.",
           "fotball-5",
         ],

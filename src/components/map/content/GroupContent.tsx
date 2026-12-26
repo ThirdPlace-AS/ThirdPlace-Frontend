@@ -2,7 +2,6 @@ import { router, type Href } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
 
-import { Avatar } from "@/components/Avatar";
 import { FaceStack } from "@/components/FaceStack";
 import { GuestLock } from "@/components/GuestLock";
 import { SignInPrompt } from "@/components/SignInPrompt";
@@ -30,12 +29,14 @@ import { joinGroup, leaveGroup, useIsGroupMember } from "@/lib/groupMembership";
 import { groupOwner } from "@/lib/stories";
 import { MomentsRow } from "@/components/stories/StoryRows";
 import {
+  Avatar,
   Button,
-  Chip,
   initialsOf,
   LINK_SLOP,
   ListRow,
   Pressable,
+  Section,
+  Tag,
   Text,
 } from "@/components/ui";
 import type { GoingFace } from "@/lib/going";
@@ -84,7 +85,9 @@ export function memberFaces(group: MockGroup, max = MAX_FACES) {
   return { faces, others: Math.max(0, group.memberCount - faces.length) };
 }
 
-export function GroupContent({ id }: { id: string }) {
+/** Bli medlem / Medlem with its sign-in prompt and leave sheet, for the
+ *  page's top (map sheet) or the /group page's floating card. */
+function useGroupJoin(id: string) {
   const group = groupById(id);
   const { isGuest } = useGuestMode();
   // The creator of a group (made in Legg til) is already in it; the store
@@ -92,15 +95,6 @@ export function GroupContent({ id }: { id: string }) {
   const member = useIsGroupMember(id);
   const [promptOpen, setPromptOpen] = useState(false);
   const [leaveOpen, setLeaveOpen] = useState(false);
-
-  if (!group) {
-    return (
-      <Text variant="caption" tone="muted">
-        Fant ikke gruppen.
-      </Text>
-    );
-  }
-
   // Joining is an account action: guests get the sign-in prompt, the
   // signed-in demo flips local state only (BLOCKED_CONTRACT_GAP).
   // Leaving asks first, as leaving a chat does (0467).
@@ -111,6 +105,76 @@ export function GroupContent({ id }: { id: string }) {
     // Said in product voice, as joining a chat is (review 2026-12-19).
     showToast(confirmToast.joinedGroup);
   };
+  const button = (
+    <Button
+      label={member ? "Medlem" : "Bli medlem"}
+      icon={member ? "checkmark" : undefined}
+      variant={member ? "secondary" : "ember"}
+      accessibilityHint={
+        member ? "Åpner valget om å forlate gruppen" : undefined
+      }
+      onPress={toggle}
+    />
+  );
+  const sheets = (
+    <>
+      <SignInPrompt
+        visible={promptOpen}
+        onClose={() => setPromptOpen(false)}
+        action="bli medlem"
+      />
+      {leaveOpen && group ? (
+        <LeaveSheet
+          title={`Vil du forlate «${group.name}»?`}
+          onClose={() => setLeaveOpen(false)}
+          onConfirm={() => {
+            leaveGroup(id);
+            showToastAfterSheet({
+              title: "Du har forlatt gruppen",
+              icon: "exit-outline",
+            });
+          }}
+        />
+      ) : null}
+    </>
+  );
+  return { member, isGuest, button, sheets };
+}
+
+/** The /group page's floating card (controls review 2026-12-24, item 52):
+ *  the one action stays in reach while the page scrolls. */
+export function GroupJoinBar({ id }: { id: string }) {
+  const group = groupById(id);
+  const { button, sheets } = useGroupJoin(id);
+  if (!group) return null;
+  return (
+    // The button alone: the name is in the page header and the member count
+    // under the gallery (phone walk 2026-12-24: the count showed twice).
+    <View>
+      {button}
+      {sheets}
+    </View>
+  );
+}
+
+export function GroupContent({
+  id,
+  actionInCard = false,
+}: {
+  id: string;
+  /** The host shows Bli medlem in its floating card (the /group page). */
+  actionInCard?: boolean;
+}) {
+  const group = groupById(id);
+  const { member, isGuest, button, sheets } = useGroupJoin(id);
+
+  if (!group) {
+    return (
+      <Text variant="caption" tone="muted">
+        Fant ikke gruppen.
+      </Text>
+    );
+  }
 
   const topics = group.interests.flatMap((i) => {
     const label = interestById(i)?.label;
@@ -125,11 +189,6 @@ export function GroupContent({ id }: { id: string }) {
   const chatVisible =
     !isGuest && (member || chat === undefined || chat.access === "open");
 
-  // The line under the photos (2026-12-19, after Meetup, Facebook Groups,
-  // Strava clubs): what it is about, where it meets, how many are in it.
-  const meta = [topics[0], home ? areaLabel(home.coord) : undefined]
-    .filter(Boolean)
-    .join(" · ");
   const pile: GoingFace[] = faces.map((f) => {
     const name = f.name ?? f.initials ?? "";
     return { key: f.key, name, initials: f.initials ?? initialsOf(name) };
@@ -148,17 +207,12 @@ export function GroupContent({ id }: { id: string }) {
         <View
           className="flex-row items-center gap-3"
           accessible
-          accessibilityLabel={[meta, membersLabel(group.memberCount)]
-            .filter(Boolean)
-            .join(", ")}
+          accessibilityLabel={membersLabel(group.memberCount)}
         >
           <FaceStack faces={pile} count={group.memberCount} />
           <View className="flex-1">
-            {meta ? (
-              <Text variant="label" weight="semibold" numberOfLines={1}>
-                {meta}
-              </Text>
-            ) : null}
+            {/* No «topic · area» (layout review 2026-12-24: shown once, in
+                the chips and «Møtes på»). */}
             <Text variant="caption" tone="muted">
               {membersLabel(group.memberCount)}
             </Text>
@@ -167,28 +221,17 @@ export function GroupContent({ id }: { id: string }) {
         {isGuest ? (
           <GuestLock message="Logg inn for å bli medlem og se gruppechatten." />
         ) : null}
-        <Button
-          label={member ? "Medlem" : "Bli medlem"}
-          icon={member ? "checkmark" : undefined}
-          variant={member ? "secondary" : "ember"}
-          accessibilityHint={
-            member ? "Åpner valget om å forlate gruppen" : undefined
-          }
-          onPress={toggle}
-        />
+        {actionInCard ? null : button}
       </View>
 
       <NextMeeting groupId={group.id} />
 
-      <View className="gap-3">
-        <Text variant="h1" accessibilityRole="header">
-          Om gruppen
-        </Text>
+      <Section size="medium" title="Om gruppen">
         <AboutText text={group.about} />
         {topics.length > 0 ? (
           <View className="flex-row flex-wrap gap-2">
             {topics.map((t) => (
-              <Chip key={t} label={t} size="sm" />
+              <Tag key={t} label={t} />
             ))}
           </View>
         ) : null}
@@ -203,20 +246,18 @@ export function GroupContent({ id }: { id: string }) {
             onPress={() => open(`/community/${c.id}` as Href)}
           />
         ))}
-      </View>
+      </Section>
 
       {/* The group's own stories (2026-12-19: groups post stories too). */}
       <MomentsRow
+        size="medium"
         ownerId={groupOwner(group.id)}
         title="Historier"
         divider={false}
       />
 
       {home ? (
-        <View className="gap-3">
-          <Text variant="h1" accessibilityRole="header">
-            Møtes på
-          </Text>
+        <Section size="medium" title="Møtes på">
           <ListRow
             variant="card"
             icon="location-outline"
@@ -224,24 +265,16 @@ export function GroupContent({ id }: { id: string }) {
             subtitle={`${PLACE_KIND_LABEL[home.kind]} · ${areaLabel(home.coord)}`}
             onPress={() => open(`/place/${home.id}` as Href)}
           />
-        </View>
+        </Section>
       ) : null}
 
       {group.rules ? (
-        <View className="gap-3">
-          <Text variant="h1" accessibilityRole="header">
-            Regler
-          </Text>
-          <Text variant="label" weight="regular">
-            {group.rules}
-          </Text>
-        </View>
+        <Section size="medium" title="Regler">
+          <Text variant="body">{group.rules}</Text>
+        </Section>
       ) : null}
 
-      <View className="gap-3">
-        <Text variant="h1" accessibilityRole="header">
-          Medlemmer
-        </Text>
+      <Section size="medium" title="Medlemmer">
         <View
           className="flex-row flex-wrap items-center gap-2"
           accessible
@@ -257,33 +290,18 @@ export function GroupContent({ id }: { id: string }) {
             />
           ))}
           {others > 0 ? (
-            <Text variant="label" tone="muted" className="ml-1">
+            <Text variant="label" weight="medium" tone="muted" className="ml-1">
               {`og ${others} andre`}
             </Text>
           ) : null}
         </View>
-      </View>
+      </Section>
 
-      {chatVisible ? <ChatSection chat={chat} onNavigate={open} /> : null}
-
-      <SignInPrompt
-        visible={promptOpen}
-        onClose={() => setPromptOpen(false)}
-        action="bli medlem"
-      />
-      {leaveOpen ? (
-        <LeaveSheet
-          title={`Forlate ${group.name}?`}
-          onClose={() => setLeaveOpen(false)}
-          onConfirm={() => {
-            leaveGroup(id);
-            showToastAfterSheet({
-              title: "Du har forlatt gruppen",
-              icon: "exit-outline",
-            });
-          }}
-        />
+      {chatVisible ? (
+        <ChatSection chat={chat} onNavigate={open} size="medium" />
       ) : null}
+
+      {actionInCard ? null : sheets}
     </View>
   );
 }
@@ -308,9 +326,7 @@ function AboutText({ text }: { text: string }) {
           hitSlop={LINK_SLOP}
           className="self-start"
         >
-          <Text variant="label" weight="semibold">
-            Les mer
-          </Text>
+          <Text variant="label">Les mer</Text>
         </Pressable>
       ) : null}
     </View>
@@ -322,10 +338,7 @@ function NextMeeting({ groupId }: { groupId: string }) {
   const next = nextMeeting(groupId, now);
   if (!next) return null;
   return (
-    <View className="gap-3">
-      <Text variant="h1" accessibilityRole="header">
-        Neste møte
-      </Text>
+    <Section size="medium" title="Neste møte">
       <ListRow
         variant="card"
         icon="calendar-outline"
@@ -333,6 +346,6 @@ function NextMeeting({ groupId }: { groupId: string }) {
         subtitle={`${shortSessionLabel(next.start, now)} · ${next.where}`}
         onPress={() => router.push(`/experience/${next.id}` as Href)}
       />
-    </View>
+    </Section>
   );
 }

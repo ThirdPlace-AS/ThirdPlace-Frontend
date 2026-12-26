@@ -12,6 +12,7 @@ import {
   Text,
   Button,
   Sheet,
+  SheetActions,
 } from "@/components/ui";
 import { RouteHeader } from "@/components/RouteHeader";
 import { SignInPrompt } from "@/components/SignInPrompt";
@@ -21,6 +22,7 @@ import { useViewer } from "@/lib/newAccount";
 import { pushSummary, useNotificationPrefs } from "@/lib/notificationPrefs";
 import { signOut } from "@/lib/signOut";
 import { useSchemePreference } from "@/theme";
+import { useStepBack } from "@/lib/useStepBack";
 
 import { ExportSheet } from "./ExportSheet";
 import { PAGE_KEYWORDS, PAGE_ROWS, searchSettings } from "./settingsIndex";
@@ -45,10 +47,10 @@ type Row = {
 // (Kontoinformasjon, Koblede kontoer, plus Preferanser: PDF p13 draws that
 // page without an entry, so it sits with the account rows) · APP (Varsler,
 // Personvern, Språk og region, Tilgjengelighet, plus Utseende: user request
-// 2026-11-24, not in the PDF) · DATA (Eksporter data, Hjelp og støtte) ·
+// 2026-11-24, not in the PDF) · DATA (Last ned dataene dine, Hjelp og støtte) ·
 // Logg ut.
 // Each row opens its PDF sub-screen (p19–p20, p28) as a page (Phase 12 H4c);
-// Eksporter data and Logg ut are short confirmations and stay sheets. Every
+// Last ned dataene dine and Logg ut are short confirmations and stay sheets. Every
 // toggle is local and persists nothing; nothing is exported, sent or deleted
 // (BLOCKED_CONTRACT_GAP — no account, session, preference or support backend).
 // Phase 18 (founder, screen benchmark): a search field at the top; the same
@@ -175,7 +177,7 @@ export default function SettingsScreen() {
       rows: [
         {
           icon: "download-outline",
-          label: "Eksporter data",
+          label: "Last ned dataene dine",
           accountOnly: true,
           onPress: gated("eksportere data", () => setExportOpen(true)),
         },
@@ -203,6 +205,8 @@ export default function SettingsScreen() {
   ];
 
   const searching = query.trim().length > 0;
+  // System back clears a typed search before it leaves the page (0454).
+  useStepBack(query.length > 0, () => setQuery(""));
   const hits = searchSettings(sections, query, { guest: guest.isGuest });
 
   return (
@@ -235,7 +239,7 @@ export default function SettingsScreen() {
               ))}
             </SettingsSection>
           ) : (
-            <Text variant="label" tone="muted" className="px-1">
+            <Text variant="body" tone="muted" className="py-6 text-center">
               Fant ingen innstillinger for «{query.trim()}».
             </Text>
           )
@@ -273,6 +277,7 @@ export default function SettingsScreen() {
                       label={r.label}
                       value={r.value}
                       onPress={r.onPress}
+                      locked={guest.isGuest && r.accountOnly}
                     />
                   ))}
               </SettingsSection>
@@ -286,9 +291,12 @@ export default function SettingsScreen() {
               }
             />
 
-            <Text variant="caption" tone="muted" className="px-1 text-center">
-              {memberSince}
-            </Text>
+            {/* A guest is no member yet. */}
+            {guest.isGuest ? null : (
+              <Text variant="caption" tone="muted" className="px-1 text-center">
+                {memberSince}
+              </Text>
+            )}
           </>
         )}
       </ScrollView>
@@ -300,12 +308,9 @@ export default function SettingsScreen() {
         visible={logoutOpen}
         onClose={() => setLogoutOpen(false)}
         title="Logg ut"
+        description="Vil du logge ut av ThirdPlace?"
       >
-        <Text variant="label" weight="regular">
-          Vil du logge ut av ThirdPlace?
-        </Text>
-
-        <View className="mt-1 gap-2">
+        <SheetActions>
           <Button
             variant="ink"
             label="Logg ut"
@@ -319,7 +324,7 @@ export default function SettingsScreen() {
             label="Avbryt"
             onPress={() => setLogoutOpen(false)}
           />
-        </View>
+        </SheetActions>
       </Sheet>
 
       <SignInPrompt

@@ -5,7 +5,7 @@
 //                    Slides up over a scrim, drag the handle/header down (or
 //                    tap the scrim, or Android back) to close.
 //   useSheetChrome() styles the @gorhom engine (map browse/detail sheets) with
-//                    the same surface, 28 px top radius, handle and elevation.
+//                    the same surface, 32 px top radius, handle and elevation.
 //   <SheetHandle>, <SheetHeader> are the shared parts.
 //
 // A <Sheet> closes itself (user 2026-11-27, "smooth and native"): the scrim,
@@ -30,7 +30,6 @@ import {
   type LayoutChangeEvent,
   Modal,
   Pressable as RNPressable,
-  ScrollView,
   StyleSheet,
   View,
   useWindowDimensions,
@@ -40,6 +39,10 @@ import {
   Gesture,
   GestureDetector,
   GestureHandlerRootView,
+  ScrollView as GHScrollView,
+  type PanGestureHandlerEventPayload,
+  type GestureUpdateEvent,
+  type GestureStateChangeEvent,
 } from "react-native-gesture-handler";
 import Animated, {
   Easing,
@@ -66,7 +69,7 @@ import { SHEET_FROM_SCALE, scaleAbout } from "./originMotion";
 import { Text, useTitleWrap } from "./Text";
 import { usePresence } from "./usePresence";
 
-/** Sheet top corners (radius token "2xl", 28 px). */
+/** Sheet top corners (radius token "xl", 32 px). */
 export const SHEET_RADIUS = parseInt(radius.xl ?? "32", 10);
 /** Scrim left visible above the tallest content sheet. */
 const SHEET_TOP_GAP = 16;
@@ -97,6 +100,20 @@ const FLING_MIN_MS = 120;
 
 export type SheetTone = "light" | "dark";
 
+/** A sheet's buttons, 8 apart (sheets review 2026-12-24: stacks were 8, 12
+ *  or 16 apart). The sheet's body already leaves 16 above them. Order: the
+ *  main action first, a cancel next, and a destructive one last unless the
+ *  sheet exists to confirm it. `row` puts two side by side (Tøm · Bruk). */
+export function SheetActions({
+  children,
+  row = false,
+}: {
+  children: ReactNode;
+  row?: boolean;
+}) {
+  return <View className={row ? "flex-row gap-2" : "gap-2"}>{children}</View>;
+}
+
 export function SheetHandle({ tone = "light" }: { tone?: SheetTone }) {
   return (
     <View
@@ -116,7 +133,6 @@ export function SheetHeader({
   tone = "light",
   divider = false,
   actions,
-  center = false,
   label,
   labelIcon,
   lead,
@@ -131,8 +147,6 @@ export function SheetHeader({
   divider?: boolean;
   /** Extra icon buttons before ✕ (e.g. Del + Lagre on an experience). */
   actions?: ReactNode;
-  /** Centred title (a picker such as Kartlag), not the default left. */
-  center?: boolean;
   /** A short label at the left when there is no title (the map's page
    *  sheet says what the item is: "Park", "Kafé", "Klatring"). */
   label?: string;
@@ -171,7 +185,6 @@ export function SheetHeader({
       {lead ? null : !title && label ? (
         <Text
           variant="label"
-          weight="semibold"
           tone={dark ? "onMedia" : "ink"}
           // A long kind ("Vietnamesisk restaurant") shrinks a little beside
           // its pin on a 360 dp phone instead of losing its end; with larger
@@ -191,14 +204,13 @@ export function SheetHeader({
       ) : (
         <Text
           variant="h2"
-          weight="bold"
           tone={dark ? "onMedia" : "ink"}
           {...titleWrap}
           // Two lines at any size: a title built from a name («Avlyse
           // Morgenyoga i Frognerparken?») keeps its question (HIG review
           // PAGES-13).
           numberOfLines={2}
-          className={center ? "flex-1 text-center" : "flex-1"}
+          className="flex-1"
         >
           {title ?? ""}
         </Text>
@@ -253,12 +265,13 @@ export type SheetProps = {
   onSystemBack?: () => void;
   /** "dark" matches a dark overlay (e.g. swipe detail); default light. */
   tone?: SheetTone;
-  /** "muted" paints the card light grey so white content cards read on it. */
-  surfaceTone?: "default" | "muted";
   /** Tall (~92 %) sheet whose children own a scroll area + sticky footer. */
   fullHeight?: boolean;
-  /** Centre the title (pickers such as Kartlag). */
-  centerTitle?: boolean;
+  /** One line under the title that explains the choice (a confirmation's
+   *  question, a picker's hint): body text in the muted tone, 8 under the
+   *  title, the same in every sheet (sheets review 2026-12-24 found four
+   *  styles). */
+  description?: string;
   /** Content, or a function given `close` (exit first, then onClose). */
   children: ReactNode | ((close: () => void) => ReactNode);
 };
@@ -280,9 +293,8 @@ function SheetEngine({
   onBack,
   onSystemBack,
   tone = "light",
-  surfaceTone = "default",
   fullHeight = false,
-  centerTitle = false,
+  description,
   children,
 }: SheetProps) {
   const elev = useElevation();
@@ -334,6 +346,42 @@ function SheetEngine({
   const [dragging, setDragging] = useState(false);
   if (!mounted && dragging) setDragging(false);
 
+  // The body's scroll offset and the drag's translation at the moment the
+  // body reached its top: a pull that starts mid-list scrolls to the top
+  // first, then moves the card from there, without a jump.
+  const bodyY = useSharedValue(0);
+  const pullFrom = useSharedValue(0);
+  const release = (
+    e: GestureStateChangeEvent<PanGestureHandlerEventPayload>,
+  ) => {
+    "worklet";
+    const far = drag.value > cardH.value * presentation.dismissRatio;
+    if (far || e.velocityY > presentation.dismissVelocity) {
+      // Off the bottom at the release speed (ease-out starts at 3× the
+      // average), never longer than the exit.
+      const rest = Math.max(0, cardH.value - drag.value);
+      const v = Math.max(1, e.velocityY);
+      const ms = Math.min(
+        presentation.exit,
+        Math.max(FLING_MIN_MS, ((3 * rest) / v) * 1000),
+      );
+      drag.value = withTiming(cardH.value, {
+        duration: ms,
+        easing: FLING_OUT,
+      });
+      runOnJS(close)();
+    } else {
+      // Back to rest without bouncing past it: an overshoot lifted the
+      // card off the bottom edge for a frame or two.
+      drag.value = withSpring(
+        0,
+        { ...spring.snappy, overshootClamping: true },
+        (finished) => {
+          if (finished) runOnJS(setDragging)(false);
+        },
+      );
+    }
+  };
   const pan = Gesture.Pan()
     .activeOffsetY(8)
     .failOffsetY(-8)
@@ -343,33 +391,35 @@ function SheetEngine({
     .onUpdate((e) => {
       drag.value = Math.max(0, e.translationY);
     })
-    .onEnd((e) => {
-      const far = drag.value > cardH.value * presentation.dismissRatio;
-      if (far || e.velocityY > presentation.dismissVelocity) {
-        // Off the bottom at the release speed (ease-out starts at 3× the
-        // average), never longer than the exit.
-        const rest = Math.max(0, cardH.value - drag.value);
-        const v = Math.max(1, e.velocityY);
-        const ms = Math.min(
-          presentation.exit,
-          Math.max(FLING_MIN_MS, ((3 * rest) / v) * 1000),
-        );
-        drag.value = withTiming(cardH.value, {
-          duration: ms,
-          easing: FLING_OUT,
-        });
-        runOnJS(close)();
-      } else {
-        // Back to rest without bouncing past it: an overshoot lifted the
-        // card off the bottom edge for a frame or two.
-        drag.value = withSpring(
-          0,
-          { ...spring.snappy, overshootClamping: true },
-          (finished) => {
-            if (finished) runOnJS(setDragging)(false);
-          },
-        );
+    .onEnd(release);
+  // The body drags the card down too while it rests at its top (controls
+  // review 2026-12-24 item 115, as iOS and Material bottom sheets do), working
+  // alongside the body's own scroll.
+  const bodyScroll = Gesture.Native();
+  const bodyPan = Gesture.Pan()
+    .activeOffsetY(8)
+    .failOffsetY(-8)
+    .failOffsetX([-16, 16])
+    .simultaneousWithExternalGesture(bodyScroll)
+    .onStart((e: GestureUpdateEvent<PanGestureHandlerEventPayload>) => {
+      pullFrom.value = e.translationY;
+      runOnJS(setDragging)(true);
+    })
+    .onUpdate((e) => {
+      if (bodyY.value > 0) {
+        pullFrom.value = e.translationY;
+        return;
       }
+      drag.value = Math.max(0, e.translationY - pullFrom.value);
+    })
+    .onEnd((e) => {
+      // A pull that only scrolled the body never closes the sheet, however
+      // fast the finger left.
+      if (drag.value <= 0) {
+        runOnJS(setDragging)(false);
+        return;
+      }
+      release(e);
     });
   const animate = !settled || dragging;
   useEffect(() => {
@@ -412,11 +462,7 @@ function SheetEngine({
 
   const body = typeof children === "function" ? children(close) : children;
 
-  const cardBg = dark
-    ? null
-    : surfaceTone === "muted"
-      ? "bg-surfaceMuted"
-      : "bg-surface";
+  const cardBg = dark ? null : "bg-surface";
 
   return (
     <SheetCloseContext.Provider value={close}>
@@ -483,9 +529,19 @@ function SheetEngine({
                       tone={tone}
                       onBack={onBack}
                       onClose={fullHeight ? close : undefined}
-                      divider={fullHeight}
-                      center={centerTitle}
+                      // A hairline under a header that holds a title; a bare
+                      // ✕ needs none (Filtre drew a line under an empty row).
+                      divider={fullHeight && !!title && !description}
                     />
+                    {description ? (
+                      <Text
+                        variant="body"
+                        tone={dark ? "onMedia" : "muted"}
+                        className="-mt-1"
+                      >
+                        {description}
+                      </Text>
+                    ) : null}
                   </View>
                 </GestureDetector>
                 {fullHeight ? (
@@ -496,17 +552,29 @@ function SheetEngine({
                     </SheetSettledContext.Provider>
                   </View>
                 ) : (
-                  <ScrollView
-                    style={{ flexGrow: 0, flexShrink: 1 }}
-                    contentContainerClassName="gap-4 px-gutter"
-                    keyboardShouldPersistTaps="handled"
-                    bounces={false}
-                    overScrollMode="never"
-                  >
-                    <SheetSettledContext.Provider value={settled || reduced}>
-                      {body}
-                    </SheetSettledContext.Provider>
-                  </ScrollView>
+                  <GestureDetector gesture={bodyPan}>
+                    <View collapsable={false} style={{ flexShrink: 1 }}>
+                      <GestureDetector gesture={bodyScroll}>
+                        <GHScrollView
+                          style={{ flexGrow: 0, flexShrink: 1 }}
+                          contentContainerClassName="gap-4 px-gutter"
+                          keyboardShouldPersistTaps="handled"
+                          bounces={false}
+                          overScrollMode="never"
+                          scrollEventThrottle={16}
+                          onScroll={(e) => {
+                            bodyY.value = e.nativeEvent.contentOffset.y;
+                          }}
+                        >
+                          <SheetSettledContext.Provider
+                            value={settled || reduced}
+                          >
+                            {body}
+                          </SheetSettledContext.Provider>
+                        </GHScrollView>
+                      </GestureDetector>
+                    </View>
+                  </GestureDetector>
                 )}
               </View>
             </Animated.View>

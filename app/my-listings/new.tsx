@@ -6,10 +6,10 @@ import ListingEditorScreen from "@/features/marketplace/ListingEditorScreen";
 export default function Route() {
   return (
     <GuestPage
-      title="Ny listing"
+      title="Ny annonse"
       illustration="guestShop"
-      message="Logg inn for å lage en listing."
-      action="lage en listing"
+      message="Logg inn for å lage en annonse."
+      action="lage en annonse"
     >
       <ListingEditorScreen />
     </GuestPage>

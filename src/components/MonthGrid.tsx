@@ -1,6 +1,12 @@
+import type { ReactNode } from "react";
 import { View } from "react-native";
 
-import { IconButton, Pressable as UIPressable, Text } from "@/components/ui";
+import {
+  Card,
+  IconButton,
+  Pressable as UIPressable,
+  Text,
+} from "@/components/ui";
 import { dayMonthLabel, isoDay, monthTitle, monthWeeks } from "@/lib/dates";
 
 const planCount = (n: number) => `${n} ${n === 1 ? "plan" : "planer"}`;
@@ -9,7 +15,9 @@ const WEEKDAYS = ["Ma", "Ti", "On", "To", "Fr", "Lø", "Sø"];
 
 // One month, Monday first (Phase 18, Mine planer's month view, after Google
 // Calendar and Apple Calendar): a dot under each day that has something on
-// it, the chosen day filled. Tapping the chosen day again clears it.
+// it, the chosen day filled. Tapping the chosen day again clears it. Today
+// is its number in the brand's text colour, as Apple Calendar marks it; a
+// ring read as a second selection (sheets review 2026-12-24).
 export function MonthGrid({
   month,
   marked,
@@ -18,6 +26,8 @@ export function MonthGrid({
   onMonthChange,
   today = new Date(),
   countLabel = planCount,
+  bare = false,
+  disablePast = false,
 }: {
   /** Any date in the month to show. */
   month: Date;
@@ -29,17 +39,19 @@ export function MonthGrid({
   today?: Date;
   /** What a marked day holds, read out: "2 planer" (default), "2 tider". */
   countLabel?: (n: number) => string;
+  /** No card around it (inside a sheet, which is already a card). */
+  bare?: boolean;
+  /** Days before today can't be picked and look it: muted, struck through
+   *  and faded, as Filtre's Når calendar draws them (design audit
+   *  2026-12-25). */
+  disablePast?: boolean;
 }) {
   const todayIso = isoDay(today);
+  const Shell = bare ? BareShell : CardShell;
   return (
-    <View className="gap-2 rounded-md border border-line bg-surface p-3">
+    <Shell>
       <View className="flex-row items-center">
-        <Text
-          variant="label"
-          weight="semibold"
-          className="flex-1"
-          accessibilityRole="header"
-        >
+        <Text variant="label" className="flex-1" accessibilityRole="header">
           {monthTitle(month)}
         </Text>
         <IconButton
@@ -75,6 +87,7 @@ export function MonthGrid({
             const iso = isoDay(d);
             const count = marked.get(iso) ?? 0;
             const isSel = selected === iso;
+            const past = disablePast && iso < todayIso;
             const label = `${dayMonthLabel(d)}${
               count > 0 ? `, ${countLabel(count)}` : ""
             }`;
@@ -83,24 +96,34 @@ export function MonthGrid({
                 key={j}
                 accessibilityRole="button"
                 accessibilityLabel={label}
-                accessibilityState={{ selected: isSel }}
+                accessibilityState={{ selected: isSel, disabled: past }}
+                disabled={past}
                 onPress={() => onSelect(isSel ? null : iso)}
                 className="flex-1 items-center"
-                contentClassName="min-h-14 items-center gap-1 py-1"
+                // The 44 pt target, no taller: six weeks pushed a sheet's
+                // times below its footer.
+                contentClassName="min-h-target items-center justify-center gap-1"
               >
                 <View
                   className={`h-9 w-9 items-center justify-center rounded-full ${
-                    isSel
-                      ? "bg-ink"
-                      : iso === todayIso
-                        ? "border border-ink"
-                        : ""
+                    isSel ? "bg-ink" : ""
                   }`}
                 >
                   <Text
                     variant="label"
-                    weight={count > 0 ? "semibold" : "regular"}
-                    tone={isSel ? "onInk" : "ink"}
+                    weight={
+                      count > 0 || iso === todayIso ? "semibold" : "regular"
+                    }
+                    tone={
+                      isSel
+                        ? "onInk"
+                        : iso === todayIso
+                          ? "ember"
+                          : past
+                            ? "muted"
+                            : "ink"
+                    }
+                    className={past ? "line-through opacity-50" : undefined}
                   >
                     {d.getDate()}
                   </Text>
@@ -115,6 +138,18 @@ export function MonthGrid({
           })}
         </View>
       ))}
-    </View>
+    </Shell>
   );
+}
+
+function CardShell({ children }: { children: ReactNode }) {
+  return (
+    <Card className="gap-2" padding="compact">
+      {children}
+    </Card>
+  );
+}
+
+function BareShell({ children }: { children: ReactNode }) {
+  return <View className="gap-2">{children}</View>;
 }

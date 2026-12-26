@@ -18,9 +18,11 @@ import { BlockSheet, ReportSheet } from "@/components/actions/ActionSheets";
 import { SignInPrompt } from "@/components/SignInPrompt";
 import { useGuestMode } from "@/components/map/hooks/useGuestMode";
 import {
+  Badge,
   EmptyState,
   FollowButton,
   BACK_ICON,
+  Divider,
   Header,
   IconButton,
   Text,
@@ -34,11 +36,17 @@ import { whenLabel } from "@/lib/whenLabel";
 import { directChatFor } from "@/fixtures/created";
 import { libImage } from "@/fixtures/images";
 import {
+  isFollower,
+  removeFollower,
   toggleFollow,
   useFollowing,
   usePersonCounts,
   useProfileCounts,
+  useRemovedFollowers,
 } from "@/lib/following";
+import { setBlocked, useBlocked } from "@/lib/blocked";
+import { showToast, showToastAfterSheet } from "@/components/Toast";
+import { followerRemovedToast } from "@/copy";
 import {
   photoSource,
   publicMeta,
@@ -56,13 +64,14 @@ import { myHostedPublic } from "./myHosted";
 import { CoverTopBar, useCoverInset } from "./CoverTopBar";
 import { PersonProfileBody } from "./PersonProfileBody";
 import { ownFollowsHref, ProfileCounts, type FollowTab } from "./ProfileCounts";
+import { presentation } from "@/theme";
 
 // The body draws its cover edge to edge and keeps the gutter itself (0861).
 const PROFILE_PAGE = "grow pb-12";
 const PROFILE_PAGE_STYLE = { flexGrow: 1, paddingBottom: 48 } as const;
 
 // Sheets close in 200 ms; the next one opens after that (one Modal at a time).
-const SHEET_SWAP_MS = 260;
+const SHEET_SWAP_MS = presentation.afterExit;
 
 type SubSheet = "report" | "block";
 
@@ -88,9 +97,14 @@ export default function PersonScreen() {
   const coverInset = useCoverInset(true);
   const stories = useProfileStories(person?.id ?? "");
   const counts = usePersonCounts(person?.id ?? "");
+  // Blocked from here or Blokkerte brukere (controls review 2026-12-24 item 20):
+  // Følg and Melding give way to «Opphev blokkering».
+  const blocked = useBlocked().some((e) => e.key === id && e.blocked);
+  // «Fjern følger» while they follow you (item 88).
+  useRemovedFollowers();
 
   // Your own page; a guest has none and gets the lock, not «Fant ikke
-  // personen» (whole-app review 2026-12-19, Profil #6).
+  // personen» (whole-app review 2026-12-19, Profil item 6).
   if (id === "me")
     return (
       <GuestPage
@@ -138,6 +152,20 @@ export default function PersonScreen() {
     }, SHEET_SWAP_MS);
   };
 
+  const firstName = person.name.split(" ")[0] ?? person.name;
+  const followsYou = isFollower(person.id);
+  const unblock = (fromSheet = false) => {
+    setBlocked(person.id, false);
+    const toast = { title: `${firstName} er ikke lenger blokkert` };
+    if (fromSheet) showToastAfterSheet(toast);
+    else showToast(toast);
+  };
+  const dropFollower = () => {
+    setMenu(false);
+    removeFollower(person.id);
+    showToastAfterSheet(followerRemovedToast(firstName));
+  };
+
   const message = () => {
     if (isGuest) {
       setSignIn("sende meldinger");
@@ -180,32 +208,46 @@ export default function PersonScreen() {
             />
           }
           actions={
-            <>
-              <View className="flex-1">
-                <FollowButton
-                  following={isFollowing}
-                  onPress={() =>
-                    isGuest ? setSignIn("følge folk") : toggleFollow(person.id)
-                  }
-                  followLabel={
-                    viewer().followerIds.includes(person.id)
-                      ? "Følg tilbake"
-                      : "Følg"
-                  }
-                  name={person.name}
-                  size="md"
-                  fullWidth
-                />
-              </View>
-              <View className="flex-1">
+            blocked ? (
+              <View className="flex-1 gap-2">
+                <Badge kind="status" label="Blokkert" />
                 <Button
-                  label="Melding"
+                  label="Opphev blokkering"
                   variant="secondary"
                   size="sm"
-                  onPress={message}
+                  onPress={() => unblock()}
                 />
               </View>
-            </>
+            ) : (
+              <>
+                <View className="flex-1">
+                  <FollowButton
+                    following={isFollowing}
+                    onPress={() =>
+                      isGuest
+                        ? setSignIn("følge folk")
+                        : toggleFollow(person.id)
+                    }
+                    followLabel={
+                      viewer().followerIds.includes(person.id)
+                        ? "Følg tilbake"
+                        : "Følg"
+                    }
+                    name={person.name}
+                    size="md"
+                    fullWidth
+                  />
+                </View>
+                <View className="flex-1">
+                  <Button
+                    label="Melding"
+                    variant="secondary"
+                    size="sm"
+                    onPress={message}
+                  />
+                </View>
+              </>
+            )
           }
         />
       </Animated.ScrollView>
@@ -224,7 +266,6 @@ export default function PersonScreen() {
             />
             <Text
               variant="title"
-              weight="semibold"
               tone={tone}
               numberOfLines={1}
               accessibilityRole="header"
@@ -243,18 +284,56 @@ export default function PersonScreen() {
       />
 
       <Sheet visible={menu} onClose={() => setMenu(false)} title={person.name}>
-        <ListRow
-          icon="flag-outline"
-          title="Rapporter"
-          onPress={() => openSub("report")}
-        />
-        <ListRow
-          icon="ban-outline"
-          title="Blokker"
-          onPress={() => openSub("block")}
-        />
+        {/* One rule for every ••• menu (design audit 2026-12-25): bare
+            icons; what removes or blocks (Fjern følger, Blokker) is red and
+            last, under a line, as in Følgere and Varsler; Rapporter takes
+            nothing away and stays ink, as on a story or an experience. */}
+        <View>
+          {blocked ? (
+            <ListRow
+              variant="sheet"
+              icon="ban-outline"
+              title="Opphev blokkering"
+              chevron={false}
+              onPress={() => {
+                setMenu(false);
+                unblock(true);
+              }}
+            />
+          ) : null}
+          <ListRow
+            variant="sheet"
+            icon="flag-outline"
+            title="Rapporter"
+            chevron={false}
+            onPress={() => openSub("report")}
+          />
+          {(followsYou && !isGuest) || !blocked ? <Divider /> : null}
+          {followsYou && !isGuest ? (
+            <ListRow
+              variant="sheet"
+              icon="person-remove-outline"
+              title="Fjern følger"
+              danger
+              chevron={false}
+              onPress={dropFollower}
+            />
+          ) : null}
+          {blocked ? null : (
+            <ListRow
+              variant="sheet"
+              icon="ban-outline"
+              title="Blokker"
+              danger
+              chevron={false}
+              onPress={() => openSub("block")}
+            />
+          )}
+        </View>
       </Sheet>
-      {sub === "report" ? <ReportSheet onClose={() => setSub(null)} /> : null}
+      {sub === "report" ? (
+        <ReportSheet target={firstName} onClose={() => setSub(null)} />
+      ) : null}
       {sub === "block" ? (
         <BlockSheet
           name={person.name}

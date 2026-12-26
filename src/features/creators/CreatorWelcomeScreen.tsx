@@ -2,14 +2,13 @@ import { router, type Href } from "expo-router";
 import { ScrollView, View } from "react-native";
 
 import {
-  LINK_SLOP,
+  Button,
   Icon,
+  IconDisc,
   ListRow,
-  Pressable,
   Screen,
   StickyFooter,
   Text,
-  Button,
 } from "@/components/ui";
 
 // "Du er nå Skaper!", per the design (PDF p14, bottom left): the
@@ -33,7 +32,7 @@ const ROWS: {
   },
   {
     icon: "people-outline",
-    title: "Marketplace",
+    title: "Markedsplass",
     subtitle: "Finn samarbeid og venue-partnere",
     href: "/marketplace" as Href,
   },
@@ -52,23 +51,22 @@ export default function CreatorWelcomeScreen() {
     <Screen>
       <ScrollView contentContainerClassName="grow justify-center gap-6 px-gutter py-12">
         <View className="items-center gap-4">
+          {/* The shared success mark (design audit 2026-12-25): the xl
+              disc, as a state view heads its page. */}
           <View
             accessible
             accessibilityRole="image"
             accessibilityLabel="Godkjent"
-            className="h-28 w-28 items-center justify-center rounded-full bg-success/15"
           >
-            <View className="h-16 w-16 items-center justify-center rounded-full bg-success">
-              <Icon name="checkmark" size="xl" tone="onInk" />
-            </View>
+            <IconDisc size="xl" tone="success">
+              <Icon name="checkmark" size="xl" tone="success" />
+            </IconDisc>
           </View>
-          <Text variant="h1" className="text-center">
+          <Text variant="h1" className="text-center" accessibilityRole="header">
             Du er nå Skaper!
           </Text>
-          <Text variant="body" tone="muted" className="px-4 text-center">
-            Gratulerer! Nå kan du bruke Dashbord, Marketplace og
-            innholdskalenderen.
-          </Text>
+          {/* No line naming the three tools (layout review 2026-12-24: shown
+              once, in the rows below). */}
         </View>
 
         <View className="gap-3">
@@ -91,16 +89,9 @@ export default function CreatorWelcomeScreen() {
           variant="ink"
           onPress={() => router.push("/marketplace" as Href)}
         />
-        <Pressable
-          hitSlop={LINK_SLOP}
-          accessibilityRole="button"
-          onPress={leave}
-          className="items-center py-2"
-        >
-          <Text variant="label" weight="semibold" tone="muted">
-            Hopp over for nå
-          </Text>
-        </Pressable>
+        {/* The quiet second action as a ghost button, as on Legg til's
+            done page: a full-width 48 dp target, not a small grey link. */}
+        <Button label="Hopp over for nå" variant="ghost" onPress={leave} />
       </StickyFooter>
     </Screen>
   );

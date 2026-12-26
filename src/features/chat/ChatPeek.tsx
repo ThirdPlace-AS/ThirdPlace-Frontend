@@ -22,7 +22,7 @@ import {
 import type { MockChat } from "@/fixtures";
 import { media, useScheme, useThemeColors } from "@/theme";
 
-import { chatPicture } from "./chatPicture";
+import { chatPicture, chatTitle } from "./chatPicture";
 import { chatIcon } from "./ChatRow";
 
 const SIDE = 280;
@@ -89,8 +89,9 @@ function PeekCard({
         onPress={onClose}
         style={StyleSheet.absoluteFill}
       />
+      {/* rounded-lg like the person card (sheets review 2026-12-24). */}
       <View
-        className="overflow-hidden rounded-md"
+        className="overflow-hidden rounded-lg"
         style={{ width: SIDE, backgroundColor: c.surface }}
       >
         <View style={{ width: SIDE, height: SIDE }}>
@@ -104,7 +105,7 @@ function PeekCard({
           ) : (
             <View className="flex-1 items-center justify-center bg-surfaceMuted">
               <Avatar
-                name={chat.name}
+                name={chatTitle(chat)}
                 initials={chat.initials}
                 icon={icon}
                 size="xl"
@@ -119,7 +120,7 @@ function PeekCard({
               tone="onMedia"
               numberOfLines={1}
             >
-              {chat.name}
+              {chatTitle(chat)}
             </Text>
           </View>
         </View>
@@ -149,15 +150,20 @@ function PeekAction({
   label: string;
   onPress: () => void;
 }) {
+  // Ink glyph over its word, as the person card's buttons name what they do
+  // (sheets review 2026-12-24: pink icons alone).
   return (
     <UIPressable
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
       className="flex-1"
-      contentClassName="items-center justify-center py-3"
+      contentClassName="min-h-target items-center justify-center gap-1 py-3"
     >
-      <Icon name={icon} size="md" tone="ember" />
+      <Icon name={icon} size="md" />
+      <Text variant="caption" numberOfLines={1}>
+        {label}
+      </Text>
     </UIPressable>
   );
 }

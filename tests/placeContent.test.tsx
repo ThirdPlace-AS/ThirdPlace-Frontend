@@ -10,6 +10,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { PlaceContent } from "@/components/map/content/PlaceContent";
 import {
+  OWNED_BUSINESS_IDS,
   businessForPlace,
   organizationForPlace,
   personById,
@@ -50,8 +51,24 @@ describe("PlaceContent", () => {
     expect(screen.getByText("Hvor du finner oss")).toBeTruthy();
     // Vibe chips from the fixture (p1 = Rolig/Koselig).
     expect(screen.getByText("Rolig")).toBeTruthy();
-    // Del and Lagre moved to the sheet header / page top bar.
-    expect(screen.queryByText("Del")).toBeNull();
+    // Veibeskrivelse and Del as labelled pills under the name (walk 4, user
+    // 2026-12-25: «Peek and page»); Hvor du finner oss keeps its own
+    // Veibeskrivelse by the address. p1 is the viewer's own business (b1),
+    // so no Lagre (B-46).
+    expect(screen.getAllByText("Veibeskrivelse").length).toBeGreaterThan(0);
+    expect(screen.getByText("Del")).toBeTruthy();
+    expect(screen.queryByText("Lagre")).toBeNull();
+  });
+
+  it("someone else's place has Lagre in its action row", () => {
+    const other = places.find(
+      (p) =>
+        p.kind === "bedrift" &&
+        !OWNED_BUSINESS_IDS.includes(businessForPlace(p.id)?.id ?? ""),
+    )!;
+    render(<PlaceContent id={other.id} />, { wrapper });
+    expect(screen.getByText("Lagre")).toBeTruthy();
+    expect(screen.getByText("Del")).toBeTruthy();
   });
 
   it("a Bedrift's page is its one profile", () => {
@@ -68,7 +85,7 @@ describe("PlaceContent", () => {
       screen.queryByRole("button", { name: new RegExp("^Drives av") }),
     ).toBeNull();
     // Its verified mark sits under the name (PDF p6).
-    expect(screen.getByLabelText("Verifisert bedrift")).toBeTruthy();
+    expect(screen.getByLabelText(/^Verifisert bedrift/)).toBeTruthy();
   });
 
   it("an unverified business has no verified mark", () => {
@@ -78,7 +95,7 @@ describe("PlaceContent", () => {
     });
     expect(place).toBeDefined();
     render(<PlaceContent id={place!.id} />, { wrapper });
-    expect(screen.queryByLabelText("Verifisert bedrift")).toBeNull();
+    expect(screen.queryByLabelText(/^Verifisert bedrift/)).toBeNull();
   });
 
   it("an organisation's details are rows; its contact opens the person", () => {

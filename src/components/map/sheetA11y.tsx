@@ -5,32 +5,61 @@
 // heard English and could not resize the sheet. Here the container is not
 // announced (its content is), the background is silent, and the handle is a
 // Norwegian adjustable control: swipe up on it expands the sheet, swipe down
-// collapses it. Kept out of ui/Sheet.tsx so the Modal engine (and its tests)
+// collapses it, one snap at a time, and the handle says which snap it is at
+// (controls review 2026-12-24, item 123: the actions jumped from end to end
+// and the control had no value). Kept out of ui/Sheet.tsx so the Modal engine (and its tests)
 // never load the gorhom module.
 import {
   useBottomSheet,
   type BottomSheetBackgroundProps,
   type BottomSheetHandleProps,
 } from "@gorhom/bottom-sheet";
+import { useState } from "react";
 import { View, type AccessibilityActionEvent } from "react-native";
+import { runOnJS, useAnimatedReaction } from "react-native-reanimated";
 
 import { useThemeColors } from "@/theme";
 
+/** The map sheets' three snaps (browse and detail alike), as spoken. */
+export const SNAP_NAMES = ["liten", "halv", "full"] as const;
+const TOP_SNAP = SNAP_NAMES.length - 1;
+
+/** The snap one step up or down from `at` (pure; clamped to the snaps). */
+export function stepSnap(at: number, dir: "increment" | "decrement"): number {
+  const from = Math.min(TOP_SNAP, Math.max(0, Math.round(at)));
+  return dir === "increment"
+    ? Math.min(TOP_SNAP, from + 1)
+    : Math.max(0, from - 1);
+}
+
 /** Accessibility props for a gorhom handle (spread on its outer View). */
 export function useSheetHandleA11y() {
-  const { expand, collapse } = useBottomSheet();
+  const { snapToIndex, animatedIndex } = useBottomSheet();
+  // The snap the sheet rests nearest, followed only when it changes (one
+  // render per snap, not per frame).
+  const [at, setAt] = useState(0);
+  useAnimatedReaction(
+    () => Math.min(TOP_SNAP, Math.max(0, Math.round(animatedIndex.value))),
+    (i, prev) => {
+      if (i !== prev) runOnJS(setAt)(i);
+    },
+  );
   return {
     accessible: true,
     accessibilityRole: "adjustable" as const,
     accessibilityLabel: "Endre størrelse",
     accessibilityHint: "Sveip opp for å vise mer, eller ned for å vise mindre.",
+    accessibilityValue: { text: SNAP_NAMES[at] },
     accessibilityActions: [
       { name: "increment", label: "Vis mer" },
       { name: "decrement", label: "Vis mindre" },
     ],
     onAccessibilityAction: (e: AccessibilityActionEvent) => {
-      if (e.nativeEvent.actionName === "increment") expand();
-      else if (e.nativeEvent.actionName === "decrement") collapse();
+      const name = e.nativeEvent.actionName;
+      if (name !== "increment" && name !== "decrement") return;
+      const next = stepSnap(animatedIndex.get(), name);
+      setAt(next);
+      snapToIndex(next);
     },
   };
 }

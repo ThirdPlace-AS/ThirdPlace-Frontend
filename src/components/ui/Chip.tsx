@@ -5,6 +5,7 @@
 // Shell tables: base/toggle.
 import { memo, type ReactNode } from "react";
 import { View } from "react-native";
+import { touchTarget } from "@/theme";
 
 import { Icon, type IconName } from "./Icon";
 import { Pressable, type PressableProps } from "./Pressable";
@@ -29,6 +30,9 @@ export type ChipProps = {
   icon?: IconName;
   /** Drawn before the label instead of an icon (an interest's pin disc). */
   leading?: ReactNode;
+  /** Drawn after the label: a ✕ on a removable chip, a ▾ on one that
+   *  opens a menu (design audit 2026-12-25). */
+  trailingIcon?: IconName;
   disabled?: boolean;
   /** "radio" when the chip is one of a single-choice group. */
   role?: "button" | "radio" | "checkbox";
@@ -49,6 +53,7 @@ export const Chip = memo(function Chip({
   size = "md",
   icon,
   leading,
+  trailingIcon,
   disabled,
   role = "button",
   testID,
@@ -77,6 +82,14 @@ export const Chip = memo(function Chip({
       >
         {label}
       </Text>
+      {trailingIcon ? (
+        <Icon
+          name={trailingIcon}
+          size="sm"
+          tone={filledOn ? "onInk" : "ink"}
+          followText
+        />
+      ) : null}
     </>
   );
   // A plain chip without an action is a label (tags, vibes, interests): no
@@ -108,9 +121,9 @@ export const Chip = memo(function Chip({
       onAccessibilityAction={onAccessibilityAction}
       onPress={onPress}
       disabled={disabled}
-      pressedScale={0.95}
-      // A 32 px chip still gets a 44 pt target vertically.
-      hitSlop={size === "sm" ? 6 : 2}
+      press="small"
+      // A 32 or 40 px chip still gets a 48 dp target vertically.
+      hitSlop={(touchTarget - toggleHeight[size]) / 2}
       contentClassName={shell}
       contentStyle={{ minHeight: toggleHeight[size] }}
     >

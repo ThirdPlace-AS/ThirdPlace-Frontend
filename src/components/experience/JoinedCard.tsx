@@ -2,11 +2,12 @@ import { useState } from "react";
 import { View } from "react-native";
 
 import { LeaveSheet } from "@/components/actions/ActionSheets";
-import { Icon, Pressable as UIPressable, Text, Button } from "@/components/ui";
+import { Card, Divider, Icon, IconDisc, ListRow, Text } from "@/components/ui";
 import type { MockExperience } from "@/fixtures";
 
 import { useExperienceJoin } from "../map/hooks/useExperienceJoin";
 import { joinedActions, useJoinSession } from "./joinedActions";
+import { presentation } from "@/theme";
 
 // «Du er med» on the page itself (review 2026-11-18 PR-03): once joined, the
 // page keeps what JoinedSheet showed for a moment (the time and meeting
@@ -20,13 +21,13 @@ export function JoinedCard({ experience }: { experience: MockExperience }) {
   const [leaving, setLeaving] = useState(false);
   const actions = joinedActions(experience, session);
   return (
-    <View className="gap-2 rounded-md border border-line bg-surface p-4">
+    <Card className="gap-2">
       <View className="flex-row items-center gap-3">
-        <View className="h-10 w-10 items-center justify-center rounded-full bg-success/15">
+        <IconDisc tone="success">
           <Icon name="checkmark" size="md" tone="success" />
-        </View>
+        </IconDisc>
         <View className="flex-1 gap-1">
-          <Text variant="label" weight="semibold" accessibilityRole="header">
+          <Text variant="title" accessibilityRole="header">
             Du er med
           </Text>
           <Text variant="caption" tone="muted" numberOfLines={2}>
@@ -34,28 +35,28 @@ export function JoinedCard({ experience }: { experience: MockExperience }) {
           </Text>
         </View>
       </View>
+      {/* The next steps as plain list rows (icon, label, chevron; a tint on
+          press): one disc, the header's tick, leads the card. */}
       <View>
         {actions.map((a) => (
-          <UIPressable
+          <ListRow
             key={a.label}
-            accessibilityRole="button"
+            variant="sheet"
+            icon={a.icon}
+            title={a.label}
             onPress={a.onPress}
-            contentClassName="flex-row items-center gap-3 rounded-sm py-2"
-          >
-            <View className="h-10 w-10 items-center justify-center rounded-full bg-surfaceMuted">
-              <Icon name={a.icon} size="md" tone="ink" />
-            </View>
-            <Text variant="body" className="flex-1">
-              {a.label}
-            </Text>
-            <Icon name="chevron-forward" size="sm" tone="muted" />
-          </UIPressable>
+          />
         ))}
       </View>
-      <Button
-        label="Forlat"
-        variant="ghost"
-        size="sm"
+      {/* The way out is a destructive row, last and apart (design audit
+          2026-12-25: a centred ink «Forlat» had no danger tone). */}
+      <Divider />
+      <ListRow
+        variant="sheet"
+        icon="exit-outline"
+        title="Forlat"
+        danger
+        chevron={false}
         onPress={() => setLeaving(true)}
       />
       {leaving ? (
@@ -64,9 +65,11 @@ export function JoinedCard({ experience }: { experience: MockExperience }) {
           onClose={() => setLeaving(false)}
           // After the sheet has gone: leaving unmounts this card, and the
           // sheet with it (one Modal at a time, 200 ms exit).
-          onConfirm={() => setTimeout(() => setUser("none"), 260)}
+          onConfirm={() =>
+            setTimeout(() => setUser("none"), presentation.afterExit)
+          }
         />
       ) : null}
-    </View>
+    </Card>
   );
 }

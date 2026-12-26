@@ -1,7 +1,7 @@
 import { useCallback } from "react";
 import { createStore, useStore } from "zustand";
 
-import { useIsNewAccount, keepWithAccount } from "@/lib/newAccount";
+import { keepWithAccount, useIsNewAccount, useViewer } from "@/lib/newAccount";
 import { cancelReminders } from "@/lib/reminders";
 
 // In-memory join state per experience. BLOCKED_CONTRACT_GAP: there is no
@@ -29,7 +29,18 @@ export function useExperienceJoin(id: string, initial: JoinState) {
   // Only this experience's entry: a join elsewhere does not re-render it.
   // The demo person's joins are not a new account's (0637).
   const fresh = useIsNewAccount();
-  const base = fresh && initial !== "none" ? "none" : initial;
+  // The account's own plans count as joined too, so the page agrees with
+  // Mine planer and Neste plan (walk 2026-12-24: Morgenkaffe offered «Bli
+  // med» while Profil listed it as the next plan).
+  const { plans } = useViewer();
+  const plan = plans.find((p) => p.experienceId === id)?.state;
+  const planned: JoinState | undefined =
+    plan === "upcoming"
+      ? "joined"
+      : plan === "waitlisted"
+        ? "waitlisted"
+        : undefined;
+  const base = fresh && initial !== "none" ? "none" : (planned ?? initial);
   const state = useStore(store, (s) => s.states[id]) ?? base;
   const set = useCallback(
     (next: JoinState) => {

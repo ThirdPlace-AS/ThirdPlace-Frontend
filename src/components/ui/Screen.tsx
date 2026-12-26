@@ -13,12 +13,16 @@ export function Screen({
   edges,
   scroll = false,
   padded = false,
+  tone = "default",
 }: {
   children: ReactNode;
   /** Safe-area edges; defaults to all four (SafeAreaView default). */
   edges?: readonly Edge[];
   scroll?: boolean;
   padded?: boolean;
+  /** "muted": the soft grey behind a page whose content sits on a sheet
+   *  (the calendar pages). */
+  tone?: "default" | "muted";
 }) {
   // Padding comes from the provider insets (seeded from the native window in
   // app/_layout.tsx), not a native SafeAreaView: those measure after mount, so
@@ -28,7 +32,7 @@ export function Screen({
   const on = new Set(edges ?? ALL);
   return (
     <View
-      className="flex-1 bg-background"
+      className={`flex-1 ${tone === "muted" ? "bg-surfaceMuted" : "bg-background"}`}
       style={{
         paddingTop: on.has("top") ? insets.top : 0,
         paddingRight: on.has("right") ? insets.right : 0,

@@ -1,5 +1,8 @@
 import { Ionicons } from "@expo/vector-icons";
-import BottomSheet, { BottomSheetFlatList } from "@gorhom/bottom-sheet";
+import BottomSheet, {
+  BottomSheetFlatList,
+  type BottomSheetFlatListMethods,
+} from "@gorhom/bottom-sheet";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useFocusEffect } from "expo-router";
 import {
@@ -23,6 +26,7 @@ import {
   Badge,
   HeartToggle,
   Icon,
+  LINK_SLOP,
   Loader,
   Pressable as UIPressable,
   SkeletonList,
@@ -78,14 +82,19 @@ const HIDE_EASE = Easing.bezier(...easing.exit);
 
 // Memoised (speed pass 0345): the map screen passes stable props, so this
 // sheet renders only when its list, selection or state really change.
+// The area line and «N treff» stack with no gap: each keeps the slop away
+// from the other, so a tap on either line reaches its own action.
+const AREA_SLOP = { ...LINK_SLOP, bottom: 0 } as const;
+const COUNT_SLOP = { ...LINK_SLOP, top: 0 } as const;
+
 export const MapBrowseSheet = memo(function MapBrowseSheet({
   items,
   selectedMarkerId,
   onSelect,
   isSaved,
   onToggleSave,
-  emptyMessage,
   areaLabel,
+  query = null,
   weather,
   hidden,
   detailPosition,
@@ -93,6 +102,8 @@ export const MapBrowseSheet = memo(function MapBrowseSheet({
   loading = false,
   loadingSlow = false,
   onPeekHeight,
+  onAreaPress,
+  listKey = "",
   fullHeight,
   screenHeight,
 }: {
@@ -101,8 +112,13 @@ export const MapBrowseSheet = memo(function MapBrowseSheet({
   onSelect: (item: DiscoveryItem) => void;
   isSaved: (markerId: string) => boolean;
   onToggleSave: (item: DiscoveryItem) => void;
+  /** Unused since the map's card is the one empty state (design audit
+   *  2026-12-25); kept so the map screen's props stay as they are. */
   emptyMessage: string;
   areaLabel: string | null;
+  /** The query submitted on Søk while the map shows it: the count line
+   *  names it («26 treff for «kaffe»», walk 4 2026-12-25). */
+  query?: string | null;
   weather: MockWeather;
   hidden: boolean;
   /** The marker detail's live position (-1 closed, 0 peek). */
@@ -115,6 +131,11 @@ export const MapBrowseSheet = memo(function MapBrowseSheet({
   loadingSlow?: boolean;
   /** Measured peek height, so map tools can sit just above it. */
   onPeekHeight?: (h: number) => void;
+  /** The area line opens Posisjon (controls review 2026-12-24 item 36). */
+  onAreaPress?: () => void;
+  /** Changes with the mode, the search and the filters: the list then
+   *  scrolls back to its top (item 37). */
+  listKey?: string;
   /** Height of the full snap: the map's height less the search bar and
    *  mode chips on top, so the open list never covers them. */
   fullHeight?: number | null;
@@ -145,6 +166,22 @@ export const MapBrowseSheet = memo(function MapBrowseSheet({
     () => sheetRef.current?.snapToIndex(0),
     [],
   );
+  // «N treff» in the peek pulls the list up to the middle (item 36).
+  const showList = useCallback(() => {
+    if (items.length > 0) sheetRef.current?.snapToIndex(1);
+  }, [items.length]);
+
+  // A new list (mode, filters, search: `listKey`) starts at its top
+  // (controls review 2026-12-24 item 37): the old offset left the first results
+  // scrolled away. The items alone change on a save or the clock's minute,
+  // which keep the list's place.
+  const listRef = useRef<BottomSheetFlatListMethods>(null);
+  const shownKey = useRef(listKey);
+  useEffect(() => {
+    if (shownKey.current === listKey) return;
+    shownKey.current = listKey;
+    listRef.current?.scrollToOffset({ offset: 0, animated: false });
+  }, [listKey]);
 
   // Collapse to the peek (lowest snap) while a marker detail is open, and
   // restore to it when the detail closes. Never `close()` — the sheet must
@@ -219,6 +256,15 @@ export const MapBrowseSheet = memo(function MapBrowseSheet({
     if (expandSignal > 0 && !hidden) sheetRef.current?.snapToIndex(1);
   }, [expandSignal, hidden]);
 
+  // No results: the map's floating card (MapEmptyCard / the error card) is
+  // the one empty state (design audit 2026-12-25: the list's own line
+  // showed under it while the pulled-up sheet hid the card). The sheet
+  // lowers to its peek and stays there until there is a list to pull up.
+  const empty = !loading && items.length === 0;
+  useEffect(() => {
+    if (empty) sheetRef.current?.snapToIndex(0);
+  }, [empty]);
+
   // Parent callbacks are read through refs so the card callbacks stay stable;
   // with memoized cards, a map re-render only re-renders cards whose
   // selected/saved state actually changed.
@@ -257,6 +303,9 @@ export const MapBrowseSheet = memo(function MapBrowseSheet({
   // the picked area or "Min posisjon", as before.
   const city = areaFor(useOrigin().coord).municipality;
   const cityLine = areaLabel ? `${city} · ${areaLabel}` : city;
+  const countLine = query
+    ? `${items.length} treff for «${query}»`
+    : `${items.length} treff`;
   // The pill is mounted whenever the sheet is live; its own opacity hides it
   // until the sheet nears full extent.
   const showMapPill = !hidden;
@@ -284,6 +333,8 @@ export const MapBrowseSheet = memo(function MapBrowseSheet({
           // point. gorhom's default overdrag rubber-bands ~60px past the peek on
           // an active down-drag; disabling it clamps the gesture at index 0.
           enableOverDrag={false}
+          enableContentPanningGesture={!empty}
+          enableHandlePanningGesture={!empty}
           {...chrome}
           {...sheetA11yChrome}
         >
@@ -300,43 +351,91 @@ export const MapBrowseSheet = memo(function MapBrowseSheet({
           >
             <View className="flex-row items-center flex-1 gap-2">
               <Icon name="location" size="md" tone="ember" />
-              <View className="flex-1">
-                <Text variant="body" weight="semibold" numberOfLines={1}>
-                  {cityLine}
-                </Text>
+              <View className="flex-1 items-start">
+                {/* The area line opens Posisjon, with a chevron that says
+                    so; «N treff» pulls the list up (controls review
+                    2026-12-24 item 36). Slop, not padding, keeps the peek's
+                    height. */}
+                <UIPressable
+                  accessibilityRole="button"
+                  accessibilityLabel={cityLine}
+                  accessibilityHint="Velg posisjon"
+                  onPress={onAreaPress}
+                  disabled={!onAreaPress}
+                  // No slop below: «N treff» sits right under it, and its
+                  // slop above won the taps on most of this line (map check
+                  // 2026-12-25: «Oslo» pulled the list up instead).
+                  hitSlop={AREA_SLOP}
+                  feedback="dim"
+                  className="max-w-full"
+                  contentClassName="flex-row items-center gap-1"
+                >
+                  <Text
+                    variant="body"
+                    weight="semibold"
+                    numberOfLines={1}
+                    className="shrink"
+                  >
+                    {cityLine}
+                  </Text>
+                  {onAreaPress ? (
+                    <Icon name="chevron-down" size="sm" tone="ink" />
+                  ) : null}
+                </UIPressable>
                 {/* How many results the list holds (fixture count; benchmark
                   B1). No sort claim: there is no ranking contract. */}
                 {loading ? null : (
-                  <Text variant="caption" tone="muted">
-                    {items.length} treff
-                  </Text>
+                  <UIPressable
+                    accessibilityRole="button"
+                    accessibilityLabel={countLine}
+                    accessibilityHint="Viser listen"
+                    onPress={showList}
+                    hitSlop={COUNT_SLOP}
+                    feedback="dim"
+                  >
+                    <Text
+                      variant="caption"
+                      weight="semibold"
+                      tone="muted"
+                      numberOfLines={1}
+                    >
+                      {countLine}
+                    </Text>
+                  </UIPressable>
                 )}
               </View>
             </View>
             <View className="flex-row items-center gap-2">
-              {/* Fixture weather (MockWeather), not a live reading. */}
-
+              {/* Fixture weather (MockWeather), not a live reading. Plain
+                  icon and number, as Apple Maps and Google Maps show it: it
+                  has no action, and the bordered pill it was read as a chip
+                  to tap (map check 2026-12-25). */}
               <View
                 accessible
                 accessibilityLabel={`Vær: ${weather.label}, ${weather.tempC} grader`}
-                className="flex-row items-center gap-2 rounded-full border border-line bg-surface px-3 py-1"
+                className="flex-row items-center gap-1"
               >
                 <Icon
                   name={weather.icon as keyof typeof Ionicons.glyphMap}
                   size="md"
                   tone="ink"
                 />
-                <Text variant="label" weight="semibold">
-                  {weather.tempC}°
-                </Text>
+                <Text variant="label">{weather.tempC}°</Text>
               </View>
             </View>
           </View>
 
           <BottomSheetFlatList
+            ref={listRef}
             data={items}
             keyExtractor={(i) => i.markerId}
-            contentContainerClassName="gap-6 px-gutter pb-28"
+            // The space between cards is a separator, never the container's
+            // gap: a separator is part of its cell, so the cells meet. With a
+            // gap, an offset that falls between two cards finds no cell, the
+            // list reads it as past the end and renders every card (all 428
+            // at launch, about 600 MB of images; 0967).
+            contentContainerClassName="px-gutter pb-28"
+            ItemSeparatorComponent={CARD_GAP}
             showsVerticalScrollIndicator={false}
             ListEmptyComponent={
               loading ? (
@@ -349,14 +448,8 @@ export const MapBrowseSheet = memo(function MapBrowseSheet({
                     label="Laster steder"
                   />
                 )
-              ) : (
-                <View className="items-center gap-3 py-12">
-                  <Icon name="compass-outline" size="xl" tone="muted" />
-                  <Text variant="caption" tone="muted" className="text-center">
-                    {emptyMessage}
-                  </Text>
-                </View>
-              )
+              ) : // The map's floating card says it (see `empty` above).
+              undefined
             }
             renderItem={renderItem}
             initialNumToRender={4}
@@ -385,6 +478,9 @@ export const MapBrowseSheet = memo(function MapBrowseSheet({
 // it is faded out. It lives in its own component (0931): when that state sat
 // in MapBrowseSheet, flipping it mid-drag re-rendered the whole sheet and its
 // list, a long React commit in the middle of the drag.
+// 24 px between cards (pt-6 is real px), inside the cell above.
+const CARD_GAP = <View className="pt-6" />;
+
 const MapPill = memo(function MapPill({
   index,
   onPress,
@@ -431,7 +527,7 @@ const MapPill = memo(function MapPill({
           contentClassName="flex-row items-center gap-2 rounded-full bg-ink px-4 py-3"
           contentStyle={elev.e2}
         >
-          <Text variant="label" weight="semibold" tone="onInk">
+          <Text variant="label" tone="onInk">
             Kart
           </Text>
           <Icon name="map" size="sm" tone="onInk" />
@@ -591,9 +687,7 @@ export const BrowseCard = memo(function BrowseCard({
             {item.rating != null ? (
               <View className="flex-row items-center gap-1">
                 <Icon name="star" size="sm" tone="ink" />
-                <Text variant="label" weight="semibold">
-                  {formatRating(item.rating)}
-                </Text>
+                <Text variant="label">{formatRating(item.rating)}</Text>
                 {item.reviewCount != null ? (
                   <Text variant="caption" tone="muted">
                     ({item.reviewCount})
@@ -613,7 +707,7 @@ export const BrowseCard = memo(function BrowseCard({
                   your own join (Phase 16). */}
               <GoingLine id={item.id} part="spots" />
               {item.price ? (
-                <Text variant="label" weight="semibold" numberOfLines={1}>
+                <Text variant="label" numberOfLines={1}>
                   {item.price}
                 </Text>
               ) : null}

@@ -136,7 +136,7 @@ function PeekCard({
           </Text>
         </View>
         <View className="gap-1">
-          <Text variant="h2" weight="bold" accessibilityRole="header">
+          <Text variant="h2" accessibilityRole="header">
             {person.name}
           </Text>
           <Text variant="label" weight="regular" tone="muted" numberOfLines={1}>
@@ -156,7 +156,6 @@ function PeekCard({
                 accessibilityRole="button"
                 accessibilityLabel={e.title}
                 onPress={() => go(`/experience/${e.id}`)}
-                pressedScale={0.97}
                 contentClassName="overflow-hidden rounded-xs bg-surfaceMuted"
                 contentStyle={{ width: tile, height: tile }}
               >

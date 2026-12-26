@@ -116,11 +116,19 @@ export function stackItems(
       .sort((a, b) => a.d - b.d),
   );
   const out: MockPlace[] = [];
-  for (let r = 0; out.length < STACK_SIZE && lists.some((l) => l[r]); r++)
-    for (const l of lists) {
-      const c = l[r];
-      if (c && out.length < STACK_SIZE) out.push(c.place);
-    }
+  const roundRobin = (group: (Near | undefined)[][]) => {
+    for (let r = 0; out.length < STACK_SIZE && group.some((l) => l[r]); r++)
+      for (const l of group) {
+        const c = l[r];
+        if (c && out.length < STACK_SIZE) out.push(c.place);
+      }
+  };
+  // The kinds picked go round first; the rest only fill up. One round over
+  // all eight put three kinds not picked into a stack of five when two were
+  // picked (onboarding walk 2026-12-24, spec O68).
+  const picked = kinds.filter(isKind).length;
+  roundRobin(lists.slice(0, picked));
+  roundRobin(lists.slice(picked));
   return out;
 }
 

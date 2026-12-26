@@ -32,9 +32,7 @@ export default function SandboxPins() {
           );
           return (
             <View key={group} className="gap-3">
-              <Text variant="label" weight="semibold">
-                {PIN_GROUP_LABEL[group]}
-              </Text>
+              <Text variant="label">{PIN_GROUP_LABEL[group]}</Text>
               <View className="flex-row flex-wrap gap-4">
                 {interests.map((i) => (
                   <View key={i.id} className="w-16 items-center gap-1">

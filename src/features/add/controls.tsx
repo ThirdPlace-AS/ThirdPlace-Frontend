@@ -13,8 +13,9 @@ import {
   useRef,
   useState,
   type ReactNode,
+  type ComponentRef,
 } from "react";
-import { TextInput, View } from "react-native";
+import { ScrollView, TextInput, View, type HostInstance } from "react-native";
 
 import { foldText } from "@/components/map/services/mapSearch";
 import { InterestPicker } from "@/components/pickers/InterestPicker";
@@ -22,19 +23,24 @@ import {
   needsDoneBar,
   KeyboardDoneBar,
   LINK_SLOP,
-  Button,
   CheckboxMark,
+  Chip,
   ChipGroup,
   Icon,
   IconButton,
+  IconDisc,
   Input,
+  ListRow,
   PinGlyph,
   Pressable,
   RadioMark,
+  SearchBar,
+  Section,
   Sheet,
   Text,
   type IconName,
   type PinGlyphName,
+  useCursorColors,
 } from "@/components/ui";
 import {
   CategoryArt,
@@ -42,6 +48,8 @@ import {
 } from "@/components/illustrations/CategoryArt";
 import { useThemeColors } from "@/theme";
 import { fontFamilyFor } from "@/theme/fonts";
+
+import { FIELD_ERRORS, type FieldKey } from "./types";
 
 export type Choice = {
   value: string;
@@ -54,8 +62,9 @@ export type Choice = {
 const titleOf = (c: Choice) => c.title ?? c.value;
 
 // The frame of a picked card or tile: an ink border, doubled inside so the
-// card keeps its size (the onboarding's picked look).
-function PickedFrame({ on }: { on: boolean }) {
+// card keeps its size (the onboarding's picked look). Every picked card in
+// the wizard draws it (design audit 2026-12-25), never a thicker border.
+export function PickedFrame({ on }: { on: boolean }) {
   if (!on) return null;
   return (
     <View
@@ -99,19 +108,15 @@ export function ChoiceCards({
             }
             accessibilityState={{ checked: on }}
             onPress={() => onChange(c.value)}
-            pressedScale={0.99}
+            press="card"
             contentClassName={`min-h-14 flex-row items-center gap-3 rounded-md border bg-surface px-4 py-3 ${
               on ? "border-ink" : "border-line"
             }`}
           >
             {c.icon ? (
-              <View
-                className={`h-10 w-10 items-center justify-center rounded-full ${
-                  on ? "bg-ink" : "bg-surfaceMuted"
-                }`}
-              >
+              <IconDisc className={on ? "bg-ink" : undefined}>
                 <Icon name={c.icon} size="md" tone={on ? "onInk" : "ink"} />
-              </View>
+              </IconDisc>
             ) : null}
             <View className="flex-1 gap-1">
               <Text variant="body" weight="semibold">
@@ -145,6 +150,7 @@ export function ChoiceTiles({
   columns = 3,
   art = false,
   label,
+  disabled = [],
 }: {
   choices: readonly Choice[];
   selected: readonly string[];
@@ -154,6 +160,9 @@ export function ChoiceTiles({
   /** Draw the category art for a choice that has one. */
   art?: boolean;
   label: string;
+  /** Choices that cannot be picked now (a start time already gone today,
+   *  controls review 2026-12-24, item 69): dimmed, announced as unavailable. */
+  disabled?: readonly string[];
 }) {
   const rows: Choice[][] = [];
   for (let i = 0; i < choices.length; i += columns)
@@ -168,6 +177,7 @@ export function ChoiceTiles({
         <View key={r} className="flex-row gap-2">
           {row.map((c) => {
             const on = selected.includes(c.value);
+            const off = disabled.includes(c.value);
             const drawn = art && hasCategoryArt(c.value);
             return (
               <Pressable
@@ -178,9 +188,10 @@ export function ChoiceTiles({
                 accessibilityLabel={
                   c.hint ? `${titleOf(c)}. ${c.hint}` : titleOf(c)
                 }
-                accessibilityState={{ checked: on }}
+                accessibilityState={{ checked: on, disabled: off }}
+                disabled={off}
                 onPress={() => onPress(c.value)}
-                pressedScale={0.98}
+                press="card"
                 contentClassName={`items-center justify-center gap-2 rounded-md border px-2 py-3 ${
                   on ? "border-ink bg-surfaceMuted" : "border-line bg-surface"
                 }`}
@@ -250,7 +261,8 @@ export function CountStepper({
   error?: string;
   max?: number;
 }) {
-  const c = useThemeColors();
+  // Ink caret and selection, as every field (walk 3 2026-12-25).
+  const cursor = useCursorColors();
   const doneBarId = useId();
   const doneBar = needsDoneBar("number-pad");
   const n = value ? Number(value) : 0;
@@ -272,18 +284,37 @@ export function CountStepper({
           onPress={() => set(n - 1)}
         />
         <View className="flex-1 items-center">
-          <TextInput
-            accessibilityLabel={label}
-            value={value}
-            onChangeText={(t) => onChange(t.replace(/\D/g, "").slice(0, 4))}
-            keyboardType="number-pad"
-            inputAccessoryViewID={doneBar ? doneBarId : undefined}
-            placeholder="–"
-            placeholderTextColor={c.muted}
-            maxLength={4}
-            className="min-w-16 text-center text-display text-ink"
-            style={{ fontFamily: fontFamilyFor("bold") }}
-          />
+          {/* The empty field's dash is drawn, not a placeholder: TalkBack
+              reads a placeholder in place of the field's name («En dash.
+              Edit box», walk 0996). */}
+          <View>
+            {value ? null : (
+              <View
+                className="absolute inset-0 items-center justify-center"
+                pointerEvents="none"
+              >
+                <Text
+                  variant="display"
+                  tone="muted"
+                  accessible={false}
+                  importantForAccessibility="no"
+                >
+                  –
+                </Text>
+              </View>
+            )}
+            <TextInput
+              {...cursor}
+              accessibilityLabel={label}
+              value={value}
+              onChangeText={(t) => onChange(t.replace(/\D/g, "").slice(0, 4))}
+              keyboardType="number-pad"
+              inputAccessoryViewID={doneBar ? doneBarId : undefined}
+              maxLength={4}
+              className="min-w-16 text-center text-display text-ink"
+              style={{ fontFamily: fontFamilyFor("bold") }}
+            />
+          </View>
           <Text variant="caption" tone="muted">
             {unit}
           </Text>
@@ -299,38 +330,30 @@ export function CountStepper({
         />
       </View>
       {error ? (
-        <Text variant="caption" tone="danger">
-          {error}
-        </Text>
+        <View
+          accessibilityLiveRegion="polite"
+          className="flex-row items-center gap-2"
+        >
+          <Icon name="alert-circle-outline" size="sm" tone="danger" />
+          <Text variant="caption" tone="danger" className="flex-1">
+            {error}
+          </Text>
+        </View>
       ) : null}
-      <View className="flex-row gap-2">
-        {presets.map((p) => {
-          const on = n === p;
-          return (
-            <Pressable
-              key={p}
-              className="flex-1"
-              accessibilityRole="button"
-              accessibilityLabel={`${p} ${unit}`}
-              accessibilityState={{ selected: on }}
-              onPress={() => set(p)}
-              // About 36 tall: 6 above and below make 48 (HIG review, 0836).
-              hitSlop={{ top: 6, bottom: 6 }}
-              pressedScale={0.96}
-              contentClassName={`items-center rounded-full border py-2 ${
-                on ? "border-ink bg-ink" : "border-edge bg-surface"
-              }`}
-            >
-              <Text
-                variant="label"
-                weight="semibold"
-                tone={on ? "onInk" : "ink"}
-              >
-                {String(p)}
-              </Text>
-            </Pressable>
-          );
-        })}
+      {/* The one selectable pill (design audit 2026-12-25): a radio Chip
+          per size, read as a choice with its state (walk 0996: «4 plasser.
+          Button» said nothing when picked). */}
+      <View className="flex-row flex-wrap gap-2">
+        {presets.map((p) => (
+          <Chip
+            key={p}
+            role="radio"
+            label={String(p)}
+            accessibilityLabel={`${p} ${unit}`}
+            selected={n === p}
+            onPress={() => set(p)}
+          />
+        ))}
       </View>
     </View>
   );
@@ -369,7 +392,7 @@ export function LevelMeter({
             accessibilityLabel={o}
             accessibilityState={{ checked: on }}
             onPress={() => onChange(o)}
-            pressedScale={0.98}
+            press="card"
             contentClassName={`items-center gap-2 rounded-md border px-2 pb-3 pt-4 ${
               on ? "border-ink bg-surfaceMuted" : "border-line bg-surface"
             }`}
@@ -481,18 +504,38 @@ export function StepTimeline({
           accessibilityRole="button"
           onPress={() => onChange([...steps, ""])}
           className="self-start"
-          contentClassName="flex-row items-center gap-3"
-          pressedScale={0.98}
+          contentClassName="min-h-target flex-row items-center gap-3"
+          feedback="dim"
         >
-          <View className="h-8 w-8 items-center justify-center rounded-full border border-dashed border-line">
+          <View className="h-8 w-8 items-center justify-center rounded-full border border-dashed border-edge">
             <Icon name="add" size="sm" tone="ink" />
           </View>
-          <Text variant="label" weight="semibold">
-            Legg til et steg
-          </Text>
+          <Text variant="label">Legg til et steg</Text>
         </Pressable>
       ) : null}
     </View>
+  );
+}
+
+/** A chip of your own that a tap removes (OwnTags, «Hva er inkludert»): a
+ *  picked outline Chip with its ✕ after the label (design audit 2026-12-25). */
+export function RemovableChip({
+  label,
+  onRemove,
+}: {
+  label: string;
+  onRemove: () => void;
+}) {
+  return (
+    <Chip
+      variant="outline"
+      size="sm"
+      selected
+      label={label}
+      trailingIcon="close"
+      accessibilityLabel={`Fjern ${label}`}
+      onPress={onRemove}
+    />
   );
 }
 
@@ -539,18 +582,11 @@ export function OwnTags({
       {own.length > 0 ? (
         <View className="flex-row flex-wrap gap-2">
           {own.map((v) => (
-            <Pressable
+            <RemovableChip
               key={v}
-              accessibilityRole="button"
-              accessibilityLabel={`Fjern ${v}`}
-              onPress={() => onChange(selected.filter((x) => x !== v))}
-              contentClassName="flex-row items-center gap-2 rounded-full border border-ink bg-surfaceMuted px-3 py-2"
-            >
-              <Text variant="caption" weight="semibold">
-                {v}
-              </Text>
-              <Icon name="close" size="sm" tone="muted" />
-            </Pressable>
+              label={v}
+              onRemove={() => onChange(selected.filter((x) => x !== v))}
+            />
           ))}
         </View>
       ) : null}
@@ -581,7 +617,6 @@ export function OwnTags({
               >
                 <Text
                   variant="label"
-                  weight="semibold"
                   tone={tidy.length < 2 || taken ? "muted" : undefined}
                 >
                   Legg til
@@ -604,15 +639,13 @@ export function OwnTags({
           accessibilityLabel={`Legg til egen, ${label}`}
           onPress={() => setOpen(true)}
           className="self-start"
-          contentClassName="flex-row items-center gap-3"
-          pressedScale={0.98}
+          contentClassName="min-h-target flex-row items-center gap-3"
+          feedback="dim"
         >
-          <View className="h-8 w-8 items-center justify-center rounded-full border border-dashed border-line">
+          <View className="h-8 w-8 items-center justify-center rounded-full border border-dashed border-edge">
             <Icon name="add" size="sm" tone="ink" />
           </View>
-          <Text variant="label" weight="semibold">
-            Legg til egen
-          </Text>
+          <Text variant="label">Legg til egen</Text>
         </Pressable>
       ) : (
         <Text variant="caption" tone="muted">
@@ -625,11 +658,12 @@ export function OwnTags({
 
 // Kategori for a place or an experience (A2): the six common tiles, then a
 // row under them for every other kind: a sheet with each interest in the
-// catalogue (search, the eight categories) and «Noe annet?» for a name of
-// your own. What you pick there shows on that row, picked.
+// catalogue (search, the eight categories); what you type in the search is
+// also offered as a name of your own. What you pick there shows on that
+// row, picked.
 // With `kinds` (a place, critique 2026-12-16 slice 6) the sheet lists those
-// kinds of place instead of interests, and the field above both searches
-// them and offers the typed word as your own.
+// kinds of place instead of interests, and the same search offers the typed
+// word as your own.
 export function CategoryTiles({
   common,
   kinds,
@@ -643,11 +677,29 @@ export function CategoryTiles({
 }) {
   const [open, setOpen] = useState(false);
   const [own, setOwn] = useState("");
-  const tidy = tidyTag(own);
   const extra = value && !common.includes(value) ? value : null;
   const close = () => {
     setOwn("");
     setOpen(false);
+  };
+  const pickOwn = (typed: string) => {
+    const t = tidyTag(typed);
+    if (t.length < 2) return;
+    onChange(t);
+    close();
+  };
+  // A name of your own, offered once two letters are typed.
+  const ownRow = (typed: string) => {
+    const t = tidyTag(typed);
+    return t.length >= 2 ? (
+      <ListRow
+        variant="sheet"
+        icon="add-circle-outline"
+        title={`Bruk «${t}»`}
+        chevron={false}
+        onPress={() => pickOwn(typed)}
+      />
+    ) : null;
   };
   return (
     <>
@@ -668,7 +720,7 @@ export function CategoryTiles({
           extra ? `${extra}. Endre kategori` : "Flere kategorier. Alle typer"
         }
         onPress={() => setOpen(true)}
-        pressedScale={0.99}
+        press="card"
         contentClassName={`flex-row items-center gap-3 rounded-md border px-4 py-3 ${
           extra ? "border-ink bg-surfaceMuted" : "border-line bg-surface"
         }`}
@@ -679,9 +731,7 @@ export function CategoryTiles({
           tone="ink"
         />
         <View className="flex-1">
-          <Text variant="label" weight="semibold">
-            {extra ?? "Flere kategorier"}
-          </Text>
+          <Text variant="label">{extra ?? "Flere kategorier"}</Text>
           <Text variant="caption" tone="muted">
             {extra ? "Trykk for å endre" : "Alle typer, eller skriv din egen"}
           </Text>
@@ -689,55 +739,52 @@ export function CategoryTiles({
         <Icon name="chevron-forward" size="md" tone="muted" />
         <PickedFrame on={!!extra} />
       </Pressable>
-      <Sheet visible={open} onClose={close} title="Velg kategori">
-        <View className="gap-6">
-          <View className="gap-2">
-            <Input
-              label={kinds ? "Søk, eller skriv det selv" : "Noe annet?"}
-              placeholder={
-                kinds ? "F.eks. «Bakeri»" : "Skriv det selv, f.eks. «Bakeri»"
-              }
+      {/* The long-picker template (sheets review 2026-12-24): tall, one
+          search pinned on top, the list scrolling under it and your own
+          name last, as the search’s «Bruk «…»» row (it was a second text
+          field above the search). */}
+      <Sheet visible={open} onClose={close} title="Velg kategori" fullHeight>
+        {kinds ? (
+          <View className="flex-1 gap-3">
+            <SearchBar
+              size="sm"
               value={own}
               onChangeText={setOwn}
+              placeholder="F.eks. «Bakeri»"
+              accessibilityLabel="Søk, eller skriv det selv"
               maxLength={OWN_TAG_LENGTH}
-              returnKeyType="done"
-              onSubmitEditing={() => {
-                if (tidy.length < 2) return;
-                onChange(tidy);
-                close();
-              }}
+              onSubmit={() => pickOwn(own)}
             />
-            {tidy.length >= 2 ? (
-              <Button
-                label={`Bruk «${tidy}»`}
-                variant="ink"
-                onPress={() => {
-                  onChange(tidy);
+            <ScrollView
+              className="flex-1"
+              contentContainerClassName="gap-4 pb-4"
+              keyboardShouldPersistTaps="handled"
+              keyboardDismissMode="on-drag"
+            >
+              <KindList
+                kinds={kinds}
+                query={own}
+                value={value}
+                onPick={(k) => {
+                  onChange(k);
                   close();
                 }}
               />
-            ) : null}
+              {ownRow(own)}
+            </ScrollView>
           </View>
-          {kinds ? (
-            <KindList
-              kinds={kinds}
-              query={own}
-              value={value}
-              onPick={(k) => {
-                onChange(k);
-                close();
-              }}
-            />
-          ) : (
-            <InterestPicker
-              value={value ? [value] : []}
-              onToggle={(l) => {
-                onChange(l);
-                close();
-              }}
-            />
-          )}
-        </View>
+        ) : (
+          <InterestPicker
+            fill
+            value={value ? [value] : []}
+            onToggle={(l) => {
+              onChange(l);
+              close();
+            }}
+            footer={ownRow}
+            maxLength={OWN_TAG_LENGTH}
+          />
+        )}
       </Sheet>
     </>
   );
@@ -758,17 +805,14 @@ function KindList({
   const shown = q ? kinds.filter((k) => foldText(k).includes(q)) : kinds;
   if (shown.length === 0) return null;
   return (
-    <View className="gap-2">
-      <Text variant="micro" weight="semibold" tone="muted">
-        {q ? "Treff" : "Alle typer steder"}
-      </Text>
+    <Section title={q ? "Treff" : "Alle typer steder"}>
       <ChipGroup
         label="Type sted"
         options={[...shown]}
         value={value}
         onChange={onPick}
       />
-    </View>
+    </Section>
   );
 }
 
@@ -804,11 +848,9 @@ export function IdeaTiles({
                 accessibilityLabel={`Start fra ${idea.name}`}
                 accessibilityState={{ selected: picked === idea.name }}
                 onPress={() => onPick(idea)}
-                pressedScale={0.98}
-                contentClassName={`items-center justify-center gap-2 rounded-md bg-surface px-2 py-3 ${
-                  picked === idea.name
-                    ? "border-2 border-ink"
-                    : "border border-line"
+                press="card"
+                contentClassName={`items-center justify-center gap-2 rounded-md border bg-surface px-2 py-3 ${
+                  picked === idea.name ? "border-ink" : "border-line"
                 }`}
                 contentStyle={{ minHeight: 88 }}
               >
@@ -821,6 +863,7 @@ export function IdeaTiles({
                 >
                   {idea.name}
                 </Text>
+                <PickedFrame on={picked === idea.name} />
               </Pressable>
             ))}
           </View>
@@ -836,9 +879,57 @@ export function IdeaTiles({
 // over), so nothing filled in is hidden.
 // The wizard's way to scroll a just-opened section into view (critique
 // 2026-12-16); a no-op outside the wizard.
-export const RevealContext = createContext<(node: View | null) => void>(
+export const RevealContext = createContext<(node: HostInstance | null) => void>(
   () => {},
 );
+
+// Required questions mark themselves for «Neste» (controls review
+// 2026-12-24, item 62): each registers where it sits, so an unfinished step
+// scrolls to the first one missing, and after a nudge it says what is
+// missing under it. A no-op outside the wizard.
+export type FieldAnchors = {
+  register: (key: FieldKey, node: HostInstance | null) => void;
+  /** The step's empty required questions after a «Neste»; else none. */
+  missing: readonly FieldKey[];
+};
+
+export const FieldAnchorContext = createContext<FieldAnchors>({
+  register: () => {},
+  missing: [],
+});
+
+export function FieldAnchor({
+  field,
+  message,
+  ownError = false,
+  children,
+}: {
+  field: FieldKey;
+  /** The error line, when the generic one does not fit this step. */
+  message?: string;
+  /** The control already shows its own error line (Input, CountStepper). */
+  ownError?: boolean;
+  children: ReactNode;
+}) {
+  const { register, missing } = useContext(FieldAnchorContext);
+  const show = !ownError && missing.includes(field);
+  return (
+    <View ref={(node) => register(field, node)} className="gap-2">
+      {children}
+      {show ? (
+        <View
+          accessibilityLiveRegion="polite"
+          className="flex-row items-center gap-2"
+        >
+          <Icon name="alert-circle-outline" size="sm" tone="danger" />
+          <Text variant="caption" tone="danger" className="flex-1">
+            {message ?? FIELD_ERRORS[field]}
+          </Text>
+        </View>
+      ) : null}
+    </View>
+  );
+}
 
 export function MoreOptions({
   names,
@@ -860,7 +951,7 @@ export function MoreOptions({
     if (filled) setOpen(true);
   }
   const reveal = useContext(RevealContext);
-  const box = useRef<View>(null);
+  const box = useRef<ComponentRef<typeof View>>(null);
   return (
     <View ref={box} className="gap-gutter">
       <Pressable
@@ -871,13 +962,12 @@ export function MoreOptions({
           if (!open) reveal(box.current);
           setOpen(!open);
         }}
-        pressedScale={0.99}
+        // A full-width row: the ink wash, not a card's scale.
+        feedback="fill"
         contentClassName="flex-row items-center gap-3 border-t border-line pt-4"
       >
         <View className="flex-1 gap-1">
-          <Text variant="label" weight="semibold">
-            {title}
-          </Text>
+          <Text variant="label">{title}</Text>
           <Text variant="caption" tone="muted" numberOfLines={1}>
             {names.join(" · ")}
           </Text>

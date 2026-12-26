@@ -65,9 +65,14 @@ describe("businessSteps", () => {
 describe("Arbeidsflate", () => {
   it("a set-up business opens on I dag, with no checklist", () => {
     render(<WorkspaceHub />, { wrapper });
-    expect(screen.getByText("Verifisert bedrift")).toBeTruthy();
+    // Verification shows only while it is news (business review B-07):
+    // a verified business has no status line on its hub.
+    expect(screen.queryByText("Verifisert bedrift")).toBeNull();
+    expect(screen.queryByText("Venter på verifisering")).toBeNull();
     expect(screen.queryByText("Kom i gang")).toBeNull();
-    expect(screen.getByText("I dag")).toBeTruthy();
+    // «Neste» when nothing is on today and the next time stands in
+    // (walk 4 2026-12-25 #40).
+    expect(screen.getByText(/^(I dag|Neste)$/)).toBeTruthy();
   });
 
   it("a new business opens on Kom i gang, waiting on verification", () => {

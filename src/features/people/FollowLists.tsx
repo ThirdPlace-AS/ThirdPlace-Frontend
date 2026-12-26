@@ -10,7 +10,14 @@ import { View } from "react-native";
 
 import { SignInPrompt } from "@/components/SignInPrompt";
 import { useGuestMode } from "@/components/map/hooks/useGuestMode";
-import { FollowButton, LINK_TARGET, Pressable, Text } from "@/components/ui";
+import { ItemActionsSheet } from "@/components/actions/ActionSheets";
+import {
+  FollowButton,
+  IconButton,
+  LINK_TARGET,
+  Pressable,
+  Text,
+} from "@/components/ui";
 import { type MockPerson } from "@/fixtures";
 import { isFollower, toggleFollow } from "@/lib/following";
 import { useMyProfile } from "@/lib/myProfile";
@@ -33,6 +40,7 @@ export function FollowLists<T extends string>({
   list,
   following,
   onFollowed,
+  onRemoveFollower,
 }: {
   tabs: readonly FollowListTab<T>[];
   active: T;
@@ -47,10 +55,14 @@ export function FollowLists<T extends string>({
   following: ReadonlySet<string>;
   /** After a signed-in Følg / Følger tap has toggled the follow. */
   onFollowed?: (id: string) => void;
+  /** Your own Følgere: each row's ••• offers «Fjern følger» (controls
+   *  review 2026-12-24, item 88). */
+  onRemoveFollower?: (person: MockPerson) => void;
 }) {
   const me = useMyProfile();
   const { isGuest } = useGuestMode();
   const [signIn, setSignIn] = useState(false);
+  const [menuFor, setMenuFor] = useState<MockPerson | null>(null);
 
   const follow = (id: string) => {
     if (isGuest) {
@@ -94,16 +106,41 @@ export function FollowLists<T extends string>({
           line={line(p)}
           onPress={() => router.push(`/people/${p.id}` as Href)}
           action={
-            <FollowButton
-              following={following.has(p.id)}
-              followLabel={isFollower(p.id) ? "Følg tilbake" : "Følg"}
-              name={p.name}
-              onPress={() => follow(p.id)}
-            />
+            <>
+              <FollowButton
+                following={following.has(p.id)}
+                followLabel={isFollower(p.id) ? "Følg tilbake" : "Følg"}
+                name={p.name}
+                onPress={() => follow(p.id)}
+              />
+              {onRemoveFollower ? (
+                <IconButton
+                  icon="ellipsis-horizontal"
+                  label={`Flere valg for ${p.name}`}
+                  size="sm"
+                  variant="ghost"
+                  onPress={() => setMenuFor(p)}
+                />
+              ) : null}
+            </>
           }
         />
       ))}
 
+      {menuFor && onRemoveFollower ? (
+        <ItemActionsSheet
+          title={menuFor.name}
+          actions={[
+            {
+              label: "Fjern følger",
+              icon: "person-remove-outline",
+              destructive: true,
+              onPress: () => onRemoveFollower(menuFor),
+            },
+          ]}
+          onClose={() => setMenuFor(null)}
+        />
+      ) : null}
       <SignInPrompt
         visible={signIn}
         onClose={() => setSignIn(false)}

@@ -1,6 +1,12 @@
+import * as ExpoRouter from "expo-router";
 import { router, type Href } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Animated, ScrollView, View } from "react-native";
+import {
+  Animated,
+  ScrollView,
+  View,
+  type ScrollViewInstance,
+} from "react-native";
 
 import {
   Header,
@@ -93,6 +99,12 @@ const TABS: { key: Tab; label: string; icon: IconName; iconOn: IconName }[] = [
 
 const TAB_LABELS = TABS.map((t) => t.label);
 
+// A tap on the open Profil tab scrolls back to the top (controls review
+// 2026-12-24, item 100). Read off the module: the tests' expo-router mocks leave
+// it out.
+const useScrollToTop: typeof ExpoRouter.useScrollToTop =
+  ExpoRouter.useScrollToTop ?? (() => {});
+
 // Profile, laid out per the design (PDF p12): header with name +
 // age and bio, Følgere / Følger / Venner, interest chips, the "Veien til
 // Skaper" card, and Opplevelser / Steder / Anmeldelser tabs. Settings sit
@@ -118,7 +130,8 @@ export default function ProfileScreen() {
   // bar's backdrop and the lists riding down during a tab switch.
   const [scrollY] = useState(() => new Animated.Value(0));
   const pageY = useRef(0);
-  const pageRef = useRef<ScrollView>(null);
+  const pageRef = useRef<ScrollViewInstance>(null);
+  useScrollToTop(pageRef);
   const onScroll = useMemo(
     () =>
       Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], {
@@ -276,7 +289,6 @@ export default function ProfileScreen() {
           <>
             <Text
               variant="title"
-              weight="semibold"
               tone={tone}
               numberOfLines={1}
               accessibilityRole="header"

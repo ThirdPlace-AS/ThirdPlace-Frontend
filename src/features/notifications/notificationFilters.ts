@@ -2,7 +2,6 @@
 // 2026-11-17; the type pills were removed 2026-11-26). Pure: who an actor is, and what a row's
 // thumbnail shows. MOCK fixtures only (BLOCKED_CONTRACT_GAP: no notification
 // feed exists).
-import type { ImageSourcePropType } from "react-native";
 
 import {
   businessForPlace,
@@ -17,6 +16,7 @@ import {
 } from "@/fixtures";
 import { coverForPlace, libImage } from "@/fixtures/images";
 
+import type { PhotoSource } from "@/fixtures/photoSource";
 /** The person behind a notice, when the actor is one (for their photo). */
 export function notificationPerson(
   n: MockNotification,
@@ -41,7 +41,7 @@ function actorPlace(n: MockNotification) {
  *  (it has no photo), which keeps its initials. */
 export function notificationActorPhoto(
   n: MockNotification,
-): ImageSourcePropType | undefined {
+): PhotoSource | undefined {
   const person = notificationPerson(n);
   if (person) return libImage(person.avatar);
   const place = actorPlace(n);
@@ -61,7 +61,7 @@ export function notificationVerified(n: MockNotification): boolean {
 /** The photo of what a notice names: an experience, place or group. */
 export function notificationThumb(
   n: MockNotification,
-): ImageSourcePropType | undefined {
+): PhotoSource | undefined {
   const { kind, id } = n.target;
   // The place is already the round photo: no second copy on the right.
   if (actorPlace(n)) return undefined;

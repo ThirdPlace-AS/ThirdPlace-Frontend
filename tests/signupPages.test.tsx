@@ -97,6 +97,54 @@ describe("Lag kontoen din", () => {
   });
 });
 
+// Business review 2026-12-25 B-51: after the business sign-up the page
+// speaks to the business, not of groups and chats.
+describe("Lag kontoen din after the business sign-up", () => {
+  it("names the business and leaves the consumer lines out", () => {
+    act(() => {
+      markOnboarded({ business: { name: "Testkafe AS", enterprise: false } });
+    });
+    wrap(<Register />);
+    expect(screen.getByText("Lag kontoen for Testkafe AS")).toBeTruthy();
+    expect(
+      screen.getByText("Med kontoen styrer du bedriften i ThirdPlace."),
+    ).toBeTruthy();
+    expect(screen.queryByText(/^Nesten inne/)).toBeNull();
+    expect(
+      screen.queryByText(
+        "Lag en konto, så kan du bli med i grupper og chatte med folk.",
+      ),
+    ).toBeNull();
+  });
+
+  it("falls back to «bedriften» or «organisasjonen» without a name", () => {
+    act(() => {
+      markOnboarded({ business: { name: " ", enterprise: false } });
+    });
+    const view = wrap(<Register />);
+    expect(screen.getByText("Lag kontoen for bedriften")).toBeTruthy();
+    view.unmount();
+    act(() => {
+      markOnboarded({ business: { name: "", enterprise: true } });
+    });
+    wrap(<Register />);
+    expect(screen.getByText("Lag kontoen for organisasjonen")).toBeTruthy();
+    expect(
+      screen.getByText("Med kontoen styrer du organisasjonen i ThirdPlace."),
+    ).toBeTruthy();
+  });
+
+  it("another onboarding finish brings the consumer lines back", () => {
+    act(() => {
+      markOnboarded({ business: { name: "Testkafe AS", enterprise: false } });
+      markOnboarded();
+    });
+    wrap(<Register />);
+    expect(screen.getByText(/^Nesten inne/)).toBeTruthy();
+    expect(screen.queryByText("Lag kontoen for Testkafe AS")).toBeNull();
+  });
+});
+
 describe("Sjekk innboksen", () => {
   it("names the address and says what is missing", () => {
     act(() => startEmailSignup("kari@example.com"));

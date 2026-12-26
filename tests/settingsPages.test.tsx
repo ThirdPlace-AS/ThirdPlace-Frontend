@@ -36,6 +36,7 @@ jest.mock("expo-router", () => ({
     canDismiss: () => false,
     dismissAll: jest.fn(),
   },
+  useFocusEffect: () => {},
 }));
 
 const METRICS = {
@@ -80,6 +81,9 @@ describe("settings pages", () => {
       fireEvent.press(screen.getByText("Kontoinformasjon"));
       expect(mockPush).not.toHaveBeenCalled();
       expect(screen.getByText(/for å se kontoinformasjon/)).toBeTruthy();
+      // Locked rows say so; open ones do not, and no «Medlem siden».
+      expect(screen.getAllByHintText("Krever innlogging").length).toBe(6);
+      expect(screen.queryByText(/Medlem siden/)).toBeNull();
     } finally {
       act(() => g.result.current.setGuest(false));
     }
@@ -100,6 +104,8 @@ describe("settings pages", () => {
   });
 
   it("delete needs «SLETT», then signs you out", () => {
+    // Logg ut resets the stack on the next tick (phone check 2026-12-24).
+    jest.useFakeTimers();
     render(<DeleteAccountScreen />, { wrapper });
     fireEvent.press(screen.getByText("Slett kontoen min"));
     expect(mockReplace).not.toHaveBeenCalled();
@@ -108,6 +114,8 @@ describe("settings pages", () => {
       "SLETT",
     );
     fireEvent.press(screen.getByText("Slett kontoen min"));
+    act(() => jest.runAllTimers());
+    jest.useRealTimers();
     expect(mockReplace).toHaveBeenCalledWith("/welcome");
   });
 
@@ -124,7 +132,7 @@ describe("settings pages", () => {
 
   it("Passord opens Endre passord, which saves only a valid new password", () => {
     render(<AccountScreen />, { wrapper });
-    fireEvent.press(screen.getByLabelText("Passord. Endre"));
+    fireEvent.press(screen.getByLabelText("Passord, Endre"));
     expect(mockPush).toHaveBeenCalledWith("/settings/password");
     screen.unmount();
     render(<ChangePasswordScreen />, { wrapper });
@@ -136,6 +144,7 @@ describe("settings pages", () => {
       "gammelt-1",
     );
     fireEvent.changeText(screen.getByLabelText("Nytt passord"), "kort");
+    // After a press, said at once (controls review 2026-12-24, item 101).
     expect(screen.getByText("Passordet må ha minst 8 tegn.")).toBeTruthy();
     fireEvent.changeText(
       screen.getByLabelText("Nytt passord"),
@@ -157,6 +166,11 @@ describe("settings pages", () => {
     render(<AccountScreen />, { wrapper });
     expect(screen.getByText("Logg ut alle andre enheter")).toBeTruthy();
     fireEvent.press(screen.getByLabelText("Logg ut Chrome · Windows"));
+    // One device asks first too, naming it (controls review 2026-12-24,
+    // item 104).
+    expect(screen.getByText("Logg ut Chrome · Windows?")).toBeTruthy();
+    expect(screen.getByText("Chrome · Windows")).toBeTruthy();
+    fireEvent.press(screen.getAllByRole("button", { name: "Logg ut" }).at(-1)!);
     expect(screen.queryByText("Chrome · Windows")).toBeNull();
     expect(screen.queryByText("Logg ut alle andre enheter")).toBeNull();
     expect(screen.getByText("Denne enheten")).toBeTruthy();

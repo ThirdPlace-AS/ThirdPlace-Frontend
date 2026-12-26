@@ -1,7 +1,14 @@
 // What Logg ut resets, and what it leaves (P6 zustand: "reset-on-logout
 // behaves as before"). Written before the stores moved to zustand, so the
 // move is checked against today's behaviour.
-import { afterAll, beforeEach, expect, jest, test } from "@jest/globals";
+import {
+  afterAll,
+  afterEach,
+  beforeEach,
+  expect,
+  jest,
+  test,
+} from "@jest/globals";
 import { act, renderHook } from "@testing-library/react-native";
 
 import { useMapSaved } from "@/components/map/hooks/useMapSaved";
@@ -42,6 +49,8 @@ import {
 import { signOut } from "@/lib/signOut";
 import { chatDraft, setChatDraft } from "@/lib/chatDrafts";
 import { enableTwoFactor, useTwoFactor } from "@/lib/twoFactor";
+import { saveAddDraft, useAddDraft } from "@/features/add/draftStore";
+import { EMPTY_DRAFT } from "@/features/add/types";
 import {
   getSignupProgress,
   markAccountCreated,
@@ -68,8 +77,13 @@ function resetAll() {
 }
 
 beforeEach(() => {
+  jest.useFakeTimers();
   mockResetTo.mockClear();
   resetAll();
+});
+afterEach(() => {
+  act(() => jest.runAllTimers());
+  jest.useRealTimers();
 });
 afterAll(resetAll);
 
@@ -113,6 +127,9 @@ test("Logg ut resets the account stores and goes to /welcome", () => {
   expect(getPrivacyPrefs()).toEqual(DEFAULT_PRIVACY_PREFS);
   expect(pinned.result.current).toEqual([]);
   expect(ratings.result.current).toEqual({});
+  // The stack resets on the next tick, once pages have let go.
+  expect(mockResetTo).not.toHaveBeenCalled();
+  act(() => jest.runAllTimers());
   expect(mockResetTo).toHaveBeenCalledWith("/welcome");
 });
 
@@ -127,6 +144,16 @@ test("Logg ut drops chat drafts and turns totrinnsbekreftelse off (0846, 0847)",
   act(() => signOut());
   expect(chatDraft("c1")).toBe("");
   expect(twoFactor.result.current).toBeNull();
+});
+
+test("Logg ut drops the Legg til draft (phone check 2026-12-24)", () => {
+  const draft = renderHook(() => useAddDraft());
+  act(() =>
+    saveAddDraft({ ...EMPTY_DRAFT, kind: "experience", title: "Testtur" }),
+  );
+  expect(draft.result.current?.title).toBe("Testtur");
+  act(() => signOut());
+  expect(draft.result.current).toBeNull();
 });
 
 test("Logg ut clears the collab deal (review 2026-11-18 #9)", () => {

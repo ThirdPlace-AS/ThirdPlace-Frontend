@@ -1,8 +1,8 @@
 import { Image, type ImageRef } from "expo-image";
-import type { ImageSourcePropType } from "react-native";
 
 import { swipeImage } from "@/fixtures/images";
 
+import type { PhotoSource } from "@/fixtures/photoSource";
 // Welcome's full-bleed photo, decoded before Welcome shows (0648, 0649). The
 // root layout starts the decode as the app's code loads, ahead of its font
 // gate; the splash (app/index.tsx) hands over once it is done (or after
@@ -36,7 +36,7 @@ export function preloadWelcomePhoto(): Promise<void> {
 }
 
 /** The decoded image once it is ready, else the bundled file. */
-export function welcomePhoto(): ImageRef | ImageSourcePropType {
+export function welcomePhoto(): ImageRef | PhotoSource {
   shown = true;
   return loaded ?? SOURCE;
 }

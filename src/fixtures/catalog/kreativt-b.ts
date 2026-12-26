@@ -107,7 +107,7 @@ export const KREATIVT_B: InterestSeed[] = [
     opplevelse: {
       title: "Kunstkveld for nye",
       hostId: "u68",
-      when: "Tor 18:00",
+      when: "Tor 18.00",
       repeat: "Ukentlig",
       venue: "organisasjon",
       capacity: 12,
@@ -182,7 +182,7 @@ export const KREATIVT_B: InterestSeed[] = [
     arrangement: {
       title: "Kunstvennenes utstilling",
       hostId: "u68",
-      when: "Lør 12:00",
+      when: "Lør 12.00",
       days: 2,
       venue: "organisasjon",
       organizer: "organisasjon",
@@ -202,22 +202,22 @@ export const KREATIVT_B: InterestSeed[] = [
       photos: ["kunst-4", "kunst-3"],
       steps: [
         [
-          "Lør 12:00 · Åpning",
+          "Lør 12.00 · Åpning",
           "Selma åpner utstillingen med noen ord.",
           "kunst-2",
         ],
         [
-          "Lør 13:30 · Møt kunstnerne",
+          "Lør 13.30 · Møt kunstnerne",
           "Medlemmene forteller om bildene sine.",
           "kunst-3",
         ],
         [
-          "Søn 12:00 · Utstillingen er åpen",
+          "Søn 12.00 · Utstillingen er åpen",
           "Kom og se i ditt eget tempo.",
           "kunst-4",
         ],
         [
-          "Søn 14:00 · Kaffe og kake",
+          "Søn 14.00 · Kaffe og kake",
           "Vi avslutter helgen med kaffe og kake.",
           "kunst-5",
         ],
@@ -430,7 +430,7 @@ export const KREATIVT_B: InterestSeed[] = [
     opplevelse: {
       title: "Designkveld: fra skisse til modell",
       hostId: "u69",
-      when: "Ons 18:00",
+      when: "Ons 18.00",
       repeat: "Ukentlig",
       venue: "bedrift",
       capacity: 12,
@@ -493,7 +493,7 @@ export const KREATIVT_B: InterestSeed[] = [
     arrangement: {
       title: "Designlagets prototypedag",
       hostId: "u69",
-      when: "Lør 11:00",
+      when: "Lør 11.00",
       days: 1,
       venue: "organisasjon",
       organizer: "organisasjon",
@@ -513,14 +513,14 @@ export const KREATIVT_B: InterestSeed[] = [
       photos: ["design-2", "design-5"],
       steps: [
         [
-          "11:00 · Problemet",
+          "11.00 · Problemet",
           "Lagene velger et lite problem fra hverdagen.",
           "design-3",
         ],
-        ["12:00 · Skisser", "Vi skisserer løsninger og velger én.", "design-1"],
-        ["13:30 · Bygg", "Lagene bygger prototypen etter lunsj.", "design-2"],
+        ["12.00 · Skisser", "Vi skisserer løsninger og velger én.", "design-1"],
+        ["13.30 · Bygg", "Lagene bygger prototypen etter lunsj.", "design-2"],
         [
-          "15:00 · Vis fram",
+          "15.00 · Vis fram",
           "Hvert lag viser fram og forteller om prototypen.",
           "design-4",
         ],
@@ -737,7 +737,7 @@ export const KREATIVT_B: InterestSeed[] = [
     opplevelse: {
       title: "Snekkerkurs for nybegynnere",
       hostId: "u70",
-      when: "Tir 18:00",
+      when: "Tir 18.00",
       repeat: "Ukentlig",
       venue: "bedrift",
       capacity: 8,
@@ -801,7 +801,7 @@ export const KREATIVT_B: InterestSeed[] = [
     arrangement: {
       title: "Sponklubbens reparasjonsdag",
       hostId: "u70",
-      when: "Lør 10:00",
+      when: "Lør 10.00",
       days: 1,
       venue: "organisasjon",
       organizer: "organisasjon",
@@ -821,18 +821,18 @@ export const KREATIVT_B: InterestSeed[] = [
       photos: ["verksted-2", "verksted-4"],
       steps: [
         [
-          "10:00 · Ta med tingen din",
+          "10.00 · Ta med tingen din",
           "Vi ser på hva som er galt.",
           "verksted-2",
         ],
         [
-          "10:30 · Fiks sammen",
+          "10.30 · Fiks sammen",
           "Du fikser den sammen med et medlem.",
           "verksted-1",
         ],
-        ["11:30 · Kaffe og boller", "Pause mens limet tørker.", "verksted-5"],
+        ["11.30 · Kaffe og boller", "Pause mens limet tørker.", "verksted-5"],
         [
-          "12:30 · Siste runde",
+          "12.30 · Siste runde",
           "De siste tingene får hjelp før vi rydder.",
           "verksted-4",
         ],

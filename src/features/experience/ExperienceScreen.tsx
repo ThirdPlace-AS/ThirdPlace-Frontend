@@ -9,8 +9,19 @@
 // the page. Join/save use the shared stores; guests get the sign-in prompt
 // (BLOCKED_CONTRACT_GAP).
 import { router, useLocalSearchParams, type Href } from "expo-router";
-import { useCallback, useMemo, useRef, useState } from "react";
-import { ScrollView, View } from "react-native";
+import {
+  useCallback,
+  useMemo,
+  useRef,
+  useState,
+  type ComponentRef,
+} from "react";
+import {
+  ScrollView,
+  View,
+  type ScrollViewInstance,
+  type HostInstance,
+} from "react-native";
 
 import { PageScrollContext, scrollAnchorIn } from "@/components/pageScroll";
 import { SheetStageContext, useRouteStage } from "@/components/map/sheetStage";
@@ -19,7 +30,11 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ExperiencePage } from "@/components/experience/ExperiencePage";
 import { experienceCaption } from "@/components/experience/experienceMeta";
 import { ExperienceJoinBar } from "@/components/map/content/ExperienceJoinBar";
-import { DetailContent, titleFor } from "@/components/map/DetailContentRouter";
+import {
+  DetailContent,
+  titleFor,
+  useDetailDescription,
+} from "@/components/map/DetailContentRouter";
 import type { SheetTarget } from "@/components/map/sheetTypes";
 import { markerId } from "@/components/map/types/mapPresentation";
 import {
@@ -31,6 +46,12 @@ import {
 } from "@/components/ui";
 import { experienceById, type MockExperience } from "@/fixtures";
 import { PageTopBar } from "@/features/entity/PageTopBar";
+import {
+  ACCEPT_INVITE_PARAM,
+  INVITED_BY_PARAM,
+  acceptsInvite,
+  invitedByFrom,
+} from "@/lib/inviteParam";
 import { goBackOr } from "@/lib/navigation";
 import { useElevation, useRaisedEdge } from "@/theme";
 
@@ -39,7 +60,15 @@ import { useElevation, useRaisedEdge } from "@/theme";
 const JOIN_CARD = 110;
 
 export default function ExperienceScreen() {
-  const { id = "" } = useLocalSearchParams<{ id: string }>();
+  const {
+    id = "",
+    [INVITED_BY_PARAM]: invitedBy,
+    [ACCEPT_INVITE_PARAM]: accept,
+  } = useLocalSearchParams<{
+    id: string;
+    [INVITED_BY_PARAM]?: string;
+    [ACCEPT_INVITE_PARAM]?: string;
+  }>();
   const exp = experienceById(id);
   if (!exp) {
     return (
@@ -55,26 +84,38 @@ export default function ExperienceScreen() {
       </Screen>
     );
   }
-  return <ExperiencePageBody exp={exp} />;
+  return (
+    <ExperiencePageBody
+      exp={exp}
+      invitedBy={invitedByFrom(invitedBy)}
+      acceptInvite={acceptsInvite(accept)}
+    />
+  );
 }
 
 export function ExperiencePageBody({
   exp,
   onBack,
+  invitedBy,
+  acceptInvite = false,
 }: {
   exp: MockExperience;
   /** Set where the page is open in place (Sveip's details). */
   onBack?: () => void;
+  /** Who invited the viewer (a Varsler invite's param). */
+  invitedBy?: string | null;
+  /** Godta on a Varsler invite: answer it on arrival (ExperienceJoinBar). */
+  acceptInvite?: boolean;
 }) {
   const elev = useElevation();
   const insets = useSafeAreaInsets();
   const edge = useRaisedEdge();
   // The rating link scrolls to the page's reviews (pageScroll.ts).
   const stage = useRouteStage();
-  const scrollRef = useRef<ScrollView>(null);
-  const boxRef = useRef<View>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const boxRef = useRef<ComponentRef<typeof View>>(null);
   const scrollToAnchor = useCallback(
-    (anchor: View | null) =>
+    (anchor: HostInstance | null) =>
       scrollAnchorIn(boxRef.current, anchor, 16, (y) =>
         scrollRef.current?.scrollTo({ y, animated: true }),
       ),
@@ -84,6 +125,7 @@ export function ExperiencePageBody({
   const [sub, setSub] = useState<SheetTarget[]>([]);
   const [cardH, setCardH] = useState(JOIN_CARD);
   const top = sub[sub.length - 1];
+  const topDescription = useDetailDescription(top);
   return (
     <View className="flex-1 bg-background">
       <StatusBarStyle style="auto" />
@@ -108,6 +150,7 @@ export function ExperiencePageBody({
             <View ref={boxRef}>
               <ExperiencePage
                 exp={exp}
+                invitedBy={invitedBy}
                 onOpen={(t) => setSub([t])}
                 onNavigate={(href: Href) => router.push(href)}
               />
@@ -132,6 +175,7 @@ export function ExperiencePageBody({
           <ExperienceJoinBar
             id={exp.id}
             onManage={() => setSub([{ kind: "host", id: exp.id }])}
+            acceptInvite={acceptInvite}
           />
         </View>
       </View>
@@ -140,6 +184,7 @@ export function ExperiencePageBody({
           visible
           onClose={() => setSub([])}
           title={titleFor(top)}
+          description={topDescription}
           onBack={
             sub.length > 1 ? () => setSub((s) => s.slice(0, -1)) : undefined
           }

@@ -105,7 +105,7 @@ const ACCESS_TO_CHAT: Record<ExperienceAccess, MockChatAccess> = {
   "Kun invitasjon": "invite_only",
 };
 
-const CHAT_TIMES = ["08:42", "09:15", "11:03", "13:27", "16:50", "18:34"];
+const CHAT_TIMES = ["08.42", "09.15", "11.03", "13.27", "16.50", "18.34"];
 
 export const initialsOf = (name: string) =>
   name

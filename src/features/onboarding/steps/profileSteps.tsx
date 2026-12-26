@@ -20,17 +20,19 @@ import {
   useSyncExternalStore,
   type ReactNode,
   type RefObject,
+  type ComponentRef,
 } from "react";
 import {
   AccessibilityInfo,
-  ScrollView,
   StyleSheet,
   TextInput,
   View,
   type StyleProp,
   type ViewStyle,
-  type NativeSyntheticEvent,
-  type TextInputSelectionChangeEventData,
+  type TextInputSelectionChangeEvent,
+  type TextInputInstance,
+  type ScrollViewInstance,
+  type HostInstance,
 } from "react-native";
 import Animated, {
   Easing,
@@ -52,11 +54,14 @@ import {
   PinGlyph,
   Pressable,
   SearchBar,
+  Tag,
   Text,
+  useCursorColors,
 } from "@/components/ui";
 
 import { BIO_MAX, SEARCH_MAX } from "../data/limits";
-import { OnbMark, PickedRing } from "./marks";
+import { OnbMark } from "./marks";
+import { OptRow } from "./OptRow";
 import { confirmToast } from "@/copy";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { useA11yPrefs, useTextScale } from "@/lib/a11yPrefs";
@@ -180,50 +185,6 @@ function Glyph({
   return <Icon name="ellipse-outline" size="md" tone={tone} />;
 }
 
-/** One answer card (.opt): radio or square check on the right; picked = ink edge. */
-function OptRow({
-  title,
-  line,
-  checked,
-  multi = false,
-  pill = false,
-  onPress,
-}: {
-  title: string;
-  line?: string;
-  checked: boolean;
-  multi?: boolean;
-  pill?: boolean;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable
-      accessibilityRole={multi ? "checkbox" : "radio"}
-      accessibilityState={{ checked }}
-      accessibilityLabel={line ? `${title}. ${line}` : title}
-      onPress={onPress}
-      pressedScale={0.99}
-      contentClassName={`flex-row items-center gap-4 bg-surface px-4 py-3 ${
-        pill ? "rounded-full" : "rounded-md"
-      } border ${checked ? "border-ink" : "border-line"}`}
-      contentStyle={{ minHeight: pill ? 56 : 60 }}
-    >
-      <View className={`flex-1 gap-1 ${pill ? "items-center" : ""}`}>
-        <Text variant={pill ? "body" : "title"} weight="semibold">
-          {title}
-        </Text>
-        {line ? (
-          <Text variant="label" tone="muted">
-            {line}
-          </Text>
-        ) : null}
-      </View>
-      <OnbMark checked={checked} square={multi} />
-      <PickedRing on={checked} pill={pill} />
-    </Pressable>
-  );
-}
-
 /** A row in a folding group (.arow): glyph, words, square check. */
 const CheckRow = memo(function CheckRow({
   label,
@@ -244,7 +205,7 @@ const CheckRow = memo(function CheckRow({
       accessibilityState={{ checked }}
       accessibilityLabel={label}
       onPress={() => onToggle(label)}
-      pressedScale={0.99}
+      feedback="fill"
       // The prototype's .arow: inset 10/14, a 36 pt icon tile that turns ink
       // when picked, the label bold when picked (audit 0676).
       contentClassName={`flex-row items-center gap-3 py-2 pl-3 pr-4 ${
@@ -297,10 +258,10 @@ function FoldGroups({
   onToggle: (v: string) => void;
   /** The page's scroll view: an opened group is brought to the top of it,
    *  so its rows show (prototype toggleFold; parity audit 2026-12-13). */
-  scrollRef?: RefObject<ScrollView | null>;
+  scrollRef?: RefObject<ScrollViewInstance | null>;
 }) {
   const [open, setOpen] = useState<ReadonlySet<number>>(() => new Set(OPEN[q]));
-  const boxes = useRef<(View | null)[]>([]);
+  const boxes = useRef<(HostInstance | null)[]>([]);
   const [opened, setOpened] = useState(-1);
   useEffect(() => {
     if (opened < 0) return;
@@ -469,7 +430,7 @@ function PhotoPage({ n }: StepPageProps) {
           accessibilityRole="button"
           accessibilityLabel={label}
           onPress={choose}
-          pressedScale={0.98}
+          press="card"
           className="w-full"
           style={{ maxWidth: 340, alignSelf: "center" }}
         >
@@ -601,7 +562,7 @@ function ProfileHead() {
           {who}
         </Text>
         {sub ? (
-          <Text variant="label" tone="muted">
+          <Text variant="label" weight="medium" tone="muted">
             {sub}
           </Text>
         ) : null}
@@ -611,21 +572,21 @@ function ProfileHead() {
 }
 
 function BioPage({ n }: StepPageProps) {
+  // Ink caret and selection, as every field (walk 3 2026-12-25).
+  const cursor = useCursorColors();
   const { bio, langs } = useAnswers();
   const answer = useAnswer();
   const c = useThemeColors();
   const scale = useTextScale();
-  const input = useRef<TextInput>(null);
+  const input = useRef<TextInputInstance>(null);
   const sel = useRef({ start: bio.length, end: bio.length });
   const [focused, setFocused] = useState(false);
   // While typing, the card goes to the top of the view so its end (the
   // counter) shows above the keyboard (parity audit 2026-12-13, Low).
-  const scrollRef = useRef<ScrollView>(null);
-  const cardRef = useRef<View>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const cardRef = useRef<ComponentRef<typeof View>>(null);
   useScrollToWhileTyping(scrollRef, cardRef, focused);
-  const onSel = (
-    e: NativeSyntheticEvent<TextInputSelectionChangeEventData>,
-  ) => {
+  const onSel = (e: TextInputSelectionChangeEvent) => {
     sel.current = e.nativeEvent.selection;
   };
   const start = (s: string) => {
@@ -654,7 +615,7 @@ function BioPage({ n }: StepPageProps) {
         ref={cardRef}
         collapsable={false}
         className={`rounded-md bg-surface ${
-          focused ? "border-2 border-ink" : "border border-line"
+          focused ? "border-2 border-ink" : "border border-edge"
         }`}
       >
         <ProfileHead />
@@ -665,22 +626,13 @@ function BioPage({ n }: StepPageProps) {
             accessibilityLabel={`Språk: ${langs.join(", ")}`}
           >
             {langs.slice(0, 4).map((l) => (
-              <View key={l} className="rounded-full bg-surfaceMuted px-3 py-1">
-                <Text variant="caption" weight="semibold">
-                  {l}
-                </Text>
-              </View>
+              <Tag key={l} label={l} />
             ))}
-            {langs.length > 4 ? (
-              <View className="rounded-full bg-surfaceMuted px-3 py-1">
-                <Text variant="caption" weight="semibold">
-                  {`+${langs.length - 4}`}
-                </Text>
-              </View>
-            ) : null}
+            {langs.length > 4 ? <Tag label={`+${langs.length - 4}`} /> : null}
           </View>
         ) : null}
         <TextInput
+          {...cursor}
           ref={input}
           className="border-t border-line px-4 pb-1 pt-3"
           style={{
@@ -712,7 +664,7 @@ function BioPage({ n }: StepPageProps) {
         </Text>
       </View>
       <View className="gap-2">
-        <Text variant="label" tone="muted">
+        <Text variant="label" weight="medium" tone="muted">
           {T_START}
         </Text>
         <View
@@ -872,13 +824,14 @@ function LangPage({ n }: StepPageProps) {
   const art = useArtShown();
   const [q, setQ] = useState("");
   const f = foldNb(q.trim());
-  const scrollRef = useRef<ScrollView | null>(null);
-  const barRef = useRef<View | null>(null);
+  const scrollRef = useRef<ScrollViewInstance | null>(null);
+  const barRef = useRef<ComponentRef<typeof View> | null>(null);
   useScrollToWhileTyping(scrollRef, barRef, !!f);
   const list = LANGS.filter(
     (l) => !f || foldNb(l).includes(f) || langs.includes(l),
   );
-  useAnnounceHits(q, f ? LANGS.filter((l) => foldNb(l).includes(f)).length : 0);
+  const hits = f ? LANGS.filter((l) => foldNb(l).includes(f)).length : 0;
+  useAnnounceHits(q, hits);
   const toggle = (l: string) => {
     const cur = useOnbDraft.getState().answers.langs;
     answer({
@@ -907,6 +860,13 @@ function LangPage({ n }: StepPageProps) {
           maxLength={SEARCH_MAX}
         />
       </View>
+      {/* Picked languages stay while searching, so a search with no hit
+          still says so above them (onboarding walk 2026-12-24). */}
+      {f && !hits ? (
+        <Text variant="label" weight="medium" tone="muted">
+          {noLang(q.trim())}
+        </Text>
+      ) : null}
       {list.length ? (
         <View className="flex-row flex-wrap gap-2" accessibilityLabel="Språk">
           {list.map((l) => (
@@ -919,11 +879,7 @@ function LangPage({ n }: StepPageProps) {
             />
           ))}
         </View>
-      ) : (
-        <Text variant="label" tone="muted">
-          {noLang(q.trim())}
-        </Text>
-      )}
+      ) : null}
     </OnbPage>
   );
 }
@@ -974,7 +930,7 @@ function DietPage({ n }: StepPageProps) {
   const answer = useAnswer();
   const art = useArtShown();
   const on = useMemo(() => dietOn(diet), [diet]);
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const toggle = useCallback(
     (v: string) =>
       answer({
@@ -1158,7 +1114,7 @@ function AccessPage({ n }: StepPageProps) {
   const answer = useAnswer();
   const art = useArtShown();
   const on = useMemo(() => entOn(access), [access]);
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const toggle = useCallback(
     (v: string) =>
       answer({
@@ -1270,7 +1226,7 @@ function NatRow({
       accessibilityState={{ checked }}
       accessibilityLabel={label}
       onPress={onPress}
-      pressedScale={0.99}
+      feedback="fill"
       contentClassName="flex-row items-center gap-3 border-b border-line pl-2 pr-1"
       contentStyle={{ minHeight: 52 }}
     >
@@ -1306,13 +1262,11 @@ function Globe({ nats }: { nats: readonly string[] }) {
       className="flex-row items-center gap-1 rounded-sm bg-surface px-3 py-1"
       style={{ minHeight: 26, maxWidth: "100%", ...elevTag }}
     >
-      <Text variant="label" weight="semibold" numberOfLines={1}>
+      <Text variant="label" numberOfLines={1}>
         {first}
       </Text>
       {nats.length > 1 ? (
-        <Text variant="label" weight="semibold">
-          {`+${nats.length - 1}`}
-        </Text>
+        <Text variant="label">{`+${nats.length - 1}`}</Text>
       ) : null}
     </View>
   ) : null;
@@ -1385,8 +1339,8 @@ function NatPage({ n }: StepPageProps) {
   const qt = q.trim();
   const f = foldNb(qt);
   const list = natList(f, nats);
-  const scrollRef = useRef<ScrollView | null>(null);
-  const barRef = useRef<View | null>(null);
+  const scrollRef = useRef<ScrollViewInstance | null>(null);
+  const barRef = useRef<ComponentRef<typeof View> | null>(null);
   useScrollToWhileTyping(scrollRef, barRef, !!f);
   useAnnounceHits(q, f ? list.length : 0);
   const full = nats.length >= NAT_MAX;
@@ -1439,7 +1393,7 @@ function NatPage({ n }: StepPageProps) {
         ))}
         {qt && !list.length ? (
           <>
-            <Text variant="label" tone="muted" className="mt-3">
+            <Text variant="label" weight="medium" tone="muted" className="mt-3">
               {noNat(qt)}
             </Text>
             <NatRow

@@ -8,10 +8,9 @@
 // the viewer, which pages through the list's other photographed items (0458).
 import type { Href } from "expo-router";
 import { useCallback, useState } from "react";
-import { type ImageSourcePropType, View } from "react-native";
+import { View, type HostInstance } from "react-native";
 
 import {
-  Badge,
   Button,
   Chip,
   LoadingImage,
@@ -19,6 +18,8 @@ import {
   PhotoViewer,
   Pressable,
   type Rect,
+  Section,
+  Tag,
   Text,
 } from "@/components/ui";
 import type { MockPlace } from "@/fixtures";
@@ -32,6 +33,7 @@ import {
 } from "@/fixtures/menus";
 import { formatMoney } from "@/lib/format";
 
+import type { PhotoSource } from "@/fixtures/photoSource";
 /** Thumbnail sizes in px: the menu page, and the page section's short list. */
 const THUMB = 64;
 const THUMB_COMPACT = 48;
@@ -121,7 +123,7 @@ export function OfferingChips({
 /** The viewer for menu photos: `open(list, item, from)` shows every
  *  photographed item of `list`, starting at `item`, grown out of `from`. */
 export function useMenuPhotos() {
-  const [photos, setPhotos] = useState<ImageSourcePropType[]>([]);
+  const [photos, setPhotos] = useState<PhotoSource[]>([]);
   const [index, setIndex] = useState<number | null>(null);
   const [from, setFrom] = useState<Rect | null>(null);
   const open = useCallback(
@@ -158,7 +160,8 @@ export function MenuItemRow({
   onPhoto,
 }: {
   item: MockMenuItem;
-  /** The page section: one line of description, no labels. */
+  /** The page section: two lines of description (as delivery apps clamp
+   *  a dish), no labels. */
   compact?: boolean;
   /** Opens the photo, grown out of the thumbnail's window rect. */
   onPhoto?: (from: Rect | null) => void;
@@ -184,7 +187,7 @@ export function MenuItemRow({
           hitSlop={8}
           disabled={!onPhoto}
           onPress={(e) =>
-            measureRect(e.currentTarget as unknown as View, (rect) =>
+            measureRect(e.currentTarget as unknown as HostInstance, (rect) =>
               onPhoto?.(rect),
             )
           }
@@ -224,15 +227,16 @@ function MenuItemText({
       className="flex-1 gap-1"
     >
       <View className="flex-row items-start justify-between gap-3">
-        <Text variant="label" weight="semibold" className="flex-1">
+        <Text variant="label" className="flex-1">
           {item.name}
         </Text>
+        {/* The price in regular weight, so the dish's name leads the row. */}
         {item.price ? (
-          <Text variant="label" weight="semibold">
+          <Text variant="label" weight="regular">
             {formatMoney(item.price)}
           </Text>
         ) : fromPrice(item) ? (
-          <Text variant="label" weight="semibold">
+          <Text variant="label" weight="regular">
             {fromPrice(item)}
           </Text>
         ) : null}
@@ -248,7 +252,7 @@ function MenuItemText({
         <Text
           variant="caption"
           tone="muted"
-          numberOfLines={compact ? 1 : undefined}
+          numberOfLines={compact ? 2 : undefined}
         >
           {item.description}
         </Text>
@@ -261,7 +265,9 @@ function MenuItemText({
       {!compact && item.labels ? (
         <View className="flex-row flex-wrap gap-2">
           {item.labels.map((l) => (
-            <Badge key={l} kind="status" label={l} />
+            // A fact label, as the place page's facts (design audit
+            // 2026-12-25: bordered pills).
+            <Tag key={l} label={l} />
           ))}
         </View>
       ) : null}
@@ -286,10 +292,7 @@ export function MenuSection({
     .slice(0, MENU_PREVIEW_ITEMS);
 
   return (
-    <View className="gap-3">
-      <Text variant="h1" accessibilityRole="header">
-        Meny
-      </Text>
+    <Section size="large" title="Meny">
       {!menu || !offering ? (
         <Text variant="body" tone="muted">
           {NO_MENU_TEXT}
@@ -327,6 +330,6 @@ export function MenuSection({
           </View>
         </>
       )}
-    </View>
+    </Section>
   );
 }

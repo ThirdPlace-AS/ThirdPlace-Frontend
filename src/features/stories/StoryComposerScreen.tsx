@@ -1,6 +1,6 @@
 import { Image } from "expo-image";
 import { useLocalSearchParams } from "expo-router";
-import { useRef, useState } from "react";
+import { Fragment, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 
 import { DiscardChangesSheet } from "@/components/DiscardChangesSheet";
@@ -9,11 +9,14 @@ import { showToast } from "@/components/Toast";
 import {
   Avatar,
   Button,
+  Card,
+  Divider,
+  Field,
+  FormPage,
   Icon,
   Input,
+  ListRow,
   Pressable,
-  FormPage,
-  RadioMark,
   Text,
 } from "@/components/ui";
 import { confirmToast } from "@/copy/confirm";
@@ -37,6 +40,8 @@ import { StoryTagPicker } from "./StoryTagPicker";
 
 /** The preview's shape: a phone screen, 9 : 16. */
 const PREVIEW = { aspectRatio: 9 / 16 } as const;
+/** The empty picker across the page's width. */
+const EMPTY_FRAME = { aspectRatio: 3 / 2 } as const;
 const TEXT_MAX = 80;
 
 // Ny historie (user 2026-12-18: «Photo or video + text + tag»): a photo or
@@ -110,7 +115,7 @@ export default function StoryComposerScreen() {
       ) : null}
 
       {picked ? (
-        <View className="items-center">
+        <View className="items-center gap-2">
           <View
             className="w-2/3 overflow-hidden rounded-md bg-scrim"
             style={PREVIEW}
@@ -157,12 +162,7 @@ export default function StoryComposerScreen() {
             <View className="flex-1 items-center justify-end gap-2 p-3">
               {line ? (
                 <View className="rounded-sm bg-scrim/45 px-2 py-1">
-                  <Text
-                    variant="label"
-                    weight="semibold"
-                    tone="onMedia"
-                    className="text-center"
-                  >
+                  <Text variant="label" tone="onMedia" className="text-center">
                     {line}
                   </Text>
                 </View>
@@ -204,16 +204,20 @@ export default function StoryComposerScreen() {
             canPlayVideo() ? "Velg bilde eller video" : "Velg bilde"
           }
           onPress={choose}
-          pressedScale={0.98}
-          className="w-2/3 self-center"
+          press="card"
+          // The page's full width, as «Del som» and the fields (design audit
+          // 2026-12-25: a 2/3 tile sat narrower than the list above it); the
+          // picked photo keeps its phone-shaped preview.
           contentClassName="items-center justify-center gap-3 rounded-md border-2 border-dashed border-line bg-surfaceMuted p-6"
-          contentStyle={PREVIEW}
+          contentStyle={EMPTY_FRAME}
         >
+          {/* The empty frame's one mark, at a size that reads across a
+              phone-shaped tile (it was the 20 px of a row icon). */}
           <Icon
             name={canPlayVideo() ? "images-outline" : "image-outline"}
-            size="md"
+            size="xl"
           />
-          <Text variant="label" weight="semibold" className="text-center">
+          <Text variant="label" className="text-center">
             {canPlayVideo() ? "Velg bilde eller video" : "Velg bilde"}
           </Text>
           <Text variant="caption" tone="muted" className="text-center">
@@ -238,7 +242,7 @@ export default function StoryComposerScreen() {
       />
 
       {tag && tagName ? (
-        <View className="flex-row items-center gap-3 rounded-md border border-line bg-surface p-3">
+        <Card className="flex-row items-center gap-3" padding="compact">
           <Icon
             name={tag.kind === "place" ? "location-outline" : "tp-experience"}
             size="md"
@@ -247,7 +251,7 @@ export default function StoryComposerScreen() {
             <Text variant="caption" tone="muted">
               {tag.kind === "place" ? "Sted" : "Opplevelse"}
             </Text>
-            <Text variant="label" weight="semibold" numberOfLines={1}>
+            <Text variant="label" numberOfLines={1}>
               {tagName}
             </Text>
           </View>
@@ -258,7 +262,7 @@ export default function StoryComposerScreen() {
             fullWidth={false}
             onPress={() => setTag(null)}
           />
-        </View>
+        </Card>
       ) : (
         <Button
           label="Merk et sted eller en opplevelse"
@@ -303,39 +307,28 @@ function PostAs({
   onPick: (ownerId: string) => void;
 }) {
   return (
-    <View className="gap-2" accessibilityRole="radiogroup">
-      <Text variant="label" weight="semibold">
-        Del som
-      </Text>
-      <View className="overflow-hidden rounded-md border border-line bg-surface">
-        {accounts.map((a, i) => {
-          const on = a.ownerId === value;
-          return (
-            <Pressable
-              key={a.ownerId}
-              accessibilityRole="radio"
-              accessibilityState={{ checked: on }}
-              accessibilityLabel={`${a.name}, ${a.kind}`}
+    <Field label="Del som">
+      <Card
+        accessibilityRole="radiogroup"
+        className="overflow-hidden"
+        padding="none"
+      >
+        {accounts.map((a, i) => (
+          <Fragment key={a.ownerId}>
+            {i > 0 ? <Divider inset={16} /> : null}
+            <ListRow
+              title={a.name}
+              subtitle={a.kind}
+              leading={
+                <Avatar name={a.name} source={a.photo} size="sm" decorative />
+              }
+              selected={a.ownerId === value}
+              selection="radio"
               onPress={() => onPick(a.ownerId)}
-              feedback="fill"
-              contentClassName={`min-h-14 flex-row items-center gap-3 px-3 py-2 ${
-                i > 0 ? "border-t border-line" : ""
-              }`}
-            >
-              <Avatar name={a.name} source={a.photo} size="sm" decorative />
-              <View className="flex-1">
-                <Text variant="label" weight="semibold" numberOfLines={1}>
-                  {a.name}
-                </Text>
-                <Text variant="caption" tone="muted">
-                  {a.kind}
-                </Text>
-              </View>
-              <RadioMark checked={on} />
-            </Pressable>
-          );
-        })}
-      </View>
-    </View>
+            />
+          </Fragment>
+        ))}
+      </Card>
+    </Field>
   );
 }

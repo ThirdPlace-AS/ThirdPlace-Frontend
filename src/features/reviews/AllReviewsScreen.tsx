@@ -1,9 +1,9 @@
 // All reviews of an experience or a place (Phase 12 H4a), a page as in the
 // founder's reference video: back + search in the header, the big "★ 4,7",
-// the count with a sort pill ("Nyeste ▾" → sort sheet with radios and
-// "Lagre"), an optional search field and every review in full. Count and
+// the count with a sort pill ("Nyeste ▾" → sort sheet; a pick applies and
+// closes it, founder 2026-12-25, controls review #118), an optional search field and every review in full. Count and
 // score come from the list (founder decision 2026-11-06: MOCK reviews).
-import { useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams, type Href } from "expo-router";
 import { useMemo, useState } from "react";
 import { FlatList, View } from "react-native";
 
@@ -15,13 +15,13 @@ import {
   type ReviewSort,
 } from "@/components/reviews/reviewSort";
 import {
+  Chip,
+  Divider,
   EmptyState,
   Header,
   Icon,
-  LINK_SLOP,
   IconButton,
-  Pressable,
-  RadioMark,
+  ListRow,
   Screen,
   SearchBar,
   Sheet,
@@ -115,58 +115,74 @@ export function AllReviewsScreen({ kind }: { kind: "experience" | "place" }) {
         contentContainerClassName="px-gutter pb-12"
         ListHeaderComponent={
           <View className="gap-1 pb-4 pt-4">
-            <Text
-              variant="display"
-              accessibilityRole="header"
-              accessibilityLabel={
-                count ? `${formatRating(score)} av 5` : "Ingen vurderinger ennå"
-              }
-            >
-              {count ? `★ ${formatRating(score)}` : "Ingen vurderinger ennå"}
-            </Text>
+            {count > 0 ? (
+              // The star is an Icon, not a text glyph (design audit
+              // 2026-12-25), as on the place and experience pages.
+              <View
+                accessible
+                accessibilityRole="header"
+                accessibilityLabel={`${formatRating(score)} av 5`}
+                className="flex-row items-center gap-2"
+              >
+                <Icon name="star" size="xl" tone="ink" followText />
+                <Text variant="display">{formatRating(score)}</Text>
+              </View>
+            ) : (
+              <Text variant="body" tone="muted">
+                Ingen vurderinger ennå
+              </Text>
+            )}
             {/* «Ingen vurderinger ennå» once: no «0 vurderinger» under it. */}
             {count > 0 ? (
               <View className="flex-row items-center justify-between">
-                <Text variant="h2">{reviewCountLabel(count)}</Text>
+                <Text variant="body" tone="muted">
+                  {reviewCountLabel(count)}
+                </Text>
                 {count > 1 ? (
-                  <Pressable
-                    accessibilityRole="button"
+                  // The outline Chip with its ▾ (design audit 2026-12-25:
+                  // a hand-built pill); Chip brings the 48 dp target.
+                  <Chip
+                    variant="outline"
+                    size="sm"
+                    label={REVIEW_SORT_LABEL[sort]}
+                    trailingIcon="chevron-down"
                     accessibilityLabel={`Sorter: ${REVIEW_SORT_LABEL[sort]}`}
                     onPress={() => setSortOpen(true)}
-                    // 44 pt to the touch (baseline 2026-12-20: 35).
-                    hitSlop={LINK_SLOP}
-                    contentClassName="flex-row items-center gap-1 rounded-full border border-line px-3 py-2"
-                  >
-                    <Text variant="caption" weight="semibold">
-                      {REVIEW_SORT_LABEL[sort]}
-                    </Text>
-                    <Icon name="chevron-down" size="sm" tone="ink" />
-                  </Pressable>
+                  />
                 ) : null}
               </View>
             ) : null}
+            {/* Writing one is here too, also before the first review
+                (controls review 2026-12-24, item 51); a guest's tap lands
+                on the page's sign-in lock. */}
+            <View className="pt-3">
+              <Button
+                label="Skriv en anmeldelse"
+                icon="create-outline"
+                variant="secondary"
+                onPress={() => router.push(`/review/${kind}/${id}` as Href)}
+              />
+            </View>
           </View>
         }
-        ItemSeparatorComponent={() => <View className="my-6 h-px bg-line" />}
+        ItemSeparatorComponent={ReviewSeparator}
         renderItem={({ item }) => <ReviewCard review={item} variant="list" />}
         ListEmptyComponent={
           query ? (
-            <View className="gap-2 pt-4">
-              <Text variant="body" weight="semibold">
-                Ingen treff på «{query.trim()}»
-              </Text>
-              <Text variant="label" tone="muted" weight="regular">
-                Prøv et annet ord.
-              </Text>
-            </View>
-          ) : null
+            <EmptyState
+              icon="search-outline"
+              title={`Ingen treff på «${query.trim()}»`}
+              message="Prøv et annet ord."
+              fill={false}
+            />
+          ) : undefined
         }
       />
       <SortSheet
         visible={sortOpen}
         value={sort}
         onClose={() => setSortOpen(false)}
-        onSave={(next) => {
+        onPick={(next) => {
           setSort(next);
           setSortOpen(false);
         }}
@@ -175,47 +191,38 @@ export function AllReviewsScreen({ kind }: { kind: "experience" | "place" }) {
   );
 }
 
+function ReviewSeparator() {
+  return (
+    <View className="my-6">
+      <Divider />
+    </View>
+  );
+}
+
 function SortSheet({
   visible,
   value,
   onClose,
-  onSave,
+  onPick,
 }: {
   visible: boolean;
   value: ReviewSort;
   onClose: () => void;
-  onSave: (s: ReviewSort) => void;
+  onPick: (s: ReviewSort) => void;
 }) {
-  const [draft, setDraft] = useState(value);
-  const [shown, setShown] = useState(visible);
-  // A fresh draft each time the sheet opens.
-  if (visible !== shown) {
-    setShown(visible);
-    if (visible) setDraft(value);
-  }
+  // A pick applies at once and closes the sheet (no Lagre step).
   return (
     <Sheet visible={visible} onClose={onClose} title="Sorter etter">
       <View accessibilityRole="radiogroup">
-        {(Object.keys(REVIEW_SORT_LABEL) as ReviewSort[]).map((s) => {
-          const on = s === draft;
-          return (
-            <Pressable
-              key={s}
-              accessibilityRole="radio"
-              accessibilityState={{ checked: on }}
-              onPress={() => setDraft(s)}
-              contentClassName="flex-row items-center justify-between border-b border-line py-4"
-            >
-              <Text variant="body" weight={on ? "semibold" : "regular"}>
-                {REVIEW_SORT_LABEL[s]}
-              </Text>
-              <RadioMark checked={on} />
-            </Pressable>
-          );
-        })}
-      </View>
-      <View className="pt-4">
-        <Button label="Lagre" variant="ink" onPress={() => onSave(draft)} />
+        {(Object.keys(REVIEW_SORT_LABEL) as ReviewSort[]).map((s) => (
+          <ListRow
+            key={s}
+            variant="sheet"
+            title={REVIEW_SORT_LABEL[s]}
+            selected={s === value}
+            onPress={() => onPick(s)}
+          />
+        ))}
       </View>
     </Sheet>
   );

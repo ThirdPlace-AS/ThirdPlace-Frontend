@@ -160,7 +160,7 @@ export const KREATIVT_C: InterestSeed[] = [
     opplevelse: {
       title: "Lodd din første krets",
       hostId: "u71",
-      when: "Tir 18:00",
+      when: "Tir 18.00",
       repeat: "Ukentlig",
       venue: "bedrift",
       capacity: 10,
@@ -232,7 +232,7 @@ export const KREATIVT_C: InterestSeed[] = [
     arrangement: {
       title: "Kodelagets kodehelg",
       hostId: "u71",
-      when: "Lør 10:00",
+      when: "Lør 10.00",
       days: 2,
       venue: "organisasjon",
       organizer: "organisasjon",
@@ -252,21 +252,21 @@ export const KREATIVT_C: InterestSeed[] = [
       photos: ["tech-1", "tech-3"],
       steps: [
         [
-          "Lør 10:00 · Velkommen",
+          "Lør 10.00 · Velkommen",
           "Vi deler oss i lag og velger prosjekter.",
           "tech-1",
         ],
         [
-          "Lør 12:00 · Lunsj",
+          "Lør 12.00 · Lunsj",
           "Felles lunsj før arbeidet starter for alvor.",
           "tech-3",
         ],
         [
-          "Søn 10:00 · Siste innspurt",
+          "Søn 10.00 · Siste innspurt",
           "Lagene gjør ferdig det de rekker.",
           "tech-4",
         ],
-        ["Søn 15:00 · Vis fram", "Hvert lag viser hva de har laget.", "tech-2"],
+        ["Søn 15.00 · Vis fram", "Hvert lag viser hva de har laget.", "tech-2"],
       ],
       reviews: [
         [
@@ -479,7 +479,7 @@ export const KREATIVT_C: InterestSeed[] = [
     opplevelse: {
       title: "Tegnekurs: lær å se",
       hostId: "u72",
-      when: "Ons 18:00",
+      when: "Ons 18.00",
       repeat: "Ukentlig",
       venue: "bedrift",
       capacity: 10,
@@ -554,7 +554,7 @@ export const KREATIVT_C: InterestSeed[] = [
     arrangement: {
       title: "Tegnelagets skissedag",
       hostId: "u72",
-      when: "Lør 11:00",
+      when: "Lør 11.00",
       days: 1,
       venue: "organisasjon",
       organizer: "organisasjon",
@@ -573,10 +573,10 @@ export const KREATIVT_C: InterestSeed[] = [
       tags: ["Tegning", "Modell", "Lørdag"],
       photos: ["tegning-3", "tegning-2"],
       steps: [
-        ["11:00 · Oppvarming", "Raske skisser av hverandre.", "tegning-5"],
-        ["12:00 · Modell", "En av medlemmene sitter modell.", "tegning-3"],
-        ["13:30 · Suppe", "Lunsj ved langbordet.", "tegning-4"],
-        ["15:00 · Utstilling", "Vi henger opp dagens tegninger.", "tegning-2"],
+        ["11.00 · Oppvarming", "Raske skisser av hverandre.", "tegning-5"],
+        ["12.00 · Modell", "En av medlemmene sitter modell.", "tegning-3"],
+        ["13.30 · Suppe", "Lunsj ved langbordet.", "tegning-4"],
+        ["15.00 · Utstilling", "Vi henger opp dagens tegninger.", "tegning-2"],
       ],
       reviews: [
         [
@@ -777,7 +777,7 @@ export const KREATIVT_C: InterestSeed[] = [
     opplevelse: {
       title: "Akvarell for nybegynnere",
       hostId: "u73",
-      when: "Tor 18:00",
+      when: "Tor 18.00",
       repeat: "Ukentlig",
       venue: "bedrift",
       capacity: 10,
@@ -837,7 +837,7 @@ export const KREATIVT_C: InterestSeed[] = [
     arrangement: {
       title: "Lerretslagets malehelg",
       hostId: "u73",
-      when: "Lør 10:00",
+      when: "Lør 10.00",
       days: 2,
       venue: "organisasjon",
       organizer: "organisasjon",
@@ -857,17 +857,17 @@ export const KREATIVT_C: InterestSeed[] = [
       photos: ["maling-2", "maling-1"],
       steps: [
         [
-          "Lør 10:00 · Velkommen",
+          "Lør 10.00 · Velkommen",
           "Vi finner plass ved staffeliene.",
           "maling-2",
         ],
-        ["Lør 11:00 · Stilleben", "Vi maler en oppstilling inne.", "maling-5"],
+        ["Lør 11.00 · Stilleben", "Vi maler en oppstilling inne.", "maling-5"],
         [
-          "Søn 10:00 · Landskap",
+          "Søn 10.00 · Landskap",
           "Ute når været tillater det, ellers fra bilder.",
           "maling-4",
         ],
-        ["Søn 15:00 · Henge opp", "Vi henger opp helgens bilder.", "maling-1"],
+        ["Søn 15.00 · Henge opp", "Vi henger opp helgens bilder.", "maling-1"],
       ],
       reviews: [
         [

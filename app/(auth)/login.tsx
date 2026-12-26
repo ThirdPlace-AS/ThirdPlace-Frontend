@@ -1,6 +1,11 @@
-import { Link } from "expo-router";
+import { Link, router } from "expo-router";
 import { useRef, useState } from "react";
-import { ScrollView, TextInput, useWindowDimensions, View } from "react-native";
+import {
+  ScrollView,
+  useWindowDimensions,
+  View,
+  type TextInputInstance,
+} from "react-native";
 
 import {
   BACK_ICON,
@@ -9,12 +14,14 @@ import {
   Input,
   KeyboardAvoider,
   Screen,
+  StickyFooter,
   Text,
   TextLink,
 } from "@/components/ui";
 import { SocialAuthButtons } from "@/components/auth/SocialAuthButtons";
-import { LogoLockup } from "@/components/Logo";
-import { ScreenHeader } from "@/components/ScreenHeader";
+import { useKeyboardUp } from "@/hooks/useKeyboardUp";
+import { LogoWordmark } from "@/components/Logo";
+import { setForgotEmail } from "@/features/settings/forgotEmail";
 import { restoreParkedAccount } from "@/lib/newAccount";
 import { emailError } from "@/lib/emailShape";
 import { setSignupEmail } from "@/lib/signupProgress";
@@ -34,6 +41,9 @@ export default function Login() {
   // inn" clears the fold. «Logg inn» sits right under the fields, above
   // Google/Apple, as «Opprett konto» does on Lag kontoen din (0641).
   const short = useWindowDimensions().height < 700;
+  // The foot link gives way while typing, so «Logg inn» shows above the
+  // keyboard (phone walk 2026-12-24: the footer covered it).
+  const keyboardUp = useKeyboardUp();
   // Opened from a guest's sign-in prompt: back returns to that spot (0582);
   // during sign-up, to Lag kontoen din.
   useBackToSignInSpot({ toAccountMidSignup: true });
@@ -41,7 +51,7 @@ export default function Login() {
   const signIn = startSession;
   // Return on the e-mail goes to the password, return there signs in (HIG
   // review CREATE-01, 0838).
-  const passwordRef = useRef<TextInput>(null);
+  const passwordRef = useRef<TextInputInstance>(null);
   // The same address check as Lag kontoen din (review 2026-12-19 #6).
   const emailErr = tried ? emailError(email, true) || undefined : undefined;
   const passwordError =
@@ -59,13 +69,15 @@ export default function Login() {
     signIn();
   };
   return (
-    <Screen>
+    <Screen edges={["top"]}>
       {/* Edge-to-edge Android does not resize for the keyboard: pad instead,
           so the button under the fields can be scrolled to. */}
       <KeyboardAvoider>
         <ScrollView
           contentContainerClassName={
-            short ? "gap-4 px-gutter pb-gutter pt-1" : "gap-6 p-gutter"
+            short
+              ? "gap-4 px-gutter pb-gutter pt-1"
+              : "gap-6 px-gutter pb-gutter pt-2"
           }
           // The first tap on a button lands while the keyboard is open.
           keyboardShouldPersistTaps="handled"
@@ -81,19 +93,30 @@ export default function Login() {
               />
             </View>
             <View className="flex-1 items-center">
-              <LogoLockup height={short ? 24 : 28} />
+              {/* The wordmark alone on the sign-in pages (user
+                  2026-12-24). */}
+              <LogoWordmark height={short ? 20 : 22} />
             </View>
             <View className="w-11" />
           </View>
-          <ScreenHeader
-            title="Velkommen tilbake"
-            subtitle="Godt å se deg igjen."
-          />
+          {/* One title in the same size as Lag kontoen din's (display),
+              then the fields, the button, and the other ways in. */}
+          <View className="gap-2">
+            <Text variant="display" accessibilityRole="header">
+              Velkommen tilbake
+            </Text>
+            <Text variant="body" tone="muted">
+              Godt å se deg igjen.
+            </Text>
+          </View>
           <View className="gap-4">
             <Input
               label="E-postadresse"
               placeholder="navn@epost.no"
               type="email"
+              // «username» pairs the address with the password below for
+              // a password manager (controls review 2026-12-24, item 116).
+              autoComplete="username"
               value={email}
               onChangeText={setEmail}
               error={emailErr}
@@ -111,31 +134,45 @@ export default function Login() {
               returnKeyType="go"
               onSubmitEditing={submit}
             />
-            <Link href="/forgot-password" asChild>
-              <TextLink style={END}>
-                <Text variant="label" weight="semibold" tone="ember">
-                  Glemt passord?
-                </Text>
-              </TextLink>
-            </Link>
+            {/* The typed address goes along, in memory (controls review
+                2026-12-24, item 99). */}
+            <TextLink
+              style={END}
+              onPress={() => {
+                setForgotEmail(email);
+                router.push("/forgot-password");
+              }}
+            >
+              <Text variant="label" tone="ember">
+                Glemt passord?
+              </Text>
+            </TextLink>
             {/* The brand's main button, as «Opprett konto» on Lag kontoen
                 din (HIG review PHONE-18). */}
             <Button label="Logg inn" variant="ember" onPress={submit} />
-            <SocialAuthButtons verb="Logg inn med" onContinue={signIn} />
           </View>
-          <View className="flex-row flex-wrap items-center justify-center">
-            <Text variant="caption" tone="muted">
-              Har du ikke konto?{" "}
-            </Text>
-            <Link href="/register" replace asChild>
-              <TextLink>
-                <Text variant="caption" weight="semibold" tone="ember">
-                  Registrer deg
-                </Text>
-              </TextLink>
-            </Link>
-          </View>
+          {/* The same grid as Lag kontoen din: Apple and Google wide, the
+              other two side by side. */}
+          <SocialAuthButtons verb="Logg inn med" onContinue={signIn} grid />
         </ScrollView>
+        {/* The way to the other page sits at the foot, as in most apps'
+            sign-in (user 2026-12-24: layout and hierarchy). */}
+        {keyboardUp ? null : (
+          <StickyFooter safeBottom>
+            <View className="flex-row flex-wrap items-center justify-center">
+              <Text variant="label" weight="regular" tone="muted">
+                Har du ikke konto?{" "}
+              </Text>
+              <Link href="/register" replace asChild>
+                <TextLink>
+                  <Text variant="label" tone="ember">
+                    Registrer deg
+                  </Text>
+                </TextLink>
+              </Link>
+            </View>
+          </StickyFooter>
+        )}
       </KeyboardAvoider>
     </Screen>
   );

@@ -260,11 +260,21 @@ describe("active account (G-Q8)", () => {
 
   it("Koblede kontoer marks the active account", () => {
     const { rerender } = render(<LinkedAccountsScreen />, { wrapper });
-    expect(screen.getByText("Utforsker · aktiv nå")).toBeTruthy();
+    // The radio (checked) moves with the switch, as in Bytt konto (design
+    // audit 2026-12-25); no «aktiv nå» text beside it.
+    const personal = () =>
+      screen.getByRole("radio", { name: /, Utforsker$/ }).props
+        .accessibilityState;
+    const business = () =>
+      screen.getByRole("radio", { name: /, Bedrift$/ }).props
+        .accessibilityState;
+    expect(personal()).toMatchObject({ checked: true });
+    expect(business()).toMatchObject({ checked: false });
     act(() => switchToBusiness(businesses[0]!.id));
     rerender(<LinkedAccountsScreen />);
-    expect(screen.getByText("Bedrift · aktiv nå")).toBeTruthy();
-    expect(screen.queryByText("Utforsker · aktiv nå")).toBeNull();
+    expect(business()).toMatchObject({ checked: true });
+    expect(personal()).toMatchObject({ checked: false });
+    expect(screen.queryByText(/aktiv nå/)).toBeNull();
   });
 });
 

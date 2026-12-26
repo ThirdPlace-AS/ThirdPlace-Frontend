@@ -10,12 +10,23 @@ import type { SharedValue } from "react-native-reanimated";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { PageActionCard } from "@/components/map/content/PageActionCard";
+import { resetExperienceJoins } from "@/components/map/hooks/useExperienceJoin";
 import {
   atPageTop,
   PAGE_FROM,
   PAGE_SNAP,
   PAGE_SWAP,
 } from "@/components/map/pageTarget";
+import { setMapInvite } from "@/lib/inviteParam";
+
+// e1 is in the demo account's plans, and the page follows those plans
+// (0967). These tests start from an account that has not joined it yet.
+jest.mock("@/lib/newAccount", () => {
+  const real =
+    jest.requireActual<typeof import("@/lib/newAccount")>("@/lib/newAccount");
+  const viewer = () => ({ ...real.viewer(), plans: [] });
+  return { ...real, viewer, useViewer: viewer };
+});
 
 jest.mock("expo-router", () => ({
   router: {
@@ -64,11 +75,10 @@ const at = (index: number) => ({ value: index }) as SharedValue<number>;
 
 // Its touch and TalkBack state follow once the sheet has stopped (0572): a
 // poll checks the position every 120 ms; two ticks let it see a still sheet.
-function card(kind: "experience" | "place", id: string, index: number) {
+function card(id: string, index: number) {
   jest.useFakeTimers();
   render(
     <PageActionCard
-      kind={kind}
       id={id}
       animatedIndex={at(index)}
       bottomPad={12}
@@ -107,38 +117,104 @@ describe("page chrome", () => {
 
 describe("PageActionCard", () => {
   it("at the peek: invisible, not touchable, not read out", () => {
-    const { node, style } = card("place", "p-klatring-r", 0);
+    const { node, style } = card("e1", 0);
     expect(style.opacity).toBe(0);
     expect(node.props.pointerEvents).toBe("none");
     expect(node.props.importantForAccessibility).toBe("no-hide-descendants");
-    expect(screen.queryByText("Samtalen")).toBeNull();
-    // The bar stays mounted so it can fade in with the drag.
-    expect(screen.getByText("Samtalen", all)).toBeTruthy();
+    // The card stays mounted (hidden) so it can fade in at the top.
+    expect(screen.queryByTestId("page-action-card")).toBeNull();
+    expect(node).toBeTruthy();
   });
 
   it("on the way up it stays hidden until the top", () => {
     // A card tied to the drag covered the page rows while it rose (0461).
-    const { node, style } = card(
-      "experience",
-      "e1",
-      (PAGE_FROM + PAGE_SNAP) / 2,
-    );
+    const { node, style } = card("e1", (PAGE_FROM + PAGE_SNAP) / 2);
     expect(style.opacity).toBe(0);
     expect(node.props.pointerEvents).toBe("none");
   });
 
   it("at the mid snap it is still hidden", () => {
-    const { node, style } = card("experience", "e1", 1);
+    const { node, style } = card("e1", 1);
     expect(style.opacity).toBe(0);
     expect(node.props.pointerEvents).toBe("none");
     expect(screen.queryByText("Bli med")).toBeNull();
   });
 
   it("on the full-screen page it shows and takes taps", () => {
-    const { node, style } = card("experience", "e1", PAGE_SNAP);
+    const { node, style } = card("e1", PAGE_SNAP);
     expect(style.opacity).toBe(1);
     expect(node.props.pointerEvents).toBe("box-none");
     expect(node.props.importantForAccessibility).toBe("auto");
     expect(screen.getByText("Bli med")).toBeTruthy();
+  });
+
+  // Walk 4 (2026-12-25): a page opened straight at the top (a pick on Søk)
+  // mounts the card there; its first render draws it shown, without waiting
+  // for the reaction or the poll.
+  it("mounted on a full-screen page it is shown from the first render", () => {
+    render(
+      <PageActionCard
+        id="e1"
+        animatedIndex={at(PAGE_SNAP)}
+        bottomPad={12}
+        compact={false}
+      />,
+      { wrapper },
+    );
+    const node = screen.getByTestId("page-action-card", all);
+    expect(StyleSheet.flatten(node.props.style).opacity).toBe(1);
+    expect(node.props.pointerEvents).toBe("box-none");
+  });
+});
+
+// Walk 4 leftover (2026-12-25): Godta through a map link (/map?focus=…&join=1)
+// showed «Åse inviterte deg» but asked nothing. The page sheet's card answers
+// it once, as the /experience page does; a remount asks nothing more.
+describe("a Godta link opened on the map", () => {
+  const mount = () =>
+    render(
+      <PageActionCard
+        id="e1"
+        animatedIndex={at(PAGE_SNAP)}
+        bottomPad={12}
+        compact={false}
+      />,
+      { wrapper },
+    );
+
+  it("answers the invite once the page is up, and only once", () => {
+    jest.useFakeTimers();
+    try {
+      act(() =>
+        setMapInvite({ experienceId: "e1", personId: "u3", accept: true }),
+      );
+      const first = mount();
+      act(() => jest.advanceTimersByTime(1000));
+      expect(screen.getByText("Du er med")).toBeTruthy();
+      first.unmount();
+      act(() => resetExperienceJoins());
+      mount();
+      act(() => jest.advanceTimersByTime(1000));
+      expect(screen.queryByText("Du er med")).toBeNull();
+    } finally {
+      act(() => {
+        setMapInvite(null);
+        resetExperienceJoins();
+      });
+      jest.useRealTimers();
+    }
+  });
+
+  it("with only the inviter named it answers nothing by itself", () => {
+    jest.useFakeTimers();
+    try {
+      act(() => setMapInvite({ experienceId: "e1", personId: "u3" }));
+      mount();
+      act(() => jest.advanceTimersByTime(1000));
+      expect(screen.queryByText("Du er med")).toBeNull();
+    } finally {
+      act(() => setMapInvite(null));
+      jest.useRealTimers();
+    }
   });
 });

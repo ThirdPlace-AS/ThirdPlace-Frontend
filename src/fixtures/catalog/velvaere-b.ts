@@ -152,7 +152,7 @@ export const VELVAERE_B: InterestSeed[] = [
     opplevelse: {
       title: "Meditasjon i lunsjen",
       hostId: "u11",
-      when: "Ons 12:00",
+      when: "Ons 12.00",
       repeat: "Ukentlig",
       venue: "bedrift",
       capacity: 14,
@@ -223,7 +223,7 @@ export const VELVAERE_B: InterestSeed[] = [
     arrangement: {
       title: "Stilledagen i Ski",
       hostId: "u11",
-      when: "Lør 09:30",
+      when: "Lør 09.30",
       days: 1,
       venue: "organisasjon",
       organizer: "organisasjon",
@@ -244,22 +244,22 @@ export const VELVAERE_B: InterestSeed[] = [
       photos: ["meditasjon-2", "meditasjon-6"],
       steps: [
         [
-          "09:30 · Vi samles",
+          "09.30 · Vi samles",
           "En kort velkomst før stillheten begynner.",
           "meditasjon-2",
         ],
         [
-          "10:00 · Sitting og gange",
+          "10.00 · Sitting og gange",
           "Vi veksler mellom å sitte og gå rolig.",
           "meditasjon-7",
         ],
         [
-          "12:30 · Lunsj i stillhet",
+          "12.30 · Lunsj i stillhet",
           "Enkel mat, spist uten prat.",
           "meditasjon-1",
         ],
         [
-          "16:00 · Samtale over te",
+          "16.00 · Samtale over te",
           "Vi bryter stillheten og forteller hvordan dagen var.",
           "meditasjon-3",
         ],
@@ -461,7 +461,7 @@ export const VELVAERE_B: InterestSeed[] = [
     opplevelse: {
       title: "Morgenbad for nye",
       hostId: "u10",
-      when: "Ons 07:00",
+      when: "Ons 07.00",
       repeat: "Ukentlig",
       venue: "byrom",
       capacity: 12,
@@ -530,7 +530,7 @@ export const VELVAERE_B: InterestSeed[] = [
     arrangement: {
       title: "Badedagen på Bjørkelangen",
       hostId: "u10",
-      when: "Søn 11:00",
+      when: "Søn 11.00",
       days: 1,
       venue: "bedrift",
       organizer: "bedrift",
@@ -549,18 +549,18 @@ export const VELVAERE_B: InterestSeed[] = [
       photos: ["bading-8", "bading-2"],
       steps: [
         [
-          "11:00 · Badstua åpner",
+          "11.00 · Badstua åpner",
           "Varm badstue og bryggene klare.",
           "bading-1",
         ],
         [
-          "12:00 · Felles dukkert",
+          "12.00 · Felles dukkert",
           "Alle som vil, går uti samtidig fra stranda.",
           "bading-8",
         ],
-        ["13:00 · Mat i kafeen", "Suppe og vafler på terrassen.", "bading-2"],
+        ["13.00 · Mat i kafeen", "Suppe og vafler på terrassen.", "bading-2"],
         [
-          "15:00 · Siste runde",
+          "15.00 · Siste runde",
           "En siste tur i badstua før vi rydder.",
           "badstue-3",
         ],
@@ -762,7 +762,7 @@ export const VELVAERE_B: InterestSeed[] = [
     opplevelse: {
       title: "Pilates på matte for nye",
       hostId: "u9",
-      when: "Man 18:00",
+      when: "Man 18.00",
       repeat: "Ukentlig",
       venue: "bedrift",
       capacity: 8,
@@ -833,7 +833,7 @@ export const VELVAERE_B: InterestSeed[] = [
     arrangement: {
       title: "Pilates i parken",
       hostId: "u9",
-      when: "Tor 18:00",
+      when: "Tor 18.00",
       days: 1,
       venue: "byrom",
       organizer: "bedrift",
@@ -852,17 +852,17 @@ export const VELVAERE_B: InterestSeed[] = [
       photos: ["pilates-6", "pilates-7"],
       steps: [
         [
-          "18:00 · Vi samles på plenen",
+          "18.00 · Vi samles på plenen",
           "Finn en plass med god avstand til naboen.",
           "pilates-8",
         ],
-        ["18:10 · Oppvarming", "Rolig start for alle nivåer.", "pilates-6"],
+        ["18.10 · Oppvarming", "Rolig start for alle nivåer.", "pilates-6"],
         [
-          "18:25 · Hovedøkt",
+          "18.25 · Hovedøkt",
           "Klassiske øvelser på matta, med enklere varianter.",
           "pilates-7",
         ],
-        ["18:50 · Tøying", "Vi avslutter liggende under trærne.", "pilates-4"],
+        ["18.50 · Tøying", "Vi avslutter liggende under trærne.", "pilates-4"],
       ],
       reviews: [
         [

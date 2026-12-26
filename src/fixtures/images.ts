@@ -1,5 +1,3 @@
-import type { ImageSourcePropType } from "react-native";
-
 import {
   LIBRARY_FULL,
   LIBRARY_SMALL,
@@ -9,6 +7,7 @@ import {
 } from "./imageAssets.generated";
 import { TOP_TINT } from "./imageTints.generated";
 
+import type { PhotoSource } from "@/fixtures/photoSource";
 // ── Bundled image library (MOCK demo art — NOT a canonical media contract) ──
 // BLOCKED_CONTRACT_GAP: ThirdPlace has no media-rights / asset model. These are
 // curated photos from Unsplash (used under the Unsplash License), bundled locally
@@ -30,19 +29,19 @@ export type LibraryKey = keyof typeof LIBRARY;
 export type PhotoRef = LibraryKey | { uri: string };
 
 /** Full photo (≤1080 px): galleries, cards, the photo viewer. */
-export function libImage(key: PhotoRef): ImageSourcePropType {
+export function libImage(key: PhotoRef): PhotoSource {
   return typeof key === "string" ? LIBRARY_FULL[key] : key;
 }
 
 /** Small photo (≤480 px, portraits 256 px): rails, thumbnails, rows, avatars. */
-export function libThumb(key: PhotoRef): ImageSourcePropType {
+export function libThumb(key: PhotoRef): PhotoSource {
   return typeof key === "string" ? LIBRARY_SMALL[key] : key;
 }
 
 export type SwipeKey = keyof typeof SWIPE_FULL;
 
 /** Sveip experience photos (full-screen cards keep 1350 px). */
-export function swipeImage(key: SwipeKey): ImageSourcePropType {
+export function swipeImage(key: SwipeKey): PhotoSource {
   return SWIPE_FULL[key];
 }
 
@@ -50,7 +49,7 @@ export function swipeImage(key: SwipeKey): ImageSourcePropType {
 // that only hold a source (experience photos, gallery pages) can ask for the
 // lighter file or paint the preview while the photo decodes. Keyed by the
 // require() value (an asset id on device, a module object in tests).
-const SMALL_BY_SOURCE = new Map<unknown, ImageSourcePropType>();
+const SMALL_BY_SOURCE = new Map<unknown, PhotoSource>();
 // One `{ uri }` object per preview, built once (speed pass 0349): a new
 // object on every render made expo-image treat the placeholder as changed.
 const PREVIEW_BY_SOURCE = new Map<unknown, { uri: string }>();
@@ -58,8 +57,8 @@ const PREVIEW_BY_SOURCE = new Map<unknown, { uri: string }>();
 const TINT_BY_SOURCE = new Map<unknown, string>();
 function index<K extends string>(
   dir: string,
-  full: Record<K, ImageSourcePropType>,
-  small: Record<K, ImageSourcePropType>,
+  full: Record<K, PhotoSource>,
+  small: Record<K, PhotoSource>,
 ) {
   for (const key of Object.keys(full) as K[]) {
     const uri = PLACEHOLDER[`${dir}/${key}`];
@@ -83,14 +82,14 @@ index("swipe", SWIPE_FULL, SWIPE_SMALL);
 // circle», then communities): plain monograms drawn by
 // scripts/build-enterprise-logos.py, 256 px, content inside the middle
 // circle. Keyed by the enterprise's or community's id.
-const ACCOUNT_LOGOS: Record<string, ImageSourcePropType> = {
+const ACCOUNT_LOGOS: Record<string, PhotoSource> = {
   en1: require("../../assets/logos/en1.png"),
   cm1: require("../../assets/logos/cm1.png"),
   cm2: require("../../assets/logos/cm2.png"),
 };
 
 /** An enterprise's or a community's logo, if it has one. */
-export function accountLogo(id: string): ImageSourcePropType | undefined {
+export function accountLogo(id: string): PhotoSource | undefined {
   return ACCOUNT_LOGOS[id];
 }
 

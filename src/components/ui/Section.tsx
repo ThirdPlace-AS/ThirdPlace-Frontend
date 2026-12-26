@@ -3,6 +3,12 @@
 // block's heading. Use these instead of loose headings in a page's gap.
 //
 //   <Section title>   a page section: title, then its block 12 below
+//   size="large"      on a content page (place, experience, community): the
+//                     heading is h1 under the page's display hero;
+//                     "medium" (h2) where the name sits in the bar (the
+//                     group page); utility
+//                     pages keep title under their h2 bar (DESIGN_SYSTEM.md
+//                     "Hierarchy and page layout", 1037)
 //   <Field label>     a form field: label, then its control 8 below
 import type { ReactNode } from "react";
 import { View } from "react-native";
@@ -11,11 +17,19 @@ import { cn } from "@/lib/utils";
 
 import { Text } from "./Text";
 
+const SECTION_VARIANT = {
+  default: "title",
+  medium: "h2",
+  large: "h1",
+} as const;
+
 export function Section({
   title,
   subtitle,
   trailing,
   rows,
+  size = "default",
+  accessibilityLabel,
   className,
   children,
 }: {
@@ -29,12 +43,21 @@ export function Section({
    * first row's text still sits 12 below the title.
    */
   rows?: boolean;
+  /** "large" = a content page's section (h1), "medium" = h2 under a
+   *  bar title (the group page), "default" = title. */
+  size?: "default" | "medium" | "large";
+  /** Spoken in place of the title (a rating said in words). */
+  accessibilityLabel?: string;
   className?: string;
   children: ReactNode;
 }) {
   const heading = (
     <View className="gap-1">
-      <Text variant="title" accessibilityRole="header">
+      <Text
+        variant={SECTION_VARIANT[size]}
+        accessibilityRole="header"
+        accessibilityLabel={accessibilityLabel}
+      >
         {title}
       </Text>
       {subtitle ? (
@@ -61,16 +84,28 @@ export function Section({
 
 export function Field({
   label,
+  labelHidden = false,
   className,
   children,
 }: {
   label: string;
+  /** The control below already says the label (a ChipGroup's `label`, a
+   *  picker's own name): the visible label is left out for a screen reader
+   *  so it is not read twice. */
+  labelHidden?: boolean;
   className?: string;
   children: ReactNode;
 }) {
   return (
     <View className={cn("gap-2", className)}>
-      <Text variant="label" weight="semibold">
+      {/* 14/500, the same as Input's label, so a form's labels match
+          (layout review 2026-12-24). */}
+      <Text
+        variant="label"
+        weight="medium"
+        importantForAccessibility={labelHidden ? "no" : undefined}
+        accessibilityElementsHidden={labelHidden || undefined}
+      >
         {label}
       </Text>
       {children}

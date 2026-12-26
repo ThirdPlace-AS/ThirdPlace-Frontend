@@ -66,7 +66,7 @@ export default function CatalogScreen() {
           </View>
         }
         renderSectionHeader={({ section }) => (
-          <Text variant="label" weight="semibold" className="mt-4">
+          <Text variant="label" className="mt-4">
             {section.title}
           </Text>
         )}
@@ -88,9 +88,7 @@ function InterestCard({
   return (
     <View className="gap-1 rounded-md border border-line p-3">
       <View className="flex-row items-center justify-between">
-        <Text variant="label" weight="semibold">
-          {interest.label}
-        </Text>
+        <Text variant="label">{interest.label}</Text>
         <Text variant="caption" tone="muted">
           {`${filledSlots(slots)}/${CATALOG_SLOTS.length}`}
         </Text>

@@ -16,7 +16,15 @@ export function creatorRequirements(): CreatorRequirement[] {
   return [
     {
       label: `Arranger ${required} opplevelser`,
-      next: { label: "Legg til en opplevelse", href: "/add" as Href },
+      // The experience flow itself, not the menu (controls review
+      // 2026-12-24, item 65); the stamp tells repeat taps apart.
+      next: {
+        label: "Legg til en opplevelse",
+        href: {
+          pathname: "/add",
+          params: { kind: "experience", at: String(Date.now()) },
+        } as Href,
+      },
     },
     { label: "Gjennomsnittlig vurdering 4,0+" },
     {

@@ -4,26 +4,26 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   AccessibilityInfo,
   BackHandler,
-  Pressable,
   ScrollView,
   View,
-  type TextInput,
+  type TextInputInstance,
+  type ScrollViewInstance,
 } from "react-native";
 
 import {
   BACK_ICON,
   Button,
-  Icon,
+  IconButton,
   Input,
   KeyboardAvoider,
-  LINK_SLOP,
-  LINK_TARGET,
   Screen,
   StickyFooter,
   Text,
+  TextLink,
+  Pressable,
 } from "@/components/ui";
 import { SocialAuthButtons } from "@/components/auth/SocialAuthButtons";
-import { LogoLockup } from "@/components/Logo";
+import { LogoWordmark } from "@/components/Logo";
 import { reopenQuestions, useOnbDraft } from "@/features/onboarding/draft";
 import { SignupBar } from "@/features/onboarding/SignupBar";
 import { imagePreview, libImage } from "@/fixtures/images";
@@ -38,6 +38,7 @@ import {
   markAccountCreated,
   startEmailSignup,
   takeEmailFocus,
+  useSignupBusiness,
   useSignupProgress,
 } from "@/lib/signupProgress";
 import { EMAIL_MAX, PASSWORD_MAX } from "@/features/onboarding/data/limits";
@@ -60,6 +61,15 @@ const PW_SHORT = "Passordet må ha minst 8 tegn.";
 
 export default function Register() {
   const { onboarded } = useSignupProgress();
+  // After the business sign-up the page speaks to the business, with no
+  // photo of friends (business review 2026-12-25 B-51).
+  const business = useSignupBusiness();
+  const forBusiness = onboarded && business !== null;
+  const businessTitle = business?.name.trim()
+    ? `Lag kontoen for ${business.name.trim()}` // [F]
+    : business?.enterprise
+      ? "Lag kontoen for organisasjonen" // [F]
+      : "Lag kontoen for bedriften"; // [F]
   // Opened from a guest's sign-in prompt: back returns to that spot (0582).
   useBackToSignInSpot();
   const first = useOnbDraft((s) => s.name.trim().split(/\s+/)[0] ?? "");
@@ -71,21 +81,21 @@ export default function Register() {
   const [emailErr, setEmailErr] = useState("");
   const [pwErr, setPwErr] = useState("");
   const [show, setShow] = useState(false);
-  const emailRef = useRef<TextInput>(null);
-  const pwRef = useRef<TextInput>(null);
+  const emailRef = useRef<TextInputInstance>(null);
+  const pwRef = useRef<TextInputInstance>(null);
   // The photo takes the room the form leaves (user: «Photo, shrinks to fit»).
   const [viewH, setViewH] = useState(0);
   const [formH, setFormH] = useState(0);
   const room = viewH - formH - 16 * 3;
   const photoH =
-    onboarded && !kb && viewH > 0 && room >= PHOTO_MIN
+    onboarded && !forBusiness && !kb && viewH > 0 && room >= PHOTO_MIN
       ? Math.min(PHOTO_MAX, room)
       : 0;
 
   // With the keyboard up, both fields and their error lines are kept in
   // view where they fit: the page scrolls toward the form's end, never past
   // the top of the field being typed in (parity audit 2026-12-13 M1).
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const [formY, setFormY] = useState(0);
   const [pwY, setPwY] = useState(0);
   const [focused, setFocused] = useState<"email" | "pw" | null>(null);
@@ -124,6 +134,7 @@ export default function Register() {
   useFocusEffect(
     useCallback(() => {
       // «Endre e-postadresse» on the code page: the caret back in the address.
+      // timer-ok: the field takes focus once the page has slid in.
       if (takeEmailFocus()) setTimeout(() => emailRef.current?.focus(), 250);
       // Leaving the page hides the password again.
       return () => setShow(false);
@@ -174,22 +185,20 @@ export default function Register() {
   return (
     <Screen edges={["top"]}>
       <KeyboardAvoider>
-        <View className="flex-row items-center px-2">
+        {/* pt-1 puts the wordmark at Logg inn's height. */}
+        <View className="flex-row items-center px-2 pt-1">
           <View className="w-11">
             {/* Shown on every entry, not only after onboarding: iOS has no
                 system back (HIG review NAV-02, 0834). */}
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Tilbake"
+            <IconButton
+              icon={BACK_ICON}
+              label="Tilbake"
               onPress={onboarded ? back : leaveSignIn}
-              hitSlop={8}
-              className="h-11 w-11 items-center justify-center"
-            >
-              <Icon name={BACK_ICON} />
-            </Pressable>
+            />
           </View>
           <View className="flex-1 items-center">
-            <LogoLockup height={24} />
+            {/* The wordmark alone on the sign-in pages (user 2026-12-24). */}
+            <LogoWordmark height={22} />
           </View>
           <View className="w-11" />
         </View>
@@ -201,7 +210,9 @@ export default function Register() {
         <ScrollView
           ref={scrollRef}
           className="flex-1"
-          contentContainerClassName="gap-4 px-6 pb-6 pt-4"
+          // The gutter, so the fields line up with «Opprett konto» in the
+          // footer (layout review 2026-12-24).
+          contentContainerClassName="gap-4 px-gutter pb-6 pt-4"
           keyboardShouldPersistTaps="handled"
           onLayout={(e) => setViewH(e.nativeEvent.layout.height)}
         >
@@ -229,19 +240,29 @@ export default function Register() {
                 variant="display"
                 accessibilityRole="header"
                 accessibilityLabel={
-                  onboarded ? "Lag kontoen din" : "Bli med i ThirdPlace"
+                  forBusiness
+                    ? businessTitle
+                    : onboarded
+                      ? "Lag kontoen din"
+                      : "Bli med i ThirdPlace"
                 }
               >
-                {onboarded
-                  ? first
-                    ? `Nesten inne, ${first}` // [F]
-                    : "Nesten inne" // [F]
-                  : "Bli med i ThirdPlace"}
+                {forBusiness
+                  ? businessTitle
+                  : onboarded
+                    ? first
+                      ? `Nesten inne, ${first}` // [F]
+                      : "Nesten inne" // [F]
+                    : "Bli med i ThirdPlace"}
               </Text>
               <Text variant="body" tone="muted">
-                {onboarded
-                  ? "Lag en konto, så kan du bli med i grupper og chatte med folk." // [F]
-                  : "Finn folk og steder i byen din."}
+                {forBusiness
+                  ? business?.enterprise
+                    ? "Med kontoen styrer du organisasjonen i ThirdPlace." // [F]
+                    : "Med kontoen styrer du bedriften i ThirdPlace." // [F]
+                  : onboarded
+                    ? "Lag en konto, så kan du bli med i grupper og chatte med folk." // [F]
+                    : "Finn folk og steder i byen din."}
               </Text>
             </View>
             <Input
@@ -293,9 +314,10 @@ export default function Register() {
                     accessibilityRole="button"
                     accessibilityLabel={show ? "Skjul passord" : "Vis passord"} // [F]
                     onPress={toggleShow}
+                    feedback="dim"
                     className="h-14 justify-center px-4"
                   >
-                    <Text variant="label" weight="semibold">
+                    <Text variant="label">
                       {show ? "Skjul" : "Vis"}
                       {/* [F] */}
                     </Text>
@@ -305,26 +327,6 @@ export default function Register() {
             </View>
           </View>
           <SocialAuthButtons verb="Fortsett med" onContinue={social} grid />
-          <View className="flex-row flex-wrap items-center justify-center">
-            <Text variant="caption" tone="muted">
-              Allerede medlem?{" "}
-            </Text>
-            <Link href="/login" replace asChild>
-              <Pressable
-                accessibilityRole="link"
-                hitSlop={LINK_SLOP}
-                // A 44 pt tall target of its own, not only the slop (walk
-                // 2026-12-12 S7). A style, not min-h-11: NativeWind's height
-                // steps use a 14 px rem (38.5 pt), and under Link asChild the
-                // className was dropped (emulator check 0743).
-                style={LINK_TARGET}
-              >
-                <Text variant="caption" weight="semibold" tone="ember">
-                  Logg inn
-                </Text>
-              </Pressable>
-            </Link>
-          </View>
         </ScrollView>
         <StickyFooter safeBottom surface>
           {/* BLOCKED: the terms and privacy texts do not exist yet (F36), so
@@ -336,6 +338,22 @@ export default function Register() {
             {/* [F] */}
           </Text>
           <Button label="Opprett konto" variant="ember" onPress={create} />
+          {/* Pinned under the button, as on Logg inn (layout review
+              2026-12-24); it gives way while typing, the button stays. */}
+          {kb ? null : (
+            <View className="flex-row flex-wrap items-center justify-center">
+              <Text variant="label" weight="regular" tone="muted">
+                Allerede medlem?{" "}
+              </Text>
+              <Link href="/login" replace asChild>
+                <TextLink>
+                  <Text variant="label" tone="ember">
+                    Logg inn
+                  </Text>
+                </TextLink>
+              </Link>
+            </View>
+          )}
         </StickyFooter>
       </KeyboardAvoider>
     </Screen>

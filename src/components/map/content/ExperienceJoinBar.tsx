@@ -1,5 +1,5 @@
 import { router, type Href } from "expo-router";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 
 import {
@@ -7,16 +7,24 @@ import {
   PaySheet,
   WaitlistSheet,
 } from "@/components/actions/ActionSheets";
+import { SessionPicker } from "@/components/experience/ExperienceSections";
 import { JoinedSheet } from "@/components/experience/JoinedSheet";
 import { SignInPrompt } from "@/components/SignInPrompt";
-import { Text, Button, useLargeText } from "@/components/ui";
+import {
+  Text,
+  Button,
+  LINK_SLOP,
+  Pressable as UIPressable,
+  useLargeText,
+} from "@/components/ui";
 import { chatForExperience, experienceById } from "@/fixtures";
 import { isHostedByMe } from "@/fixtures/created";
 import { goingLabel } from "@/lib/going";
 import { joinChat } from "@/lib/joinedChats";
+import { consumeMapAccept } from "@/lib/inviteParam";
 import { presentation } from "@/theme/motion";
 
-import { useJoinSession } from "../../experience/joinedActions";
+import { seatsAt, useJoinSession } from "../../experience/joinedActions";
 
 import { useExperienceJoin } from "../hooks/useExperienceJoin";
 import { useGoing } from "../hooks/useGoing";
@@ -34,9 +42,13 @@ import { useGuestMode } from "../hooks/useGuestMode";
 export function ExperienceJoinBar({
   id,
   onManage,
+  acceptInvite = false,
 }: {
   id: string;
   onManage?: () => void;
+  /** Godta on a Varsler invite (walk 4, 2026-12-25): answer it once on
+   *  arrival, as a press on the primary button would. */
+  acceptInvite?: boolean;
 }) {
   const experience = experienceById(id);
   const [user, setUser] = useExperienceJoin(
@@ -49,12 +61,44 @@ export function ExperienceJoinBar({
   // 0837), as on the place's chat card.
   const large = useLargeText();
   const [promptOpen, setPromptOpen] = useState(false);
-  const { session, when } = useJoinSession(experience);
+  const { session, sessions, now, when } = useJoinSession(experience);
+  // The time line opens «Velg tidspunkt» (controls review 2026-12-24, item 44).
+  const [timesOpen, setTimesOpen] = useState(false);
   // PDF p23: leaving, paying and joining the waitlist confirm in a sheet.
   // Phase 18: "Du er med" after joining (screen benchmark).
   const [confirm, setConfirm] = useState<
-    "leave" | "waitlist" | "pay" | "joined" | null
+    "leave" | "leaveWaitlist" | "waitlist" | "pay" | "joined" | null
   >(null);
+  // Godta: once, after the page has arrived (a sheet opened during the push
+  // waits behind it). Only from no answer yet; a host, a cancelled date or a
+  // viewer already in or on the waiting list sees the page as it is. A guest
+  // never gets here (Varsler is locked), but would get the sign-in prompt.
+  const accepted = useRef(false);
+  const latest = useRef({ experience, user, isGuest, session, setUser });
+  useEffect(() => {
+    latest.current = { experience, user, isGuest, session, setUser };
+  });
+  useEffect(() => {
+    if (!acceptInvite || accepted.current) return;
+    accepted.current = true;
+    const timer = setTimeout(() => {
+      // On the map the ask lives in a store: answered once, a remount of the
+      // card (down to the middle and up again) asks nothing. Cleared here,
+      // not before the wait: the prop turning false would cancel this timer.
+      consumeMapAccept();
+      const now = latest.current;
+      const exp = now.experience;
+      if (!exp || now.user !== "none" || isHostedByMe(id)) return;
+      if (exp.status === "cancelled") return;
+      if (now.isGuest) return setPromptOpen(true);
+      if (seatsAt(exp, now.session, false).left <= 0)
+        return setConfirm("waitlist");
+      if (exp.priceNok) return setConfirm("pay");
+      setConfirm("joined");
+      setTimeout(() => now.setUser("joined"), presentation.enter);
+    }, presentation.enter + 200);
+    return () => clearTimeout(timer);
+  }, [acceptInvite, id]);
   if (!experience) return null;
 
   const gated = (run: () => void) => () =>
@@ -68,13 +112,14 @@ export function ExperienceJoinBar({
     setConfirm("joined");
     setTimeout(() => setUser("joined"), presentation.enter);
   };
+  // The date and time stay one unit on the card (walk 4, 2026-12-25: «søn.
+  // 27. / des. 18.00» broke inside the date): non-breaking spaces, and the
+  // line shrinks a little rather than wrap. The spoken label keeps `when`.
+  const whenShown = when.replace(/ /g, "\u00A0");
   // Places left at the picked time (the viewer's own seat counts once joined).
-  const left = Math.max(
-    0,
-    (session?.spotsLeft ?? experience.capacity - experience.going) -
-      (user === "joined" ? 1 : 0),
-  );
+  const { left } = seatsAt(experience, session, user === "joined");
   const hosting = isHostedByMe(id);
+  const canPickTime = sessions.length > 0 && experience.status !== "cancelled";
   const chat = chatForExperience(id);
   const primary = (() => {
     if (hosting)
@@ -92,8 +137,13 @@ export function ExperienceJoinBar({
             },
           }
         : { label: "Forlat", action: () => setConfirm("leave") };
+    // Leaving the waiting list asks first, as leaving does (sheets review
+    // 2026-12-24: it left at once).
     if (user === "waitlisted")
-      return { label: "Meld av venteliste", action: () => setUser("none") };
+      return {
+        label: "Meld av venteliste",
+        action: () => setConfirm("leaveWaitlist"),
+      };
     if (experience.status === "cancelled")
       return { label: "Avlyst", action: undefined, disabled: true };
     if (left <= 0)
@@ -116,6 +166,18 @@ export function ExperienceJoinBar({
         <View
           className={large ? undefined : "flex-1"}
           accessible
+          // One stop for a screen reader: activating it opens the times.
+          accessibilityRole={canPickTime ? "button" : undefined}
+          accessibilityHint={
+            canPickTime ? "Velg et annet tidspunkt" : undefined
+          }
+          accessibilityActions={
+            canPickTime ? [{ name: "activate", label: "Velg tidspunkt" }] : []
+          }
+          onAccessibilityAction={(e) => {
+            if (canPickTime && e.nativeEvent.actionName === "activate")
+              setTimesOpen(true);
+          }}
           accessibilityLabel={[
             experience.priceNok ? `${experience.priceNok} kr` : "Gratis",
             user === "joined"
@@ -129,19 +191,48 @@ export function ExperienceJoinBar({
             .filter(Boolean)
             .join(", ")}
         >
-          <Text variant="body" weight="bold" numberOfLines={1}>
+          <Text variant="title" numberOfLines={1}>
             {experience.priceNok ? `${experience.priceNok} kr` : "Gratis"}
           </Text>
           {/* Two lines stay for the longer joined and waitlist texts
               (0461); the places left get their own line (0557: beside the
               date they wrapped on a 360 dp phone). */}
-          <Text variant="caption" tone="muted" numberOfLines={2}>
-            {user === "joined"
-              ? `Du er påmeldt · ${when}`
-              : user === "waitlisted"
-                ? `Venteliste · ${when}`
-                : when}
-          </Text>
+          {canPickTime ? (
+            <UIPressable
+              onPress={() => setTimesOpen(true)}
+              hitSlop={LINK_SLOP}
+              className="self-start"
+            >
+              {/* Waitlisted: «Venteliste ·» may take a line of its own,
+                  the date and time stay together on the next. */}
+              <Text
+                variant="caption"
+                weight="semibold"
+                numberOfLines={user === "waitlisted" ? 2 : 1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.85}
+              >
+                {/* Joined: the date only; «Du er med» above and the
+                    ink «Til samtalen» say you are in, the a11y label
+                    still does (phone walk 2026-12-24: it wrapped). */}
+                {user === "waitlisted"
+                  ? `Venteliste · ${whenShown}`
+                  : whenShown}
+              </Text>
+            </UIPressable>
+          ) : (
+            // A cancelled time keeps its date whole; with no session the
+            // listing's own text may run long and wraps as before.
+            <Text
+              variant="caption"
+              tone="muted"
+              numberOfLines={2}
+              adjustsFontSizeToFit={session !== undefined}
+              minimumFontScale={0.85}
+            >
+              {session ? whenShown : when}
+            </Text>
+          )}
           {user === "none" ? (
             <Text variant="caption" tone="muted" numberOfLines={1}>
               {left > 0 ? `${left} igjen` : "Fullt"}
@@ -168,7 +259,15 @@ export function ExperienceJoinBar({
 
         {confirm === "leave" ? (
           <LeaveSheet
-            title={`Forlate ${experience.title}?`}
+            title={`Vil du forlate «${experience.title}»?`}
+            onClose={() => setConfirm(null)}
+            onConfirm={() => setUser("none")}
+          />
+        ) : null}
+        {confirm === "leaveWaitlist" ? (
+          <LeaveSheet
+            title="Meld av ventelisten?"
+            confirmLabel="Meld av"
             onClose={() => setConfirm(null)}
             onConfirm={() => setUser("none")}
           />
@@ -182,7 +281,7 @@ export function ExperienceJoinBar({
             onJoined={() => {
               setUser("joined");
               // After the pay sheet has gone (one Modal at a time).
-              setTimeout(() => setConfirm("joined"), 260);
+              setTimeout(() => setConfirm("joined"), presentation.afterExit);
             }}
           />
         ) : null}
@@ -200,6 +299,14 @@ export function ExperienceJoinBar({
             onConfirm={() => setUser("waitlisted")}
           />
         ) : null}
+        <SessionPicker
+          exp={experience}
+          sessions={sessions}
+          now={now}
+          visible={timesOpen}
+          initial={session?.id ?? null}
+          onClose={() => setTimesOpen(false)}
+        />
         <SignInPrompt
           visible={promptOpen}
           onClose={() => setPromptOpen(false)}

@@ -68,13 +68,24 @@ export function Skeleton({
   );
 }
 
-/** Card-shaped placeholder (photo + two lines), e.g. map browse cards. */
+/** Card-shaped placeholder (photo + two lines), e.g. map browse cards. The
+ *  photo has the browse card's shape (aspect 1.05, `lg` corners, 12 above
+ *  the text), so the list does not jump when the cards arrive. */
 export function SkeletonCard({ media = false }: { media?: boolean }) {
   return (
-    <View className="gap-2">
-      {media ? <Skeleton height={180} rounded="lg" /> : null}
-      <Skeleton height={18} width="60%" />
-      <Skeleton height={12} width="35%" />
+    <View className="gap-3">
+      {media ? (
+        <View
+          className="w-full overflow-hidden rounded-lg"
+          style={{ aspectRatio: 1.05 }}
+        >
+          <Skeleton height={9999} rounded="sm" />
+        </View>
+      ) : null}
+      <View className="gap-2">
+        <Skeleton height={16} width="60%" />
+        <Skeleton height={12} width="40%" />
+      </View>
     </View>
   );
 }
@@ -83,7 +94,8 @@ export function SkeletonCard({ media = false }: { media?: boolean }) {
 export function SkeletonRow() {
   return (
     <View className="flex-row items-center gap-3 py-2">
-      <Skeleton height={44} width={44} rounded="full" />
+      {/* 40: the md Avatar the loaded row draws. */}
+      <Skeleton height={40} width={40} rounded="full" />
       <View className="flex-1 gap-2">
         <Skeleton height={14} width="55%" />
         <Skeleton height={12} width="80%" />

@@ -40,6 +40,7 @@ import {
   setPrivacyPref,
 } from "@/lib/privacyPrefs";
 import { signOut } from "@/lib/signOut";
+import { restoreLeaveGuards } from "@/lib/useConfirmLeave";
 
 const mockPush = jest.fn();
 const mockBack = jest.fn();
@@ -82,6 +83,7 @@ afterEach(() => {
   act(() => {
     resetPrivacyPrefs();
     setShowMeAsAttendee(false);
+    restoreLeaveGuards();
   });
 });
 
@@ -198,7 +200,7 @@ describe("Personvern grouped by question", () => {
 describe("Personvernsjekk", () => {
   it("walks the same switches as Personvern, one group at a time", () => {
     render(<PrivacyCheckScreen />, { wrapper });
-    expect(screen.getByText("1 av 3")).toBeTruthy();
+    expect(screen.getByLabelText("Personvernsjekk, 1 av 3")).toBeTruthy();
     expect(screen.getByText("Hvem kan se deg")).toBeTruthy();
     fireEvent(
       screen.getByRole("switch", { name: "Synlig på kartet" }),
@@ -219,7 +221,9 @@ describe("Personvernsjekk", () => {
       true,
     );
     fireEvent.press(screen.getByText("Forrige"));
-    expect(screen.getByText("2 av 3")).toBeTruthy();
+    expect(screen.getByLabelText("Personvernsjekk, 2 av 3")).toBeTruthy();
+    fireEvent.press(screen.getByText("Neste"));
+    // Walk 4 (2026-12-25): the check ends on a summary, then «Ferdig».
     fireEvent.press(screen.getByText("Neste"));
     fireEvent.press(screen.getByText("Ferdig"));
     expect(mockBack).toHaveBeenCalledTimes(1);
@@ -228,6 +232,43 @@ describe("Personvernsjekk", () => {
     render(<PrivacyScreen />, { wrapper });
     expect(checked("Synlig på kartet")).toBe(false);
     expect(checked("Analytiske data")).toBe(true);
+  });
+
+  // Walk 4 (user 2026-12-25): a plain line under each switch, and a summary
+  // whose «Endre» goes back to that step and «Neste» returns to it.
+  it("explains each switch and ends on a summary with Endre", () => {
+    render(<PrivacyCheckScreen />, { wrapper });
+    expect(screen.getByText("Du vises på kartet")).toBeTruthy();
+    fireEvent(
+      screen.getByRole("switch", { name: "Synlig på kartet" }),
+      "valueChange",
+      false,
+    );
+    expect(screen.getByText("Du vises ikke på kartet")).toBeTruthy();
+    fireEvent.press(screen.getByText("Neste"));
+    fireEvent.press(screen.getByText("Neste"));
+    expect(screen.getByText("Du deler ikke analytiske data")).toBeTruthy();
+    fireEvent.press(screen.getByText("Neste"));
+    expect(screen.getByLabelText("Personvernsjekk, oversikt")).toBeTruthy();
+    expect(screen.queryByText("Forrige")).toBeNull();
+    expect(screen.getByLabelText("Endre Synlig på kartet, Av")).toBeTruthy();
+    expect(screen.getByLabelText("Endre Analytiske data, Av")).toBeTruthy();
+    fireEvent.press(screen.getByLabelText("Endre Analytiske data, Av"));
+    expect(screen.getByLabelText("Personvernsjekk, 3 av 3")).toBeTruthy();
+    fireEvent(
+      screen.getByRole("switch", { name: "Analytiske data" }),
+      "valueChange",
+      true,
+    );
+    fireEvent.press(screen.getByText("Neste"));
+    expect(screen.getByLabelText("Endre Analytiske data, På")).toBeTruthy();
+    fireEvent.press(screen.getByText("Ferdig"));
+    expect(mockBack).toHaveBeenCalledTimes(1);
+  });
+
+  it("Personvern itself keeps its rows without the check's lines", () => {
+    render(<PrivacyScreen />, { wrapper });
+    expect(screen.queryByText("Du vises på kartet")).toBeNull();
   });
 
   it("logout brings back the switches as drawn", () => {

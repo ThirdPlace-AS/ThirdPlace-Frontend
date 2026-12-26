@@ -1,8 +1,5 @@
-import { Pressable } from "react-native";
-
 import { showToast } from "@/components/Toast";
-import { QuickAction } from "@/components/QuickAction";
-import { LINK_SLOP, Text } from "@/components/ui";
+import { LINK_SLOP, LINK_TARGET, Text, Pressable } from "@/components/ui";
 import type { MockExperience, MockSession } from "@/fixtures";
 import { addToCalendar, calendarEventFor } from "@/lib/addToCalendar";
 
@@ -11,15 +8,9 @@ import { addToCalendar, calendarEventFor } from "@/lib/addToCalendar";
 export function AddToCalendarLink({
   exp,
   session,
-  tone = "ink",
-  button = false,
 }: {
   exp: Pick<MockExperience, "id" | "title" | "about" | "meetingPoint">;
   session: Pick<MockSession, "start" | "end"> | undefined;
-  /** "ember" in plan rows, where the other actions are pink. */
-  tone?: "ink" | "ember";
-  /** A «Kalender» tile, icon over the word (Mine planer's cards, 0863). */
-  button?: boolean;
 }) {
   if (!session) return null;
   const label = `Legg til ${exp.title} i kalender`;
@@ -33,32 +24,19 @@ export function AddToCalendarLink({
         });
     });
   };
-  if (button)
-    return (
-      <QuickAction
-        icon="calendar-outline"
-        label="Kalender"
-        accessibilityLabel={label}
-        accessibilityHint={hint}
-        onPress={open}
-      />
-    );
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityHint={hint}
       hitSlop={LINK_SLOP}
+      feedback="dim"
+      style={LINK_TARGET}
       onPress={open}
     >
-      <Text
-        variant="label"
-        weight="semibold"
-        tone={tone}
-        className={tone === "ink" ? "underline" : "pt-1"}
-      >
-        Legg til i kalender
-      </Text>
+      {/* An ink link in the label weight, as «Se alle tider», no underline
+          (user 2026-12-25; the pink plan-row variant went in 0863). */}
+      <Text variant="label">Legg til i kalender</Text>
     </Pressable>
   );
 }

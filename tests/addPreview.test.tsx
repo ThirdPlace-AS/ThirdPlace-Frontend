@@ -118,7 +118,7 @@ describe("the preview", () => {
 
 describe("the wizard", () => {
   /** A group through to its last step (five steps since 0815). */
-  function groupToReview() {
+  async function groupToReview() {
     render(<AddWizard />, { wrapper });
     fireEvent.press(screen.getByText("Gruppe"));
     fireEvent.changeText(
@@ -126,7 +126,9 @@ describe("the wizard", () => {
       "Løp",
     );
     fireEvent.press(screen.getByText("Neste"));
-    fireEvent.press(screen.getByLabelText("Kaffe"));
+    // The interests mount the frame after the step's title (walk 3,
+    // 2026-12-25).
+    fireEvent.press(await screen.findByLabelText("Kaffe"));
     fireEvent.press(screen.getByText("Neste"));
     fireEvent.press(screen.getByLabelText("Område, ikke valgt"));
     fireEvent.press(screen.getByLabelText("Grünerløkka"));
@@ -138,8 +140,8 @@ describe("the wizard", () => {
     expect(screen.getByText("Se over")).toBeTruthy();
   }
 
-  it("Endre opens the step and its button comes back", () => {
-    groupToReview();
+  it("Endre opens the step and its button comes back", async () => {
+    await groupToReview();
     fireEvent.press(screen.getByLabelText("Endre interessene"));
     expect(screen.queryByText("Se over")).toBeNull();
     fireEvent.press(screen.getByText("Tilbake til forhåndsvisningen"));
@@ -190,16 +192,16 @@ describe("the wizard", () => {
     expect(screen.getByText("Sesong: Hele året")).toBeTruthy();
   });
 
-  it("chooses Hvem kan bli med on Se over", () => {
-    groupToReview();
+  it("chooses Hvem kan bli med on Se over", async () => {
+    await groupToReview();
     fireEvent.press(screen.getByRole("radio", { name: /^Lukket/ }));
     expect(
       screen.getByRole("radio", { name: /^Lukket/ }).props.accessibilityState,
     ).toMatchObject({ checked: true });
   });
 
-  it("offers Del after the group is made", () => {
-    groupToReview();
+  it("offers Del after the group is made", async () => {
+    await groupToReview();
     fireEvent.press(screen.getByText("Opprett gruppen"));
     expect(screen.getByText("Gruppen er opprettet")).toBeTruthy();
     fireEvent.press(screen.getByText("Del"));

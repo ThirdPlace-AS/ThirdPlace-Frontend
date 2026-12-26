@@ -34,7 +34,8 @@ import {
 import { interestWords } from "@/fixtures/catalog/interests";
 import { distanceMeters } from "@/lib/distance";
 import { formatRating } from "@/lib/format";
-import { getOrigin } from "@/lib/origin";
+import { isFull } from "@/lib/going";
+import { distanceLabelFor, getOrigin } from "@/lib/origin";
 
 import {
   ITEM_TYPE_LABEL,
@@ -58,6 +59,9 @@ export type SearchGroups = {
   places: SearchResult[];
   experiences: SearchResult[];
   groups: SearchResult[];
+  /** Every group that matches; `groups` holds the first GROUP_LIMIT unless
+   *  all were asked for («Vis alle N grupper», controls review item 23). */
+  groupsTotal: number;
   /** Rows shown (at most GROUP_LIMIT per group). */
   total: number;
   /** Every place and experience that matches: what a submit shows on the
@@ -325,27 +329,50 @@ function ranked<T>(
   words: (x: T) => ItemWords,
   coord: (x: T) => [number, number] | null,
   tokens: readonly Token[],
+  // Sorted after the rest (full experiences, user 2026-12-26).
+  last: (x: T) => boolean = () => false,
 ): T[] {
   const origin = getOrigin().coord;
-  const hits: { x: T; score: number; d: number }[] = [];
+  const hits: { x: T; end: number; score: number; d: number }[] = [];
   for (const x of list) {
     const score = scoreWords(words(x), tokens);
     if (score === 0) continue;
     const c = coord(x);
-    hits.push({ x, score, d: c ? distanceMeters(origin, c) : Infinity });
+    hits.push({
+      x,
+      end: last(x) ? 1 : 0,
+      score,
+      d: c ? distanceMeters(origin, c) : Infinity,
+    });
   }
   // Two hits with no place both sit at Infinity: Infinity - Infinity is
   // NaN, which breaks the sort, so equal distances compare as 0.
-  hits.sort((a, b) => b.score - a.score || (a.d === b.d ? 0 : a.d - b.d));
+  hits.sort(
+    (a, b) =>
+      a.end - b.end || b.score - a.score || (a.d === b.d ? 0 : a.d - b.d),
+  );
   return hits.map((h) => h.x);
 }
 
 // Grouped fixture search. Empty query returns no results (the overlay shows
 // recent searches instead).
-export function searchFixtures(query: string): SearchGroups {
+export function searchFixtures(
+  query: string,
+  opts: { allGroups?: boolean } = {},
+): SearchGroups {
   const { tokens } = prepareQuery(query);
   if (tokens.length === 0)
-    return { places: [], experiences: [], groups: [], total: 0, onMap: 0 };
+    return {
+      places: [],
+      experiences: [],
+      groups: [],
+      groupsTotal: 0,
+      total: 0,
+      onMap: 0,
+    };
+  // Each row says how far away it is, from the same origin as the map's
+  // lists (controls review 2026-12-24 item 40).
+  const origin = getOrigin();
 
   const placeHits = ranked(places, placeWords, (p) => p.coord, tokens);
   const placeResults: SearchResult[] = placeHits
@@ -354,11 +381,12 @@ export function searchFixtures(query: string): SearchGroups {
       kind: "place",
       id: p.id,
       title: p.name,
-      // "Buldresenter · Sentrum · ★ 4,7" (PDF p5's search rows; the kind of
-      // business or city space, "Organisasjon" for a club).
+      // "Buldresenter · Sentrum · 1,2 km · ★ 4,7" (PDF p5's search rows;
+      // the kind of business or city space, "Organisasjon" for a club).
       subtitle: [
         placeTypeLabel(p),
         areaFor(p.coord).name,
+        distanceLabelFor(p.coord, origin),
         placeRating(p.id).count
           ? `★ ${formatRating(placeRating(p.id).score)}`
           : null,
@@ -372,6 +400,7 @@ export function searchFixtures(query: string): SearchGroups {
     experienceWords,
     (e) => e.meetingPoint.coord,
     tokens,
+    isFull,
   );
   const experienceResults: SearchResult[] = experienceHits
     .slice(0, GROUP_LIMIT)
@@ -379,27 +408,24 @@ export function searchFixtures(query: string): SearchGroups {
       kind: "experience",
       id: e.id,
       title: e.title,
-      subtitle: `${experienceKindLabel(e)} · ${areaFor(e.meetingPoint.coord).name} · ${whenLabel(e)}`,
+      subtitle: `${experienceKindLabel(e)} · ${areaFor(e.meetingPoint.coord).name} · ${distanceLabelFor(e.meetingPoint.coord, origin)} · ${whenLabel(e)}`,
     }));
 
-  const groupResults: SearchResult[] = ranked(
-    groups,
-    groupWords,
-    () => null,
-    tokens,
-  )
-    .slice(0, GROUP_LIMIT)
-    .map((g) => ({
-      kind: "group",
-      id: g.id,
-      title: g.name,
-      subtitle: `Gruppe · ${g.memberCount} medlemmer`,
-    }));
+  const groupHits = ranked(groups, groupWords, () => null, tokens);
+  const groupResults: SearchResult[] = (
+    opts.allGroups ? groupHits : groupHits.slice(0, GROUP_LIMIT)
+  ).map((g) => ({
+    kind: "group",
+    id: g.id,
+    title: g.name,
+    subtitle: `Gruppe · ${g.memberCount} medlemmer`,
+  }));
 
   return {
     places: placeResults,
     experiences: experienceResults,
     groups: groupResults,
+    groupsTotal: groupHits.length,
     total: placeResults.length + experienceResults.length + groupResults.length,
     onMap: placeHits.length + experienceHits.length,
   };

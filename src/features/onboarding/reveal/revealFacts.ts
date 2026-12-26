@@ -193,7 +193,7 @@ export function openDays(
 
 /** «Tor 18:00» → «Tor kl. 18.00» (the app's time format). */
 export function whenChip(when: string): string {
-  const m = /^(.*\S)\s+(\d{1,2}):(\d{2})$/.exec(when);
+  const m = /^(.*\S)\s+(\d{1,2})[:.](\d{2})$/.exec(when);
   return m ? `${m[1]} kl. ${m[2]!.padStart(2, "0")}.${m[3]}` : when;
 }
 

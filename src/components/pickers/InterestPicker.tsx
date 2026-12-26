@@ -3,11 +3,11 @@
 // wizard. The design's 22 come first, then the other 62 under the eight
 // category headings; a search matches a name or an older one ("Bøker" finds
 // Litteratur). Values are interest labels, as the stores keep them.
-import { useMemo, useState } from "react";
-import { View } from "react-native";
+import { type ReactNode, useMemo, useState } from "react";
+import { ScrollView, View } from "react-native";
 
 import { MARKER_LABEL } from "@/components/map/services/markerCategory";
-import { ChipGroup, Text } from "@/components/ui";
+import { ChipGroup, Section, Text } from "@/components/ui";
 import {
   DESIGN_INTEREST_IDS,
   INTEREST_CATEGORIES,
@@ -51,32 +51,45 @@ export function InterestPicker({
   value,
   onToggle,
   autoFocus = false,
+  fill = false,
+  footer,
+  maxLength,
 }: {
   /** The chosen interests' labels. */
   value: readonly string[];
   onToggle: (label: string) => void;
   autoFocus?: boolean;
+  /** In a tall sheet: the search stays put and the sections scroll under
+   *  it (controls review 2026-12-24, item 90). */
+  fill?: boolean;
+  /** After the list, given the search: Kategori’s «Bruk «…»» row, so the
+   *  search is the one field before the choices (sheets review 2026-12-24). */
+  footer?: (query: string) => ReactNode;
+  /** Caps the search, when what is typed can become a name. */
+  maxLength?: number;
 }) {
   const [query, setQuery] = useState("");
   const sections = useMemo(() => interestSections(query), [query]);
-  return (
-    <View className="gap-4">
-      <SearchField
-        value={query}
-        onChange={setQuery}
-        placeholder="Søk etter en interesse"
-        autoFocus={autoFocus}
-      />
+  const search = (
+    <SearchField
+      value={query}
+      onChange={setQuery}
+      placeholder="Søk etter en interesse"
+      autoFocus={autoFocus}
+      maxLength={maxLength}
+    />
+  );
+  // Sentence-case headings, as every sheet’s sections (sheets review
+  // 2026-12-24: they were grey micro caps).
+  const body = (
+    <>
       {sections.length === 0 ? (
-        <Text variant="caption" tone="muted">
+        <Text variant="body" tone="muted" className="py-6 text-center">
           {`Ingen interesser passer «${query.trim()}».`}
         </Text>
       ) : (
         sections.map((s) => (
-          <View key={s.title} className="gap-2">
-            <Text variant="micro" weight="semibold" tone="muted">
-              {s.title}
-            </Text>
+          <Section key={s.title} title={s.title}>
             <ChipGroup
               multiple
               label={s.title}
@@ -84,9 +97,30 @@ export function InterestPicker({
               value={value}
               onChange={onToggle}
             />
-          </View>
+          </Section>
         ))
       )}
+      {footer ? footer(query) : null}
+    </>
+  );
+  if (fill)
+    return (
+      <View className="flex-1 gap-3">
+        {search}
+        <ScrollView
+          className="flex-1"
+          contentContainerClassName="gap-4 pb-4"
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+        >
+          {body}
+        </ScrollView>
+      </View>
+    );
+  return (
+    <View className="gap-4">
+      {search}
+      {body}
     </View>
   );
 }

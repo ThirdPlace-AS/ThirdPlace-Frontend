@@ -161,7 +161,7 @@ export const KULTUR_F: InterestSeed[] = [
     opplevelse: {
       title: "Skrivekurs: fra idé til novelle",
       hostId: "u62",
-      when: "Man 18:00",
+      when: "Man 18.00",
       repeat: "Ukentlig",
       venue: "organisasjon",
       capacity: 12,
@@ -229,7 +229,7 @@ export const KULTUR_F: InterestSeed[] = [
     arrangement: {
       title: "Skrivehelg på Skrivehytta",
       hostId: "u62",
-      when: "Lør 10:00",
+      when: "Lør 10.00",
       days: 2,
       venue: "bedrift",
       organizer: "organisasjon",
@@ -249,18 +249,18 @@ export const KULTUR_F: InterestSeed[] = [
       photos: ["skriving-5", "skriving-4"],
       steps: [
         [
-          "Lør 10:00 · Stille skriving",
+          "Lør 10.00 · Stille skriving",
           "Formiddagen er stille, med kaffe på kanna.",
           "skriving-5",
         ],
         [
-          "Lør 14:00 · Les for hverandre",
+          "Lør 14.00 · Les for hverandre",
           "Vi leser og gir tilbakemelding i små grupper.",
           "skriving-1",
         ],
-        ["Søn 10:00 · Mer skriving", "Ny formiddag ved pulten.", "skriving-2"],
+        ["Søn 10.00 · Mer skriving", "Ny formiddag ved pulten.", "skriving-2"],
         [
-          "Søn 14:00 · Opplesning",
+          "Søn 14.00 · Opplesning",
           "Alle som vil, leser fra det de har skrevet i helgen.",
           "skriving-3",
         ],
@@ -476,7 +476,7 @@ export const KULTUR_F: InterestSeed[] = [
     opplevelse: {
       title: "Lag din første podkast",
       hostId: "u63",
-      when: "Tir 19:00",
+      when: "Tir 19.00",
       repeat: "Ukentlig",
       venue: "organisasjon",
       capacity: 10,
@@ -547,7 +547,7 @@ export const KULTUR_F: InterestSeed[] = [
     arrangement: {
       title: "Podkastverkstedet i Lydboksen",
       hostId: "u63",
-      when: "Lør 11:00",
+      when: "Lør 11.00",
       days: 1,
       venue: "bedrift",
       organizer: "organisasjon",
@@ -566,19 +566,19 @@ export const KULTUR_F: InterestSeed[] = [
       tags: ["Podkast", "Verksted"],
       photos: ["podcast-5", "podcast-2"],
       steps: [
-        ["11:00 · Ideer", "Gruppene velger tema og gjest.", "podcast-2"],
+        ["11.00 · Ideer", "Gruppene velger tema og gjest.", "podcast-2"],
         [
-          "12:00 · Opptak",
+          "12.00 · Opptak",
           "Hver gruppe har studiorommet i en time.",
           "podcast-5",
         ],
         [
-          "13:30 · Lunsj",
+          "13.30 · Lunsj",
           "Lunsj i lobbyen mens de andre tar opp.",
           "podcast-4",
         ],
         [
-          "14:30 · Klipp og lytt",
+          "14.30 · Klipp og lytt",
           "Vi redigerer og hører på episodene sammen.",
           "podcast-3",
         ],
@@ -799,7 +799,7 @@ export const KULTUR_F: InterestSeed[] = [
     opplevelse: {
       title: "Filosofisk samtale for voksne",
       hostId: "u64",
-      when: "Tor 19:00",
+      when: "Tor 19.00",
       repeat: "Ukentlig",
       venue: "organisasjon",
       capacity: 15,
@@ -871,7 +871,7 @@ export const KULTUR_F: InterestSeed[] = [
     arrangement: {
       title: "Undringsdagen i Ekebergparken",
       hostId: "u64",
-      when: "Søn 12:00",
+      when: "Søn 12.00",
       days: 1,
       venue: "byrom",
       organizer: "organisasjon",
@@ -892,18 +892,18 @@ export const KULTUR_F: InterestSeed[] = [
       photos: ["filosofi-2", "filosofi-4"],
       steps: [
         [
-          "12:00 · Oppmøte",
+          "12.00 · Oppmøte",
           "Vi deler oss i små grupper ved inngangen.",
           "filosofi-1",
         ],
-        ["12:30 · Første stopp", "Hva gjør noe til kunst?", "filosofi-2"],
+        ["12.30 · Første stopp", "Hva gjør noe til kunst?", "filosofi-2"],
         [
-          "13:30 · Andre stopp",
+          "13.30 · Andre stopp",
           "Kan vi være helt frie og samtidig ta hensyn til andre?",
           "filosofi-3",
         ],
         [
-          "14:30 · Kaffe og runde",
+          "14.30 · Kaffe og runde",
           "Vi samles og deler det vi har snakket om.",
           "filosofi-4",
         ],

@@ -8,23 +8,24 @@ import {
   Header,
   IconButton,
   Screen,
-  Avatar,
-  Pressable as UIPressable,
   Text,
   Button,
   Chip,
+  SearchBar,
   Sheet,
+  SheetActions,
 } from "@/components/ui";
+import { foldNb } from "@/lib/foldNb";
+import { InterestPicker } from "@/components/pickers/InterestPicker";
 import { SignInPrompt } from "@/components/SignInPrompt";
 import { useGuestMode } from "@/components/map/hooks/useGuestMode";
 import { people, type MockPerson } from "@/fixtures";
 import { AREAS } from "@/fixtures/catalog/areas";
 import { distanceFromOrigin, useOrigin } from "@/lib/origin";
 import { useMyProfile } from "@/lib/myProfile";
-import { libImage } from "@/fixtures/images";
 import { toggleFollow as toggleFollowing, useFollowing } from "@/lib/following";
 
-import { peekProps } from "./profilePeek";
+import { PersonListRow } from "./PersonListRow";
 
 // People discovery. BLOCKED_CONTRACT_GAP: no person entity, social
 // graph, or follow backend. Following is local demo state (reset on reload) and a
@@ -42,7 +43,10 @@ export default function PeopleScreen() {
   const [tab, setTab] = useState<"all" | "near" | "interests">("all");
   const [filterOpen, setFilterOpen] = useState(false);
   const [filterTags, setFilterTags] = useState<string[]>([]);
-  const allTags = Array.from(new Set(people.flatMap((p) => p.interests)));
+  // A name or @handle (controls review 2026-12-24, item 80), folded so
+  // «oystein» finds «Øystein».
+  const [query, setQuery] = useState("");
+  const needle = foldNb(query.trim());
   const shared = (p: MockPerson) =>
     p.interests.filter((i) => me.interests.includes(i));
   // Nærheten: people whose area lies near the origin (the map's starting
@@ -54,6 +58,8 @@ export default function PeopleScreen() {
     return area ? distanceFromOrigin(area.coord, origin) : Infinity;
   };
   const filtered = people.filter((p) => {
+    if (needle && !foldNb(`${p.name} ${p.handle}`).includes(needle))
+      return false;
     if (tab === "near" && away(p) > NEAR_M) return false;
     if (tab === "interests" && shared(p).length === 0) return false;
     if (filterTags.length && !p.interests.some((i) => filterTags.includes(i)))
@@ -74,20 +80,35 @@ export default function PeopleScreen() {
   return (
     <Screen edges={["top"]}>
       <Header title="Oppdag folk" />
+      <View className="px-gutter pb-2 pt-3">
+        <SearchBar
+          value={query}
+          onChangeText={setQuery}
+          placeholder="Søk etter navn eller brukernavn"
+          accessibilityLabel="Søk etter folk"
+        />
+      </View>
       <FlatList
         data={list}
         keyExtractor={(p) => p.id}
         contentContainerClassName="px-gutter pb-12"
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
         ListEmptyComponent={
           <EmptyState
             fill={false}
             icon="people-outline"
             title="Ingen treff"
-            message="Prøv et annet filter."
+            message={
+              needle
+                ? `Ingen matcher «${query.trim()}».`
+                : "Prøv et annet filter."
+            }
             actionLabel="Vis alle"
             onAction={() => {
               setTab("all");
               setFilterTags([]);
+              setQuery("");
             }}
           />
         }
@@ -156,37 +177,38 @@ export default function PeopleScreen() {
         visible={filterOpen}
         onClose={() => setFilterOpen(false)}
         title="Filter folk"
+        // A long picker (design audit 2026-12-25: ~80 chips ran off the
+        // sheet): tall, the shared interest picker's search pinned on top,
+        // the interests scrolling, the buttons pinned at the foot, as
+        // Rediger profil's Interesser.
+        fullHeight
       >
-        <View className="gap-3">
-          <Text variant="label" weight="semibold">
-            Interesser
-          </Text>
-          <View className="flex-row flex-wrap gap-2">
-            {allTags.map((t) => (
-              <Chip
-                key={t}
-                label={t}
-                selected={filterTags.includes(t)}
-                onPress={() =>
-                  setFilterTags((s) =>
-                    s.includes(t) ? s.filter((x) => x !== t) : [...s, t],
-                  )
-                }
-              />
-            ))}
-          </View>
-          <Button
-            label={`Vis ${list.length} personer`}
-            variant="ink"
-            onPress={() => setFilterOpen(false)}
+        <View className="flex-1 gap-3">
+          <InterestPicker
+            fill
+            value={filterTags}
+            onToggle={(t) =>
+              setFilterTags((s) =>
+                s.includes(t) ? s.filter((x) => x !== t) : [...s, t],
+              )
+            }
           />
-          {filterTags.length ? (
-            <Button
-              label="Nullstill"
-              variant="secondary"
-              onPress={() => setFilterTags([])}
-            />
-          ) : null}
+          <View className="border-t border-line bg-background pt-3">
+            <SheetActions>
+              <Button
+                label={`Vis ${list.length} personer`}
+                variant="ink"
+                onPress={() => setFilterOpen(false)}
+              />
+              {filterTags.length ? (
+                <Button
+                  label="Nullstill"
+                  variant="secondary"
+                  onPress={() => setFilterTags([])}
+                />
+              ) : null}
+            </SheetActions>
+          </View>
         </View>
       </Sheet>
       <SignInPrompt
@@ -198,6 +220,8 @@ export default function PeopleScreen() {
   );
 }
 
+// A flat row, as Følgere and Venner (design audit 2026-12-25): the Følg
+// button sits beside the pressable part, never inside it.
 function PersonRow({
   person,
   following,
@@ -209,40 +233,18 @@ function PersonRow({
   onPress: () => void;
   onFollow: () => void;
 }) {
-  // Row is a View (not a Pressable) so the Følg button is a SIBLING, never a
-  // nested Pressable — nested pressables are invalid DOM in the CI web bundle.
   return (
-    <View className="flex-row items-center gap-3 rounded-md bg-surface px-3 py-3">
-      <UIPressable
-        accessibilityRole="button"
-        accessibilityLabel={`${person.name}, ${person.area}`}
-        onPress={onPress}
-        // Hold to peek at the profile (2026-12-19).
-        {...peekProps(person.id)}
-        pressedScale={0.99}
-        className="flex-1"
-        contentClassName="flex-row items-center gap-3"
-      >
-        <Avatar
+    <PersonListRow
+      person={person}
+      line={person.area}
+      onPress={onPress}
+      action={
+        <FollowButton
+          following={following}
+          onPress={onFollow}
           name={person.name}
-          source={libImage(person.avatar)}
-          size="lg"
-          decorative
         />
-        <View className="flex-1">
-          <Text variant="body" weight="semibold" numberOfLines={1}>
-            {person.name}
-          </Text>
-          <Text variant="caption" tone="muted" numberOfLines={1}>
-            {person.area}
-          </Text>
-        </View>
-      </UIPressable>
-      <FollowButton
-        following={following}
-        onPress={onFollow}
-        name={person.name}
-      />
-    </View>
+      }
+    />
   );
 }

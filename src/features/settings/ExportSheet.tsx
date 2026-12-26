@@ -1,4 +1,4 @@
-// Eksporter data (PDF p28, GDPR): one sheet for Innstillinger and
+// Last ned dataene dine (PDF p28 «Eksporter data», GDPR; plain label founder 2026-12-25): one sheet for Innstillinger and
 // Personvern (they used to differ). A short choice + confirm, so it stays a
 // sheet. BLOCKED_CONTRACT_GAP: nothing is exported; it confirms in product
 // voice and states no delivery rule.
@@ -9,7 +9,7 @@ import { View } from "react-native";
 
 import { CheckboxRow } from "@/components/CheckboxRow";
 import { showToastAfterSheet } from "@/components/Toast";
-import { Text, Button, Sheet } from "@/components/ui";
+import { Button, Sheet, SheetActions, Text } from "@/components/ui";
 import { confirmToast } from "@/copy";
 
 const ITEMS = [
@@ -37,38 +37,44 @@ export function ExportSheet({
   const [picked, setPicked] = useState(START);
   const none = !ITEMS.some((i) => picked[i.label]);
   return (
-    <Sheet visible={visible} onClose={onClose} title="Eksporter data">
-      <Text variant="caption" tone="muted">
-        Få en kopi av alt ThirdPlace vet om deg (GDPR).
-      </Text>
-      <View>
-        {ITEMS.map((i, n) => (
-          <CheckboxRow
-            key={i.label}
-            label={i.label}
-            icon={i.icon}
-            checked={!!picked[i.label]}
-            onToggle={() =>
-              setPicked((p) => ({ ...p, [i.label]: !p[i.label] }))
-            }
-            divider={n < ITEMS.length - 1}
-          />
-        ))}
-      </View>
-      {none ? (
-        <Text variant="caption" tone="muted">
-          Velg minst én ting å eksportere.
-        </Text>
-      ) : null}
-      <Button
-        label="Be om eksport"
-        variant="ink"
-        disabled={none}
-        onPress={() => {
-          onClose();
-          showToastAfterSheet(confirmToast.exportRequested);
-        }}
-      />
+    <Sheet visible={visible} onClose={onClose} title="Last ned dataene dine">
+      {(close) => (
+        <>
+          {/* The sheet's pick rows, no hairline between them, as Utseende
+              (design audit 2026-12-25; DESIGN_SYSTEM.md "Sheets": a Divider
+              only before a row set apart, such as a destructive one). */}
+          <View>
+            {ITEMS.map((i) => (
+              <CheckboxRow
+                key={i.label}
+                label={i.label}
+                icon={i.icon}
+                checked={!!picked[i.label]}
+                onToggle={() =>
+                  setPicked((p) => ({ ...p, [i.label]: !p[i.label] }))
+                }
+              />
+            ))}
+          </View>
+          {none ? (
+            <Text variant="caption" tone="muted">
+              Velg minst én ting å eksportere.
+            </Text>
+          ) : null}
+          <SheetActions>
+            <Button
+              label="Be om eksport"
+              variant="ink"
+              disabled={none}
+              onPress={() => {
+                close();
+                showToastAfterSheet(confirmToast.exportRequested);
+              }}
+            />
+            <Button label="Avbryt" variant="secondary" onPress={close} />
+          </SheetActions>
+        </>
+      )}
     </Sheet>
   );
 }

@@ -9,14 +9,16 @@
 //   · an extrusion of 3–4 px straight down for thickness (¾ view)
 //   · a flat contact-shadow ellipse
 // No gradients. Colours come from the light palette tokens and stay the same
-// in dark mode (like photos). When a real 3D render is delivered for a key,
+// in dark mode (like photos), except that the ink objects drawn straight on
+// the tile (the hammer head, the record) get a light rim in dark, where ink
+// on a dark tile vanished (design audit 2026-12-25). When a real 3D render is delivered for a key,
 // list it in src/assets/3d/manifest.ts and it replaces the SVG — no call site
 // changes.
 import { Image } from "expo-image";
 import Svg, { Circle, Ellipse, G, Path, Rect } from "react-native-svg";
 
 import { artFiles, CATEGORY_ART, type ArtKey } from "@/assets/3d/manifest";
-import { palette } from "@/theme";
+import { palette, useScheme } from "@/theme";
 
 type ArtTokens = Record<
   | "surface"
@@ -72,20 +74,38 @@ function Shadow({ rx = 20, cy = 58 }: { rx?: number; cy?: number }) {
   );
 }
 
+/** The light rim an ink object gets on a dark tile: the dark scheme's control
+ *  edge (≥ 3:1 on its surfaces). Nothing in light. */
+const rimFor = (dark: boolean) =>
+  dark
+    ? ({
+        stroke: (palette.dark as Record<string, string>).edge,
+        strokeWidth: 1.5,
+        strokeLinejoin: "round",
+      } as const)
+    : null;
+
 /** A face with a straight-down extrusion in its own shade. */
 function Solid({
   d,
   fill,
   depth = 3,
+  rim = null,
 }: {
   d: string;
   fill: string;
   depth?: number;
+  rim?: ReturnType<typeof rimFor>;
 }) {
   return (
     <>
-      <Path d={d} fill={shade(fill)} transform={`translate(0 ${depth})`} />
-      <Path d={d} fill={fill} />
+      <Path
+        d={d}
+        fill={shade(fill)}
+        transform={`translate(0 ${depth})`}
+        {...rim}
+      />
+      <Path d={d} fill={fill} {...rim} />
     </>
   );
 }
@@ -98,7 +118,7 @@ const hiStroke = (c: string, w = 2.5) =>
     fill: "none",
   }) as const;
 
-const ART: Record<ArtKey, () => React.JSX.Element> = {
+const ART: Record<ArtKey, (p: { dark: boolean }) => React.JSX.Element> = {
   cafe: () => (
     <>
       <Shadow />
@@ -175,12 +195,17 @@ const ART: Record<ArtKey, () => React.JSX.Element> = {
       <Path d="M18 25 30 17.5" {...hiStroke(C.ember)} />
     </>
   ),
-  workshop: () => (
+  workshop: ({ dark }) => (
     <>
       <Shadow rx={18} />
       <Solid d="m17 49 4 4 21-21-4-4z" fill={C.wood} depth={2} />
       <Path d="m20 47 18-18" {...hiStroke(C.wood, 1.8)} />
-      <Solid d="m35 15 15 15-7 7-15-15z" fill={C.ink} depth={3} />
+      <Solid
+        d="m35 15 15 15-7 7-15-15z"
+        fill={C.ink}
+        depth={3}
+        rim={rimFor(dark)}
+      />
       <Path
         d="m35 19 4-4"
         stroke={mix(C.ink, WHITE, 0.4)}
@@ -204,11 +229,11 @@ const ART: Record<ArtKey, () => React.JSX.Element> = {
       <Path d="M24 16q0 10 3 14" {...hiStroke(C.fill, 2)} stroke={C.white} />
     </>
   ),
-  music: () => (
+  music: ({ dark }) => (
     <>
       <Shadow rx={18} />
-      <Circle cx={32} cy={34} r={19} fill={shade(C.ink)} />
-      <Circle cx={32} cy={31} r={19} fill={C.ink} />
+      <Circle cx={32} cy={34} r={19} fill={shade(C.ink)} {...rimFor(dark)} />
+      <Circle cx={32} cy={31} r={19} fill={C.ink} {...rimFor(dark)} />
       <Circle
         cx={32}
         cy={31}
@@ -410,6 +435,7 @@ export function CategoryArt({
   name: string;
   size?: number;
 }) {
+  const dark = useScheme() === "dark";
   const key: ArtKey | undefined =
     (name in ART ? (name as ArtKey) : undefined) ?? CATEGORY_ART[name];
   if (!key) return null;
@@ -433,7 +459,7 @@ export function CategoryArt({
       accessible={false}
       importantForAccessibility="no-hide-descendants"
     >
-      <Art />
+      <Art dark={dark} />
     </Svg>
   );
 }

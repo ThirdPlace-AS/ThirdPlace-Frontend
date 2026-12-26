@@ -30,6 +30,12 @@ export const confirmToast = {
   reportSent: { title: "Takk, rapporten er sendt", icon: ok },
   notificationDeleted: { title: "Varselet er slettet", icon: "trash-outline" },
   notificationHidden: { title: "Varselet er skjult", icon: "eye-off-outline" },
+  // Avslå on a Varsler invite. BLOCKED_CONTRACT_GAP: declines the invite on
+  // this phone only; nobody is told.
+  inviteDeclined: {
+    title: "Invitasjonen er avslått",
+    icon: "close-circle-outline",
+  },
   linkCopied: { title: "Lenken er kopiert", icon: "copy-outline" },
   textCopied: { title: "Teksten er kopiert", icon: "copy-outline" },
   sharedInMessage: { title: "Delt i en melding", icon: "paper-plane-outline" },
@@ -45,7 +51,7 @@ export const confirmToast = {
   offerAccepted: { title: "Tilbudet er godtatt", icon: ok },
   offerDeclined: { title: "Tilbudet er avslått", icon: ok },
   contractSigned: { title: "Kontrakten er signert", icon: ok },
-  listingPublished: { title: "Listingen er publisert", icon: ok },
+  listingPublished: { title: "Annonsen er publisert", icon: ok },
   listingSaved: { title: "Endringene er lagret", icon: ok },
   complaintSent: { title: "Klagen er sendt", icon: ok },
   inviteShared: { title: "Invitasjonen er delt", icon: "paper-plane-outline" },

@@ -14,6 +14,10 @@ const GAP = 3;
 // and Snapchat draw it): the brand gradient while one is not seen yet, a
 // thin grey line once all are seen, nothing without a live story. The
 // inner gap is the page's background, so the ring reads on any photo.
+// Longer than about a circle's width at caption size: such a word gets one
+// line with «…» rather than a mid-word break.
+const LONG_WORD = /\S{12,}/;
+
 export function StoryRing({
   ring,
   size,
@@ -100,7 +104,7 @@ export function StoryCircle({
         accessibilityLabel={spoken}
         accessibilityHint={hint}
         onPress={onPress}
-        pressedScale={0.95}
+        press="small"
       >
         <View
           style={{ width: outer, height: outer }}
@@ -116,7 +120,8 @@ export function StoryCircle({
           accessibilityRole="button"
           accessibilityLabel="Ny historie"
           onPress={onAdd ?? onPress}
-          hitSlop={8}
+          // 21 px drawn, 48 to the finger (DESIGN_SYSTEM.md §4 targets).
+          hitSlop={14}
           className="absolute"
           style={{ top: outer - 24, right: 4 }}
           contentClassName="h-6 w-6 items-center justify-center rounded-full border-2 border-background bg-ink"
@@ -127,13 +132,21 @@ export function StoryCircle({
       <Text
         variant="caption"
         tone={ring === "new" ? "ink" : "muted"}
-        numberOfLines={1}
-        // At larger text «Din historie» ran past the circle's width and
-        // read «Din hist…» (phone walk 2026-12-20, 1.3): the name shrinks to
-        // fit, never below three quarters, before it is cut.
-        adjustsFontSizeToFit
-        minimumFontScale={0.75}
+        // A name wider than the circle («Din historie» at larger text,
+        // phone walk 2026-12-20; a group's name) takes a second line at
+        // the same size: shrinking it to fit drew a group's name far
+        // smaller than Chat's names (walk 2026-12-25; Android ignores
+        // minimumFontScale). A single word too long for the circle
+        // («Morgenkaffe-gjengen») would break mid-word on a second line, so
+        // it stays on one line and ends in «…», as Instagram's row does
+        // (emulator check 2026-12-25).
+        numberOfLines={LONG_WORD.test(label) ? 1 : 2}
+        ellipsizeMode="tail"
         className="text-center"
+        // The circle's button already says the name: TalkBack read the
+        // names a second time as their own stops (walk 2026-12-24).
+        importantForAccessibility="no"
+        accessibilityElementsHidden
       >
         {label}
       </Text>

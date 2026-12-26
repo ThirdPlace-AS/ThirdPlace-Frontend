@@ -18,7 +18,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 
-import { motion, useThemeColors, useElevation } from "@/theme";
+import { motion, useScheme, useThemeColors, useElevation } from "@/theme";
 
 import { dragIntent } from "./sliderGesture";
 
@@ -120,6 +120,7 @@ function RangeSliderBody({
   onSlide,
   minGap = step,
   reportEveryMs = 0,
+  formatValue = String,
 }: {
   min: number;
   max: number;
@@ -131,14 +132,20 @@ function RangeSliderBody({
   minGap?: number;
   /** During a drag, commit at most this often (fixed at mount; 0 = every step). */
   reportEveryMs?: number;
+  /** A value as the screen reader says it ("kr 200"); keep it stable. */
+  formatValue?: (v: number) => string;
 }) {
   const colors = useThemeColors();
   const elev = useElevation();
+  const dark = useScheme() === "dark";
   const thumbBase = {
     ...thumbShape,
     ...elev.card,
     backgroundColor: colors.surfaceRaised,
-    borderColor: colors.line,
+    // Dark has no shadow to lift the thumb: its ring is the control edge
+    // (≥ 3:1 on the sheet); light keeps the hairline and the shadow (design
+    // audit 2026-12-25).
+    borderColor: dark ? colors.edge : colors.line,
   };
   const [trackW, setTrackW] = useState(0);
   const trackWRef = useRef(0);
@@ -352,26 +359,34 @@ function RangeSliderBody({
       onLayout={onLayout}
       className="h-7 justify-center"
     >
-      <View pointerEvents="none" className="h-1 rounded-full bg-line" />
+      {/* One track for every slider: 2 px, as SteppedSlider (design audit
+          2026-12-25). */}
+      <View pointerEvents="none" className="h-0.5 rounded-full bg-line" />
       {trackW > 0 ? (
         <Animated.View
           pointerEvents="none"
           style={[
             {
               position: "absolute",
-              height: 4,
-              borderRadius: 2,
+              height: 2,
+              borderRadius: 1,
               backgroundColor: colors.ink,
             },
             fillStyle,
           ]}
         />
       ) : null}
+      {/* Each thumb is its own adjustable control for a screen reader:
+          focusable (`accessible`, which they lacked, so TalkBack could pass
+          them by), its value spoken as the label under the slider reads
+          (controls review 2026-12-24, item 121, the SteppedSlider class).
+          The thumbs stay visible, so TalkBack can focus them. */}
       <Animated.View
         pointerEvents="none"
+        accessible
         accessibilityRole="adjustable"
         accessibilityLabel="Minstepris"
-        accessibilityValue={{ min, max, now: low }}
+        accessibilityValue={{ min, max, now: low, text: formatValue(low) }}
         accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
         onAccessibilityAction={(e) => {
           const d = e.nativeEvent.actionName === "increment" ? step : -step;
@@ -381,9 +396,10 @@ function RangeSliderBody({
       />
       <Animated.View
         pointerEvents="none"
+        accessible
         accessibilityRole="adjustable"
         accessibilityLabel="Makspris"
-        accessibilityValue={{ min, max, now: high }}
+        accessibilityValue={{ min, max, now: high, text: formatValue(high) }}
         accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
         onAccessibilityAction={(e) => {
           const d = e.nativeEvent.actionName === "increment" ? step : -step;

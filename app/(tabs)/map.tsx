@@ -51,6 +51,13 @@ import { MapLocationSheet } from "@/components/map/MapLocationSheet";
 import { basemapFor } from "@/components/map/mapStyles";
 import { setMapType, useMapChoice } from "@/lib/mapChoice";
 import { setPageCovers, useSearchCovers } from "@/lib/pageCover";
+import {
+  ACCEPT_INVITE_PARAM,
+  acceptsInvite,
+  INVITED_BY_PARAM,
+  invitedByFrom,
+  setMapInvite,
+} from "@/lib/inviteParam";
 import { StatusBarStyle } from "@/components/ui/StatusBarStyle";
 import type {
   DiscoveryItem,
@@ -61,6 +68,7 @@ import {
   focusPadding,
   pageMidHeight,
 } from "@/components/map/services/pinCamera";
+import type { FrameGoal } from "@/components/map/services/bounds";
 import { preOpenSheet } from "@/components/map/services/sheetPreOpen";
 import { isPageKind } from "@/components/map/pageTarget";
 import { useTimeOfDayStyle } from "@/components/map/hooks/useTimeOfDayStyle";
@@ -79,6 +87,8 @@ import {
 import { SignInPrompt } from "@/components/SignInPrompt";
 import { WhatsNewOnFocus } from "@/components/WhatsNewSheet";
 import { MapPinHint } from "@/components/map/MapPinHint";
+import { isCameraOnMe } from "@/components/map/services/cameraOnMe";
+import { getUserLocation } from "@/lib/userLocation";
 import { markHintSeen } from "@/lib/hints";
 import { useGuestMode } from "@/components/map/hooks/useGuestMode";
 import { MapBrowseSheet } from "@/components/map/MapBrowseSheet";
@@ -93,6 +103,7 @@ import { setMapTarget } from "@/lib/signInReturn";
 // filters/search, discovery mode, selection (detail sheet), camera, location.
 // One empty list while loading, so the memoised map children keep their props.
 const NO_ITEMS: DiscoveryItem[] = [];
+const NO_FRAME = { n: 0, goal: "few" as FrameGoal };
 /** A linked item opens even if the basemap has not loaded by then. */
 const MAP_READY_FALLBACK_MS = 3000;
 
@@ -114,6 +125,17 @@ export default function MapScreen() {
   const browsePeekClearance = peekH ?? Math.round(windowHeight * 0.12);
   const [filterOpen, setFilterOpen] = useState(false);
   const [locationOpen, setLocationOpen] = useState(false);
+  // The browse peek's area line opens Posisjon (controls review item 36).
+  const openLocationSheet = useCallback(() => setLocationOpen(true), []);
+  // Posisjon is filled only while the camera rests on the person (controls
+  // review 2026-12-24, item 35); it followed the permission before. Set
+  // when the camera comes to rest, so a GPS fix renders nothing.
+  const [cameraOnMe, setCameraOnMe] = useState(false);
+  const handleCameraIdle = useCallback((center: [number, number]) => {
+    const { coord, nativeCoord } = getUserLocation();
+    const on = isCameraOnMe(center, [coord, nativeCoord]);
+    setCameraOnMe((was) => (was === on ? was : on));
+  }, []);
   const [layerOpen, setLayerOpen] = useState(false);
   const {
     styleKey,
@@ -163,8 +185,21 @@ export default function MapScreen() {
   // /map?focus=<kind>:<id>&at=<stamp> (e.g. "Vis på kartet" in the Steder
   // deck) opens that item's detail once per request; the stamp tells repeat
   // taps apart because the tab stays mounted.
-  const { focus, at, q, sq, peek } = useLocalSearchParams<{
+  const {
+    focus,
+    at,
+    q,
+    sq,
+    peek,
+    [INVITED_BY_PARAM]: invitedBy,
+    [ACCEPT_INVITE_PARAM]: acceptParam,
+  } = useLocalSearchParams<{
     focus?: string;
+    /** Who invited the viewer to the focused experience (a Varsler
+     *  invite, walk 4 2026-12-25): its page says so at the top. */
+    [INVITED_BY_PARAM]?: string;
+    /** Godta: the page sheet's Bli med card answers the invite once. */
+    [ACCEPT_INVITE_PARAM]?: string;
     at?: string;
     /** Open the focused item at the peek snap, the tab bar in view (the
      *  first map after onboarding, audit F19). */
@@ -178,6 +213,11 @@ export default function MapScreen() {
   const [fromSearch, setFromSearch] = useState<{
     query: string;
     target: string;
+  } | null>(null);
+  const [invite, setInvite] = useState<{
+    personId: string;
+    target: string;
+    accept: boolean;
   } | null>(null);
   const focusKey = focus ? `${focus}:${at ?? ""}` : undefined;
   const [focusedKey, setFocusedKey] = useState<string | undefined>(undefined);
@@ -221,6 +261,16 @@ export default function MapScreen() {
       setFromSearch(
         sq !== undefined ? { query: sq, target: `${kind}:${id}` } : null,
       );
+      const inviter = kind === "experience" ? invitedByFrom(invitedBy) : null;
+      setInvite(
+        inviter
+          ? {
+              personId: inviter,
+              target: `${kind}:${id}`,
+              accept: acceptsInvite(acceptParam),
+            }
+          : null,
+      );
     }
   }
   // /map?q=<text>&at=<stamp> (submitted on the /search page) applies the
@@ -232,18 +282,32 @@ export default function MapScreen() {
   const [submitted, setSubmitted] = useState<string | null>(null);
   // New results ask the map to bring them into view when too few of them
   // are (MapboxMap frameRequest): a submitted search, applied filters, a
-  // mode, set in the same commit as the results.
-  const [frameRequest, setFrameRequest] = useState(0);
+  // mode, set in the same commit as the results. A submitted search shows
+  // all of its results, a new Hvor area the results around it
+  // (services/bounds.ts FrameGoal).
+  const [frame, setFrame] = useState<{ n: number; goal: FrameGoal }>(NO_FRAME);
+  const requestFrame = useCallback(
+    (goal: FrameGoal) => setFrame((f) => ({ n: f.n + 1, goal })),
+    [],
+  );
   if (queryKey && queryKey !== queriedKey) {
     setQueriedKey(queryKey);
     filters.setQuery(q ?? "");
     setSubmitted(q ?? "");
-    setFrameRequest((n) => n + 1);
+    requestFrame("all");
+    // «Vis alle N på kartet» opens the list at its middle, titled with the
+    // query (walk 4, 2026-12-25; Google Maps shows a search's results so).
+    if (q) setBrowseExpand((n) => n + 1);
   }
   const searchQuery =
     submitted && submitted === filters.query ? submitted : null;
   const { setQuery: setMapQuery } = filters;
   const { setMode: setDiscoveryMode } = discovery;
+  // «Fjern søket» in the empty card: the same as the bar's ✕.
+  const clearMapQuery = useCallback(() => {
+    setMapQuery("");
+    setSubmitted(null);
+  }, [setMapQuery]);
 
   // Android back key: an open detail sheet steps back / closes first, so back
   // does not leave the map with the sheet still up. Only while the map is
@@ -254,6 +318,20 @@ export default function MapScreen() {
   // Closed (swipe, scrim) or replaced by a pin tap: a later open is not
   // from search.
   if (fromSearch && fromSearch.target !== sheetRootKey) setFromSearch(null);
+  // The same for an invite the map opened (walk 4): only while that
+  // experience is the sheet's root.
+  if (invite && invite.target !== sheetRootKey) setInvite(null);
+  useEffect(() => {
+    setMapInvite(
+      invite
+        ? {
+            experienceId: invite.target.slice("experience:".length),
+            personId: invite.personId,
+            accept: invite.accept,
+          }
+        : null,
+    );
+  }, [invite]);
   // The detail in front is where a sign-in asked for from it returns
   // (founder 2026-11-19 Q1, src/lib/signInReturn.ts).
   const sheetTop = selection.sheetStack[selection.sheetStack.length - 1];
@@ -362,6 +440,13 @@ export default function MapScreen() {
   };
 
   const items = discovery.items;
+  // What makes the browse list a new list (item 37): a save or the clock's
+  // minute change the items, not this key.
+  const browseListKey = useMemo(
+    () =>
+      `${discovery.mode}|${filters.query}|${JSON.stringify(filters.filters)}`,
+    [discovery.mode, filters.query, filters.filters],
+  );
   const noResults = !loading && !errored && items.length === 0;
 
   // Unread badge on the bell (MOCK — static demo notifications, no real inbox).
@@ -493,16 +578,27 @@ export default function MapScreen() {
     sheetClose();
   }, [sheetClose]);
 
+  // Read by the mode pills through a ref, so their callback stays stable.
+  const sheetDepthRef = useRef(sheetDepth);
+  useEffect(() => {
+    sheetDepthRef.current = sheetDepth;
+  }, [sheetDepth]);
   const handleModeChange = useCallback(
     (m: DiscoveryMode) => {
+      // A new mode is a new set of results: an open detail goes and the
+      // browse list comes back at its peek with the new count, as Google
+      // Maps does with a category chip (walk 4, 2026-12-25: the old place
+      // stayed open over the new pins). Outside the transition, so the
+      // sheet starts down at once; back then has no sheet left to undo.
+      if (sheetDepthRef.current > 0) sheetClose();
       // A transition (0585): the pill strip shows the pick on its own first,
       // then the map, list and pins render the new mode.
       startTransition(() => {
         setDiscoveryMode(m);
-        setFrameRequest((n) => n + 1);
+        requestFrame("few");
       });
     },
-    [setDiscoveryMode],
+    [setDiscoveryMode, requestFrame, sheetClose],
   );
 
   // Live with nothing on: over to Trending (M5).
@@ -576,27 +672,22 @@ export default function MapScreen() {
       if (next.whereArea && next.whereArea !== applied.whereArea) {
         const area = AREAS.find((a) => a.name === next.whereArea);
         if (area) {
+          // The results around the area come into view, not only its
+          // centre (walk 2026-12-24: area + dates + price left 16 hits and
+          // none in view).
           selectArea(area);
-          flyTo(area.coord, 13, { padding: browsePadding });
+          requestFrame("here");
         }
       } else if (!next.whereArea && applied.whereArea) {
         // Clearing Hvor goes back to your position when the phone may share
         // it (review 2026-12-19, Map #7); without permission it stays put.
         void locate(flyOnPosition());
       } else {
-        setFrameRequest((n) => n + 1);
+        requestFrame("few");
       }
       setFilters(next);
     },
-    [
-      applied,
-      setFilters,
-      selectArea,
-      flyTo,
-      browsePadding,
-      locate,
-      flyOnPosition,
-    ],
+    [applied, setFilters, selectArea, requestFrame, locate, flyOnPosition],
   );
 
   return (
@@ -635,7 +726,9 @@ export default function MapScreen() {
         onReady={handleMapReady}
         initialFocus={initialFocus}
         searchActive={filters.query.length > 0}
-        frameRequest={frameRequest}
+        frameRequest={frame.n}
+        frameGoal={frame.goal}
+        onCameraIdle={handleCameraIdle}
       />
       {/* A soft fade behind the status bar, as Google Maps has, so the clock
           and icons read over streets, labels and pins (0598). */}
@@ -736,6 +829,7 @@ export default function MapScreen() {
               className="mx-1"
               // A guest has no notices of their own (IJ2).
               badge={isGuest ? 0 : unreadNotifs}
+              badgeOn="surface"
               onPress={() => router.push("/notifications" as Href)}
             />
           </View>
@@ -783,7 +877,12 @@ export default function MapScreen() {
           onPress={() => setLayerOpen(true)}
         />
         <IconButton
-          icon={location.status === "granted" ? "locate" : "locate-outline"}
+          icon={
+            location.status === "granted" && cameraOnMe
+              ? "locate"
+              : "locate-outline"
+          }
+          selected={location.status === "granted" && cameraOnMe}
           busy={location.locating}
           label="Posisjon"
           variant="floating"
@@ -824,6 +923,11 @@ export default function MapScreen() {
           message={discovery.emptyMessage}
           onReset={filters.reset}
           onTrending={showTrending}
+          filters={applied}
+          query={filters.query}
+          hiddenBySearch={discovery.hiddenBySearch}
+          onApplyFilters={handleApplyFilters}
+          onClearQuery={clearMapQuery}
         />
       ) : null}
 
@@ -878,10 +982,13 @@ export default function MapScreen() {
           onToggleSave={handleToggleSave}
           emptyMessage={discovery.emptyMessage}
           areaLabel={location.areaLabel}
+          query={searchQuery}
           weather={MOCK_WEATHER}
           hidden={selection.sheetStack.length > 0}
           expandSignal={browseExpand}
           onPeekHeight={setPeekH}
+          onAreaPress={openLocationSheet}
+          listKey={browseListKey}
           fullHeight={browseFullH}
           screenHeight={screenH}
         />

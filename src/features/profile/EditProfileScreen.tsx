@@ -16,10 +16,12 @@ import {
   Avatar,
   Chip,
   ChipGroup,
+  Field,
   FormPage,
   Icon,
   IconButton,
   Pressable,
+  Section,
   SortableChips,
   Text,
   moveActions,
@@ -27,6 +29,7 @@ import {
   Button,
   Input,
   Sheet,
+  SheetActions,
   Switch,
 } from "@/components/ui";
 import { moveItem } from "@/lib/reorder";
@@ -70,6 +73,10 @@ import { gutterPx } from "@/theme";
 import { InterestPicker } from "@/components/pickers/InterestPicker";
 import { useConfirmLeave } from "@/lib/useConfirmLeave";
 import { DiscardChangesSheet } from "@/components/DiscardChangesSheet";
+
+// A picked interest: 40 tall like a chip, 48 to touch.
+const CHIP_BOX = { minHeight: 40 } as const;
+const CHIP_SLOP = { top: 4, bottom: 4 } as const;
 
 export default function EditProfileScreen() {
   const me = useMyProfile();
@@ -172,7 +179,6 @@ export default function EditProfileScreen() {
             accessibilityRole="button"
             accessibilityLabel={avatar ? "Bytt bilde" : "Legg til bilde"}
             onPress={() => setPhotoOpen(true)}
-            pressedScale={0.97}
           >
             <View className="rounded-full border-4 border-background bg-background">
               <Avatar
@@ -193,38 +199,45 @@ export default function EditProfileScreen() {
         value={name}
         onChangeText={setName}
         maxLength={NAME_MAX}
+        // A name: the keyboard offers it and capitalises each word
+        // (controls review 2026-12-24, item 117).
+        autoComplete="name"
+        autoCapitalize="words"
       />
-      <View className="gap-1">
-        <Input
-          label="Bio"
-          value={bio}
-          onChangeText={(t) => setBio(t.slice(0, BIO_MAX))}
-          maxLength={BIO_MAX}
-          multiline
-        />
-        {/* The same cap and count as the onboarding's Om deg (0870). */}
-        <Text variant="caption" tone="muted" className="self-end">
-          {`${bio.length}/${BIO_MAX}`}
-        </Text>
-      </View>
+      {/* The same cap and count as the onboarding's Om deg (0870). */}
+      <Input
+        label="Bio"
+        value={bio}
+        onChangeText={(t) => setBio(t.slice(0, BIO_MAX))}
+        maxLength={BIO_MAX}
+        multiline
+        helper={`${bio.length}/${BIO_MAX}`}
+      />
 
-      <View className="gap-2">
-        <Text variant="label" weight="semibold">
-          Interesser
-        </Text>
-        {/* Drag to reorder (P9): hold a chip and drag; a tap removes it. */}
+      <Field label="Interesser">
+        {/* Drag to reorder (P9): hold a chip and drag; a tap removes it,
+            which its ✕ now shows (controls review 2026-12-24, item 89). */}
         <SortableChips
           items={interests.map((i, index) => ({
             key: i,
             node: (
-              <Chip
-                label={i}
-                selected
-                onPress={() => toggleInterest(i)}
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={i}
                 accessibilityHint="Trykk for å fjerne, hold og dra for å flytte"
                 accessibilityActions={moveActions(index, interests.length)}
                 onAccessibilityAction={onMoveAction(index, moveInterest)}
-              />
+                onPress={() => toggleInterest(i)}
+                press="small"
+                hitSlop={CHIP_SLOP}
+                contentClassName="flex-row items-center gap-2 rounded-full bg-ink pl-4 pr-3"
+                contentStyle={CHIP_BOX}
+              >
+                <Text variant="label" tone="onInk">
+                  {i}
+                </Text>
+                <Icon name="close" size="sm" tone="onInk" />
+              </Pressable>
             ),
           }))}
           trailing={
@@ -236,7 +249,7 @@ export default function EditProfileScreen() {
           }
           onReorder={moveInterest}
         />
-      </View>
+      </Field>
 
       <PickerField
         label="Språk"
@@ -245,10 +258,7 @@ export default function EditProfileScreen() {
         onPress={() => setLangOpen(true)}
       />
 
-      <View className="gap-2">
-        <Text variant="label" weight="semibold">
-          Kjønn
-        </Text>
+      <Field label="Kjønn">
         {/* As Preferanser's rows: a second tap clears the answer. */}
         <ChipGroup
           label="Kjønn"
@@ -256,7 +266,7 @@ export default function EditProfileScreen() {
           value={gender}
           onChange={(g) => setGender((cur) => (cur === g ? null : g))}
         />
-      </View>
+      </Field>
 
       <PickerField
         label="Nasjonalitet"
@@ -271,31 +281,24 @@ export default function EditProfileScreen() {
         onPress={() => setNatOpen(true)}
       />
 
-      {/* Usernames on other networks (0870): a text field per network with
-          its logo, typed as a username (no capitals or autocorrect); a
-          pasted profile link is cut to the username when saved. */}
-      <View className="gap-3">
-        <Text variant="label" weight="semibold" accessibilityRole="header">
-          Sosiale medier
-        </Text>
+      {/* Usernames on other networks (0870): a text field per network,
+          typed as a username (no capitals or autocorrect); a pasted profile
+          link is cut to the username when saved. The label names the
+          network; no logo column, so the fields keep the page's left edge
+          (design audit 2026-12-25). */}
+      <Section title="Sosiale medier">
         {SOCIAL_NETWORKS.map((n) => (
-          <View key={n.key} className="flex-row items-end gap-3">
-            <View className="h-14 w-11 items-center justify-center">
-              <Icon name={n.icon} size="md" tone="muted" />
-            </View>
-            <View className="flex-1">
-              <Input
-                label={n.label}
-                type="handle"
-                placeholder="brukernavn"
-                value={socials[n.key] ?? ""}
-                onChangeText={(t) => setSocials((s) => ({ ...s, [n.key]: t }))}
-                maxLength={100}
-              />
-            </View>
-          </View>
+          <Input
+            key={n.key}
+            label={n.label}
+            type="handle"
+            placeholder="brukernavn"
+            value={socials[n.key] ?? ""}
+            onChangeText={(t) => setSocials((s) => ({ ...s, [n.key]: t }))}
+            maxLength={100}
+          />
         ))}
-      </View>
+      </Section>
 
       {/* Whether the age shows with the name (founder 2026-12-07). The whole
           row toggles, as Innstillinger' switch rows do; the Switch stays the
@@ -304,7 +307,7 @@ export default function EditProfileScreen() {
         accessible={false}
         onPress={() => setShowAge((v) => !v)}
         contentClassName="flex-row items-center gap-3 py-2"
-        pressedScale={0.99}
+        press="card"
       >
         <Text variant="body" className="flex-1">
           Vis alderen din
@@ -321,7 +324,8 @@ export default function EditProfileScreen() {
         onClose={() => setPhotoOpen(false)}
         title="Profilbilde"
       >
-        <View className="gap-2">
+        {/* Pick first, Avbryt next, Fjern last (sheets review 2026-12-24). */}
+        <SheetActions>
           {/* The phone's own photo picker (0639; it used to set a bundled
               portrait the person never chose). */}
           <Button
@@ -336,22 +340,22 @@ export default function EditProfileScreen() {
               });
             }}
           />
+          <Button
+            label="Avbryt"
+            variant="secondary"
+            onPress={() => setPhotoOpen(false)}
+          />
           {avatar ? (
             <Button
               label="Fjern bildet"
-              variant="secondary"
+              variant="danger"
               onPress={() => {
                 setAvatar(null);
                 setPhotoOpen(false);
               }}
             />
           ) : null}
-          <Button
-            label="Avbryt"
-            variant="ghost"
-            onPress={() => setPhotoOpen(false)}
-          />
-        </View>
+        </SheetActions>
       </Sheet>
 
       <Sheet
@@ -359,7 +363,7 @@ export default function EditProfileScreen() {
         onClose={() => setCoverOpen(false)}
         title="Bakgrunnsbilde"
       >
-        <View className="gap-2">
+        <SheetActions>
           {/* The phone's own photo picker, as the profile photo (0639). */}
           <Button
             label={cover ? "Velg et annet bilde" : "Velg bilde"}
@@ -373,22 +377,22 @@ export default function EditProfileScreen() {
               });
             }}
           />
+          <Button
+            label="Avbryt"
+            variant="secondary"
+            onPress={() => setCoverOpen(false)}
+          />
           {cover ? (
             <Button
               label="Fjern bildet"
-              variant="secondary"
+              variant="danger"
               onPress={() => {
                 setCover(null);
                 setCoverOpen(false);
               }}
             />
           ) : null}
-          <Button
-            label="Avbryt"
-            variant="ghost"
-            onPress={() => setCoverOpen(false)}
-          />
-        </View>
+        </SheetActions>
       </Sheet>
 
       <Sheet
@@ -397,7 +401,9 @@ export default function EditProfileScreen() {
         title="Språk"
         fullHeight
       >
-        <View className="flex-1 gap-3 px-gutter pb-4">
+        {/* The tall sheet keeps the gutter itself (item 120: it was
+            doubled). */}
+        <View className="flex-1 gap-3">
           <ChecklistPicker
             label="Språk"
             options={PROFILE_LANGUAGES}
@@ -405,11 +411,13 @@ export default function EditProfileScreen() {
             onToggle={(l) => setLangs((s) => toggleIn(s, l))}
             placeholder="Søk etter språk"
           />
-          <Button
-            label="Ferdig"
-            variant="ink"
-            onPress={() => setLangOpen(false)}
-          />
+          <View className="border-t border-line bg-background pt-3">
+            <Button
+              label={langs.length > 0 ? `Ferdig (${langs.length})` : "Ferdig"}
+              variant="ink"
+              onPress={() => setLangOpen(false)}
+            />
+          </View>
         </View>
       </Sheet>
 
@@ -419,7 +427,7 @@ export default function EditProfileScreen() {
         title="Nasjonalitet"
         fullHeight
       >
-        <View className="flex-1 gap-3 px-gutter pb-4">
+        <View className="flex-1 gap-3">
           <ChecklistPicker
             label="Nasjonalitet"
             options={COUNTRIES}
@@ -432,11 +440,17 @@ export default function EditProfileScreen() {
               </Text>
             )}
           />
-          <Button
-            label="Ferdig"
-            variant="ink"
-            onPress={() => setNatOpen(false)}
-          />
+          <View className="border-t border-line bg-background pt-3">
+            <Button
+              label={
+                nationalities.length > 0
+                  ? `Ferdig (${nationalities.length})`
+                  : "Ferdig"
+              }
+              variant="ink"
+              onPress={() => setNatOpen(false)}
+            />
+          </View>
         </View>
       </Sheet>
 
@@ -444,13 +458,22 @@ export default function EditProfileScreen() {
         visible={interestsOpen}
         onClose={() => setInterestsOpen(false)}
         title="Interesser"
+        // Tall, with the search on top and «Ferdig (n)» at the foot while
+        // the 84 interests scroll between (item 90).
+        fullHeight
       >
-        <InterestPicker value={interests} onToggle={toggleInterest} />
-        <Button
-          label="Ferdig"
-          variant="ink"
-          onPress={() => setInterestsOpen(false)}
-        />
+        <View className="flex-1 gap-3">
+          <InterestPicker fill value={interests} onToggle={toggleInterest} />
+          <View className="border-t border-line bg-background pt-3">
+            <Button
+              label={
+                interests.length > 0 ? `Ferdig (${interests.length})` : "Ferdig"
+              }
+              variant="ink"
+              onPress={() => setInterestsOpen(false)}
+            />
+          </View>
+        </View>
       </Sheet>
 
       {/* The draft as others will see it (Hinge's "View"): the same body as
@@ -459,6 +482,7 @@ export default function EditProfileScreen() {
         visible={previewOpen}
         onClose={() => setPreviewOpen(false)}
         title="Forhåndsvisning"
+        description="Slik ser andre profilen din."
         fullHeight
       >
         <ScrollView
@@ -469,9 +493,6 @@ export default function EditProfileScreen() {
           contentContainerClassName="gap-4 pb-12 pt-2"
           showsVerticalScrollIndicator={false}
         >
-          <Text variant="caption" tone="muted" className="px-gutter">
-            Slik ser andre profilen din.
-          </Text>
           <PersonProfileBody
             name={publicName({
               name: name.trim() || me.name,

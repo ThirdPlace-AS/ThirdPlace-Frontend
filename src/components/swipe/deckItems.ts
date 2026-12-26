@@ -7,10 +7,9 @@
 // Experiences show a places-left line, never a status word (founder
 // 2026-11-06: no open/closed indicators on experiences); places keep their
 // opening hours ("Åpent nå" / "Stengt nå") because that is what they are.
-import type { ImageSourcePropType } from "react-native";
 
 import type { IconName } from "@/components/ui";
-import { goingLine } from "@/lib/going";
+import { goingLine, isFull } from "@/lib/going";
 import {
   experienceTypeLabel,
   placeTypeLabel,
@@ -44,6 +43,7 @@ import { distanceLabelFor, getOrigin, type Origin } from "@/lib/origin";
 import { media } from "@/theme";
 import { whenLabel } from "@/lib/whenLabel";
 
+import type { PhotoSource } from "@/fixtures/photoSource";
 export type DeckKind = "experience" | "place";
 
 /** An info line. `goingId`: the experience whose "who is going" the card
@@ -55,7 +55,7 @@ export type DeckItem = {
   kind: DeckKind;
   id: string;
   title: string;
-  photos: ImageSourcePropType[];
+  photos: PhotoSource[];
   /** Per-photo bottom scrim tint (parallel to photos). */
   scrims: string[];
   lines: DeckLine[];
@@ -144,12 +144,15 @@ export function placeToDeckItem(
         icon: "location-outline",
         text: `${areaFor(p.coord).name} · ${distanceLabelFor(p.coord)}`,
       },
-      {
-        icon: "star-outline",
-        text: count
-          ? `${formatRating(score)} · ${reviewCountLabel(count)}`
-          : "Ingen vurderinger ennå",
-      },
+      // No star line without a review (layout review 2026-12-24).
+      ...(count
+        ? [
+            {
+              icon: "star-outline" as const,
+              text: `${formatRating(score)} · ${reviewCountLabel(count)}`,
+            },
+          ]
+        : []),
       {
         icon: "time-outline",
         text: isPlaceOpen(p, now) ? "Åpent nå" : "Stengt nå",
@@ -170,10 +173,20 @@ export function deckFor(
   filters: MapFilters,
   origin: Origin = getOrigin(),
 ): DeckItem[] {
-  const nearest = <T>(list: T[], coordOf: (x: T) => [number, number]) =>
+  // Full experiences after the open ones (user 2026-12-26).
+  const nearest = <T>(
+    list: T[],
+    coordOf: (x: T) => [number, number],
+    last: (x: T) => boolean = () => false,
+  ) =>
     list
-      .map((x, i) => ({ x, i, d: distanceMeters(origin.coord, coordOf(x)) }))
-      .sort((a, b) => a.d - b.d || a.i - b.i)
+      .map((x, i) => ({
+        x,
+        i,
+        end: last(x) ? 1 : 0,
+        d: distanceMeters(origin.coord, coordOf(x)),
+      }))
+      .sort((a, b) => a.end - b.end || a.d - b.d || a.i - b.i)
       .map((r) => r.x);
   return placesTab
     ? nearest(applyFilters(places, "", filters, origin), (p) => p.coord).map(
@@ -182,6 +195,7 @@ export function deckFor(
     : nearest(
         applyExperienceFilters(experiences, "", filters, origin),
         (x) => x.meetingPoint.coord,
+        isFull,
       ).map(experienceToDeckItem);
 }
 

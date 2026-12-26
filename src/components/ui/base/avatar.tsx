@@ -9,7 +9,7 @@ import type { IconSize } from "@/theme";
 import type { TextVariant } from "./text";
 
 export const avatarClass =
-  "items-center justify-center overflow-hidden rounded-full bg-surfaceMuted";
+  "items-center justify-center overflow-hidden rounded-full bg-line";
 
 export type AvatarSize = "xs" | "sm" | "md" | "lg" | "xl";
 

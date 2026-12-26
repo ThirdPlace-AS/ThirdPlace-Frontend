@@ -1,16 +1,17 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useState } from "react";
-import { ScrollView, View } from "react-native";
+import { View } from "react-native";
 
 import {
+  cardClass,
   Icon,
-  pageBody,
+  Page,
   Pressable as UIPressable,
-  Screen,
+  RadioMark,
   Section,
   Text,
 } from "@/components/ui";
-import { RouteHeader } from "@/components/RouteHeader";
+import { cn } from "@/lib/utils";
 
 // Aldersverifisering, per the design (PDF p22): methods BankID /
 // ID-dokument / Vipps and what verification unlocks. The 18+ launch gate
@@ -51,20 +52,24 @@ const BENEFITS = [
 export default function AgeVerificationScreen() {
   const [chosen, setChosen] = useState<string | null>(null);
   return (
-    <Screen edges={["top"]}>
-      <RouteHeader title="Aldersverifisering" />
-      <ScrollView contentContainerClassName={pageBody.sections}>
-        <Text variant="caption" tone="muted">
-          Noen opplevelser krever verifisert alder. Bekreft alderen din for
-          tilgang.
-        </Text>
+    // The title in the bar, as the other pages under Innstillinger (P8).
+    <Page title="Aldersverifisering" density="sections">
+      <Text variant="body" tone="muted">
+        Noen opplevelser krever verifisert alder.
+      </Text>
 
-        {/* HIG review ACCOUNT-21 (0847): the rows showed a chevron ("goes
+      {/* HIG review ACCOUNT-21 (0847): the rows showed a chevron ("goes
             deeper") but only lit up, and nothing came next. They are a
             choice now (radio, like Totrinnsbekreftelse's Metode), and the
             pick says plainly that the check cannot start yet; no button
             pretends to start it. */}
-        <Section title="Verifiseringsmetode">
+      <Section title="Verifiseringsmetode">
+        {/* One radio group (controls review 2026-12-24, item 124). */}
+        <View
+          accessibilityRole="radiogroup"
+          accessibilityLabel="Verifiseringsmetode"
+          className="gap-3"
+        >
           {METHODS.map((m) => {
             const picked = chosen === m.label;
             return (
@@ -73,13 +78,17 @@ export default function AgeVerificationScreen() {
                 accessibilityRole="radio"
                 accessibilityState={{ checked: picked }}
                 onPress={() => setChosen(m.label)}
-                contentClassName={`flex-row items-center gap-3 rounded-md border bg-surface p-4 ${
-                  picked ? "border-ink" : "border-line"
-                }`}
-                pressedScale={0.99}
+                // The card shell, ink-edged while picked (cn lets border-ink
+                // replace the shell's border-line).
+                contentClassName={cn(
+                  cardClass,
+                  "flex-row items-center gap-3 p-4",
+                  picked && "border-ink",
+                )}
+                press="card"
               >
                 <Icon name={m.icon} size="md" tone="ink" />
-                <View className="flex-1">
+                <View className="flex-1 gap-1">
                   <Text variant="body" weight="semibold">
                     {m.label}
                   </Text>
@@ -87,42 +96,28 @@ export default function AgeVerificationScreen() {
                     {m.hint}
                   </Text>
                 </View>
-                <View
-                  className={`h-5 w-5 items-center justify-center rounded-full border-2 ${
-                    picked ? "border-ink bg-ink" : "border-line"
-                  }`}
-                >
-                  {picked ? (
-                    <Icon name="checkmark" size="sm" tone="onInk" />
-                  ) : null}
-                </View>
+                <RadioMark checked={picked} />
               </UIPressable>
             );
           })}
-          {chosen ? (
-            <Text
-              variant="caption"
-              tone="muted"
-              accessibilityLiveRegion="polite"
-            >
-              Verifisering med {chosen} kan ikke startes ennå.
-            </Text>
-          ) : null}
-        </Section>
+        </View>
+        {chosen ? (
+          <Text variant="caption" tone="muted" accessibilityLiveRegion="polite">
+            Verifisering med {chosen} kan ikke startes ennå.
+          </Text>
+        ) : null}
+      </Section>
 
-        <Section title="Fordeler">
-          <View className="gap-2">
-            {BENEFITS.map((b) => (
-              <View key={b} className="flex-row items-center gap-2">
-                <Icon name="checkmark" size="sm" tone="success" />
-                <Text variant="label" weight="regular">
-                  {b}
-                </Text>
-              </View>
-            ))}
-          </View>
-        </Section>
-      </ScrollView>
-    </Screen>
+      <Section title="Fordeler">
+        <View className="gap-2">
+          {BENEFITS.map((b) => (
+            <View key={b} className="flex-row items-center gap-2">
+              <Icon name="checkmark" size="sm" tone="success" />
+              <Text variant="body">{b}</Text>
+            </View>
+          ))}
+        </View>
+      </Section>
+    </Page>
   );
 }

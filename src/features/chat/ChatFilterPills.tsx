@@ -13,5 +13,9 @@ export function ChatFilterPills({
   value: ChatFilterKey;
   onChange: (key: ChatFilterKey) => void;
 }) {
-  return <FilterPills pills={pills} value={value} onChange={onChange} />;
+  // Small pills (user 2026-12-25: «make the pills in the chat page
+  // smaller»), so the filters sit under the search, not beside the chats.
+  return (
+    <FilterPills pills={pills} value={value} onChange={onChange} size="sm" />
+  );
 }

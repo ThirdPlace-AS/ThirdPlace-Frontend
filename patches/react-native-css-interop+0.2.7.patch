@@ -1,0 +1,50 @@
+Stops react-native-css-interop (NativeWind's runtime) from reading React
+Native's ImageBackground at start-up. React Native 0.88 made that export a
+getter that warns "ImageBackground is deprecated", so every launch logged
+the warning (SDK 58 walk 2026-12-24). The app never renders ImageBackground,
+so its className mapping is not needed. Drop the patch once css-interop
+stops touching the export.
+ThirdPlace ledger TP-PHASE0-FE-0967.
+
+diff --git a/dist/runtime/components.js b/dist/runtime/components.js
+index 7bb1ae4..87d4582 100644
+--- a/dist/runtime/components.js
++++ b/dist/runtime/components.js
+@@ -31,10 +31,8 @@ const api_1 = require("./api");
+     columnWrapperClassName: "columnWrapperStyle",
+     contentContainerClassName: "contentContainerStyle",
+ });
+-(0, api_1.remapProps)(react_native_1.ImageBackground, {
+-    className: "style",
+-    imageClassName: "imageStyle",
+-});
++// ThirdPlace patch: no ImageBackground (0967): reading it logs React Native's
++// deprecation warning on every launch, and the app never uses it.
+ (0, api_1.remapProps)(react_native_1.KeyboardAvoidingView, {
+     className: "style",
+     contentContainerClassName: "contentContainerStyle",
+diff --git a/src/runtime/components.ts b/src/runtime/components.ts
+index aaf822d..afddc1c 100644
+--- a/src/runtime/components.ts
++++ b/src/runtime/components.ts
+@@ -4,7 +4,6 @@ import {
+   ActivityIndicator,
+   FlatList,
+   Image,
+-  ImageBackground,
+   KeyboardAvoidingView,
+   Pressable,
+   ScrollView,
+@@ -50,10 +49,8 @@ remapProps(FlatList, {
+   columnWrapperClassName: "columnWrapperStyle",
+   contentContainerClassName: "contentContainerStyle",
+ });
+-remapProps(ImageBackground, {
+-  className: "style",
+-  imageClassName: "imageStyle",
+-});
++// ThirdPlace patch: no ImageBackground (0967): reading it logs React Native's
++// deprecation warning on every launch, and the app never uses it.
+ remapProps(KeyboardAvoidingView, {
+   className: "style",
+   contentContainerClassName: "contentContainerStyle",

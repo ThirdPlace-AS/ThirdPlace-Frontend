@@ -2,6 +2,7 @@ import { Platform, Share } from "react-native";
 
 import { showToast, showToastAfterSheet } from "@/components/Toast";
 import { confirmToast } from "@/copy";
+import { presentation } from "@/theme";
 
 // «Kopier lenke» (HIG review PAGES-02 / CREATE-08, 0835): the toast used to
 // say the link was copied while nothing was. expo-clipboard is a native
@@ -66,4 +67,4 @@ export async function copyLink(link: string, afterSheet = false) {
 }
 
 /** Longer than a Sheet's 200 ms exit. */
-const SHARE_AFTER_SHEET_MS = 240;
+const SHARE_AFTER_SHEET_MS = presentation.afterExit;

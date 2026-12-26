@@ -22,4 +22,17 @@ describe("Button", () => {
     fireEvent.press(screen.getByText("Av"));
     expect(onPress).not.toHaveBeenCalled();
   });
+
+  // Design audit 2026-12-25: Pressable overwrote the state, so a soft-off
+  // button (pressable, says why) was announced as enabled.
+  it("announces a softDisabled button as off but still calls onPress", () => {
+    const onPress = jest.fn();
+    render(<Button label="Neste" onPress={onPress} softDisabled />);
+    const btn = screen.getByRole("button", { name: "Neste" });
+    expect(btn.props.accessibilityState).toEqual(
+      expect.objectContaining({ disabled: true }),
+    );
+    fireEvent.press(btn);
+    expect(onPress).toHaveBeenCalledTimes(1);
+  });
 });

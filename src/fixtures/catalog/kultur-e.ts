@@ -160,7 +160,7 @@ export const KULTUR_E: InterestSeed[] = [
     opplevelse: {
       title: "Åpen korøving for nye",
       hostId: "u59",
-      when: "Tir 19:00",
+      when: "Tir 19.00",
       repeat: "Ukentlig",
       venue: "organisasjon",
       capacity: 20,
@@ -224,7 +224,7 @@ export const KULTUR_E: InterestSeed[] = [
     arrangement: {
       title: "Fergekorets sangkveld",
       hostId: "u59",
-      when: "Lør 18:00",
+      when: "Lør 18.00",
       days: 1,
       venue: "organisasjon",
       organizer: "organisasjon",
@@ -244,22 +244,22 @@ export const KULTUR_E: InterestSeed[] = [
       photos: ["kor-3", "kor-4"],
       steps: [
         [
-          "18:00 · Første del",
+          "18.00 · Første del",
           "Koret synger sangene fra halvårets øvinger.",
           "kor-3",
         ],
         [
-          "18:45 · Kaffe og kake",
+          "18.45 · Kaffe og kake",
           "Pause med kake fra korets egne bakere.",
           "kor-2",
         ],
         [
-          "19:15 · Syng med",
+          "19.15 · Syng med",
           "Salen synger med på kjente viser og slagere.",
           "kor-4",
         ],
         [
-          "19:45 · Siste sang",
+          "19.45 · Siste sang",
           "Vi avslutter med korets egen fergesang.",
           "kor-5",
         ],
@@ -474,7 +474,7 @@ export const KULTUR_E: InterestSeed[] = [
     opplevelse: {
       title: "Standupkurs for nybegynnere",
       hostId: "u60",
-      when: "Tor 19:00",
+      when: "Tor 19.00",
       repeat: "Ukentlig",
       venue: "organisasjon",
       capacity: 12,
@@ -545,7 +545,7 @@ export const KULTUR_E: InterestSeed[] = [
     arrangement: {
       title: "Latterkveld med Komikerkollektivet",
       hostId: "u60",
-      when: "Fre 20:00",
+      when: "Fre 20.00",
       days: 1,
       venue: "bedrift",
       organizer: "organisasjon",
@@ -565,18 +565,18 @@ export const KULTUR_E: InterestSeed[] = [
       photos: ["standup-1", "standup-4"],
       steps: [
         [
-          "20:00 · Velkommen",
+          "20.00 · Velkommen",
           "Mads varmer opp salen og presenterer kvelden.",
           "standup-3",
         ],
         [
-          "20:10 · Første halvdel",
+          "20.10 · Første halvdel",
           "Tre komikere med ti minutter hver.",
           "standup-1",
         ],
-        ["20:45 · Pause", "Tid til å hente noe i baren.", "standup-2"],
+        ["20.45 · Pause", "Tid til å hente noe i baren.", "standup-2"],
         [
-          "21:00 · Andre halvdel",
+          "21.00 · Andre halvdel",
           "Tre komikere til, og Mads avslutter.",
           "standup-4",
         ],
@@ -801,7 +801,7 @@ export const KULTUR_E: InterestSeed[] = [
     opplevelse: {
       title: "Poesikveld med åpen mikrofon",
       hostId: "u61",
-      when: "Ons 19:00",
+      when: "Ons 19.00",
       repeat: "Ukentlig",
       venue: "bedrift",
       capacity: 30,
@@ -861,7 +861,7 @@ export const KULTUR_E: InterestSeed[] = [
     arrangement: {
       title: "Diktdagen på Hagan",
       hostId: "u61",
-      when: "Lør 12:00",
+      when: "Lør 12.00",
       days: 1,
       venue: "organisasjon",
       organizer: "organisasjon",
@@ -880,14 +880,14 @@ export const KULTUR_E: InterestSeed[] = [
       tags: ["Lyrikk", "Diktdag", "Gratis"],
       photos: ["poesi-5", "poesi-2"],
       steps: [
-        ["12:00 · Diktsirkelen leser", "Medlemmene leser nye dikt.", "poesi-2"],
+        ["12.00 · Diktsirkelen leser", "Medlemmene leser nye dikt.", "poesi-2"],
         [
-          "13:00 · Gjester",
+          "13.00 · Gjester",
           "Lyrikere fra Romerike leser og forteller om skrivingen.",
           "poesi-4",
         ],
-        ["14:00 · Kaffe og kake", "Pause med hefte og prat.", "poesi-1"],
-        ["14:30 · Åpen mikrofon", "Alle som vil, leser ett dikt.", "poesi-5"],
+        ["14.00 · Kaffe og kake", "Pause med hefte og prat.", "poesi-1"],
+        ["14.30 · Åpen mikrofon", "Alle som vil, leser ett dikt.", "poesi-5"],
       ],
       reviews: [
         [

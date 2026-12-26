@@ -146,7 +146,7 @@ describe("group page •••", () => {
     jest.useFakeTimers();
     const share = jest
       .spyOn(Share, "share")
-      .mockResolvedValue({ action: "sharedAction" });
+      .mockResolvedValue({ action: "sharedAction", activityType: undefined });
     try {
       render(<GroupScreen />, { wrapper });
       expect(screen.queryByText("Rapporter gruppen")).toBeNull();

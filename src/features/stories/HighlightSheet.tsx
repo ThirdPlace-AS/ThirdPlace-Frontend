@@ -2,7 +2,15 @@ import { useState } from "react";
 import { View } from "react-native";
 
 import { showToastAfterSheet } from "@/components/Toast";
-import { Button, Icon, Input, Pressable, Sheet, Text } from "@/components/ui";
+import {
+  Button,
+  Icon,
+  IconDisc,
+  Input,
+  ListRow,
+  Sheet,
+  SheetActions,
+} from "@/components/ui";
 import { confirmToast } from "@/copy/confirm";
 import {
   highlightsOf,
@@ -27,40 +35,58 @@ export function HighlightSheet({
   const name = title.trim();
 
   return (
-    <Sheet visible onClose={onClose} title="Fest til høydepunkt">
+    <Sheet
+      visible
+      onClose={onClose}
+      title="Fest til høydepunkt"
+      // The explanation in the sheet's description slot (sheets review
+      // 2026-12-24).
+      description="Et høydepunkt blir liggende på profilen din etter 24 timer."
+    >
       {(close) => (
         <View className="gap-4">
-          <Text variant="label" weight="regular" tone="muted">
-            Et høydepunkt blir liggende på profilen din etter 24 timer.
-          </Text>
           {mine.length > 0 ? (
-            <View className="gap-1">
+            <View>
               {mine.map((h) => {
-                const has = h.storyIds.includes(storyId);
+                const disc = (
+                  <IconDisc>
+                    <Icon name="bookmark-outline" size="md" />
+                  </IconDisc>
+                );
+                // Already in this highlight: the row stays, with its tick,
+                // and does nothing.
+                if (h.storyIds.includes(storyId))
+                  return (
+                    <View
+                      key={h.id}
+                      accessible
+                      accessibilityLabel={`${h.title}, festet`}
+                      accessibilityState={{ disabled: true }}
+                    >
+                      <ListRow
+                        variant="sheet"
+                        title={h.title}
+                        leading={disc}
+                        trailing={
+                          <Icon name="checkmark" size="md" tone="muted" />
+                        }
+                      />
+                    </View>
+                  );
                 return (
-                  <Pressable
+                  <ListRow
                     key={h.id}
-                    accessibilityRole="button"
-                    accessibilityState={{ disabled: has }}
-                    accessibilityLabel={has ? `${h.title}, festet` : h.title}
-                    disabled={has}
+                    variant="sheet"
+                    title={h.title}
+                    leading={disc}
+                    chevron={false}
+                    accessibilityLabel={h.title}
                     onPress={() => {
                       pinToHighlight(storyId, { highlightId: h.id });
                       close();
                       showToastAfterSheet(confirmToast.storyPinned);
                     }}
-                    contentClassName="min-h-12 flex-row items-center gap-3 rounded-sm py-2"
-                  >
-                    <View className="h-10 w-10 items-center justify-center rounded-full bg-surfaceMuted">
-                      <Icon name="bookmark-outline" size="md" />
-                    </View>
-                    <Text variant="body" className="flex-1">
-                      {h.title}
-                    </Text>
-                    {has ? (
-                      <Icon name="checkmark" size="md" tone="muted" />
-                    ) : null}
-                  </Pressable>
+                  />
                 );
               })}
             </View>
@@ -73,15 +99,17 @@ export function HighlightSheet({
             maxLength={24}
             returnKeyType="done"
           />
-          <Button
-            label="Fest"
-            disabled={!name}
-            onPress={() => {
-              pinToHighlight(storyId, { title: name });
-              close();
-              showToastAfterSheet(confirmToast.storyPinned);
-            }}
-          />
+          <SheetActions>
+            <Button
+              label="Fest"
+              disabled={!name}
+              onPress={() => {
+                pinToHighlight(storyId, { title: name });
+                close();
+                showToastAfterSheet(confirmToast.storyPinned);
+              }}
+            />
+          </SheetActions>
         </View>
       )}
     </Sheet>

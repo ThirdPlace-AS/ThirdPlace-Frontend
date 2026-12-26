@@ -24,18 +24,24 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AddToCalendarLink } from "@/components/AddToCalendarLink";
 import { DirectionsButton } from "@/components/DirectionsButton";
+import { useExperienceJoin } from "@/components/map/hooks/useExperienceJoin";
 import { useGuestMode } from "@/components/map/hooks/useGuestMode";
 import { SignInPrompt } from "@/components/SignInPrompt";
+import { showToastAfterSheet } from "@/components/Toast";
 import {
   LINK_SLOP,
+  LINK_TARGET,
   Avatar,
+  Card,
   Icon,
   IconButton,
   LoadingImage,
   Overlay,
   Pressable,
   Sheet,
+  SheetActions,
   StatusBarStyle,
+  Section,
   Text,
   type IconName,
   Button,
@@ -59,7 +65,7 @@ import { MonthGrid } from "@/components/MonthGrid";
 import { useGoing } from "@/components/map/hooks/useGoing";
 import { env } from "@/lib/env";
 import { isMember, joinChat, useJoinedChats } from "@/lib/joinedChats";
-import { useScheme, media } from "@/theme";
+import { useScheme, media, presentation } from "@/theme";
 
 import { useExperienceSession } from "./useExperienceSession";
 
@@ -70,11 +76,11 @@ export function ItinerarySection({ exp }: { exp: MockExperience }) {
   const steps = exp.itinerary;
   if (steps.length === 0) return null;
   return (
-    <View className="gap-4">
-      <Text variant="h1" accessibilityRole="header">
-        {/* An Arrangement shows its steps as the program (Phase 19). */}
-        {exp.format === "event" ? "Program" : "Hva dere skal gjøre"}
-      </Text>
+    <Section
+      size="large"
+      // An Arrangement shows its steps as the program (Phase 19).
+      title={exp.format === "event" ? "Program" : "Hva dere skal gjøre"}
+    >
       <View>
         {steps.map((s, i) => (
           <Pressable
@@ -82,7 +88,7 @@ export function ItinerarySection({ exp }: { exp: MockExperience }) {
             accessibilityRole="button"
             accessibilityLabel={`Steg ${i + 1} av ${steps.length}: ${s.title}`}
             onPress={() => setOpen(i)}
-            pressedScale={0.99}
+            press="card"
             contentClassName="flex-row gap-4"
           >
             <View className="items-center">
@@ -125,7 +131,7 @@ export function ItinerarySection({ exp }: { exp: MockExperience }) {
         onClose={() => setOpen(null)}
         title={exp.format === "event" ? "Program" : "Hva dere skal gjøre"}
       />
-    </View>
+    </Section>
   );
 }
 
@@ -183,7 +189,7 @@ function StepCards({
       <StatusBarStyle style="light" />
       <View className="flex-row items-center justify-between px-gutter py-2">
         <View className="w-10" />
-        <Text variant="label" weight="semibold" tone="onMedia">
+        <Text variant="label" tone="onMedia">
           {`${current + 1} av ${steps.length}`}
         </Text>
         <IconButton
@@ -242,35 +248,141 @@ export function useSessions(exp: MockExperience, count = 8) {
   return { now, sessions };
 }
 
-const placesLeft = (s: MockSession) =>
+// One rule for a full time on the rail and in the sheet (controls review
+// 2026-12-24, item 16): it can be picked, and says it goes to the waiting list.
+export const placesLeft = (s: Pick<MockSession, "spotsLeft">) =>
   s.spotsLeft > 0
     ? `${s.spotsLeft} ${s.spotsLeft === 1 ? "plass" : "plasser"} igjen`
-    : "Fullt";
+    : "Fullt · venteliste";
+
+const joinStateOf = (exp: MockExperience) =>
+  exp.status === "joined" ? ("joined" as const) : ("none" as const);
+
+/**
+ * «Velg tidspunkt» with one rule wherever a time is picked (the rail, «Se
+ * alle tider», the join card's time): before you are in, a pick just
+ * chooses the time; once you are in or on the waiting list, a different
+ * time asks «Bytte tid?» first (controls review 2026-12-24, item 4). Joined: the
+ * place moves to the new time, or to its waiting list when that time is
+ * full. Waiting list: you leave it and the new time is picked, to join
+ * from the card.
+ */
+export function SessionPicker({
+  exp,
+  sessions,
+  now,
+  visible,
+  initial,
+  onClose,
+}: {
+  exp: MockExperience;
+  sessions: readonly MockSession[];
+  now: Date;
+  visible: boolean;
+  initial: string | null;
+  onClose: () => void;
+}) {
+  const [chosenId, choose] = useExperienceSession(exp.id);
+  const [user, setUser] = useExperienceJoin(exp.id, joinStateOf(exp));
+  const [pending, setPending] = useState<MockSession | null>(null);
+  const current = sessions.find((s) => s.id === chosenId) ?? sessions[0];
+  const currentWhen = current ? shortSessionLabel(current.start, now) : "";
+  const pendingWhen = pending ? shortSessionLabel(pending.start, now) : "";
+  const pendingFull = (pending?.spotsLeft ?? 1) <= 0;
+  const question =
+    user === "waitlisted"
+      ? `Du står på venteliste ${currentWhen}. Bytter du, går du ut av ventelisten og kan bli med ${pendingWhen} i stedet.`
+      : pendingFull
+        ? `Du er med ${currentWhen}. ${pendingWhen} er fullt, så du står på venteliste der i stedet.`
+        : `Du er med ${currentWhen}. Vil du bytte til ${pendingWhen}?`;
+  return (
+    <>
+      <SessionSheet
+        exp={exp}
+        sessions={sessions}
+        now={now}
+        visible={visible}
+        initial={initial}
+        onClose={onClose}
+        onPick={(id) => {
+          const next = sessions.find((s) => s.id === id);
+          onClose();
+          if (user === "none" || !next || next.id === current?.id) {
+            choose(id);
+            return;
+          }
+          // One Modal at a time: the question opens once the sheet is gone.
+          setTimeout(() => setPending(next), presentation.afterExit);
+        }}
+      />
+      <Sheet
+        visible={pending !== null}
+        onClose={() => setPending(null)}
+        title="Bytte tid?"
+        description={question}
+      >
+        {(close) => (
+          <SheetActions>
+            <Button
+              label={`Bytt til ${pendingWhen}`}
+              variant="ink"
+              onPress={() => {
+                if (!pending) return;
+                choose(pending.id);
+                const when = pendingWhen;
+                if (user === "waitlisted") setUser("none");
+                else if (pendingFull) setUser("waitlisted");
+                close();
+                showToastAfterSheet({
+                  title:
+                    user === "waitlisted"
+                      ? `Tiden er byttet til ${when}`
+                      : pendingFull
+                        ? `Du står på venteliste ${when}`
+                        : `Du er med ${when}`,
+                  icon: "checkmark-circle-outline",
+                });
+              }}
+            />
+            <Button
+              label={`Behold ${currentWhen}`}
+              variant="secondary"
+              onPress={close}
+            />
+          </SheetActions>
+        )}
+      </Sheet>
+    </>
+  );
+}
 
 export function AvailabilitySection({ exp }: { exp: MockExperience }) {
   const { now, sessions } = useSessions(exp);
-  const [chosenId, choose] = useExperienceSession(exp.id);
+  const [chosenId] = useExperienceSession(exp.id);
+  const [user] = useExperienceJoin(exp.id, joinStateOf(exp));
   const [sheetAt, setSheetAt] = useState<string | null>(null);
+  const { isGuest } = useGuestMode();
+  // The time you are in (or waiting for): the picked one, else the next.
+  // A guest is in none.
+  const yoursId =
+    user === "none" || isGuest ? null : (chosenId ?? sessions[0]?.id);
   // Who is going belongs to the next time (the join card's «N skal»), so
   // only its card shows faces; later times keep their places left.
   const going = useGoing(exp.id);
   if (sessions.length === 0) return null;
   return (
-    <View className="gap-3">
-      <View className="gap-1">
-        <Text variant="h1" accessibilityRole="header">
-          Ledige tider
-        </Text>
-        <Text variant="caption" tone="muted">
-          {`${
-            exp.format === "event"
-              ? (exp.days ?? 1) > 1
-                ? `${exp.days} dager`
-                : "Én dag"
-              : exp.repeat
-          } · ${exp.duration}`}
-        </Text>
-      </View>
+    <Section
+      size="large"
+      title="Ledige tider"
+      // No duration (layout review 2026-12-24: shown once, in its row).
+      subtitle={
+        exp.format === "event"
+          ? (exp.days ?? 1) > 1
+            ? `${exp.days} dager`
+            : "Én dag"
+          : exp.repeat
+      }
+    >
       <RailScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -281,19 +393,29 @@ export function AvailabilitySection({ exp }: { exp: MockExperience }) {
         {sessions.slice(0, 4).map((s, i) => {
           const on = s.id === chosenId;
           const social = i === 0 && going.count > 0;
+          // The joined time says so on its card (item 4).
+          const yours =
+            s.id === yoursId
+              ? user === "joined"
+                ? "Din tid"
+                : "På venteliste"
+              : null;
           return (
             <Pressable
               key={s.id}
               accessibilityRole="button"
               accessibilityState={{ selected: on }}
-              accessibilityLabel={`${dayLabel(s.start, now)}, ${timeRange(s.start, s.end)}, ${placesLeft(s)}${social ? `, ${goingLabel(going.count)}` : ""}`}
+              accessibilityLabel={`${dayLabel(s.start, now)}, ${timeRange(s.start, s.end)}, ${yours ?? placesLeft(s)}${social ? `, ${goingLabel(going.count)}` : ""}`}
               onPress={() => setSheetAt(s.id)}
               style={{ width: 200 }}
+              // Same height as the first card with its faces (phone walk
+              // 2026-12-24: the others were 60 px shorter).
+              fill
               contentClassName={`gap-1 rounded-md p-4 ${
                 on ? "border-2 border-ink" : "border border-line"
               }`}
             >
-              <Text variant="label" weight="semibold" numberOfLines={1}>
+              <Text variant="label" numberOfLines={1}>
                 {dayLabel(s.start, now)}
               </Text>
               <Text variant="caption" tone="muted">
@@ -301,10 +423,10 @@ export function AvailabilitySection({ exp }: { exp: MockExperience }) {
               </Text>
               <Text
                 variant="caption"
-                tone={s.spotsLeft > 0 ? "muted" : "ink"}
-                weight={s.spotsLeft > 0 ? "regular" : "semibold"}
+                tone={yours || s.spotsLeft <= 0 ? "ink" : "muted"}
+                weight={yours || s.spotsLeft <= 0 ? "semibold" : "regular"}
               >
-                {placesLeft(s)}
+                {yours ?? placesLeft(s)}
               </Text>
               {social ? (
                 <View className="mt-2 flex-row items-center">
@@ -320,11 +442,12 @@ export function AvailabilitySection({ exp }: { exp: MockExperience }) {
           accessibilityRole="button"
           onPress={() => setSheetAt(chosenId ?? sessions[0]?.id ?? null)}
           hitSlop={LINK_SLOP}
-          className="self-start"
+          feedback="dim"
+          style={LINK_TARGET}
         >
-          <Text variant="label" weight="semibold" className="underline">
-            Se alle tider
-          </Text>
+          {/* The same 48 dp link box as «Legg til i kalender» beside it, so
+              the two sit on one line (walk 2026-12-25: they were staggered). */}
+          <Text variant="label">Se alle tider</Text>
         </Pressable>
         {/* Phase 16: the chosen time (or the next one) in the phone's
             calendar app. */}
@@ -333,23 +456,20 @@ export function AvailabilitySection({ exp }: { exp: MockExperience }) {
           session={sessions.find((s) => s.id === chosenId) ?? sessions[0]}
         />
       </View>
-      <SessionSheet
+      <SessionPicker
         exp={exp}
         sessions={sessions}
         now={now}
         visible={sheetAt !== null}
         initial={sheetAt}
         onClose={() => setSheetAt(null)}
-        onPick={(id) => {
-          choose(id);
-          setSheetAt(null);
-        }}
       />
-    </View>
+    </Section>
   );
 }
 
-/** "Velg tidspunkt": every upcoming time grouped by day, full ones disabled. */
+/** "Velg tidspunkt": every upcoming time grouped by day; a full one can be
+ *  picked for its waiting list (item 16). */
 export function SessionSheet({
   exp,
   sessions,
@@ -398,6 +518,7 @@ export function SessionSheet({
     return [...map.entries()];
   }, [sessions, now]);
   const picked = sessions.find((s) => s.id === draft) ?? null;
+  const pickedDay = picked ? isoDay(picked.start) : null;
   const price = exp.priceNok ? `${exp.priceNok} kr per person` : "Gratis";
   return (
     <Sheet
@@ -413,10 +534,15 @@ export function SessionSheet({
       >
         {marked.size > 1 ? (
           <MonthGrid
+            bare
+            disablePast
             month={month}
             marked={marked}
-            selected={day}
-            onSelect={setDay}
+            // The picked time’s day is filled while no day narrows the
+            // list, so today’s ring no longer reads as the pick (sheets
+            // review 2026-12-24). A tap on that day narrows to it.
+            selected={day ?? pickedDay}
+            onSelect={(iso) => setDay(iso ?? (day ? null : pickedDay))}
             onMonthChange={(d) =>
               setMonth((m) => new Date(m.getFullYear(), m.getMonth() + d, 1))
             }
@@ -428,7 +554,7 @@ export function SessionSheet({
           .filter(([, list]) => !day || isoDay(list[0]!.start) === day)
           .map(([label, list]) => (
             <View key={label} className="gap-3">
-              <Text variant="label" weight="semibold">
+              <Text variant="title" accessibilityRole="header">
                 {label}
               </Text>
               {list.map((s) => {
@@ -438,28 +564,18 @@ export function SessionSheet({
                   <Pressable
                     key={s.id}
                     accessibilityRole="radio"
-                    accessibilityState={{ checked: on, disabled: full }}
+                    accessibilityState={{ checked: on }}
                     accessibilityLabel={`${label}, ${timeRange(s.start, s.end)}, ${placesLeft(s)}`}
-                    disabled={full}
-                    dimWhenDisabled={false}
                     onPress={() => setDraft(s.id)}
                     contentClassName={`flex-row items-center justify-between rounded-md p-4 ${
                       on ? "border-2 border-ink" : "border border-line"
                     }`}
                   >
-                    <View className="gap-1">
-                      <Text
-                        variant="body"
-                        weight="semibold"
-                        tone={full ? "muted" : "ink"}
-                        className={full ? "line-through" : ""}
-                      >
-                        {timeRange(s.start, s.end)}
-                      </Text>
-                      <Text variant="caption" tone="muted">
-                        {price}
-                      </Text>
-                    </View>
+                    {/* The price shows once, in the footer (sheets review
+                        2026-12-24: it repeated on every row). */}
+                    <Text variant="body" weight="semibold">
+                      {timeRange(s.start, s.end)}
+                    </Text>
                     <Text
                       variant="caption"
                       tone={full ? "ink" : "muted"}
@@ -474,15 +590,19 @@ export function SessionSheet({
           ))}
       </ScrollView>
       {/* Sticky footer, as in the reference: the picked time and "Velg". */}
-      <View className="flex-row items-center gap-3 border-t border-line pt-3">
-        <Text variant="label" weight="semibold" className="flex-1">
-          {picked ? shortSessionLabel(picked.start, now) : "Velg en tid"}
-        </Text>
+      <View className="flex-row items-center gap-3 border-t border-line bg-background pt-3">
+        <View className="flex-1 gap-1">
+          <Text variant="label">
+            {picked ? shortSessionLabel(picked.start, now) : "Velg en tid"}
+          </Text>
+          <Text variant="caption" tone="muted">
+            {price}
+          </Text>
+        </View>
         <View style={{ minWidth: 120 }}>
           <Button
             label="Velg"
             variant="ink"
-            rounded="full"
             disabled={!picked}
             onPress={() => picked && onPick(picked.id)}
           />
@@ -494,46 +614,22 @@ export function SessionSheet({
 
 // ── Hvor vi møtes ────────────────────────────────────────────────────────
 
+// The host is messaged from Om verten only (founder 2026-12-25, controls
+// review: one way to message the host; the «Har du spørsmål?» row here is
+// gone).
 export function MeetingSection({
   exp,
-  hostName,
   onShowOnMap,
-  onAskHost,
 }: {
   exp: MockExperience;
-  hostName: string;
   onShowOnMap: () => void;
-  /** Opens the chat with the host, the same path as the host card's
-   *  «Send melding til …» (whole-app review 2026-12-19, Detail #2, #3: one
-   *  way to message the host, no 20-character minimum). Left out: no row
-   *  (your own experience, the Add preview). */
-  onAskHost?: () => void;
 }) {
   const mp = exp.meetingPoint;
   return (
-    <View className="gap-3">
-      <Text variant="h1" accessibilityRole="header">
-        Hvor vi møtes
-      </Text>
+    <Section size="large" title="Hvor vi møtes">
       <AddressRow name={mp.name} address={mp.address} coord={mp.coord} />
       <MeetingMap coord={mp.coord} onShowOnMap={onShowOnMap} />
-      {onAskHost ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`Har du spørsmål? Send melding til ${hostName.split(" ")[0]}`}
-          onPress={onAskHost}
-          contentClassName="flex-row items-center gap-3 rounded-full border border-line px-4 py-3"
-        >
-          <Icon name="chatbubble-outline" size="md" tone="ink" />
-          <Text variant="label" className="flex-1">
-            Har du spørsmål?
-          </Text>
-          <Text variant="label" weight="semibold" className="underline">
-            Send melding
-          </Text>
-        </Pressable>
-      ) : null}
-    </View>
+    </Section>
   );
 }
 
@@ -564,18 +660,21 @@ export function MeetingMap({
         accessibilityRole="button"
         accessibilityLabel={`${label}. Åpne kartet`}
         onPress={() => setFull(true)}
-        pressedScale={0.99}
+        press="card"
         contentClassName="overflow-hidden rounded-lg border border-line bg-surfaceMuted"
         contentStyle={{ height: h }}
       >
         {uri ? (
-          <Image
-            source={{ uri }}
-            contentFit="cover"
-            cachePolicy="memory-disk"
-            style={StyleSheet.absoluteFill}
-            accessible={false}
-          />
+          <>
+            <Image
+              source={{ uri }}
+              contentFit="cover"
+              cachePolicy="memory-disk"
+              style={StyleSheet.absoluteFill}
+              accessible={false}
+            />
+            <MapCredit />
+          </>
         ) : (
           <View style={StyleSheet.absoluteFill} className="bg-surfaceMuted" />
         )}
@@ -600,7 +699,7 @@ export function MeetingMap({
         onShowOnMap={() => {
           setFull(false);
           // After the Overlay's exit, so no Modal is left over the map.
-          setTimeout(onShowOnMap, 250);
+          setTimeout(onShowOnMap, presentation.afterExit);
         }}
       />
     </>
@@ -617,9 +716,28 @@ function useStaticMap(
   const scheme = useScheme();
   const token = env.mapboxToken;
   const style = scheme === "dark" ? "dark-v11" : "light-v11";
+  // The image's own credit box is light grey on either style (hard to read
+  // on the dark map, walk 2026-12-25): `attribution=false` drops it and
+  // `MapCredit` draws the same credit in the theme. The wordmark stays.
   return token
-    ? `https://api.mapbox.com/styles/v1/mapbox/${style}/static/${coord[0]},${coord[1]},${zoom},0/${w}x${h}@2x?access_token=${token}`
+    ? `https://api.mapbox.com/styles/v1/mapbox/${style}/static/${coord[0]},${coord[1]},${zoom},0/${w}x${h}@2x?attribution=false&access_token=${token}`
     : null;
+}
+
+/** Mapbox's text credit over a static map (its terms ask for it whenever
+ *  the image's own is turned off). */
+function MapCredit({ bottom = 8 }: { bottom?: number }) {
+  return (
+    <View
+      pointerEvents="none"
+      className="absolute right-2 rounded-xs bg-surface/90 px-1"
+      style={{ bottom }}
+    >
+      <Text variant="caption" tone="muted">
+        © Mapbox © OpenStreetMap
+      </Text>
+    </View>
+  );
 }
 
 function MapPin({ label }: { label: string }) {
@@ -654,9 +772,7 @@ export function AddressRow({
   return (
     <View className={large ? "gap-3" : "flex-row items-start gap-3"}>
       <View className={large ? "gap-1" : "flex-1 gap-1"}>
-        <Text variant="label" weight="semibold">
-          {name}
-        </Text>
+        <Text variant="label">{name}</Text>
         <Text variant="caption" tone="muted" selectable>
           {address}
         </Text>
@@ -703,13 +819,16 @@ function MapFullScreen({
     >
       <View className="flex-1">
         {uri ? (
-          <Image
-            source={{ uri }}
-            contentFit="cover"
-            cachePolicy="memory-disk"
-            style={StyleSheet.absoluteFill}
-            accessible={false}
-          />
+          <>
+            <Image
+              source={{ uri }}
+              contentFit="cover"
+              cachePolicy="memory-disk"
+              style={StyleSheet.absoluteFill}
+              accessible={false}
+            />
+            <MapCredit bottom={insets.bottom + 4} />
+          </>
         ) : null}
         <View
           pointerEvents="none"
@@ -757,10 +876,13 @@ function MapFullScreen({
 export function ChatSection({
   chat,
   onNavigate,
+  size = "large",
 }: {
   /** The experience's or the place's chat (none: no section). */
   chat: MockChat | undefined;
   onNavigate: (href: Href) => void;
+  /** The page's section size (the group page: "medium"). */
+  size?: "medium" | "large";
 }) {
   const joined = useJoinedChats();
   const { isGuest } = useGuestMode();
@@ -779,15 +901,12 @@ export function ChatSection({
     onNavigate(`/chat/${chat.id}` as Href);
   };
   return (
-    <View className="gap-3">
-      <Text variant="h1" accessibilityRole="header">
-        Samtalen
-      </Text>
-      <View className="gap-3 rounded-md border border-line p-4">
+    <Section size={size} title="Samtalen">
+      <Card className="gap-3">
         <View className="flex-row items-center gap-3">
           <Avatar name={chat.name} icon="chatbubbles-outline" size="md" />
           <View className="flex-1">
-            <Text variant="label" weight="semibold" numberOfLines={1}>
+            <Text variant="label" numberOfLines={1}>
               {chat.name}
             </Text>
             <Text variant="caption" tone="muted">
@@ -801,27 +920,25 @@ export function ChatSection({
         </View>
         {last ? (
           <Text variant="label" weight="regular" numberOfLines={2}>
-            <Text variant="label" weight="semibold">
-              {`${last.author}: `}
-            </Text>
+            <Text variant="label">{`${last.author}: `}</Text>
             {last.text}
           </Text>
         ) : null}
         <Button
           label={member ? "Åpne samtalen" : "Bli med i samtalen"}
-          // Outlined once joined: a grey fill on the white card read as
-          // disabled (HIG review PHONE-23).
-          variant={member ? "outline" : "ink"}
-          rounded="full"
+          // Outlined, joined or not: the page's floating card holds its one
+          // primary («Bli med»; design audit 2026-12-25), and a grey fill on
+          // the white card read as disabled (HIG review PHONE-23).
+          variant="outline"
           onPress={open}
         />
-      </View>
+      </Card>
       <SignInPrompt
         visible={prompt}
         onClose={() => setPrompt(false)}
         action="bli med i samtalen"
       />
-    </View>
+    </Section>
   );
 }
 
@@ -924,14 +1041,12 @@ export function ThingsToKnowSection({ exp }: { exp: MockExperience }) {
 }
 
 /** "Ting å vite": rows, each opening a short sheet when it has more to say
- *  (experiences and places). */
+ *  (experiences and places). Its text is the page's fact rows' (InfoRow:
+ *  label medium over label muted; design audit 2026-12-25). */
 export function KnowSection({ items }: { items: Know[] }) {
   const [open, setOpen] = useState<Know | null>(null);
   return (
-    <View>
-      <Text variant="h1" accessibilityRole="header">
-        Ting å vite
-      </Text>
+    <Section size="large" title="Ting å vite" rows>
       {items.map((k) =>
         k.more ? (
           <Pressable
@@ -939,15 +1054,20 @@ export function KnowSection({ items }: { items: Know[] }) {
             accessibilityRole="button"
             accessibilityLabel={`${k.title}, ${k.summary}`}
             onPress={() => setOpen(k)}
-            pressedScale={0.99}
+            press="card"
             contentClassName="flex-row items-center gap-4 py-3"
           >
             <Icon name={k.icon} size="xl" tone="ink" />
             <View className="flex-1 gap-1">
-              <Text variant="body" weight="medium">
+              <Text variant="label" weight="medium">
                 {k.title}
               </Text>
-              <Text variant="body" tone="muted" numberOfLines={2}>
+              <Text
+                variant="label"
+                weight="regular"
+                tone="muted"
+                numberOfLines={2}
+              >
                 {k.summary}
               </Text>
             </View>
@@ -962,10 +1082,10 @@ export function KnowSection({ items }: { items: Know[] }) {
           >
             <Icon name={k.icon} size="xl" tone="ink" />
             <View className="flex-1 gap-1">
-              <Text variant="body" weight="medium">
+              <Text variant="label" weight="medium">
                 {k.title}
               </Text>
-              <Text variant="body" tone="muted">
+              <Text variant="label" weight="regular" tone="muted">
                 {k.summary}
               </Text>
             </View>
@@ -988,6 +1108,6 @@ export function KnowSection({ items }: { items: Know[] }) {
           ))}
         </View>
       </Sheet>
-    </View>
+    </Section>
   );
 }

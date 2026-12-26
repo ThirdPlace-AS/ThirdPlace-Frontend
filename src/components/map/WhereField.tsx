@@ -3,10 +3,13 @@ import { TextInput, View } from "react-native";
 import { createStore, useStore } from "zustand";
 
 import {
-  ICON_SLOP,
   Icon,
-  Text,
+  ICON_SLOP,
+  IconDisc,
   Pressable as UIPressable,
+  Section,
+  Text,
+  useCursorColors,
 } from "@/components/ui";
 import { areasByRegion } from "@/fixtures";
 import { useTextScale } from "@/lib/a11yPrefs";
@@ -60,9 +63,9 @@ const AreaRow = memo(function AreaRow({
       onPress={() => onChoose(name)}
       contentClassName="flex-row items-center gap-3 py-3"
     >
-      <View className="h-11 w-11 items-center justify-center rounded-sm bg-surfaceMuted">
+      <IconDisc size="md" square>
         <Icon name="location-outline" size="md" tone="ink" />
-      </View>
+      </IconDisc>
       <Text
         variant="body"
         weight={selected ? "semibold" : "regular"}
@@ -70,23 +73,10 @@ const AreaRow = memo(function AreaRow({
       >
         {name}
       </Text>
-      {selected ? <Icon name="checkmark" size="md" tone="ember" /> : null}
+      {selected ? <Icon name="checkmark" size="md" tone="ink" /> : null}
     </UIPressable>
   );
 });
-
-function Heading({ children }: { children: string }) {
-  return (
-    <Text
-      variant="micro"
-      weight="semibold"
-      tone="muted"
-      accessibilityRole="header"
-    >
-      {children}
-    </Text>
-  );
-}
 
 export function WhereField({
   value,
@@ -95,6 +85,8 @@ export function WhereField({
   value: string | null;
   onSelect: (area: string | null) => void;
 }) {
+  // Ink caret and selection, as every field (walk 3 2026-12-25).
+  const cursor = useCursorColors();
   const colors = useThemeColors();
   const scale = useTextScale();
   const [text, setText] = useState("");
@@ -116,12 +108,19 @@ export function WhereField({
       <View className="min-h-14 flex-row items-center gap-3 rounded-md border border-edge bg-surface px-4">
         <Icon name="search" size="md" tone="muted" />
         <TextInput
+          {...cursor}
           value={text}
           onChangeText={setText}
           placeholder="Søk etter område eller kommune"
           placeholderTextColor={colors.muted}
           accessibilityLabel="Søk etter område eller kommune"
           returnKeyType="search"
+          // The return key picks the first suggestion (controls review
+          // 2026-12-24 item 41); with none it does nothing.
+          onSubmitEditing={() => {
+            const first = q ? matches[0] : undefined;
+            if (first) choose(first.name);
+          }}
           autoCorrect={false}
           className="flex-1 py-3 text-ink"
           style={{ fontSize: 16 * scale, fontFamily: fontFamilyFor("regular") }}
@@ -144,36 +143,30 @@ export function WhereField({
       </View>
 
       {!q && recent.length > 0 ? (
-        <View className="gap-1">
-          <Heading>Nylige steder</Heading>
-          <View>
-            {recent.map((name) => (
-              <AreaRow
-                key={`recent-${name}`}
-                name={name}
-                selected={value === name}
-                onChoose={choose}
-              />
-            ))}
-          </View>
-        </View>
+        <Section title="Nylige steder" rows>
+          {recent.map((name) => (
+            <AreaRow
+              key={`recent-${name}`}
+              name={name}
+              selected={value === name}
+              onChoose={choose}
+            />
+          ))}
+        </Section>
       ) : null}
 
       {q ? (
         matches.length > 0 ? (
-          <View className="gap-1">
-            <Heading>Foreslåtte steder</Heading>
-            <View>
-              {matches.map((a) => (
-                <AreaRow
-                  key={a.name}
-                  name={a.name}
-                  selected={value === a.name}
-                  onChoose={choose}
-                />
-              ))}
-            </View>
-          </View>
+          <Section title="Foreslåtte steder" rows>
+            {matches.map((a) => (
+              <AreaRow
+                key={a.name}
+                name={a.name}
+                selected={value === a.name}
+                onChoose={choose}
+              />
+            ))}
+          </Section>
         ) : (
           <Text
             variant="body"
@@ -186,19 +179,16 @@ export function WhereField({
         )
       ) : (
         groups.map(({ region, areas }) => (
-          <View key={region} className="gap-1">
-            <Heading>{region}</Heading>
-            <View>
-              {areas.map((a) => (
-                <AreaRow
-                  key={a.name}
-                  name={a.name}
-                  selected={value === a.name}
-                  onChoose={choose}
-                />
-              ))}
-            </View>
-          </View>
+          <Section key={region} title={region} rows>
+            {areas.map((a) => (
+              <AreaRow
+                key={a.name}
+                name={a.name}
+                selected={value === a.name}
+                onChoose={choose}
+              />
+            ))}
+          </Section>
         ))
       )}
     </View>

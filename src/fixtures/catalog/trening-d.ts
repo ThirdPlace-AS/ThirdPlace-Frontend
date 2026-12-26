@@ -167,7 +167,7 @@ export const TRENING_D: InterestSeed[] = [
     opplevelse: {
       title: "Basket for voksne nybegynnere",
       hostId: "u36",
-      when: "Tir 19:00",
+      when: "Tir 19.00",
       repeat: "Ukentlig",
       venue: "organisasjon",
       capacity: 16,
@@ -238,7 +238,7 @@ export const TRENING_D: InterestSeed[] = [
     arrangement: {
       title: "3x3-dagen på Bekkestua",
       hostId: "u36",
-      when: "Lør 12:00",
+      when: "Lør 12.00",
       days: 1,
       venue: "bedrift",
       organizer: "organisasjon",
@@ -259,22 +259,22 @@ export const TRENING_D: InterestSeed[] = [
       photos: ["basket-1", "basket-3"],
       steps: [
         [
-          "Lør 12:00 · Lag på stedet",
+          "Lør 12.00 · Lag på stedet",
           "Nora setter sammen lag på tre, med en blanding av erfarne og nye.",
           "basket-3",
         ],
         [
-          "Lør 12:30 · Gruppespill",
+          "Lør 12.30 · Gruppespill",
           "Korte kamper på begge banene.",
           "basket-4",
         ],
         [
-          "Lør 15:00 · Sluttspill",
+          "Lør 15.00 · Sluttspill",
           "De beste lagene møtes, og resten spiller videre på den andre banen.",
           "basket-1",
         ],
         [
-          "Lør 16:30 · Avslutning",
+          "Lør 16.30 · Avslutning",
           "Frukt, kaffe og en siste kamp for dem som vil.",
           "basket-5",
         ],
@@ -486,7 +486,7 @@ export const TRENING_D: InterestSeed[] = [
     opplevelse: {
       title: "Sandvolleyball for nybegynnere",
       hostId: "u37",
-      when: "Ons 18:00",
+      when: "Ons 18.00",
       repeat: "Ukentlig",
       venue: "bedrift",
       capacity: 12,
@@ -564,7 +564,7 @@ export const TRENING_D: InterestSeed[] = [
     arrangement: {
       title: "Mikscupen i Vestby",
       hostId: "u37",
-      when: "Søn 11:00",
+      when: "Søn 11.00",
       days: 1,
       venue: "bedrift",
       organizer: "organisasjon",
@@ -585,22 +585,22 @@ export const TRENING_D: InterestSeed[] = [
       photos: ["volleyball-5", "volleyball-3"],
       steps: [
         [
-          "Søn 11:00 · Lagtrekning",
+          "Søn 11.00 · Lagtrekning",
           "Navnene trekkes, og lagene får en bane hver.",
           "volleyball-4",
         ],
         [
-          "Søn 11:30 · Første runde",
+          "Søn 11.30 · Første runde",
           "Korte kamper på alle tre banene.",
           "volleyball-3",
         ],
         [
-          "Søn 13:30 · Lunsj",
+          "Søn 13.30 · Lunsj",
           "Lunsj ved kiosken og nye lagoppsett.",
           "volleyball-1",
         ],
         [
-          "Søn 14:30 · Finale",
+          "Søn 14.30 · Finale",
           "De to beste lagene spiller finale, resten spiller vennskapskamper.",
           "volleyball-5",
         ],
@@ -802,7 +802,7 @@ export const TRENING_D: InterestSeed[] = [
     opplevelse: {
       title: "Bordtennis for nybegynnere",
       hostId: "u38",
-      when: "Ons 18:30",
+      when: "Ons 18.30",
       repeat: "Ukentlig",
       venue: "organisasjon",
       capacity: 12,
@@ -872,7 +872,7 @@ export const TRENING_D: InterestSeed[] = [
     arrangement: {
       title: "Bordtennisdagen på Bjørkelangen",
       hostId: "u38",
-      when: "Lør 10:00",
+      when: "Lør 10.00",
       days: 1,
       venue: "organisasjon",
       organizer: "organisasjon",
@@ -891,22 +891,22 @@ export const TRENING_D: InterestSeed[] = [
       photos: ["bordtennis-1", "bordtennis-5"],
       steps: [
         [
-          "Lør 10:00 · Åpen sal",
+          "Lør 10.00 · Åpen sal",
           "Alle bordene er klare, med en fra klubben ved hvert av dem.",
           "bordtennis-1",
         ],
         [
-          "Lør 12:00 · Vafler",
+          "Lør 12.00 · Vafler",
           "Klubben steker vafler og koker kaffe.",
           "bordtennis-5",
         ],
         [
-          "Lør 13:00 · Turnering",
+          "Lør 13.00 · Turnering",
           "En liten turnering for dem som vil, med puljer etter nivå.",
           "bordtennis-1",
         ],
         [
-          "Lør 15:00 · Fritt spill",
+          "Lør 15.00 · Fritt spill",
           "Bordene står klare til vi rydder.",
           "bordtennis-3",
         ],

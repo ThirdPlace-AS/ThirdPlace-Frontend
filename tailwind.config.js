@@ -4,6 +4,7 @@ const {
   shadcnColors,
   radius,
   spacing,
+  touchTarget,
   fontSize,
   fontFamily,
 } = require("./src/theme/tokens.js");
@@ -38,6 +39,12 @@ module.exports = {
       gap: layoutSpacing,
       space: layoutSpacing,
       inset: layoutSpacing,
+      // The touch target in real px (h-target, min-h-target, w-target …):
+      // the numeric h-/w- steps use the 14 px rem (h-11 = 38.5 px).
+      height: { target: `${touchTarget}px` },
+      width: { target: `${touchTarget}px` },
+      minHeight: { target: `${touchTarget}px` },
+      minWidth: { target: `${touchTarget}px` },
       // Named type scale (text-display … text-micro); Tailwind's defaults stay.
       fontSize,
     },

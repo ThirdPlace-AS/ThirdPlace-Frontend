@@ -152,7 +152,7 @@ export const MAT_B: InterestSeed[] = [
     opplevelse: {
       title: "Brygg ditt første øl",
       hostId: "u14",
-      when: "Tir 18:30",
+      when: "Tir 18.30",
       repeat: "Ukentlig",
       venue: "organisasjon",
       capacity: 8,
@@ -229,7 +229,7 @@ export const MAT_B: InterestSeed[] = [
     arrangement: {
       title: "Ølfestivalen på Torvet",
       hostId: "u14",
-      when: "Fre 16:00",
+      when: "Fre 16.00",
       days: 2,
       venue: "byrom",
       organizer: "bedrift",
@@ -249,22 +249,22 @@ export const MAT_B: InterestSeed[] = [
       photos: ["ol-7", "ol-5"],
       steps: [
         [
-          "Fre 16:00 · Åpning",
+          "Fre 16.00 · Åpning",
           "Bryggeriene tapper de første glassene.",
           "ol-5",
         ],
         [
-          "Fre 18:00 · Smakebrett",
+          "Fre 18.00 · Smakebrett",
           "Fem små øl fra fem bryggerier, med bryggerne til stede.",
           "ol-4",
         ],
         [
-          "Lør 16:00 · Hjemmebryggerne",
+          "Lør 16.00 · Hjemmebryggerne",
           "Hjemmebryggerlaget fra Jessheim viser fram egne øl.",
           "ol-3",
         ],
         [
-          "Lør 19:00 · Avslutning",
+          "Lør 19.00 · Avslutning",
           "Vi kårer helgens favoritt under trærne på torget.",
           "ol-7",
         ],
@@ -468,7 +468,7 @@ export const MAT_B: InterestSeed[] = [
     opplevelse: {
       title: "Plantemat for nybegynnere",
       hostId: "u15",
-      when: "Man 18:00",
+      when: "Man 18.00",
       repeat: "Ukentlig",
       venue: "bedrift",
       capacity: 10,
@@ -542,7 +542,7 @@ export const MAT_B: InterestSeed[] = [
     arrangement: {
       title: "Plantedagen i Vestby",
       hostId: "u15",
-      when: "Lør 11:00",
+      when: "Lør 11.00",
       days: 1,
       venue: "organisasjon",
       organizer: "organisasjon",
@@ -561,22 +561,22 @@ export const MAT_B: InterestSeed[] = [
       photos: ["vegansk-5", "vegansk-4"],
       steps: [
         [
-          "11:00 · Markedet åpner",
+          "11.00 · Markedet åpner",
           "Bønder fra Vestby og Ås selger grønnsaker.",
           "vegansk-5",
         ],
         [
-          "12:00 · Felles lunsj",
+          "12.00 · Felles lunsj",
           "Medlemmene setter fram retter på langbordet.",
           "vegansk-4",
         ],
         [
-          "13:30 · Kurs i plantemat",
+          "13.30 · Kurs i plantemat",
           "Nadia lager tre retter du kan lage hjemme.",
           "vegansk-3",
         ],
         [
-          "15:00 · Kaker",
+          "15.00 · Kaker",
           "Vi avslutter med plantebaserte kaker og kaffe.",
           "vegansk-2",
         ],
@@ -770,7 +770,7 @@ export const MAT_B: InterestSeed[] = [
     opplevelse: {
       title: "Gårdsbesøk med smaking",
       hostId: "u16",
-      when: "Lør 12:00",
+      when: "Lør 12.00",
       repeat: "Ukentlig",
       venue: "bedrift",
       capacity: 15,
@@ -841,7 +841,7 @@ export const MAT_B: InterestSeed[] = [
     arrangement: {
       title: "Gårdsdagen på Gjerdrum",
       hostId: "u16",
-      when: "Søn 11:00",
+      when: "Søn 11.00",
       days: 1,
       venue: "organisasjon",
       organizer: "organisasjon",
@@ -860,22 +860,22 @@ export const MAT_B: InterestSeed[] = [
       photos: ["kortreist-5", "kortreist-6"],
       steps: [
         [
-          "11:00 · Åpen åker",
+          "11.00 · Åpen åker",
           "Medlemmene viser rundt og forteller hva som vokser.",
           "kortreist-6",
         ],
         [
-          "12:00 · Rundt på gården",
+          "12.00 · Rundt på gården",
           "Medlemmene viser åkeren, redskapene og lageret.",
           "kortreist-3",
         ],
         [
-          "13:30 · Gårdsmarked",
+          "13.30 · Gårdsmarked",
           "Bønder fra nabolaget selger egg, honning og brød.",
           "kortreist-5",
         ],
         [
-          "15:00 · Felles suppe",
+          "15.00 · Felles suppe",
           "Vi spiser suppe laget av dagens avling.",
           "kortreist-2",
         ],

@@ -1,19 +1,26 @@
-import { type ReactNode, useMemo, useState } from "react";
-import { Pressable, View, type ImageSourcePropType } from "react-native";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { ScrollView, View } from "react-native";
 
 import {
+  cardClass,
+  Card,
   Chip,
   Field,
   Icon,
   IconButton,
   type IconName,
+  Loader,
+  LoadingImage,
   Pressable as UIPressable,
+  RadioMark,
   SearchBar,
   Sheet,
+  Skeleton,
+  SortableList,
   StepContent,
   Text,
-  LoadingImage,
 } from "@/components/ui";
+import { useLoadPhase } from "@/hooks/useLoadPhase";
 import { myGroups } from "@/lib/groupMembership";
 import { PinPreview } from "@/components/map/PinPreview";
 import { AreaChips } from "@/components/pickers/AreaChips";
@@ -21,9 +28,11 @@ import { InterestPicker } from "@/components/pickers/InterestPicker";
 import { AREAS, areaNameLabel } from "@/fixtures";
 import { durationMinutes } from "@/fixtures/created";
 
-import { MoreOptions } from "./controls";
+import { MoreOptions, PickedFrame } from "./controls";
 import { formatDate, MONTHS, WEEKDAYS } from "./wizardData";
+import { showClock } from "@/lib/dates";
 
+import type { PhotoSource } from "@/fixtures/photoSource";
 // The picked spot as a pin on a drawn map tile, with its address or area.
 export function WherePreview({
   name,
@@ -39,7 +48,7 @@ export function WherePreview({
       <PinPreview name={name} category={category} />
       <View className="flex-row items-center gap-2">
         <Icon name="location" size="sm" tone="ink" />
-        <Text variant="label" className="flex-1">
+        <Text variant="label" weight="medium" className="flex-1">
           {line}
         </Text>
       </View>
@@ -70,15 +79,14 @@ export function AreaField({
     setQuery("");
   };
   return (
-    <View className="gap-2">
-      <Text variant="label">{label}</Text>
+    <Field label={label}>
       <UIPressable
         accessibilityRole="button"
         accessibilityLabel={`Område, ${area ? areaNameLabel(area) : "ikke valgt"}`}
         accessibilityHint="Åpner Velg område"
         onPress={() => setOpen(true)}
-        pressedScale={0.99}
-        contentClassName="flex-row items-center gap-3 rounded-md border border-line bg-surface px-4 py-3"
+        press="card"
+        contentClassName={`${cardClass} flex-row items-center gap-3 px-4 py-3`}
       >
         <Icon name="map-outline" size="md" tone="muted" />
         <Text variant="body" tone={area ? "ink" : "muted"} className="flex-1">
@@ -86,9 +94,12 @@ export function AreaField({
         </Text>
         <Icon name="chevron-forward" size="md" tone="muted" />
       </UIPressable>
-      <Sheet visible={open} onClose={close} title="Velg område">
-        <View className="gap-4">
+      {/* The long-picker template (sheets review 2026-12-24): tall, the
+          search pinned, the areas scrolling under it. */}
+      <Sheet visible={open} onClose={close} title="Velg område" fullHeight>
+        <View className="flex-1 gap-3">
           <SearchBar
+            size="sm"
             autoCapitalize="none"
             placeholder="Søk etter område"
             accessibilityLabel="Søk etter område"
@@ -96,80 +107,93 @@ export function AreaField({
             onChangeText={setQuery}
             maxLength={40}
           />
-          <AreaChips
-            value={area}
-            query={query}
-            hitsLabel="Treff"
-            onChange={(a) => {
-              onChange(a.name);
-              close();
-            }}
-          />
+          <ScrollView
+            className="flex-1"
+            contentContainerClassName="pb-4"
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
+          >
+            <AreaChips
+              value={area}
+              query={query}
+              hitsLabel="Treff"
+              onChange={(a) => {
+                onChange(a.name);
+                close();
+              }}
+            />
+          </ScrollView>
         </View>
       </Sheet>
-    </View>
+    </Field>
   );
 }
 
-// The picked photos in their order, with up and down (Add review
-// 2026-12-15: the order was the order of taps, so changing the main photo
-// meant unpicking them all). The first is the main photo.
-export function PhotoOrder({
+// The picked photos in their order (Add review 2026-12-15: the order was
+// the order of taps). Controls review 2026-12-24, item 71: dragged by the handle
+// like Festet chats (SortableList; a screen reader gets Flytt opp / ned),
+// with «Gjør til hovedbilde» and «Fjern» on each row. The first is the
+// main photo and says so. Generic over what a photo is: the wizard's
+// photo numbers, Ny listing's file uris.
+export function PhotoOrder<T extends string | number>({
   photos,
   sourceOf,
   onChange,
+  label = "Rekkefølge",
 }: {
-  photos: number[];
-  sourceOf: (i: number) => ImageSourcePropType;
-  onChange: (photos: number[]) => void;
+  photos: readonly T[];
+  sourceOf: (p: T) => PhotoSource;
+  onChange: (photos: T[]) => void;
+  label?: string;
 }) {
-  const move = (from: number, to: number) => {
-    const next = [...photos];
-    [next[from], next[to]] = [next[to]!, next[from]!];
-    onChange(next);
+  const nameOf = (p: T) => {
+    const pos = photos.indexOf(p);
+    return pos === 0 ? "hovedbildet" : `bilde ${pos + 1}`;
   };
   return (
-    <Field label="Rekkefølge">
-      <View className="gap-2">
-        {photos.map((i, pos) => {
-          const name = pos === 0 ? "Hovedbilde" : `Bilde ${pos + 1}`;
+    <Field label={label}>
+      <SortableList
+        data={photos}
+        keyOf={(p) => String(p)}
+        nameOf={nameOf}
+        onReorder={onChange}
+        renderItem={(p) => {
+          const pos = photos.indexOf(p);
           return (
-            <View key={i} className="flex-row items-center gap-3">
+            <View className="flex-row items-center gap-3">
               <LoadingImage
-                source={sourceOf(i)}
+                source={sourceOf(p)}
                 thumb
                 contentFit="cover"
                 style={{ width: 56, height: 56, borderRadius: 8 }}
               />
               <Text
                 variant="label"
-                weight={pos === 0 ? "semibold" : undefined}
+                weight={pos === 0 ? undefined : "regular"}
                 className="flex-1"
               >
-                {name}
+                {pos === 0 ? "Hovedbilde" : `Bilde ${pos + 1}`}
               </Text>
+              {pos > 0 ? (
+                <IconButton
+                  icon="star-outline"
+                  label={`Gjør bilde ${pos + 1} til hovedbilde`}
+                  size="sm"
+                  onPress={() =>
+                    onChange([p, ...photos.filter((x) => x !== p)])
+                  }
+                />
+              ) : null}
               <IconButton
-                icon="arrow-up"
-                label={
-                  pos === 1
-                    ? "Gjør til hovedbilde"
-                    : `Flytt ${name.toLowerCase()} opp`
-                }
+                icon="close"
+                label={`Fjern ${nameOf(p)}`}
                 size="sm"
-                disabled={pos === 0}
-                onPress={() => move(pos, pos - 1)}
-              />
-              <IconButton
-                icon="arrow-down"
-                label={`Flytt ${name.toLowerCase()} ned`}
-                size="sm"
-                disabled={pos === photos.length - 1}
-                onPress={() => move(pos, pos + 1)}
+                onPress={() => onChange(photos.filter((x) => x !== p))}
               />
             </View>
           );
-        })}
-      </View>
+        }}
+      />
     </Field>
   );
 }
@@ -192,6 +216,55 @@ export function FullStep({
     </StepContent>
   );
 }
+
+// The Gruppe step's interests (design audit 2026-12-25, walk 3): the step's
+// title and a skeleton paint at once and the picker's 84 chips mount on the
+// frame after, so the page no longer stays blank for seconds on first entry
+// while they render. The skeleton's pulse runs on the UI thread, so it keeps
+// moving while the chips mount; past 2 s the loader takes its place (the
+// loading rule, useLoadPhase).
+export function StepInterestPicker({
+  value,
+  onToggle,
+}: {
+  value: readonly string[];
+  onToggle: (label: string) => void;
+}) {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    // Two frames: the first commits the title and skeleton, the second runs
+    // after they have painted.
+    let second = 0;
+    const first = requestAnimationFrame(() => {
+      second = requestAnimationFrame(() => setReady(true));
+    });
+    return () => {
+      cancelAnimationFrame(first);
+      cancelAnimationFrame(second);
+    };
+  }, []);
+  const phase = useLoadPhase(!ready);
+  if (ready) return <InterestPicker value={value} onToggle={onToggle} />;
+  if (phase === "loader") return <Loader label="Laster interesser" />;
+  return (
+    <View
+      accessible
+      accessibilityLabel="Laster interesser"
+      accessibilityState={{ busy: true }}
+      className="gap-4"
+    >
+      <Skeleton height={48} rounded="full" />
+      <Skeleton height={16} width="30%" />
+      <View className="flex-row flex-wrap gap-2">
+        {SKELETON_CHIPS.map((w, i) => (
+          <Skeleton key={i} height={40} width={w} rounded="full" />
+        ))}
+      </View>
+    </View>
+  );
+}
+// Chip-like widths for the skeleton rows (the interests' labels vary).
+const SKELETON_CHIPS = [72, 64, 84, 96, 92, 104, 88, 56, 68, 80, 112, 76];
 
 // The group an experience belongs to (user 2026-12-17: the page's Gruppe
 // row). Only the viewer's own groups, and only when there is one; the same
@@ -238,21 +311,20 @@ export function InterestField({
 }) {
   const [open, setOpen] = useState(false);
   return (
-    <View className="gap-2">
-      <Text variant="label">Interesse (valgfritt)</Text>
+    <Field label="Interesse (valgfritt)">
       <UIPressable
         accessibilityRole="button"
         accessibilityLabel={`Interesse, ${value ?? "ikke valgt"}`}
         accessibilityHint="Åpner Velg interesse"
         onPress={() => setOpen(true)}
-        pressedScale={0.99}
-        contentClassName="flex-row items-center gap-3 rounded-md border border-line bg-surface px-4 py-3"
+        press="card"
+        contentClassName={`${cardClass} flex-row items-center gap-3 px-4 py-3`}
       >
         <Icon name="heart-outline" size="md" tone="muted" />
         <Text variant="body" tone={value ? "ink" : "muted"} className="flex-1">
           {value ?? "Velg en interesse"}
         </Text>
-        <Icon name="chevron-down" size="md" tone="muted" />
+        <Icon name="chevron-forward" size="md" tone="muted" />
       </UIPressable>
       <Text variant="caption" tone="muted">
         Hjelper folk med samme interesse å finne den.
@@ -261,8 +333,10 @@ export function InterestField({
         visible={open}
         onClose={() => setOpen(false)}
         title="Velg interesse"
+        fullHeight
       >
         <InterestPicker
+          fill
           value={value ? [value] : []}
           onToggle={(l) => {
             onChange(l === value ? null : l);
@@ -270,7 +344,7 @@ export function InterestField({
           }}
         />
       </Sheet>
-    </View>
+    </Field>
   );
 }
 
@@ -298,11 +372,12 @@ export function SelectRow({
   onPress: () => void;
 }) {
   return (
-    <Pressable
+    <UIPressable
       accessibilityRole="radio"
       accessibilityState={{ checked: selected }}
       onPress={onPress}
-      className={`flex-row items-center gap-3 rounded-md border bg-surface p-4 ${
+      press="card"
+      contentClassName={`flex-row items-center gap-3 rounded-md border bg-surface p-4 ${
         selected ? "border-ink" : "border-line"
       }`}
     >
@@ -315,12 +390,9 @@ export function SelectRow({
           {hint}
         </Text>
       </View>
-      <View
-        className={`h-5 w-5 rounded-full border-2 ${
-          selected ? "border-ink bg-ink" : "border-edge"
-        }`}
-      />
-    </Pressable>
+      <RadioMark checked={selected} />
+      <PickedFrame on={selected} />
+    </UIPressable>
   );
 }
 
@@ -344,7 +416,11 @@ export function QuickDate({
           : i === 1
             ? "I morgen"
             : `${WEEKDAYS[d.getDay()]!.slice(0, 3)} ${d.getDate()}.`;
-      return { iso, label };
+      // Read whole: TalkBack said «Lør 26.» (walk 0996). Today and tomorrow
+      // name their date too.
+      const full = `${WEEKDAYS[d.getDay()]} ${d.getDate()}. ${MONTHS[d.getMonth()]}`;
+      const spoken = i < 2 ? `${label}, ${full.toLocaleLowerCase("nb")}` : full;
+      return { iso, label, spoken };
     });
   }, []);
   const inWeek = !!value && days.some((d) => d.iso === value);
@@ -357,6 +433,7 @@ export function QuickDate({
             key={d.iso}
             role="radio"
             label={d.label}
+            accessibilityLabel={d.spoken}
             selected={!other && value === d.iso}
             onPress={() => {
               setOther(false);
@@ -406,16 +483,14 @@ function WhenDate({
       accessibilityLabel={`Dato, ${formatDate(value)}`}
       accessibilityHint="Åpner kalenderen"
       onPress={() => setOpen(true)}
-      pressedScale={0.99}
-      contentClassName="flex-row items-center gap-3 rounded-md border border-line bg-surface p-4"
+      press="card"
+      contentClassName={`${cardClass} flex-row items-center gap-3 p-4`}
     >
       <Icon name="calendar-outline" size="md" tone="ink" />
       <Text variant="body" weight="semibold" className="flex-1">
         {formatDate(value)}
       </Text>
-      <Text variant="label" weight="semibold" className="underline">
-        Endre
-      </Text>
+      <Text variant="label">Endre</Text>
     </UIPressable>
   );
 }
@@ -426,10 +501,10 @@ export function whenSummary(date: string, start: string, duration: string) {
   const [h, m] = start.split(":").map(Number);
   const mins = durationMinutes(duration);
   if (duration === "Hele dagen" || h === undefined || m === undefined)
-    return `${formatDate(date)} · ${start}`;
+    return `${formatDate(date)} · ${showClock(start)}`;
   const end = (((h * 60 + m + mins) % 1440) + 1440) % 1440;
   const pad = (n: number) => String(n).padStart(2, "0");
-  return `${formatDate(date)} · ${start}–${pad(Math.floor(end / 60))}:${pad(end % 60)}`;
+  return `${formatDate(date)} · ${showClock(start)}–${pad(Math.floor(end / 60))}.${pad(end % 60)}`;
 }
 
 // Single-month date picker (PDF p11: "‹ Juli 2026 ›" grid, selected day = ink
@@ -467,7 +542,7 @@ function MonthPicker({
     });
   const label = `${MONTHS[cursor.m]} ${cursor.y}`;
   return (
-    <View className="gap-2 rounded-md border border-line bg-surface p-3">
+    <Card className="gap-2" padding="compact">
       <View className="flex-row items-center justify-between">
         <IconButton
           icon="chevron-back"
@@ -476,7 +551,7 @@ function MonthPicker({
           disabled={atStart}
           onPress={() => shift(-1)}
         />
-        <Text variant="label" weight="semibold" className="capitalize">
+        <Text variant="label" className="capitalize">
           {label}
         </Text>
         <IconButton
@@ -547,7 +622,7 @@ function MonthPicker({
           Velg en dato fra i dag og fremover.
         </Text>
       ) : null}
-    </View>
+    </Card>
   );
 }
 

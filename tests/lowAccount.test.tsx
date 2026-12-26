@@ -78,11 +78,15 @@ describe("Kontoinformasjon (ACCOUNT-02, ACCOUNT-03)", () => {
 });
 
 describe("Endre passord (ACCOUNT-32)", () => {
-  it("names the missing current password once a new one is typed", () => {
+  // Controls review 2026-12-24, item 101: the button always takes the tap
+  // and names what is missing under its field, as Lag nytt passord does.
+  it("names the missing current password when the button is pressed", () => {
     render(<ChangePasswordScreen />, { wrapper });
     const line = "Skriv inn passordet du har nå.";
     expect(screen.queryByText(line)).toBeNull();
-    fireEvent.changeText(screen.getByPlaceholderText("Minst 8 tegn"), "abc");
+    fireEvent.changeText(screen.getByLabelText("Nytt passord"), "abc");
+    expect(screen.queryByText(line)).toBeNull();
+    fireEvent.press(screen.getByText("Lagre nytt passord"));
     expect(screen.getByText(line)).toBeTruthy();
     fireEvent.changeText(screen.getByLabelText("Nåværende passord"), "x");
     expect(screen.queryByText(line)).toBeNull();

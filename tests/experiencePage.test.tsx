@@ -26,6 +26,7 @@ import {
   hostPerson,
   moreExperiences,
 } from "@/components/experience/experienceMeta";
+import { experienceKindLabel } from "@/components/map/services/itemType";
 import { PageScrollContext } from "@/components/pageScroll";
 import { interestById } from "@/fixtures/catalog/interests";
 import {
@@ -47,6 +48,7 @@ import {
   experienceById,
   experiences,
   experiencesHostedBy,
+  people,
   placeById,
   ratingOf,
   reviewsForExperience,
@@ -56,6 +58,15 @@ import { createExperience, resetCreated } from "@/fixtures/created";
 import { shortSessionLabel } from "@/lib/dates";
 import { formatRating } from "@/lib/format";
 import { resetJoinedChats } from "@/lib/joinedChats";
+
+// e1 is in the demo account's plans, and the page follows those plans
+// (0967). These tests start from an account that has not joined it yet.
+jest.mock("@/lib/newAccount", () => {
+  const real =
+    jest.requireActual<typeof import("@/lib/newAccount")>("@/lib/newAccount");
+  const viewer = () => ({ ...real.viewer(), plans: [] });
+  return { ...real, viewer, useViewer: viewer };
+});
 
 const METRICS = {
   frame: { x: 0, y: 0, width: 360, height: 640 },
@@ -97,7 +108,7 @@ describe("ExperiencePage", () => {
       languageLabel(e1),
       "Hva er inkludert",
       includedLabel(e1),
-      "Siste anmeldelse",
+      // Seats at the next time, as the join card counts them (item 15).
       `${e1.going} av ${e1.capacity} plasser tatt`,
       "Se deltakere",
       "Morgenkaffe-gjengen",
@@ -111,6 +122,9 @@ describe("ExperiencePage", () => {
       expect(screen.getAllByText(text).length).toBeGreaterThan(0);
     }
     expect(screen.getByText(/^Vert: /)).toBeTruthy();
+    // The rail shows the reviews; no «Siste anmeldelse» row repeats one
+    // (controls review 2026-12-24, item 50).
+    expect(screen.queryByText("Siste anmeldelse")).toBeNull();
     // Review 2026-11-18 C2 (#5): no check-in entry without a GPS check.
     expect(screen.queryByText("Sjekk inn når du er der")).toBeNull();
     // Section title "★ 4,7 · 3 vurderinger".
@@ -131,6 +145,15 @@ describe("ExperiencePage", () => {
     // Each chip once, even when a tag is also a vibe.
     const chips = experienceChips(e1);
     expect(new Set(chips.map((c) => c.toLowerCase())).size).toBe(chips.length);
+  });
+
+  it("an invite names who sent it at the top (walk 4, 2026-12-25)", () => {
+    const friend = people[0]!;
+    renderPage({ invitedBy: friend.id });
+    expect(screen.getByLabelText(`${friend.name} inviterte deg`)).toBeTruthy();
+    screen.unmount();
+    renderPage();
+    expect(screen.queryByText(/inviterte deg/)).toBeNull();
   });
 
   it("opens sub-views and pages", () => {
@@ -169,14 +192,9 @@ describe("ExperiencePage", () => {
     jest.useFakeTimers();
     try {
       const onShowOnMap = jest.fn();
-      render(
-        <MeetingSection
-          exp={e1}
-          hostName="Maria Movik"
-          onShowOnMap={onShowOnMap}
-        />,
-        { wrapper },
-      );
+      render(<MeetingSection exp={e1} onShowOnMap={onShowOnMap} />, {
+        wrapper,
+      });
       fireEvent.press(screen.getByRole("button", { name: /Åpne kartet/ }));
       expect(onShowOnMap).not.toHaveBeenCalled();
       expect(screen.getByRole("button", { name: "Lukk" })).toBeTruthy();
@@ -200,7 +218,7 @@ describe("ExperiencePage", () => {
     fireEvent.press(
       screen.getByRole("button", {
         // The card reads its title, kind, length, price and rating.
-        name: new RegExp(`^${other.title}, ${other.category}, `),
+        name: new RegExp(`^${other.title}, ${experienceKindLabel(other)}, `),
       }),
     );
     expect(onNavigate).toHaveBeenCalledWith(`/experience/${other.id}`);
@@ -221,11 +239,41 @@ describe("ExperiencePage", () => {
       render(<ExperienceJoinBar id="e1" />, { wrapper });
       fireEvent.press(screen.getByText("Bli med"));
       expect(screen.getByText("Du er med")).toBeTruthy();
-      expect(screen.queryByText(/^Du er påmeldt/)).toBeNull();
+      expect(screen.queryByLabelText(/Du er påmeldt/)).toBeNull();
       act(() => jest.advanceTimersByTime(400));
-      expect(screen.getByText(/^Du er påmeldt/)).toBeTruthy();
+      // The bar shows the date; «Du er påmeldt» is in its label (phone walk
+      // 2026-12-24).
+      expect(screen.getByLabelText(/Du er påmeldt/)).toBeTruthy();
     } finally {
       act(() => resetExperienceJoins());
+      jest.useRealTimers();
+    }
+  });
+
+  // Walk 4 (user 2026-12-25): Godta on a Varsler invite answers it on
+  // arrival, as a press on Bli med would; once, and only after the page is up.
+  it("an accepted invite opens «Du er med» once the page has arrived", () => {
+    jest.useFakeTimers();
+    try {
+      render(<ExperienceJoinBar id="e1" acceptInvite />, { wrapper });
+      expect(screen.queryByText("Du er med")).toBeNull();
+      act(() => jest.advanceTimersByTime(1000));
+      expect(screen.getByText("Du er med")).toBeTruthy();
+      act(() => jest.advanceTimersByTime(400));
+      expect(screen.getByLabelText(/Du er påmeldt/)).toBeTruthy();
+    } finally {
+      act(() => resetExperienceJoins());
+      jest.useRealTimers();
+    }
+  });
+
+  it("without the invite param the page answers nothing by itself", () => {
+    jest.useFakeTimers();
+    try {
+      render(<ExperienceJoinBar id="e1" />, { wrapper });
+      act(() => jest.advanceTimersByTime(1000));
+      expect(screen.queryByText("Du er med")).toBeNull();
+    } finally {
       jest.useRealTimers();
     }
   });
@@ -345,7 +393,6 @@ describe("ExperiencePage sections (H4b)", () => {
       "Hvor vi møtes",
       e1.meetingPoint.name,
       e1.meetingPoint.address,
-      "Har du spørsmål?",
       "Samtalen",
       "Ting å vite",
       "Krav til deltakere",
@@ -492,37 +539,11 @@ describe("ExperiencePage sections (H4b)", () => {
     }
   });
 
-  // One way to message the host (whole-app review 2026-12-19, Detail #2,
-  // #3): «Har du spørsmål?» runs the page's handler, the chat with the host,
-  // with no sheet and no character minimum; without one the row is gone.
-  it("«Har du spørsmål?» opens the host chat, or is left out", () => {
-    const onAskHost = jest.fn();
-    render(
-      <MeetingSection
-        exp={e1}
-        hostName="Maria Movik"
-        onShowOnMap={jest.fn()}
-        onAskHost={onAskHost}
-      />,
-      { wrapper },
-    );
-    fireEvent.press(
-      screen.getByRole("button", {
-        name: "Har du spørsmål? Send melding til Maria",
-      }),
-    );
-    expect(onAskHost).toHaveBeenCalledTimes(1);
-    expect(screen.queryByText(/tegn$/)).toBeNull();
-    screen.unmount();
-
-    render(
-      <MeetingSection
-        exp={e1}
-        hostName="Maria Movik"
-        onShowOnMap={jest.fn()}
-      />,
-      { wrapper },
-    );
+  // One way to message the host (founder 2026-12-25): Om verten's button;
+  // the «Har du spørsmål?» row under Hvor vi møtes is gone.
+  it("messages the host only from Om verten", () => {
+    renderPage();
     expect(screen.queryByText("Har du spørsmål?")).toBeNull();
+    expect(screen.getAllByText(/^Send melding til /)).toHaveLength(1);
   });
 });

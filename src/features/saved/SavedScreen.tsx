@@ -1,10 +1,6 @@
 import { router, type Href } from "expo-router";
 import { useMemo, useState } from "react";
-import {
-  type ImageSourcePropType,
-  useWindowDimensions,
-  View,
-} from "react-native";
+import { useWindowDimensions, View } from "react-native";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 
 import {
@@ -33,18 +29,22 @@ import {
   placeById,
   placeRating,
 } from "@/fixtures";
-import { experienceTypeLabel } from "@/components/map/services/itemType";
+import { experienceKindLabel } from "@/components/map/services/itemType";
 import { coverForPlace, libImage } from "@/fixtures/images";
 import { Illustration } from "@/components/illustrations/Illustration";
 import { formatRating } from "@/lib/format";
 import { whenLabel } from "@/lib/whenLabel";
 
+import type { PhotoSource } from "@/fixtures/photoSource";
 // The list's padding and gaps as a style (review of the speed pass: no
 // className on an animated component); the values the classes
-// "gap-2 px-gutter pb-12 flex-grow" resolve to (true px since 0427).
+// "gap-4 px-gutter pb-12 flex-grow" resolve to (true px since 0427).
+// pageBody.blocks' 16 on top, as Mine planer (design audit 2026-12-25: the
+// chips nearly touched the title).
 const LIST_CONTENT = {
-  gap: 20,
+  gap: 16,
   paddingHorizontal: gutterPx,
+  paddingTop: 16,
   paddingBottom: 48,
   flexGrow: 1,
 };
@@ -66,7 +66,7 @@ type Row = {
   meta: string;
   placeId?: string;
   /** The tile's photo: the experience's own, else its place's cover. */
-  photo?: ImageSourcePropType;
+  photo?: PhotoSource;
   // Phase 19: every saved thing opens a page, and "Vis på kartet" focuses a
   // pin (a saved business shows its place).
   href: Href;
@@ -134,7 +134,10 @@ export default function SavedScreen() {
                   key,
                   kind: p.kind === "bedrift" ? "business" : "place",
                   title: p.name,
-                  meta: `${PLACE_KIND_LABEL[p.kind]} · ★ ${formatRating(placeRating(p.id).score)}`,
+                  // No star without a review.
+                  meta: placeRating(p.id).count
+                    ? `${PLACE_KIND_LABEL[p.kind]} · ★ ${formatRating(placeRating(p.id).score)}`
+                    : PLACE_KIND_LABEL[p.kind],
                   placeId: p.id,
                   href: `/place/${p.id}` as Href,
                   mapKey: key,
@@ -150,7 +153,7 @@ export default function SavedScreen() {
                   key,
                   kind: "experience",
                   title: e.title,
-                  meta: `${experienceTypeLabel(e)} · ${whenLabel(e)}`,
+                  meta: `${experienceKindLabel(e)} · ${whenLabel(e)}`,
                   placeId: e.placeId,
                   photo: e.photos[0],
                   href: `/experience/${e.id}` as Href,
@@ -179,6 +182,8 @@ export default function SavedScreen() {
       }),
     [savedIds],
   );
+  // The last save removed: the next save starts on Alle again.
+  if (rows.length === 0 && filter !== null) setFilter(null);
   const visible = filter ? rows.filter((r) => r.kind === filter) : rows;
 
   return (
@@ -217,21 +222,25 @@ export default function SavedScreen() {
                 }
               />
             ) : null}
-            <View
-              accessibilityRole="radiogroup"
-              className="flex-row flex-wrap gap-2"
-            >
-              {FILTERS.map((f) => (
-                <Chip
-                  key={f.label}
-                  label={f.label}
-                  size="sm"
-                  role="radio"
-                  selected={filter === f.key}
-                  onPress={() => setFilter(f.key)}
-                />
-              ))}
-            </View>
+            {/* Nothing saved, nothing to filter: the chips go with the last
+                save (walk 4 2026-12-25 #37). */}
+            {rows.length > 0 ? (
+              <View
+                accessibilityRole="radiogroup"
+                className="flex-row flex-wrap gap-2"
+              >
+                {FILTERS.map((f) => (
+                  <Chip
+                    key={f.label}
+                    label={f.label}
+                    size="sm"
+                    role="radio"
+                    selected={filter === f.key}
+                    onPress={() => setFilter(f.key)}
+                  />
+                ))}
+              </View>
+            ) : null}
           </View>
         }
         ListEmptyComponent={
@@ -299,6 +308,8 @@ export default function SavedScreen() {
                         pathname: "/map",
                         params: {
                           focus: item.mapKey,
+                          // At the peek, the map in view.
+                          peek: "1",
                           at: String(Date.now()),
                         },
                       }),
@@ -330,7 +341,7 @@ export default function SavedScreen() {
                       onLongPress={openMenu}
                       // Everything opens its page (a business its place).
                       onPress={() => router.push(item.href)}
-                      pressedScale={0.98}
+                      press="card"
                       contentClassName="gap-2"
                     >
                       <View
@@ -355,12 +366,8 @@ export default function SavedScreen() {
                           </View>
                         )}
                       </View>
-                      <View>
-                        <Text
-                          variant="label"
-                          weight="semibold"
-                          numberOfLines={2}
-                        >
+                      <View className="gap-1">
+                        <Text variant="label" numberOfLines={2}>
                           {item.title}
                         </Text>
                         <Text variant="caption" tone="muted" numberOfLines={1}>

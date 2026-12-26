@@ -157,7 +157,7 @@ export const KULTUR_B: InterestSeed[] = [
     opplevelse: {
       title: "Klassisk for nybegynnere",
       hostId: "u50",
-      when: "Man 19:00",
+      when: "Man 19.00",
       repeat: "Ukentlig",
       venue: "organisasjon",
       capacity: 15,
@@ -228,7 +228,7 @@ export const KULTUR_B: InterestSeed[] = [
     arrangement: {
       title: "Kammermusikkhelgen på Jevnaker",
       hostId: "u50",
-      when: "Lør 14:00",
+      when: "Lør 14.00",
       days: 2,
       venue: "organisasjon",
       organizer: "organisasjon",
@@ -248,22 +248,22 @@ export const KULTUR_B: InterestSeed[] = [
       photos: ["klassisk-1", "klassisk-3"],
       steps: [
         [
-          "Lør 14:00 · Åpen øving",
+          "Lør 14.00 · Åpen øving",
           "Se gruppene øve, og still spørsmål underveis.",
           "klassisk-4",
         ],
         [
-          "Lør 16:00 · Duo og trio",
+          "Lør 16.00 · Duo og trio",
           "Korte konserter med de minste gruppene.",
           "klassisk-2",
         ],
         [
-          "Søn 14:00 · Kaffe og kake",
+          "Søn 14.00 · Kaffe og kake",
           "Vi samles før avslutningskonserten.",
           "klassisk-5",
         ],
         [
-          "Søn 15:00 · Alle gruppene",
+          "Søn 15.00 · Alle gruppene",
           "Avslutningskonsert der alle gruppene spiller.",
           "klassisk-1",
         ],
@@ -477,7 +477,7 @@ export const KULTUR_B: InterestSeed[] = [
     opplevelse: {
       title: "DJ-kurs for nybegynnere",
       hostId: "u51",
-      when: "Søn 17:00",
+      when: "Søn 17.00",
       repeat: "Ukentlig",
       venue: "organisasjon",
       capacity: 6,
@@ -547,7 +547,7 @@ export const KULTUR_B: InterestSeed[] = [
     arrangement: {
       title: "Miksekvelden i Basskjelleren",
       hostId: "u51",
-      when: "Fre 21:00",
+      when: "Fre 21.00",
       days: 1,
       venue: "bedrift",
       organizer: "organisasjon",
@@ -568,18 +568,18 @@ export const KULTUR_B: InterestSeed[] = [
       photos: ["klubb-1", "klubb-2"],
       steps: [
         [
-          "Fre 21:00 · Rolig start",
+          "Fre 21.00 · Rolig start",
           "Disco og funk mens gulvet fylles.",
           "klubb-5",
         ],
         [
-          "Fre 22:00 · Nye DJ-er",
+          "Fre 22.00 · Nye DJ-er",
           "To medlemmer spiller sitt første sett i klubben.",
           "klubb-3",
         ],
-        ["Fre 23:00 · House", "Tempoet går opp utover kvelden.", "klubb-1"],
+        ["Fre 23.00 · House", "Tempoet går opp utover kvelden.", "klubb-1"],
         [
-          "Fre 23:45 · Siste låt",
+          "Fre 23.45 · Siste låt",
           "Alle DJ-ene samles bak bordet til slutt.",
           "klubb-4",
         ],
@@ -789,7 +789,7 @@ export const KULTUR_B: InterestSeed[] = [
     opplevelse: {
       title: "Lytteklubb: én plate fra start til slutt",
       hostId: "u52",
-      when: "Lør 13:00",
+      when: "Lør 13.00",
       repeat: "Ukentlig",
       venue: "bedrift",
       capacity: 14,
@@ -852,7 +852,7 @@ export const KULTUR_B: InterestSeed[] = [
     arrangement: {
       title: "Platemessa i Asker",
       hostId: "u52",
-      when: "Søn 11:00",
+      when: "Søn 11.00",
       days: 1,
       venue: "organisasjon",
       organizer: "organisasjon",
@@ -872,22 +872,22 @@ export const KULTUR_B: InterestSeed[] = [
       photos: ["vinyl-4", "vinyl-2"],
       steps: [
         [
-          "Søn 11:00 · Dørene åpner",
+          "Søn 11.00 · Dørene åpner",
           "Bodene er klare og kassene fulle.",
           "vinyl-4",
         ],
         [
-          "Søn 12:00 · Nybegynnerkassen",
+          "Søn 12.00 · Nybegynnerkassen",
           "Gode plater for deg som skal begynne å samle.",
           "vinyl-2",
         ],
         [
-          "Søn 13:00 · Lyttekroken",
+          "Søn 13.00 · Lyttekroken",
           "Prøv plater på en god spiller før du kjøper.",
           "vinyl-5",
         ],
         [
-          "Søn 15:00 · Siste runde",
+          "Søn 15.00 · Siste runde",
           "Siste sjanse til å finne noe du ikke visste du lette etter.",
           "vinyl-1",
         ],

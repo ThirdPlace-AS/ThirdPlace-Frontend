@@ -1,5 +1,5 @@
 // Headers (docs/design/DESIGN_SYSTEM.md §4) — one back style everywhere
-// (an outlined round IconButton with the ← the map's page sheet uses,
+// (a plain ghost IconButton with the ← the map's page sheet uses, no circle,
 // BACK_ICON, user 2026-11-09), titles from the type scale.
 //
 //   <Header>       pushed route screens: back · title · trailing actions
@@ -44,15 +44,33 @@ export function Header({
 }) {
   const large = size === "large";
   const titleWrap = useTitleWrap();
+  if (size === "page" && back === false) {
+    // A hub that is a tab root (the business hub in Profil, B-08): no back
+    // row, so the large title and its actions share one line, like a tab's
+    // large title (phone check 2026-12-25: the actions sat alone above it).
+    return (
+      <View
+        className={`min-h-12 flex-row items-center gap-3 pb-2 ${inset ? "px-gutter" : ""}`}
+      >
+        <Text
+          variant="h1"
+          accessibilityRole="header"
+          numberOfLines={2}
+          className="flex-1"
+        >
+          {title}
+        </Text>
+        {trailing ? (
+          <View className="flex-row items-center gap-1">{trailing}</View>
+        ) : null}
+      </View>
+    );
+  }
   if (size === "page") {
     return (
       <View className={`gap-4 pb-2 ${inset ? "px-gutter" : ""}`}>
         <View className="min-h-12 flex-row items-center justify-between">
-          {back === false ? (
-            <View />
-          ) : (
-            <IconButton icon={BACK_ICON} label="Tilbake" onPress={onBack} />
-          )}
+          <IconButton icon={BACK_ICON} label="Tilbake" onPress={onBack} />
           {trailing ? (
             <View className="flex-row items-center gap-1">{trailing}</View>
           ) : null}
@@ -120,6 +138,7 @@ export function StepHeader({
   onBack,
   label,
   showProgress = true,
+  trailing,
 }: {
   /** 0-based index of the current step. */
   current: number;
@@ -128,20 +147,24 @@ export function StepHeader({
   /** What assistive tech reads; defaults to "<n> av <total>". */
   label?: string;
   showProgress?: boolean;
+  /** Right of the back button: one ghost action such as «Hopp over» or
+   *  «Lagre og lukk». */
+  trailing?: ReactNode;
 }) {
   const text = label ?? `${current + 1} av ${total}`;
   // The onboarding's bar (user 2026-12-17): one ember fill on a grey track,
   // no counter on screen; the count is what TalkBack reads.
   return (
     <View className="gap-3 px-gutter pb-2 pt-1">
-      <View className="flex-row items-center">
+      <View className="flex-row items-center justify-between">
         <IconButton icon={BACK_ICON} label="Tilbake" onPress={onBack} />
+        {trailing}
       </View>
       {showProgress ? (
         <ProgressBar
           fill={total > 0 ? (current + 1) / total : 0}
           label={text}
-          value={{ min: 0, max: total, now: current + 1 }}
+          valueText={null}
           inset={0}
         />
       ) : null}

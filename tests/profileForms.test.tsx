@@ -117,7 +117,8 @@ describe("Rediger profil", () => {
     fireEvent.changeText(screen.getByDisplayValue("Ola Nordmann"), "Sara Berg");
     fireEvent.press(screen.getByText("+ Legg til"));
     fireEvent.press(screen.getByText("Yoga"));
-    fireEvent.press(screen.getByText("Ferdig"));
+    // «Ferdig (n)»: how many are picked (controls review 2026-12-24, item 90).
+    fireEvent.press(screen.getByText(/^Ferdig \(\d+\)$/));
     fireEvent.press(screen.getByLabelText("Bytt bilde"));
     fireEvent.press(screen.getByText("Fjern bildet"));
     fireEvent.press(screen.getByText("Lagre"));

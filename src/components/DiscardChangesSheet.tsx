@@ -1,6 +1,4 @@
-import { View } from "react-native";
-
-import { Button, Sheet, Text } from "@/components/ui";
+import { Button, Sheet, SheetActions } from "@/components/ui";
 
 /**
  * "Forkaste endringene?": asked before a form with unsaved input is left
@@ -20,18 +18,21 @@ export function DiscardChangesSheet({
   onDiscard: () => void;
 }) {
   return (
-    <Sheet visible={visible} onClose={onStay} title="Forkaste endringene?">
-      <Text variant="label" weight="regular">
-        Det du har endret, blir ikke lagret.
-      </Text>
-      <View className="mt-1 gap-2">
+    <Sheet
+      visible={visible}
+      onClose={onStay}
+      title="Forkaste endringene?"
+      description="Det du har endret, blir ikke lagret."
+    >
+      {/* The sheet confirms the discard, so Forkast is its main action. */}
+      <SheetActions>
         <Button label="Forkast" variant="danger" onPress={onDiscard} />
         <Button
           label="Fortsett å redigere"
           variant="secondary"
           onPress={onStay}
         />
-      </View>
+      </SheetActions>
     </Sheet>
   );
 }

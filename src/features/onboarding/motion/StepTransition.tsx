@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
   type ReactNode,
+  type ComponentRef,
 } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, {
@@ -124,7 +125,7 @@ export function StepTransition({
   const [count, setCount] = useState(0);
   const [move, setMove] = useState<Move | null>(null);
   const stages = useRef(new Map<StepId, StageInfo>());
-  const box = useRef<View>(null);
+  const box = useRef<ComponentRef<typeof View>>(null);
   const moving = useRef<Move | null>(null);
   useLayoutEffect(() => {
     moving.current = move;

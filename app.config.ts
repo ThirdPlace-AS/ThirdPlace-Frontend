@@ -34,6 +34,10 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     slug: config.slug ?? "thirdplace",
     // No download-token plugin option (deprecated); the plugin picks up the env
     // var set above at build time. Still native-build-only — never in the bundle.
-    plugins: [...basePlugins, "@rnmapbox/maps"],
+    plugins: [
+      ...basePlugins,
+      "@rnmapbox/maps",
+      "./plugins/withNorwegianA11yStrings",
+    ],
   };
 };

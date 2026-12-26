@@ -6,8 +6,6 @@
 // `coord` values are MOCK demo points near Oslo for map markers — NOT authoritative
 // places or real geodata.
 
-import type { ImageSourcePropType } from "react-native";
-
 import { buildCatalog } from "./catalog/build";
 import type { InterestId } from "./catalog/interests";
 import { CATALOG_PEOPLE } from "./catalog/people";
@@ -15,6 +13,7 @@ import { RESTAURANTS } from "./catalog/restaurants";
 import { SEEDS } from "./catalog/seeds";
 import { libImage, swipeImage, type LibraryKey, type PhotoRef } from "./images";
 
+import type { PhotoSource } from "@/fixtures/photoSource";
 export const PLACE_CATEGORIES = [
   "Alle",
   "Kafé",
@@ -143,7 +142,7 @@ export const AUDIENCES: MockAudience[] = [
 ];
 export const AUDIENCE_LABELS = AUDIENCES.map((a) => a.label);
 
-// "Varighet" — duration steps in minutes (MOCK). 999 = "Over 5 t" / no upper cap.
+// "Varighet" — duration steps in minutes (MOCK). 999 = "Alle" / no upper cap.
 export type MockDurationStep = { min: number; label: string };
 export const DURATION_STEPS: MockDurationStep[] = [
   { min: 30, label: "30 min" },
@@ -152,7 +151,7 @@ export const DURATION_STEPS: MockDurationStep[] = [
   { min: 120, label: "2 t" },
   { min: 180, label: "3 t" },
   { min: 240, label: "4 t" },
-  { min: 999, label: "Over 5 t" },
+  { min: 999, label: "Alle" },
 ];
 
 // "Tid på dagen" — part-of-day checkboxes (MOCK). Distinct from the `time`
@@ -1023,7 +1022,7 @@ export type MockMeetingPoint = {
 export type MockItineraryStep = {
   title: string;
   text: string;
-  photo: ImageSourcePropType;
+  photo: PhotoSource;
 };
 
 export type MockExperience = {
@@ -1047,7 +1046,7 @@ export type MockExperience = {
   about: string;
   // Bundled sample photos for the swipe-card carousel (MOCK demo art — not real
   // venue media, no canonical asset contract). First is the card's cover.
-  photos: ImageSourcePropType[];
+  photos: PhotoSource[];
   // Per-photo scrim tint (parallel to `photos`): a darkened sample of each
   // photo's lower region, so the swipe card's bottom gradient blends with the
   // image it covers. MOCK/presentational — not a contract field, no canonical
@@ -1098,7 +1097,7 @@ export const experiences: MockExperience[] = [
     host: "Maria M.",
     hostId: "u1",
     interestId: "kaffe",
-    when: "Ons 09:00",
+    when: "Ons 09.00",
     placeId: "p1",
     groupId: "g1",
     status: "open",
@@ -1157,7 +1156,7 @@ export const experiences: MockExperience[] = [
     host: "Åse K.",
     hostId: "u3",
     interestId: "litteratur",
-    when: "Søn 18:00",
+    when: "Søn 18.00",
     placeId: "p2",
     groupId: "g2",
     status: "waitlist",
@@ -1214,7 +1213,7 @@ export const experiences: MockExperience[] = [
     host: "Tom T.",
     hostId: "u7",
     interestId: "vin",
-    when: "Tor 19:00",
+    when: "Tor 19.00",
     placeId: "p3",
     groupId: "g3",
     status: "full",
@@ -1271,7 +1270,7 @@ export const experiences: MockExperience[] = [
     host: "Jonas B.",
     hostId: "u2",
     interestId: "loping",
-    when: "Tir 18:00",
+    when: "Tir 18.00",
     groupId: "g1",
     status: "open",
     capacity: 15,
@@ -1327,7 +1326,7 @@ export const experiences: MockExperience[] = [
     host: "Nina D.",
     hostId: "u6",
     interestId: "brettspill",
-    when: "I morgen 19:00",
+    when: "I morgen 19.00",
     placeId: "p2",
     groupId: "g2",
     status: "open",
@@ -1380,7 +1379,7 @@ export const experiences: MockExperience[] = [
     host: "Per O.",
     hostId: "u8",
     interestId: "fotografi",
-    when: "I dag 11:00",
+    when: "I dag 11.00",
     groupId: "g3",
     status: "waitlist",
     capacity: 10,
@@ -2380,9 +2379,9 @@ export type MockSession = {
 
 const WEEKDAY_SHORT = ["Søn", "Man", "Tir", "Ons", "Tor", "Fre", "Lør"];
 const WHEN_RE =
-  /^(I dag|I morgen|Man|Tir|Ons|Tor|Fre|Lør|Søn)\s+(\d{1,2}):(\d{2})$/;
+  /^(I dag|I morgen|Man|Tir|Ons|Tor|Fre|Lør|Søn)\s+(\d{1,2})[:.](\d{2})$/;
 
-/** Start of the first session described by a `when` label ("Ons 09:00"). */
+/** Start of the first session described by a `when` label ("Ons 09.00"). */
 export function firstSessionStart(when: string, now: Date): Date | null {
   const m = WHEN_RE.exec(when);
   if (!m) return null;
@@ -2399,9 +2398,9 @@ export function firstSessionStart(when: string, now: Date): Date | null {
   return d;
 }
 
-/** A picked date plus the time from a `when` label ("Lør 18:00"). */
+/** A picked date plus the time from a `when` label ("Lør 18.00"). */
 function startOnDate(iso: string, when: string): Date | null {
-  const t = /(\d{1,2}):(\d{2})$/.exec(when);
+  const t = /(\d{1,2})[:.](\d{2})$/.exec(when);
   const [y, m, d] = iso.split("-").map(Number);
   if (!t || !y || !m || !d) return null;
   return new Date(y, m - 1, d, Number(t[1]), Number(t[2]));
@@ -2552,7 +2551,7 @@ export const CHAT_TYPE_LABEL: Record<MockChatType, string> = {
   group_swipe: "Gruppe-sveip",
   user_created: "Gruppechat",
   dm: "Direktemelding",
-  marketplace: "Marketplace-chat",
+  marketplace: "Markedsplass-chat",
 };
 export const CHAT_ACCESS_LABEL: Record<MockChatAccess, string> = {
   open: "Åpen",
@@ -2587,8 +2586,8 @@ export const chats: MockChat[] = [
   {
     id: "c1",
     name: "Morgenkaffe & prat",
-    last: "Sofie: Vi sees i morgen kl 09 ☕",
-    time: "18:42",
+    last: "Sofie: Vi sees på onsdag kl. 09.00 ☕",
+    time: "18.42",
     unread: 2,
     type: "experience",
     access: "open",
@@ -2599,7 +2598,7 @@ export const chats: MockChat[] = [
   },
   {
     id: "c2",
-    name: "Maria M.",
+    name: "Maria Movik",
     last: "Takk for sist 😊",
     time: "I går",
     unread: 0,
@@ -2723,7 +2722,7 @@ export const chats: MockChat[] = [
     id: "c10",
     name: "Fotovandring på Grünerløkka",
     last: "Kari: Gleder meg!",
-    time: "09:12",
+    time: "09.12",
     unread: 0,
     type: "experience",
     access: "open",
@@ -2988,7 +2987,7 @@ export const messagesByChat: Record<string, MockMessage[]> = {
       author: "Sofie",
       initials: "SO",
       text: "Hei! Gleder meg til morgenkaffen i morgen ☕",
-      time: "17:30",
+      time: "17.30",
       mine: false,
     },
     {
@@ -2996,7 +2995,7 @@ export const messagesByChat: Record<string, MockMessage[]> = {
       author: "Ola",
       initials: "OL",
       text: "Samme her! Noen som vil ta en tur etterpå?",
-      time: "17:34",
+      time: "17.34",
       mine: true,
     },
     {
@@ -3004,15 +3003,26 @@ export const messagesByChat: Record<string, MockMessage[]> = {
       author: "Jonas",
       initials: "JO",
       text: "Jeg stikker innom brenneriet på hjørnet på veien.",
-      time: "17:40",
+      time: "17.40",
+      mine: false,
+    },
+    // Two from Jonas within five minutes: the one run of incoming messages
+    // in the fixtures, so the thread's grouping (threadRows: name once, face
+    // on the last bubble) shows somewhere (emulator check 2026-12-25).
+    {
+      id: "m3b",
+      author: "Jonas",
+      initials: "JO",
+      text: "Sier ifra om de har kanelboller i dag.",
+      time: "17.42",
       mine: false,
     },
     {
       id: "m4",
       author: "Sofie",
       initials: "SO",
-      text: "Vi sees i morgen kl 09!",
-      time: "18:42",
+      text: "Vi sees på onsdag kl. 09.00!",
+      time: "18.42",
       mine: false,
     },
   ],
@@ -3065,7 +3075,7 @@ export const messagesByChat: Record<string, MockMessage[]> = {
       id: "m40",
       author: "Grünerløkka Bokcafé",
       initials: "GB",
-      text: "Ny lesesirkel starter søndag kl 18 — nordisk krim denne gangen.",
+      text: "Ny lesesirkel starter søndag kl. 18.00 — nordisk krim denne gangen.",
       time: "I går",
       mine: false,
     },
@@ -3139,7 +3149,7 @@ export const messagesByChat: Record<string, MockMessage[]> = {
       id: "m202",
       author: "Jonas",
       initials: "JB",
-      text: "Vi møtes ved Monolitten 17:55. Ta med refleks.",
+      text: "Vi møtes ved Monolitten 17.55. Ta med refleks.",
       time: "Man",
       mine: false,
     },
@@ -3184,7 +3194,7 @@ export const messagesByChat: Record<string, MockMessage[]> = {
       author: "Per",
       initials: "PO",
       text: "Mobilkamera holder fint. Vi starter ved fontenen.",
-      time: "09:10",
+      time: "09.10",
       mine: false,
     },
     {
@@ -3192,7 +3202,7 @@ export const messagesByChat: Record<string, MockMessage[]> = {
       author: "Kari",
       initials: "KN",
       text: "Gleder meg!",
-      time: "09:12",
+      time: "09.12",
       mine: false,
     },
   ],
@@ -3418,7 +3428,7 @@ export const messagesByChat: Record<string, MockMessage[]> = {
       author: "Maria",
       initials: "MM",
       text: "Noen som blir med på kaffen onsdag? Jeg tar med kanelboller.",
-      time: "19:12",
+      time: "19.12",
       mine: false,
     },
     {
@@ -3426,7 +3436,7 @@ export const messagesByChat: Record<string, MockMessage[]> = {
       author: "Jonas",
       initials: "JB",
       text: "Jeg kommer, men må gå litt før ti.",
-      time: "19:20",
+      time: "19.20",
       mine: false,
     },
     {
@@ -3434,7 +3444,7 @@ export const messagesByChat: Record<string, MockMessage[]> = {
       author: "Nina",
       initials: "ND",
       text: "Tar med en kollega som nettopp har flyttet til Løkka, håper det går fint.",
-      time: "20:03",
+      time: "20.03",
       mine: false,
     },
   ],
@@ -3444,7 +3454,7 @@ export const messagesByChat: Record<string, MockMessage[]> = {
       author: "Åse",
       initials: "ÅK",
       text: "Hvor langt har dere kommet i boka? Jeg er på kapittel tolv.",
-      time: "17:45",
+      time: "17.45",
       mine: false,
     },
     {
@@ -3452,7 +3462,7 @@ export const messagesByChat: Record<string, MockMessage[]> = {
       author: "Per",
       initials: "PO",
       text: "Halvveis. Ingen spoilere før søndag, takk.",
-      time: "18:02",
+      time: "18.02",
       mine: false,
     },
     {
@@ -3460,7 +3470,7 @@ export const messagesByChat: Record<string, MockMessage[]> = {
       author: "Ingrid",
       initials: "IS",
       text: "Jeg har lest den ferdig og sier ingenting.",
-      time: "18:10",
+      time: "18.10",
       mine: false,
     },
   ],
@@ -3470,7 +3480,7 @@ export const messagesByChat: Record<string, MockMessage[]> = {
       author: "Tom",
       initials: "TT",
       text: "Hvem velger flasker til torsdag? Er det ikke Kari sin tur?",
-      time: "12:30",
+      time: "12.30",
       mine: false,
     },
     {
@@ -3478,7 +3488,7 @@ export const messagesByChat: Record<string, MockMessage[]> = {
       author: "Kari",
       initials: "KN",
       text: "Jo, det er meg. Det blir noe oransje fra Slovenia og noe med bobler.",
-      time: "13:05",
+      time: "13.05",
       mine: false,
     },
     {
@@ -3486,11 +3496,24 @@ export const messagesByChat: Record<string, MockMessage[]> = {
       author: "Maria",
       initials: "MM",
       text: "Jeg tar med ost og brød.",
-      time: "13:11",
+      time: "13.11",
       mine: false,
     },
   ],
 };
+
+// A chat row's preview is its thread's last message (walk 2026-12-25: c1's
+// row said «… kl 09 ☕», the thread «… kl 09!»). A row that names who wrote
+// it keeps doing so; your own line goes without a name (a new account sees
+// it from someone else, chatMessagesFor). The catalogue's chats are built
+// the same way (catalog/build.ts).
+for (const chat of chats) {
+  const m = messagesByChat[chat.id]?.at(-1);
+  if (!m) continue;
+  const named = /^[^:]+: /.test(chat.last);
+  chat.last =
+    named && !m.mine ? `${m.author.split(" ")[0]}: ${m.text}` : m.text;
+}
 
 export function messagesForChat(chatId: string): MockMessage[] {
   return messagesByChat[chatId] ?? [];
@@ -3590,7 +3613,9 @@ export const profile = {
   activity: [
     { experienceId: "e6", role: "Arrangert", meta: "★ 4,9 · 38 deltakere" },
     { experienceId: "e3", role: "Deltok", meta: "lørdag" },
-    { experienceId: "e1", role: "Arrangert", meta: "★ 4,7 · 12 deltakere" },
+    // Went to an earlier Morgenkaffe: Maria hosts it and the next one is in
+    // plans (phone walk 2026-12-24: it read as hosted by both).
+    { experienceId: "e1", role: "Deltok", meta: "onsdag" },
   ] as MockProfileActivity[],
   // Places the user has "been" — MOCK history, references real place fixtures.
   visited: [
@@ -3785,18 +3810,18 @@ export function personById(id: string | undefined): MockPerson | undefined {
 // or payment model in the certified contract. `terms` is a display string only;
 // nothing can be requested, signed or paid.
 export type MockListingType =
-  | "Venue"
+  | "Lokale"
   | "Skaper"
   | "Sponsing"
-  | "Co-hosting"
-  | "Brand";
+  | "Samarrangement"
+  | "Merkevare";
 
 export const LISTING_TYPES: MockListingType[] = [
-  "Venue",
+  "Lokale",
   "Skaper",
   "Sponsing",
-  "Co-hosting",
-  "Brand",
+  "Samarrangement",
+  "Merkevare",
 ];
 
 export type MockListing = {
@@ -3821,7 +3846,7 @@ export type MockListing = {
 
 export type MockWaitlistEntry = {
   name: string;
-  role: "Skaper" | "Bedrift" | "Venue";
+  role: "Skaper" | "Bedrift" | "Lokale";
   avatar: LibraryKey;
   joined: string; // MOCK display label, e.g. "Påmeldt 12. juli"
 };
@@ -3830,7 +3855,7 @@ export const listings: MockListing[] = [
   {
     id: "m1",
     title: "Intimt jazzcafé-lokale",
-    type: "Venue",
+    type: "Lokale",
     terms: "Gratis mot eksponering",
     cover: "venue-music",
     photos: ["venue-music", "venue-bar-2"],
@@ -3861,7 +3886,7 @@ export const listings: MockListing[] = [
       },
       {
         name: "Sentrum Scene",
-        role: "Venue",
+        role: "Lokale",
         avatar: "venue-bar",
         joined: "Påmeldt 15. juli",
       },
@@ -3894,7 +3919,7 @@ export const listings: MockListing[] = [
     photos: ["person-maria", "venue-music"],
     owner: "Maria Movik",
     ownerMeta: "Skaper",
-    tags: ["Co-hosting", "Jazz"],
+    tags: ["Samarrangement", "Jazz"],
     details: [
       { label: "Tilgjengelig", value: "Torsdag–lørdag" },
       { label: "Erfaring", value: "Arrangert 23 opplevelser" },
@@ -3921,8 +3946,8 @@ export const listings: MockListing[] = [
   },
   {
     id: "m4",
-    title: "Co-hosting: Kaffekurs",
-    type: "Co-hosting",
+    title: "Samarrangement: Kaffekurs",
+    type: "Samarrangement",
     terms: "",
     cover: "venue-cafe",
     photos: ["venue-cafe", "venue-cafe-2"],
@@ -3939,7 +3964,7 @@ export const listings: MockListing[] = [
   {
     id: "m5",
     title: "Brand-samarbeid: Keramikk",
-    type: "Brand",
+    type: "Merkevare",
     terms: "Etter avtale",
     cover: "venue-workshop",
     photos: ["venue-workshop", "pottery-2"],
@@ -4140,10 +4165,13 @@ export const MOCK_NOTIFICATIONS: MockNotification[] = [
     type: "invite",
     actorName: "Åse Kvam",
     actorInitials: "ÅK",
-    text: "inviterte deg til «Lesesirkel: nordisk krim».",
+    // Her own debate night, which the viewer is not in yet (emulator check
+    // 2026-12-25: e2, where they are on the waiting list, left Godta and
+    // Avslå nothing to answer).
+    text: "inviterte deg til «Debattkveld på Ordskiftet».",
     minutesAgo: 2880,
     read: false,
-    target: { kind: "experience", id: "e2" },
+    target: { kind: "experience", id: "e-diskusjon" },
     thumbnailTint: "#4A5A7A",
   },
   // n8 and n9 (Phase 18): two more followers this week (both in

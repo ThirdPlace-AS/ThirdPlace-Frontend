@@ -108,7 +108,7 @@ export const VELVAERE_A: InterestSeed[] = [
     opplevelse: {
       title: "Morgenyoga ved fjorden",
       hostId: "u9",
-      when: "Lør 08:00",
+      when: "Lør 08.00",
       repeat: "Ukentlig",
       venue: "byrom",
       capacity: 20,
@@ -180,7 +180,7 @@ export const VELVAERE_A: InterestSeed[] = [
     arrangement: {
       title: "Yogahelgen på Bekkestua",
       hostId: "u9",
-      when: "Lør 10:00",
+      when: "Lør 10.00",
       days: 2,
       venue: "organisasjon",
       organizer: "organisasjon",
@@ -201,18 +201,18 @@ export const VELVAERE_A: InterestSeed[] = [
       photos: ["yoga-6", "yoga-5"],
       steps: [
         [
-          "Lør 10:00 · Morgenyoga",
+          "Lør 10.00 · Morgenyoga",
           "En rolig start på helgen for alle nivåer.",
           "yoga-6",
         ],
-        ["Lør 13:00 · Lunsj sammen", "Suppe og brød i foajeen.", "yoga-8"],
+        ["Lør 13.00 · Lunsj sammen", "Suppe og brød i foajeen.", "yoga-8"],
         [
-          "Søn 10:00 · Pust og balanse",
+          "Søn 10.00 · Pust og balanse",
           "Enkle pusteøvelser og stående stillinger.",
           "yoga-5",
         ],
         [
-          "Søn 14:00 · Lang hvile",
+          "Søn 14.00 · Lang hvile",
           "Vi avslutter helgen med en lang avspenning.",
           "yoga-6",
         ],
@@ -361,7 +361,7 @@ export const VELVAERE_A: InterestSeed[] = [
     opplevelse: {
       title: "Skogsbading ved vannet",
       hostId: "u13",
-      when: "Lør 11:00",
+      when: "Lør 11.00",
       repeat: "Ukentlig",
       venue: "byrom",
       capacity: 12,
@@ -436,7 +436,7 @@ export const VELVAERE_A: InterestSeed[] = [
     arrangement: {
       title: "Velværedagen på Jessheim",
       hostId: "u13",
-      when: "Søn 11:00",
+      when: "Søn 11.00",
       days: 1,
       venue: "organisasjon",
       organizer: "organisasjon",
@@ -456,15 +456,15 @@ export const VELVAERE_A: InterestSeed[] = [
       tags: ["Velvære", "Avspenning"],
       photos: ["velvaere-5", "velvaere-6"],
       steps: [
-        ["11:00 · Velkommen", "Te, frukt og en rolig start.", "velvaere-6"],
-        ["12:00 · Pust sammen", "Enkle pusteøvelser for alle.", "velvaere-1"],
+        ["11.00 · Velkommen", "Te, frukt og en rolig start.", "velvaere-6"],
+        ["12.00 · Pust sammen", "Enkle pusteøvelser for alle.", "velvaere-1"],
         [
-          "13:30 · Massasje",
+          "13.30 · Massasje",
           "Korte massasjer etter tur. Skriv deg på lista når du kommer.",
           "velvaere-5",
         ],
         [
-          "15:00 · Lang avspenning",
+          "15.00 · Lang avspenning",
           "Vi avslutter liggende på matter med pledd.",
           "velvaere-6",
         ],
@@ -668,7 +668,7 @@ export const VELVAERE_A: InterestSeed[] = [
     opplevelse: {
       title: "Badstue og fjordbad for nye",
       hostId: "u10",
-      when: "Tir 07:00",
+      when: "Tir 07.00",
       repeat: "Ukentlig",
       venue: "bedrift",
       capacity: 10,
@@ -743,7 +743,7 @@ export const VELVAERE_A: InterestSeed[] = [
     arrangement: {
       title: "Badstuehelgen på Nesodden",
       hostId: "u10",
-      when: "Fre 16:00",
+      when: "Fre 16.00",
       days: 2,
       venue: "organisasjon",
       organizer: "organisasjon",
@@ -763,22 +763,22 @@ export const VELVAERE_A: InterestSeed[] = [
       photos: ["badstue-1", "badstue-6"],
       steps: [
         [
-          "Fre 16:00 · Første fyring",
+          "Fre 16.00 · Første fyring",
           "Vi tenner i ovnen og tar de første rundene.",
           "badstue-2",
         ],
         [
-          "Fre 19:00 · Suppe ved langbordet",
+          "Fre 19.00 · Suppe ved langbordet",
           "Felles middag på svaberget.",
           "badstue-1",
         ],
         [
-          "Lør 16:00 · Badstue og bad",
+          "Lør 16.00 · Badstue og bad",
           "Nye runder i varmen og dukkert fra svaberget.",
           "bading-1",
         ],
         [
-          "Lør 20:00 · Siste runde",
+          "Lør 20.00 · Siste runde",
           "Vi rydder sammen og tar en siste tur i varmen.",
           "badstue-6",
         ],

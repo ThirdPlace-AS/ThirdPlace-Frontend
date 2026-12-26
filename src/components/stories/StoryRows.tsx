@@ -2,7 +2,7 @@ import { router, type Href } from "expo-router";
 import { useMemo } from "react";
 import { ScrollView, View } from "react-native";
 
-import { Text } from "@/components/ui";
+import { Divider, Section } from "@/components/ui";
 import { libThumb } from "@/fixtures/images";
 import { useFollowing } from "@/lib/following";
 import { useMyGroupIds } from "@/lib/groupMembership";
@@ -48,6 +48,7 @@ export function openComposer(as?: string) {
 }
 
 const ROW = { gap: 4, paddingHorizontal: gutterPx - 4 } as const;
+const EDGE = { marginHorizontal: -gutterPx } as const;
 
 function firstName(name: string) {
   return name.split(" ")[0] ?? name;
@@ -140,33 +141,31 @@ export function HighlightsRow({
   const list = highlightsOf(state, ownerId);
   if (list.length === 0) return null;
   return (
-    <View className="gap-2">
-      <Text
-        variant="label"
-        weight="semibold"
-        accessibilityRole="header"
-        className="px-gutter"
-      >
-        Høydepunkter
-      </Text>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={ROW}
-      >
-        {list.map((h) => (
-          <StoryCircle
-            key={h.id}
-            name={h.title}
-            source={storyThumb(storiesOfHighlight(state, h.id)[0])}
-            ring="seen"
-            label={h.title}
-            onPress={
-              preview ? () => {} : () => openStories(`highlight:${h.id}`)
-            }
-          />
-        ))}
-      </ScrollView>
+    // 12 under the heading, as Arrangerer below it (DESIGN_SYSTEM.md
+    // "Spacing": a heading and its block).
+    // The rail bleeds to the screen edges under the gutter.
+    <View className="px-gutter">
+      <Section title="Høydepunkter">
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={EDGE}
+          contentContainerStyle={ROW}
+        >
+          {list.map((h) => (
+            <StoryCircle
+              key={h.id}
+              name={h.title}
+              source={storyThumb(storiesOfHighlight(state, h.id)[0])}
+              ring="seen"
+              label={h.title}
+              onPress={
+                preview ? () => {} : () => openStories(`highlight:${h.id}`)
+              }
+            />
+          ))}
+        </ScrollView>
+      </Section>
     </View>
   );
 }
@@ -182,6 +181,7 @@ export function MomentsRow({
   ownerId,
   title = "Øyeblikk herfra",
   divider = true,
+  size = "large",
 }: {
   tag?: StoryTag;
   /** The page's own stories (`placeOwner` / `groupOwner`). */
@@ -189,6 +189,8 @@ export function MomentsRow({
   title?: string;
   /** A line above, as the place and experience pages' sections. */
   divider?: boolean;
+  /** The page's section size (the group page: "medium"). */
+  size?: "medium" | "large";
 }) {
   const state = useStoriesState();
   const me = useMyProfile();
@@ -205,11 +207,8 @@ export function MomentsRow({
   // Inside the page's own padding, as its other sections.
   return (
     <>
-      {divider ? <View className="h-px bg-line" /> : null}
-      <View className="gap-3">
-        <Text variant="h1" accessibilityRole="header">
-          {title}
-        </Text>
+      {divider ? <Divider /> : null}
+      <Section size={size} title={title}>
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
@@ -260,7 +259,7 @@ export function MomentsRow({
             );
           })}
         </ScrollView>
-      </View>
+      </Section>
     </>
   );
 }

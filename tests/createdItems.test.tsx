@@ -228,7 +228,7 @@ describe("Add flow rules", () => {
   // Phone test (0471): on a slow first load the photos that had not decoded
   // left empty cells, so the grid looked staggered. Every tile now paints
   // its blurred preview from the first frame.
-  it("the Bilder step's tiles paint a preview while they load", () => {
+  it("the Bilder step's tiles paint a preview while they load", async () => {
     render(
       <SafeAreaProvider
         initialMetrics={{
@@ -245,7 +245,8 @@ describe("Add flow rules", () => {
       "Løp",
     );
     fireEvent.press(screen.getByText("Neste"));
-    fireEvent.press(screen.getByLabelText("Kaffe"));
+    // The interests mount the frame after the step's title (walk 3).
+    fireEvent.press(await screen.findByLabelText("Kaffe"));
     fireEvent.press(screen.getByText("Neste"));
     fireEvent.press(screen.getByLabelText("Område, ikke valgt"));
     fireEvent.press(screen.getByLabelText("Grünerløkka"));

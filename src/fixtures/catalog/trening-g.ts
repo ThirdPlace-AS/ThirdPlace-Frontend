@@ -170,7 +170,7 @@ export const TRENING_G: InterestSeed[] = [
     opplevelse: {
       title: "Første tur i kajakk",
       hostId: "u44",
-      when: "Søn 11:00",
+      when: "Søn 11.00",
       repeat: "Ukentlig",
       venue: "bedrift",
       capacity: 8,
@@ -244,7 +244,7 @@ export const TRENING_G: InterestSeed[] = [
     arrangement: {
       title: "Padledagen ved Sollerudstranda",
       hostId: "u44",
-      when: "Lør 10:00",
+      when: "Lør 10.00",
       days: 1,
       venue: "byrom",
       organizer: "organisasjon",
@@ -265,22 +265,22 @@ export const TRENING_G: InterestSeed[] = [
       photos: ["kajakk-2", "kajakk-5"],
       steps: [
         [
-          "Lør 10:00 · Utstyr og grupper",
+          "Lør 10.00 · Utstyr og grupper",
           "Vi finner tørrdrakt og kajakk og deler inn i grupper.",
           "kajakk-2",
         ],
         [
-          "Lør 10:30 · Korte runder",
+          "Lør 10.30 · Korte runder",
           "Hver gruppe padler sammen med en fra klubben.",
           "kajakk-1",
         ],
         [
-          "Lør 12:30 · Lunsj på stranda",
+          "Lør 12.30 · Lunsj på stranda",
           "Vi spiser sammen og forteller hvordan det gikk.",
           "kajakk-3",
         ],
         [
-          "Lør 13:30 · Tur langs land",
+          "Lør 13.30 · Tur langs land",
           "En rolig tur for dem som vil padle mer.",
           "kajakk-5",
         ],
@@ -436,7 +436,7 @@ export const TRENING_G: InterestSeed[] = [
     opplevelse: {
       title: "Knop og navigasjon for nye seilere",
       hostId: "u45",
-      when: "Man 19:00",
+      when: "Man 19.00",
       repeat: "Ukentlig",
       venue: "organisasjon",
       capacity: 12,
@@ -511,7 +511,7 @@ export const TRENING_G: InterestSeed[] = [
     arrangement: {
       title: "Seilerkvelden på Fetsund",
       hostId: "u45",
-      when: "Tor 19:00",
+      when: "Tor 19.00",
       days: 1,
       venue: "organisasjon",
       organizer: "organisasjon",
@@ -531,22 +531,22 @@ export const TRENING_G: InterestSeed[] = [
       photos: ["seiling-5", "seiling-3"],
       steps: [
         [
-          "Tor 19:00 · Velkommen",
+          "Tor 19.00 · Velkommen",
           "Kaffe, vafler og en runde rundt bordet.",
           "seiling-2",
         ],
         [
-          "Tor 19:30 · Sesongen på Øyeren",
+          "Tor 19.30 · Sesongen på Øyeren",
           "Medlemmer viser bilder og forteller fra turene.",
           "seiling-5",
         ],
         [
-          "Tor 20:15 · Knopebordet",
+          "Tor 20.15 · Knopebordet",
           "Prøv knoper sammen med noen som kan dem.",
           "seiling-4",
         ],
         [
-          "Tor 21:00 · Jolla på nært hold",
+          "Tor 21.00 · Jolla på nært hold",
           "Vi ser på en av foreningens joller og hvordan den rigges.",
           "seiling-1",
         ],
@@ -765,7 +765,7 @@ export const TRENING_G: InterestSeed[] = [
     opplevelse: {
       title: "Skate for voksne nybegynnere",
       hostId: "u46",
-      when: "Ons 18:00",
+      when: "Ons 18.00",
       repeat: "Ukentlig",
       venue: "bedrift",
       capacity: 8,
@@ -828,7 +828,7 @@ export const TRENING_G: InterestSeed[] = [
     arrangement: {
       title: "Voksenkvelden i Grindbua",
       hostId: "u46",
-      when: "Fre 19:00",
+      when: "Fre 19.00",
       days: 1,
       venue: "bedrift",
       organizer: "organisasjon",
@@ -849,22 +849,22 @@ export const TRENING_G: InterestSeed[] = [
       photos: ["skate-4", "skate-3"],
       steps: [
         [
-          "Fre 19:00 · Velkommen",
+          "Fre 19.00 · Velkommen",
           "Vi finner brett til dem som skal leie og deler inn i grupper.",
           "skate-4",
         ],
         [
-          "Fre 19:30 · Kurs for nye",
+          "Fre 19.30 · Kurs for nye",
           "Korte kurs på flatt gulv med en fra klubben.",
           "skate-2",
         ],
         [
-          "Fre 20:15 · Åpen økt",
+          "Fre 20.15 · Åpen økt",
           "Rampene er åpne for alle som vil.",
           "skate-3",
         ],
         [
-          "Fre 21:30 · Pizza",
+          "Fre 21.30 · Pizza",
           "Vi spiser sammen og snakker om neste økt.",
           "skate-1",
         ],

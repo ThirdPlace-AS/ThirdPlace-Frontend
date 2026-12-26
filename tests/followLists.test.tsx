@@ -125,10 +125,58 @@ describe("Følgere / Følger page", () => {
     expect(screen.getByLabelText("Følg Sofie Lind")).toBeTruthy();
   });
 
+  // Controls review 2026-12-24, item 88: «Fjern følger» on the row itself.
+  it("a follower's ••• removes them from Følgere", () => {
+    jest.useFakeTimers();
+    render(<FollowersScreen />, { wrapper });
+    const n = profile.followerIds.length;
+    fireEvent.press(screen.getByLabelText("Flere valg for Maria Movik"));
+    fireEvent.press(screen.getByText("Fjern følger"));
+    act(() => {
+      jest.runAllTimers();
+    });
+    expect(screen.getByText(`Følgere (${n - 1})`)).toBeTruthy();
+    expect(screen.queryByLabelText("Følg tilbake Maria Movik")).toBeNull();
+    jest.useRealTimers();
+  });
+
   it("a row opens the person's page", () => {
     render(<FollowersScreen />, { wrapper });
     fireEvent.press(screen.getByLabelText(/^Jonas Berg,/));
     expect(mockPush).toHaveBeenLastCalledWith("/people/u2");
+  });
+
+  // Walk 4 (user 2026-12-25): Venner next to Følgere / Følger, and search.
+  it("Venner lists mutual follows with their count", () => {
+    render(<FollowersScreen />, { wrapper });
+    const friends = friendPeople(new Set(profile.followingIds));
+    fireEvent.press(
+      screen.getByRole("tab", { name: `Venner (${friends.length})` }),
+    );
+    for (const p of friends) {
+      expect(screen.getByLabelText(new RegExp(`^${p.name},`))).toBeTruthy();
+    }
+    // Maria Movik follows you but you do not follow her: not a friend.
+    expect(screen.queryByLabelText(/^Maria Movik,/)).toBeNull();
+  });
+
+  it("opens on Venner with ?tab=friends", () => {
+    mockParams = { tab: "friends" };
+    render(<FollowersScreen />, { wrapper });
+    const n = friendPeople(new Set(profile.followingIds)).length;
+    expect(
+      screen.getByRole("tab", { name: `Venner (${n})` }).props
+        .accessibilityState,
+    ).toEqual(expect.objectContaining({ selected: true }));
+  });
+
+  it("search narrows the open tab by name", () => {
+    render(<FollowersScreen />, { wrapper });
+    fireEvent.changeText(screen.getByLabelText("Søk etter navn"), "jonas");
+    expect(screen.getByLabelText(/^Jonas Berg,/)).toBeTruthy();
+    expect(screen.queryByLabelText(/^Maria Movik,/)).toBeNull();
+    fireEvent.changeText(screen.getByLabelText("Søk etter navn"), "zzz");
+    expect(screen.getByText("Ingen treff")).toBeTruthy();
   });
 });
 

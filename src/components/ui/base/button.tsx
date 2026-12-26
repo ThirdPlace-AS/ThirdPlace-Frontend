@@ -111,7 +111,7 @@ export const followButtonVariants = cva(
   "items-center justify-center rounded-sm",
   {
     variants: {
-      size: { sm: "px-4", md: "px-6" },
+      size: { xs: "px-4", sm: "px-4", md: "px-6" },
       following: {
         true: "border border-line bg-surfaceMuted",
         false: "border border-ink bg-ink",

@@ -17,7 +17,10 @@ describe("Segmented", () => {
     const radios = screen.getAllByRole("radio");
     expect(radios).toHaveLength(3);
     for (const r of radios) {
-      expect(r.props.accessibilityState).toEqual({ checked: false });
+      expect(r.props.accessibilityState).toEqual({
+        checked: false,
+        disabled: false,
+      });
     }
   });
 
@@ -33,7 +36,7 @@ describe("Segmented", () => {
     expect(
       screen.getByRole("radio", { name: "Litt av begge" }).props
         .accessibilityState,
-    ).toEqual({ checked: true });
+    ).toEqual({ checked: true, disabled: false });
     fireEvent.press(screen.getByRole("radio", { name: "Jeg lader i ro" }));
     expect(onChange).toHaveBeenCalledWith(0);
   });

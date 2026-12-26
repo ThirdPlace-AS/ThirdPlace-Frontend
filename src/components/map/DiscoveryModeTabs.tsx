@@ -6,6 +6,7 @@ import {
   type LayoutChangeEvent,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
+  type ScrollViewInstance,
 } from "react-native";
 
 import { useReducedMotion } from "@/hooks/useReducedMotion";
@@ -67,7 +68,7 @@ export const DiscoveryModeTabs = memo(function DiscoveryModeTabs({
     setActive(mode);
   }
 
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const scrollX = useRef(0);
   const viewW = useRef(0);
   const pills = useRef(new Map<DiscoveryMode, { x: number; w: number }>());

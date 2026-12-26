@@ -68,6 +68,8 @@ export type SortableListProps<T> = {
   onReorder: (next: T[]) => void;
   /** The row; the handle sits after it. */
   renderItem: (item: T) => ReactNode;
+  /** Space between rows (dp); flat rows that pad themselves pass 0. */
+  rowGap?: number;
 };
 
 export function SortableList<T>({
@@ -76,6 +78,7 @@ export function SortableList<T>({
   nameOf,
   onReorder,
   renderItem,
+  rowGap = 12,
 }: SortableListProps<T>) {
   const motion = useMotionProps();
   const move = useCallback(
@@ -93,7 +96,8 @@ export function SortableList<T>({
             accessibilityHint="Hold og dra for å endre rekkefølgen"
             accessibilityActions={moveActions(index, data.length)}
             onAccessibilityAction={onMoveAction(index, move)}
-            className="h-11 w-9 items-center justify-center"
+            // 48 dp, the touch target (was h-11 w-9: 38.5 × 31.5).
+            className="h-target w-target items-center justify-center"
           >
             <Icon name="reorder-three-outline" size="md" tone="muted" />
           </View>
@@ -108,11 +112,14 @@ export function SortableList<T>({
       keyExtractor={keyOf}
       renderItem={render}
       columns={1}
-      rowGap={12}
+      rowGap={rowGap}
       customHandle
       overDrag="vertical"
       onDragEnd={({ data: next }) => onReorder(next)}
       {...motion}
+      // Rows stay whole while one is dragged: a dimmed row let what sits
+      // behind it show through (a chat's swipe actions, walk 2026-12-24).
+      inactiveItemOpacity={1}
     />
   );
 }

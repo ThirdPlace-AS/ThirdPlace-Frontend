@@ -9,15 +9,14 @@
 // an enterprise's page draw it; a person's page keeps its own
 // (PersonProfileBody). Nothing here counts followers: no such data.
 import type { ReactNode } from "react";
-import type { ImageSourcePropType } from "react-native";
 import { View } from "react-native";
 
-import { Avatar } from "@/components/Avatar";
 import { openStories } from "@/components/stories/StoryRows";
 import { StoryRing, ringedSize } from "@/components/stories/StoryRing";
-import { Pressable, Text } from "@/components/ui";
+import { Avatar, Pressable, Text } from "@/components/ui";
 import { liveStoriesOf, ringOf, useStoriesState } from "@/lib/stories";
 
+import type { PhotoSource } from "@/fixtures/photoSource";
 /** The Avatar's sizes (lg, xl) for the ring around it. */
 const PHOTO_PX = { lg: 56, xl: 88 } as const;
 
@@ -37,7 +36,7 @@ export function AccountHeader({
   line: string;
   about?: string;
   /** Its logo or photo; without one, its initials. */
-  logo?: ImageSourcePropType;
+  logo?: PhotoSource;
   /** Who posts its stories (`place.<id>`, `community.<id>`…): the ring and
    *  the tap that plays them. */
   ownerId?: string;
@@ -92,7 +91,10 @@ export function AccountHeader({
           circle
         )}
         <View className="flex-1 gap-1">
-          <Text variant="h2" weight="bold" accessibilityRole="header">
+          {/* display, the one name size on every profile (a person's too):
+              it outranks the pages' h1 section heads; h2 bold sat off the
+              type scale (fix-all 2026-12-25). */}
+          <Text variant="display" accessibilityRole="header">
             {name}
           </Text>
           <Text variant="caption" tone="muted" testID="account-line">
@@ -101,11 +103,8 @@ export function AccountHeader({
           {badge ? <View className="flex-row">{badge}</View> : null}
         </View>
       </View>
-      {about ? (
-        <Text variant="label" weight="regular" tone="muted">
-          {about}
-        </Text>
-      ) : null}
+      {/* body ink, as a person's bio (design audit 2026-12-25). */}
+      {about ? <Text variant="body">{about}</Text> : null}
       {children}
     </View>
   );

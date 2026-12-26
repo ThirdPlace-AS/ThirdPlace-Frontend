@@ -2,10 +2,12 @@ import { useMemo, useState, type ReactNode } from "react";
 import { FlatList, View } from "react-native";
 
 import {
-  CheckboxMark,
+  Divider,
   Icon,
+  ListRow,
   Pressable,
   SearchBar,
+  Field,
   Text,
 } from "@/components/ui";
 import { SEARCH_MAX } from "@/features/onboarding/data/limits";
@@ -62,34 +64,26 @@ export function ChecklistPicker({
         keyboardDismissMode="on-drag"
         accessibilityLabel={label}
         initialNumToRender={20}
+        contentContainerClassName="pb-4"
+        ItemSeparatorComponent={Divider}
         ListEmptyComponent={
-          <Text variant="label" tone="muted" className="py-4">
+          <Text variant="body" tone="muted" className="py-6 text-center">
             Fant ingen treff for «{q.trim()}».
           </Text>
         }
-        renderItem={({ item }) => {
-          const checked = value.includes(item);
-          return (
-            <Pressable
-              accessibilityRole="checkbox"
-              accessibilityState={{ checked }}
-              accessibilityLabel={item}
-              onPress={() => onToggle(item)}
-              feedback="none"
-              contentClassName="min-h-12 flex-row items-center gap-3 border-b border-line py-2"
-            >
-              {leading ? leading(item) : null}
-              <Text
-                variant="body"
-                weight={checked ? "semibold" : "regular"}
-                className="flex-1"
-              >
-                {item}
-              </Text>
-              <CheckboxMark checked={checked} />
-            </Pressable>
-          );
-        }}
+        // The sheet’s check rows: one weight for every name, not only the
+        // picked (sheets review 2026-12-24).
+        renderItem={({ item }) => (
+          <ListRow
+            variant="sheet"
+            leading={leading ? leading(item) : undefined}
+            title={item}
+            selected={value.includes(item)}
+            selection="check"
+            accessibilityLabel={item}
+            onPress={() => onToggle(item)}
+          />
+        )}
       />
     </View>
   );
@@ -111,10 +105,8 @@ export function PickerField({
 }) {
   const empty = value === "" || value === null || value === undefined;
   return (
-    <View className="w-full gap-2">
-      <Text variant="label" weight="medium" importantForAccessibility="no">
-        {label}
-      </Text>
+    // Field's label, hidden from a screen reader: the field says it first.
+    <Field label={label} labelHidden className="w-full">
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`${label}: ${
@@ -122,7 +114,7 @@ export function PickerField({
         }`}
         accessibilityHint="Åpner en liste"
         onPress={onPress}
-        pressedScale={0.99}
+        press="card"
         // Rediger profil's text field look (Input: 56 px, edge border).
         contentClassName="min-h-14 flex-row items-center gap-2 rounded-sm border border-edge bg-surface px-4 py-3"
       >
@@ -139,6 +131,6 @@ export function PickerField({
         </View>
         <Icon name="chevron-down" size="sm" tone="muted" />
       </Pressable>
-    </View>
+    </Field>
   );
 }

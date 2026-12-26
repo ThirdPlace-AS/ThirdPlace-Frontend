@@ -2,7 +2,13 @@
 // error and helper states. Inert unless `onChangeText` is passed (Phase 0
 // shell: no backend behaviour is implied either way).
 import { useId, useState, type ReactNode, type Ref } from "react";
-import { TextInput, View, type TextInputProps } from "react-native";
+import {
+  Platform,
+  TextInput,
+  View,
+  type TextInputProps,
+  type TextInputInstance,
+} from "react-native";
 
 import { fontFamilyFor } from "@/theme/fonts";
 import { useThemeColors } from "@/theme";
@@ -75,6 +81,7 @@ export type InputProps = {
   keyboardType?: TextInputProps["keyboardType"];
   autoComplete?: TextInputProps["autoComplete"];
   autoCapitalize?: TextInputProps["autoCapitalize"];
+  autoCorrect?: boolean;
   multiline?: boolean;
   maxLength?: number;
   autoFocus?: boolean;
@@ -91,7 +98,7 @@ export type InputProps = {
   onSubmitEditing?: () => void;
   returnKeyType?: TextInputProps["returnKeyType"];
   editableOverride?: boolean;
-  inputRef?: Ref<TextInput>;
+  inputRef?: Ref<TextInputInstance>;
   /** Something inside the field at its right edge (e.g. «Vis»). */
   trailing?: ReactNode;
   /** Room kept for `trailing` at the right of the text (default 72). */
@@ -100,7 +107,32 @@ export type InputProps = {
    *  (a long Navn no longer has to be deleted by hand; HIG review
    *  CREATE-03). Single-line fields without `trailing` only. */
   clearable?: boolean;
+  /** Muted text inside the field before the value, such as «@» or
+   *  «facebook.com/» (business review 2026-12-25 B-52). It sits where the
+   *  text starts, does not move on focus and grows with «Større tekst».
+   *  Single-line fields only. */
+  prefix?: string;
 };
+
+/** The text cursor, its handles and the selection in the theme's ink, not
+ *  the system accent (teal on the emulator, walk 2026-12-25). Android paints
+ *  `selectionColor` as the highlight behind the text, so it gets ink at a
+ *  quarter strength there; iOS tints it itself. Spread on every TextInput. */
+export function useCursorColors(): Pick<
+  TextInputProps,
+  "cursorColor" | "selectionHandleColor" | "selectionColor"
+> {
+  const { ink } = useThemeColors();
+  const highlight =
+    Platform.OS === "ios" || !/^#[0-9a-f]{6}$/i.test(ink ?? "")
+      ? ink
+      : `${ink}40`;
+  return {
+    cursorColor: ink,
+    selectionHandleColor: ink,
+    selectionColor: highlight,
+  };
+}
 
 // Room for the built-in «Vis»/«Skjul» and for the ✕.
 const REVEAL_WIDTH = 72;
@@ -116,6 +148,7 @@ export function Input({
   keyboardType,
   autoComplete,
   autoCapitalize,
+  autoCorrect,
   multiline = false,
   maxLength,
   autoFocus = false,
@@ -132,8 +165,10 @@ export function Input({
   trailing,
   trailingWidth = 72,
   clearable = false,
+  prefix,
 }: InputProps) {
   const c = useThemeColors();
+  const cursor = useCursorColors();
   const textScale = useInAppTextScale();
   // Android TalkBack reads an edit field's hint (the placeholder) before
   // its content description, so the visible label is also linked as the
@@ -171,7 +206,7 @@ export function Input({
       feedback="dim"
       className="h-14 justify-center px-4"
     >
-      <Text variant="label" weight="semibold">
+      <Text variant="label">
         {shown ? "Skjul" : "Vis"}
         {/* [F] */}
       </Text>
@@ -188,6 +223,11 @@ export function Input({
       <Icon name="close-circle" size="md" tone="muted" />
     </Pressable>
   ) : null;
+  // The prefix is drawn over the field at the text's start (1 pt border +
+  // 16 pt padding, the same at every border width), and the value starts
+  // after its measured width.
+  const lead = prefix && !multiline ? prefix : null;
+  const [leadW, setLeadW] = useState(0);
   const endWidth = trailing
     ? trailingWidth
     : reveal
@@ -214,12 +254,14 @@ export function Input({
               fontSize: 16 * textScale,
               borderWidth: bw,
               paddingHorizontal: 16 - (bw - 1),
+              paddingLeft: 16 - (bw - 1) + (lead ? leadW : 0),
               paddingRight: end ? endWidth : 16 - (bw - 1),
               paddingVertical: (multiline ? 12 : 14) - (bw - 1),
             },
             // The design system's 56 px field; multiline grows from 96.
             { minHeight: multiline ? 96 : 56 },
           ]}
+          {...cursor}
           placeholder={placeholder}
           placeholderTextColor={c.muted}
           value={value}
@@ -241,7 +283,7 @@ export function Input({
           inputAccessoryViewID={doneBar ? doneBarId : undefined}
           autoComplete={autoComplete ?? typed.autoComplete}
           autoCapitalize={autoCapitalize ?? typed.autoCapitalize}
-          autoCorrect={typed.autoCorrect}
+          autoCorrect={autoCorrect ?? typed.autoCorrect}
           multiline={multiline}
           maxLength={maxLength}
           autoFocus={autoFocus}
@@ -251,6 +293,23 @@ export function Input({
           accessibilityHint={error ?? helper}
           accessibilityState={{ disabled: !editable }}
         />
+        {lead ? (
+          <View
+            pointerEvents="none"
+            importantForAccessibility="no-hide-descendants"
+            accessibilityElementsHidden
+            className="absolute bottom-0 top-0 justify-center"
+            style={{ left: 17 }}
+          >
+            <Text
+              tone="muted"
+              numberOfLines={1}
+              onLayout={(e) => setLeadW(Math.ceil(e.nativeEvent.layout.width))}
+            >
+              {lead}
+            </Text>
+          </View>
+        ) : null}
         {end ? (
           <View className="absolute bottom-0 right-0 top-0 justify-center">
             {end}

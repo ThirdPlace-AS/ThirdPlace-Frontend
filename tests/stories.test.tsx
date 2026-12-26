@@ -15,6 +15,7 @@ import {
 import EnterpriseScreen from "@/features/enterprise/EnterpriseScreen";
 import StoryComposerScreen from "@/features/stories/StoryComposerScreen";
 import StoryViewerScreen from "@/features/stories/StoryViewerScreen";
+import { StoryCircle } from "@/components/stories/StoryRing";
 import { people } from "@/fixtures";
 import { createGroup, resetCreated } from "@/fixtures/created";
 import { accountLogo } from "@/fixtures/images";
@@ -50,6 +51,7 @@ import {
   storyOwner,
   storyRowPeople,
   timeLeft,
+  unpinFromHighlights,
 } from "@/lib/stories";
 import { COUNTRIES } from "@/features/onboarding/data/countries";
 
@@ -277,13 +279,39 @@ describe("profile vitals", () => {
 });
 
 describe("story rows", () => {
+  it("a name of one word wider than the circle ends in «…» on one line", () => {
+    // It broke mid-word on a second line (emulator check 2026-12-25:
+    // «Morgenkaff / e-gjengen»).
+    render(
+      <StoryCircle
+        name="Morgenkaffe-gjengen"
+        ring="new"
+        label="Morgenkaffe-gjengen"
+        onPress={() => {}}
+      />,
+      { wrapper },
+    );
+    const long = screen.getByText("Morgenkaffe-gjengen", {
+      includeHiddenElements: true,
+    });
+    expect(long.props.numberOfLines).toBe(1);
+  });
+
   it("Chat's row: your circle first, then people you follow", () => {
     render(<ChatStoryRow />, { wrapper });
-    // At larger text the name shrinks to fit the circle's width before it
-    // is cut (phone walk 2026-12-20: «Din hist…» at 1.3).
-    const mine = screen.getByText("Din historie");
-    expect(mine.props.adjustsFontSizeToFit).toBe(true);
-    expect(mine.props.minimumFontScale).toBe(0.75);
+    // At larger text the name takes a second line rather than being cut
+    // (phone walk 2026-12-20: «Din hist…» at 1.3), at the same size as
+    // every other circle's name (walk 2026-12-25: shrunk to fit, a group's
+    // name drew far smaller).
+    const mine = screen.getByText("Din historie", {
+      includeHiddenElements: true,
+    });
+    expect(mine.props.numberOfLines).toBe(2);
+    expect(mine.props.adjustsFontSizeToFit).toBeFalsy();
+    // The circle's button says the name; the caption is not a second stop
+    // for a screen reader (TalkBack walk 2026-12-24).
+    expect(screen.queryByText("Din historie")).toBeNull();
+    expect(screen.getByRole("button", { name: "Din historie" })).toBeTruthy();
     fireEvent.press(screen.getByLabelText("Ny historie"));
     expect(mockPush).toHaveBeenCalledWith("/stories/new");
     // The fixture viewer follows Åse, Sofie and Erik, who all have one up.
@@ -398,6 +426,65 @@ describe("viewer", () => {
   });
 });
 
+describe("viewer controls (controls review 2026-12-24)", () => {
+  it("back on someone's first story opens the person before at their last", () => {
+    act(() => resetStories());
+    mockParams = { id: "u4", queue: "u3,u4" };
+    render(<StoryViewerScreen />, { wrapper });
+    const theirs = storiesForKey(getStoriesState(), "u3");
+    const last = theirs[theirs.length - 1]!;
+    expect(getStoriesState().seen.has(last.id)).toBe(false);
+    fireEvent.press(screen.getByLabelText("Forrige historie"));
+    expect(
+      screen.getByLabelText(`Historie ${theirs.length} av ${theirs.length}`),
+    ).toBeTruthy();
+    expect(getStoriesState().seen.has(last.id)).toBe(true);
+  });
+
+  it("a person's story offers Rapporter and Blokker in Mer", () => {
+    mockParams = { id: "u1" };
+    render(<StoryViewerScreen />, { wrapper });
+    fireEvent.press(screen.getByLabelText("Mer"));
+    expect(screen.getByText("Rapporter")).toBeTruthy();
+    expect(screen.getByText(/^Blokker /)).toBeTruthy();
+    expect(screen.queryByText("Slett historien")).toBeNull();
+  });
+
+  it("a pinned story of yours can leave its highlight", () => {
+    let id = "";
+    act(() => {
+      id = postStory({
+        media: { kind: "photo", source: { uri: "file:///z.jpg" } },
+      });
+    });
+    act(() => pinToHighlight(id, { title: "Turer" }));
+    expect(isPinned(getStoriesState(), id)).toBe(true);
+    act(() => unpinFromHighlights(id));
+    expect(isPinned(getStoriesState(), id)).toBe(false);
+    // The emptied highlight goes; the story stays while it lasts.
+    expect(
+      highlightsOf(getStoriesState(), ME).map((h) => h.title),
+    ).not.toContain("Turer");
+    expect(liveStoriesOf(getStoriesState(), ME).map((x) => x.id)).toContain(id);
+  });
+
+  it("Mer on a pinned story says Fjern fra høydepunkt", () => {
+    let id = "";
+    act(() => {
+      id = postStory({
+        media: { kind: "photo", source: { uri: "file:///w.jpg" } },
+      });
+      pinToHighlight(id, { title: "Turer" });
+    });
+    mockParams = { id: ME };
+    render(<StoryViewerScreen />, { wrapper });
+    fireEvent.press(screen.getByLabelText("Mer"));
+    expect(screen.queryByText("Fest til høydepunkt")).toBeNull();
+    fireEvent.press(screen.getByText("Fjern fra høydepunkt"));
+    expect(isPinned(getStoriesState(), id)).toBe(false);
+  });
+});
+
 describe("posting as a page (2026-12-19)", () => {
   it("you post as the businesses you run and the groups you are in, nothing else", () => {
     expect(canPostAs(ME)).toBe(true);
@@ -497,12 +584,16 @@ describe("posting as a page (2026-12-19)", () => {
     const mine = getStoriesState().stories.find((s) => s.id === id)!;
     expect(mine.postedBy).toBe(ME);
     expect(canDeleteStory(mine)).toBe(true);
-    // The viewer: Mer on yours, none on the group's other stories.
+    // The viewer: Slett on yours, only Rapporter on the group's other
+    // stories (Mer is always there: controls review 2026-12-24, item 26).
     mockParams = { id: groupOwner("g1") };
     render(<StoryViewerScreen />, { wrapper });
-    expect(screen.queryByLabelText("Mer")).toBeNull();
+    fireEvent.press(screen.getByLabelText("Mer"));
+    expect(screen.queryByText("Slett historien")).toBeNull();
+    expect(screen.getByText("Rapporter")).toBeTruthy();
+    // The open menu follows the story on show.
     fireEvent.press(screen.getByLabelText("Neste historie"));
-    expect(screen.getByLabelText("Mer")).toBeTruthy();
+    expect(screen.getByText("Slett historien")).toBeTruthy();
   });
 
   it("the «Del som» list adds a group once you join it", () => {
@@ -530,10 +621,13 @@ describe("posting as a page (2026-12-19)", () => {
     act(() => resetNewAccount());
   });
 
-  it("someone else's page story has no Mer", () => {
+  it("someone else's page story reports, never deletes or blocks", () => {
     mockParams = { id: groupOwner("g1") };
     render(<StoryViewerScreen />, { wrapper });
-    expect(screen.queryByLabelText("Mer")).toBeNull();
+    fireEvent.press(screen.getByLabelText("Mer"));
+    expect(screen.getByText("Rapporter")).toBeTruthy();
+    expect(screen.queryByText("Slett historien")).toBeNull();
+    expect(screen.queryByText(/^Blokker/)).toBeNull();
   });
 });
 

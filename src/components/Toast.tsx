@@ -8,7 +8,7 @@ import { Toaster, toast } from "sonner-native";
 import { LINK_TARGET, Icon, Pressable, Text } from "@/components/ui";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { useScreenReader } from "@/hooks/useScreenReader";
-import { duration, useElevation, gutterPx } from "@/theme";
+import { duration, useElevation, gutterPx, presentation } from "@/theme";
 
 const CARD_INSET = { marginHorizontal: gutterPx };
 // sonner's positioner has no height of its own (the toast inside is
@@ -71,7 +71,7 @@ export function showToast(t: ToastInput) {
 
 // Sheets exit in 200 ms; a toast fired from inside one would draw under the
 // Modal. Close the sheet first, then call this: it waits for the exit.
-const SHEET_EXIT_MS = 240;
+const SHEET_EXIT_MS = presentation.afterExit;
 export function showToastAfterSheet(t: ToastInput) {
   setTimeout(() => showToast(t), SHEET_EXIT_MS);
 }
@@ -106,10 +106,10 @@ function ToastCard({
     >
       <Pressable
         accessibilityRole="alert"
-        accessibilityLabel={`${t.title}. ${t.body ?? ""}`}
+        accessibilityLabel={t.body ? `${t.title}. ${t.body}` : t.title}
         accessibilityHint="Trykk for å lukke"
         onPress={onClose}
-        pressedScale={0.98}
+        press="card"
         className="flex-1"
         contentClassName="flex-row items-center gap-3 px-3 py-3"
       >
@@ -121,7 +121,7 @@ function ToastCard({
           />
         </View>
         <View className="flex-1 gap-1">
-          <Text variant="label" weight="semibold" tone="onInk">
+          <Text variant="label" tone="onInk">
             {t.title}
           </Text>
           {t.body ? (
@@ -146,7 +146,7 @@ function ToastCard({
           className="pr-3"
           contentClassName="rounded-full bg-onInk/10 px-3 py-2"
         >
-          <Text variant="label" weight="semibold" tone="onInk">
+          <Text variant="label" tone="onInk">
             {t.action.label}
           </Text>
         </Pressable>

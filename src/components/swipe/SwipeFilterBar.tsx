@@ -19,14 +19,13 @@ import {
 import { media } from "@/theme";
 
 // Top overlay filter bar. A sliders button opens the Filtre sheet, a horizontal
-// row of mode text-tabs (selected = dark pill, the rest plain text), and a
-// notifications bell on the right.
+// row of mode text-tabs (selected = dark pill, the rest plain text), and the
+// group-swipe and notifications icons on the right.
 //
-// The tabs follow the design (PDF p7): For deg · Opplevelser · Steder. "For deg"
-// is a NON-PERSONALIZED demo shell (DEMO_MODES rule — no invented ranking);
-// "Opplevelser" is the plain experience deck; "Steder" is the place deck (not
-// built yet — honest empty state). Group swipe is its own flow ("Start
-// gruppe-sveip", PDF p8), not a tab. Local filtering lives in the Filtre sheet.
+// The tabs are the map's six modes (below). "For deg" is non-personalised
+// beyond listing picked interests first (DEMO_MODES rule — no invented
+// ranking). Group swipe is its own flow ("Start gruppe-sveip", PDF p8), not
+// a tab. Local filtering lives in the Filtre sheet.
 export type SwipeMode = DiscoveryMode;
 
 // The map's six modes in its order, named for Sveip (user 2026-11-20): For
@@ -128,7 +127,7 @@ export function SwipeFilterBar({
                 accessibilityRole="tab"
                 accessibilityState={{ selected: active }}
                 hitSlop={{ top: 12, bottom: 12, left: 6, right: 6 }}
-                pressedScale={0.95}
+                press="small"
                 onPressIn={(e) => {
                   downX.current = e.nativeEvent.pageX;
                 }}

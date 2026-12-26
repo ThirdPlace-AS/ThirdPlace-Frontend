@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { AccessibilityInfo, type Text } from "react-native";
+import { AccessibilityInfo, type TextInstance } from "react-native";
 
 // Long enough for the new page to lay out before TalkBack or VoiceOver is
 // sent to it.
@@ -11,7 +11,7 @@ const FOCUS_DELAY_MS = 300;
  * staying on the footer button (HIG review NAV-07, 0841). Only while a
  * screen reader is on.
  */
-export function useFocusOnMount<T extends Text = Text>() {
+export function useFocusOnMount<T extends TextInstance = TextInstance>() {
   const ref = useRef<T>(null);
   useEffect(() => {
     let alive = true;

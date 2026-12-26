@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { type ReactNode } from "react";
 import { ScrollView, View } from "react-native";
 
 import {
@@ -6,8 +6,9 @@ import {
   type IllustrationName,
 } from "@/components/illustrations/Illustration";
 import { useGuestMode } from "@/components/map/hooks/useGuestMode";
-import { SignInPrompt } from "@/components/SignInPrompt";
 import { Button, Header, Screen, Text } from "@/components/ui";
+import { resetTo } from "@/lib/navigation";
+import { rememberSignInReturn } from "@/lib/signInReturn";
 
 /**
  * An account-only page (review 2026-11-18, IJ2/IJ22/F-04): a guest, or the
@@ -17,12 +18,13 @@ import { Button, Header, Screen, Text } from "@/components/ui";
  * a guest may see is founder question A-Q3; these are the personal ones.
  * The lock shows a scene for the kind of page (user 2026-11-29, 0608: "Add
  * illustrations to the pages that the guest users can't access"), laid out
- * by LockedState.
+ * by LockedState. Logg inn and Opprett konto sit on the page itself (walk 4
+ * 2026-12-25 #41: Logg inn opened a sheet that asked the same two again),
+ * each straight to its auth page, landing back here when it ends.
  */
 export function GuestPage({
   title,
   message,
-  action,
   tab = false,
   illustration = "guestKey",
   children,
@@ -30,8 +32,10 @@ export function GuestPage({
   title: string;
   /** The lock note, e.g. "Logg inn for å se planene dine." */
   message: string;
-  /** For the sign-in sheet: "Du må ha en konto for å {action}." */
-  action: string;
+  /** What the page is for, e.g. "se planene dine". Unused since the
+   *  sign-in sheet went (the buttons sit on the page); kept so the 40
+   *  callers need no change. */
+  action?: string;
   /** A tab (Chat): the large tab header, no back. */
   tab?: boolean;
   /** The scene above the note; a key on its hook by default. */
@@ -40,21 +44,14 @@ export function GuestPage({
   children: ReactNode;
 }) {
   const { isGuest } = useGuestMode();
-  const [signIn, setSignIn] = useState(false);
   if (!isGuest) return <>{children}</>;
   const body = (
-    <>
-      <LockedState
-        illustration={illustration}
-        title={message}
-        onSignIn={() => setSignIn(true)}
-      />
-      <SignInPrompt
-        visible={signIn}
-        onClose={() => setSignIn(false)}
-        action={action}
-      />
-    </>
+    <LockedState
+      illustration={illustration}
+      title={message}
+      onSignIn={() => goToAuth("/login")}
+      onCreateAccount={() => goToAuth("/register")}
+    />
   );
   // A tab (Chat) keeps the large tab header, as the guest Profil tab does;
   // a page has the usual back header. Either way the body fills the rest.
@@ -67,6 +64,13 @@ export function GuestPage({
       </ScrollView>
     </Screen>
   );
+}
+
+// To an auth page, remembering this spot to land on afterwards (resetTo, as
+// the sign-in sheet did: back cannot return to the locked page).
+function goToAuth(href: "/login" | "/register") {
+  rememberSignInReturn();
+  resetTo(href);
 }
 
 /**
@@ -99,7 +103,6 @@ export function LockedState({
       <View className="max-w-xs items-center gap-2">
         <Text
           variant="title"
-          weight="semibold"
           className="text-center"
           accessibilityRole="header"
         >
@@ -112,7 +115,9 @@ export function LockedState({
         ) : null}
       </View>
       <View className="w-full gap-3">
-        <Button label="Logg inn" variant="ink" fullWidth onPress={onSignIn} />
+        {/* The brand gradient, as Logg inn on the login page (HIG review
+            PHONE-18: the main action in the brand colour). */}
+        <Button label="Logg inn" variant="ember" fullWidth onPress={onSignIn} />
         {onCreateAccount ? (
           <Button
             label="Opprett konto"

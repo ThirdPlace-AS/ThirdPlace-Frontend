@@ -8,6 +8,7 @@ const tokens = require("./tokens.js") as {
   colors: Record<string, string>;
   radius: Record<string, string>;
   spacing: Record<string, string>;
+  touchTarget: number;
   fontSize: Record<string, [string, { lineHeight?: string }]>;
 };
 
@@ -25,6 +26,9 @@ export const spacing = tokens.spacing;
 /** Screen side padding in dp, for styles that need the number (e.g. a
  * negative margin so a horizontal chip row bleeds to the screen edge). */
 export const gutterPx = parseFloat(tokens.spacing.gutter ?? "16");
+/** The one touch-target size in dp (48): hitSlop maths and minHeight styles.
+ * Classes: h-target, w-target, min-h-target, min-w-target. */
+export const touchTarget = tokens.touchTarget;
 export default tokens;
 
 // Motion tokens (see motion.ts) — re-exported for `import { motion } from "@/theme"`.
@@ -34,7 +38,9 @@ export {
   spring,
   easing,
   presentation,
+  press,
   gesture,
+  type PressPreset,
 } from "./motion";
 export {
   elevationFor,

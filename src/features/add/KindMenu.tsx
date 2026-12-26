@@ -4,19 +4,24 @@ import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import {
-  useLargeText,
+  Button,
+  Card,
+  Header,
   Icon,
   IconButton,
   Pressable as UIPressable,
   Sheet,
+  SheetActions,
   Text,
-  Button,
+  TextLink,
+  useLargeText,
 } from "@/components/ui";
 import { SceneView } from "@/features/onboarding/art/SceneView";
 import type { SceneName } from "@/features/onboarding/art/scenes.generated";
 
 import { type AddDraft, type AddKind, advanceHint, stepsFor } from "./types";
 import { clearAddDraft, useAddDraft } from "./draftStore";
+import { presentation } from "@/theme";
 
 // Each kind's drawing, from the approved onboarding set (A2 plan
 // 2026-12-16): a shopfront with our pin for a place, a room set up with
@@ -58,21 +63,26 @@ export function SaveDraftSheet({
 }) {
   const kept = useAddDraft() !== null;
   return (
-    <Sheet visible={visible} onClose={onStay} title="Lagre som utkast?">
-      <Text variant="label" weight="regular">
-        {kept
+    <Sheet
+      visible={visible}
+      onClose={onStay}
+      title="Lagre som utkast?"
+      description={
+        kept
           ? "Det erstatter utkastet du har fra før. Du finner det igjen under Legg til så lenge appen er åpen."
-          : "Du finner det igjen under Legg til så lenge appen er åpen."}
-      </Text>
-      <View className="mt-1 gap-2">
+          : "Du finner det igjen under Legg til så lenge appen er åpen."
+      }
+    >
+      {/* Forkast last, apart from the save (sheets review 2026-12-24). */}
+      <SheetActions>
         <Button label="Lagre utkast" variant="ink" onPress={onSave} />
-        <Button label="Forkast" variant="danger" onPress={onDiscard} />
         <Button
           label="Fortsett å redigere"
           variant="secondary"
           onPress={onStay}
         />
-      </View>
+        <Button label="Forkast" variant="danger" onPress={onDiscard} />
+      </SheetActions>
     </Sheet>
   );
 }
@@ -92,7 +102,7 @@ function DraftCard({
   const line = `${KIND_LABEL[draft.kind]} · ${name}`;
   return (
     <>
-      <View className="flex-row items-center gap-3 rounded-md border border-line bg-surface p-4">
+      <Card className="flex-row items-center gap-3">
         <UIPressable
           accessibilityRole="button"
           accessibilityLabel={`Fortsett på utkastet. ${line}`}
@@ -102,9 +112,7 @@ function DraftCard({
         >
           <Icon name="document-text-outline" size="md" tone="ink" />
           <View className="flex-1">
-            <Text variant="label" weight="semibold">
-              Fortsett på utkastet
-            </Text>
+            <Text variant="label">Fortsett på utkastet</Text>
             <Text variant="caption" tone="muted" numberOfLines={1}>
               {line}
             </Text>
@@ -115,22 +123,20 @@ function DraftCard({
           label="Slett utkastet"
           onPress={() => setAskDelete(true)}
         />
-      </View>
+      </Card>
       <Sheet
         visible={askDelete}
         onClose={() => setAskDelete(false)}
         title="Slette utkastet?"
+        description="Det kan ikke hentes tilbake."
       >
-        <Text variant="label" weight="regular">
-          Det kan ikke hentes tilbake.
-        </Text>
-        <View className="mt-1 gap-2">
+        <SheetActions>
           <Button
             label="Slett"
             variant="danger"
             onPress={() => {
               setAskDelete(false);
-              setTimeout(clearAddDraft, 240);
+              setTimeout(clearAddDraft, presentation.afterExit);
             }}
           />
           <Button
@@ -138,7 +144,7 @@ function DraftCard({
             variant="secondary"
             onPress={() => setAskDelete(false)}
           />
-        </View>
+        </SheetActions>
       </Sheet>
     </>
   );
@@ -187,9 +193,9 @@ export function KindMenu({
     // half the screen empty above it).
     <View className="flex-1 bg-background" style={{ paddingTop: insets.top }}>
       <KindMenuBody scroll={large}>
-        <Text variant="h1" className="pb-1">
-          Hva vil du legge til?
-        </Text>
+        {/* A tab root's large title, as Chat and Profil (design audit
+            2026-12-25); the cards' names sit one step below it (`title`). */}
+        <Header title="Hva vil du legge til?" size="large" inset={false} />
         {saved ? <DraftCard draft={saved} onResume={onResume} /> : null}
         {rows.map((r) => (
           <UIPressable
@@ -204,21 +210,20 @@ export function KindMenu({
             contentClassName={`${
               large ? "" : "flex-1 flex-row "
             }overflow-hidden rounded-md border border-line bg-surfaceMuted`}
-            pressedScale={0.98}
+            press="card"
           >
             <View
               className={
                 large ? "z-10 gap-3 p-4" : "z-10 flex-1 justify-between p-4"
               }
             >
+              {/* No arrow disc (design audit 2026-12-25): rulebook §1, no
+                  arrows on buttons; the whole card is the press. */}
               <View className="gap-1">
-                <Text variant="h2">{r.label}</Text>
+                <Text variant="title">{r.label}</Text>
                 <Text variant="caption" tone="muted">
                   {r.hint}
                 </Text>
-              </View>
-              <View className="h-9 w-9 items-center justify-center rounded-full bg-ink">
-                <Icon name="arrow-forward" size="sm" tone="onInk" />
               </View>
             </View>
             <View
@@ -227,7 +232,7 @@ export function KindMenu({
               <SceneView
                 name={KIND_ART[r.kind].scene}
                 on={KIND_ART[r.kind].on}
-                style={large ? LARGE_KIND_ART : { width: "100%" }}
+                style={large ? LARGE_KIND_ART : KIND_ART_BOX}
               />
             </View>
           </UIPressable>
@@ -238,26 +243,28 @@ export function KindMenu({
           <Text variant="caption" tone="muted">
             Har du det allerede på en annen side?
           </Text>
-          <UIPressable
-            hitSlop={{ top: 10, bottom: 10, left: 8, right: 8 }}
+          <TextLink
             accessibilityRole="button"
             onPress={() => router.push("/import")}
             className="self-start"
-            contentClassName="flex-row items-center gap-2 py-1"
+            contentClassName="flex-row items-center gap-2"
           >
             <Icon name="link-outline" size="sm" tone="ember" />
-            <Text variant="label" weight="semibold" tone="ember">
+            <Text variant="label" tone="ember">
               Importer fra lenke
             </Text>
-          </UIPressable>
+          </TextLink>
         </View>
       </KindMenuBody>
     </View>
   );
 }
 
+/** One 3:2 box for every kind's drawing, so the square Sted scene is no
+ *  taller than the other two (phone walk 2026-12-24); it sits centred. */
+const KIND_ART_BOX = { width: "100%", aspectRatio: 3 / 2 } as const;
 /** A stacked card's drawing: as tall as a card's words, from the right. */
-const LARGE_KIND_ART = { height: 140 } as const;
+const LARGE_KIND_ART = { height: 140, aspectRatio: 3 / 2 } as const;
 
 /** The kinds fill the screen at normal size; at large text they scroll. */
 function KindMenuBody({

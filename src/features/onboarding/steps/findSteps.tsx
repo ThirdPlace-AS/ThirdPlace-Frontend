@@ -16,6 +16,7 @@ import {
   StyleSheet,
   View,
   useWindowDimensions,
+  type ScrollViewInstance,
 } from "react-native";
 
 import { placeTypeLabel } from "@/components/map/services/itemType";
@@ -32,9 +33,8 @@ import {
   type Interest,
 } from "@/fixtures/catalog/interests";
 import { coverForPlace, imagePreview, libThumb } from "@/fixtures/images";
-import { useFocusOnMount } from "@/hooks/useFocusOnMount";
 import { distanceLabelFor } from "@/lib/origin";
-import { useThemeColors } from "@/theme";
+import { media, useThemeColors } from "@/theme";
 
 import { SEARCH_MAX } from "../data/limits";
 import { useOnbDraft, type OnbDraft } from "../draft";
@@ -66,8 +66,8 @@ const toggle = (list: readonly string[], v: string) =>
 const tileHeight = (screenH: number) =>
   Math.round(Math.min(128, Math.max(96, screenH * 0.14)));
 
-/** The prototype's .ktile::after, in its photo ink (26, 15, 8). */
-const TILE_SHADE = ["rgba(26,15,8,0)", "rgba(26,15,8,0.76)"] as const;
+/** The prototype's .ktile::after, in its photo ink. */
+const TILE_SHADE = media.tileFoot;
 
 function KindTile({
   label,
@@ -89,6 +89,7 @@ function KindTile({
       accessibilityState={{ checked: on }}
       accessibilityLabel={label}
       onPress={onPress}
+      press="card"
       className="flex-1"
       contentClassName={`overflow-hidden rounded-md border-2 ${on ? "border-ink" : "border-surface"}`}
     >
@@ -110,12 +111,7 @@ function KindTile({
         style={StyleSheet.absoluteFill}
       />
       <View className="absolute bottom-0 left-0 right-0 px-3 pb-2">
-        <Text
-          variant="label"
-          weight="semibold"
-          tone="onMedia"
-          numberOfLines={2}
-        >
+        <Text variant="label" tone="onMedia" numberOfLines={2}>
           {label}
         </Text>
       </View>
@@ -182,19 +178,14 @@ function StackPage() {
   const area = useOnbDraft((s) => s.area);
   const origin = useMemo(() => findOrigin(area), [area]);
   const items = useMemo(() => stackItems(kinds, origin), [kinds, origin]);
-  const focusRef = useFocusOnMount();
   return (
     <View className="flex-1 gap-6 px-4 pb-6 pt-4">
-      <View className="gap-2">
-        <Text variant="display" accessibilityRole="header" ref={focusRef}>
-          Hva liker du?
-        </Text>
-        <Text variant="body" tone="muted">
-          {
-            "Sveip til høyre på det du liker, så lærer vi smaken din å kjenne." // [F]
-          }
-        </Text>
-      </View>
+      <OnbTitle
+        title="Hva liker du?"
+        sub={
+          "Sveip til høyre på det du liker, så lærer vi smaken din å kjenne." // [F]
+        }
+      />
       {/* Inset 8 pt inside the gutters, as the prototype's .stackwrap. */}
       <View className="flex-1 px-2">
         <StackDeck items={items} origin={origin} showDist={!!area} />
@@ -213,7 +204,7 @@ function InteresserPage() {
   // With the keyboard up the search field docks under the header, the title
   // scrolled away whole: a partial scroll left half the title as a sliver
   // under the progress bar (parity audit 2026-12-13, Low).
-  const listRef = useRef<ScrollView | null>(null);
+  const listRef = useRef<ScrollViewInstance | null>(null);
   const [titleH, setTitleH] = useState(0);
   const [searching, setSearching] = useState(false);
   // A short hit list («Yoga» alone) left too little to scroll the title
@@ -295,15 +286,10 @@ function InteresserPage() {
           }
         >
           <View
-            className="gap-2 px-4 pt-4"
+            className="px-4 pt-4"
             onLayout={(e) => setTitleH(e.nativeEvent.layout.height)}
           >
-            <Text variant="display" accessibilityRole="header">
-              Lys opp byen din
-            </Text>
-            <Text variant="body" tone="muted">
-              Velg minst 5 interesser.
-            </Text>
+            <OnbTitle title="Lys opp byen din" sub="Velg minst 5 interesser." />
           </View>
           <View className="bg-background px-4 py-3">
             <SearchBar
@@ -323,7 +309,7 @@ function InteresserPage() {
               matches.length ? (
                 group("Treff", matches)
               ) : (
-                <Text variant="label" tone="muted">
+                <Text variant="label" weight="medium" tone="muted">
                   {`Ingen interesser passer «${q.trim()}».`}
                 </Text>
               )
@@ -423,6 +409,7 @@ function HerErPage() {
                     <HeartToggle
                       kind="bookmark"
                       variant="ghost"
+                      // Ink, as the approved prototype v69 draws it (0705).
                       selectedTone="ink"
                       selected={on}
                       onToggle={() => onToggleSave(place.id, place.name)}

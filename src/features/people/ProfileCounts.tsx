@@ -85,7 +85,7 @@ function Stat({
       <View
         accessible
         accessibilityLabel={spoken ?? `${value} ${label}`}
-        className="min-h-11 items-start justify-center"
+        className="min-h-target items-start justify-center"
       >
         {body}
       </View>
@@ -97,7 +97,7 @@ function Stat({
       accessibilityLabel={spoken ?? `${value} ${label}`}
       onPress={onPress}
       hitSlop={LINK_SLOP}
-      contentClassName="min-h-11 items-start justify-center"
+      contentClassName="min-h-target items-start justify-center"
     >
       {body}
     </Pressable>

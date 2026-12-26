@@ -36,12 +36,15 @@ import {
 import { resetFollowing } from "@/lib/following";
 
 const mockPush = jest.fn();
+const mockReplace = jest.fn();
 jest.mock("expo-router", () => ({
   router: {
     push: (h: unknown) => mockPush(h),
     back: jest.fn(),
-    replace: jest.fn(),
+    replace: (h: unknown) => mockReplace(h),
     canGoBack: () => true,
+    canDismiss: () => false,
+    dismissAll: jest.fn(),
   },
   useFocusEffect: () => {},
 }));
@@ -118,8 +121,9 @@ describe("Varsler laid out as Instagram's activity list (0874)", () => {
     render(<NotificationsScreen />, { wrapper });
     const stacks = screen.getAllByTestId("notification-avatar-stack");
     expect(stacks.length).toBeGreaterThan(0);
-    // Wide enough that the face behind shows its middle (0885).
-    expect(stacks[0]!.props.style).toMatchObject({ width: 52 });
+    // Two 40 px faces corner to corner in the 56 px face square (user
+    // 2026-12-25, the Instagram reference).
+    expect(stacks[0]!.props.style).toMatchObject({ width: 56, height: 56 });
   });
 });
 
@@ -165,8 +169,11 @@ describe("Følg tilbake", () => {
     expect(
       screen.queryByLabelText(`Følg tilbake ${follower.actorName}`),
     ).toBeNull();
+    // The guest page carries both buttons itself (walk 4, 2026-12-25): Logg
+    // inn goes straight to its page, as the sign-in sheet's button did.
+    expect(screen.getByRole("button", { name: "Opprett konto" })).toBeTruthy();
     fireEvent.press(screen.getByRole("button", { name: "Logg inn" }));
-    expect(screen.getAllByText(/Logg inn/).length).toBeGreaterThan(1);
+    expect(mockReplace).toHaveBeenCalledWith("/login");
     act(() => guest.result.current.setGuest(false));
   });
 });

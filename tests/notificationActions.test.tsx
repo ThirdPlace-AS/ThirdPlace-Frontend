@@ -1,7 +1,7 @@
 // Varsler's swipe actions and Filtrer (user 2026-11-27, 0561, Instagram's
 // notifications): a row swipes left to «…» (Ikke interessert, Blokker) and
-// Slett (asks first); Filtrer keeps chosen kinds of notice or only people you
-// follow, with Tøm and Bruk. User 2026-11-27: «…» Fjern følger, Filtrer's
+// Slett (at once, Angre in the toast: founder 2026-12-25); Filtrer keeps chosen kinds of notice or only people you
+// follow, with Fjern alt and Bruk. User 2026-11-27: «…» Fjern følger, Filtrer's
 // Verifisert, and Merk alle lest inside Filtrer's sheet.
 import { afterEach, describe, expect, it, jest } from "@jest/globals";
 import {
@@ -27,6 +27,34 @@ import {
   useNotificationReads,
 } from "@/hooks/useNotificationReads";
 import { followerPeople, resetFollowing } from "@/lib/following";
+
+// The first row's «…» or Slett. Gesture Handler 3 keeps a closed row's swipe
+// buttons untouchable (pointerEvents "none" until it is swiped open), which
+// Jest cannot do; the row's accessibility actions call the same handlers.
+function rowAction(actionName: "more" | "delete") {
+  const row = screen.UNSAFE_root.findAll(
+    (n) =>
+      typeof n.type === "string" && Array.isArray(n.props.accessibilityActions),
+  )[0]!;
+  fireEvent(row, "accessibilityAction", { nativeEvent: { actionName } });
+}
+
+// The toast's Angre, read from the call (the toast host is not mounted here).
+type ToastArg = {
+  title: string;
+  action?: { label: string; onPress: () => void };
+};
+const mockToasts: ToastArg[] = [];
+jest.mock("@/components/Toast", () => {
+  const actual =
+    jest.requireActual<typeof import("@/components/Toast")>(
+      "@/components/Toast",
+    );
+  return {
+    ...actual,
+    showToast: (t: ToastArg) => mockToasts.push(t),
+  };
+});
 
 jest.mock("expo-router", () => ({
   router: {
@@ -113,27 +141,45 @@ describe("Varsler swipe actions", () => {
     expect(screen.getByLabelText("Tilbake")).toBeTruthy();
   });
 
-  it("Slett asks first, then removes the notice", () => {
+  // Controls review 2026-12-24, item 11: the row TalkBack lands on carries
+  // «Flere valg» and «Slett» itself, not a wrapper around it.
+  it("the focusable row carries Flere valg and Slett", () => {
+    render(<NotificationsScreen />, { wrapper });
+    const withActions = screen.UNSAFE_root.findAll(
+      (n) =>
+        typeof n.type === "string" &&
+        Array.isArray(n.props.accessibilityActions),
+    );
+    const row = withActions[0]!;
+    expect(row.props.accessible).toBe(true);
+    const labels = (
+      row.props.accessibilityActions as { name: string; label?: string }[]
+    ).map((a) => a.label);
+    expect(labels).toEqual(expect.arrayContaining(["Flere valg", "Slett"]));
+  });
+
+  // Founder 2026-12-25 (controls review #126): no question first.
+  it("Slett removes the notice at once and Angre brings it back", () => {
+    mockToasts.length = 0;
     const reads = renderHook(() => useNotificationReads());
     const before = reads.result.current.items.length;
     render(<NotificationsScreen />, { wrapper });
-    fireEvent.press(screen.getAllByLabelText("Slett")[0]!);
-    expect(screen.getByText("Vil du slette dette varselet?")).toBeTruthy();
-    fireEvent.press(screen.getByRole("button", { name: "Avbryt" }));
-    reads.rerender({});
-    expect(reads.result.current.items.length).toBe(before);
-    fireEvent.press(screen.getAllByLabelText("Slett")[0]!);
-    // The sheet's confirm, after every row's swipe action.
-    fireEvent.press(screen.getAllByRole("button", { name: "Slett" }).at(-1)!);
+    rowAction("delete");
+    expect(screen.queryByText("Vil du slette dette varselet?")).toBeNull();
     reads.rerender({});
     expect(reads.result.current.items.length).toBeLessThan(before);
+    const angre = mockToasts.at(-1)?.action;
+    expect(angre?.label).toBe("Angre");
+    act(() => angre!.onPress());
+    reads.rerender({});
+    expect(reads.result.current.items.length).toBe(before);
   });
 
   it("«…» hides a notice with Ikke interessert", () => {
     const reads = renderHook(() => useNotificationReads());
     const before = reads.result.current.items.length;
     render(<NotificationsScreen />, { wrapper });
-    fireEvent.press(screen.getAllByLabelText("Flere valg")[0]!);
+    rowAction("more");
     fireEvent.press(screen.getByRole("button", { name: "Ikke interessert" }));
     reads.rerender({});
     expect(reads.result.current.items.length).toBeLessThan(before);
@@ -143,18 +189,18 @@ describe("Varsler swipe actions", () => {
     const before = followerPeople().length;
     render(<NotificationsScreen />, { wrapper });
     // The first row is Maria Movik's join under «Nye»; she follows you.
-    fireEvent.press(screen.getAllByLabelText("Flere valg")[0]!);
+    rowAction("more");
     fireEvent.press(screen.getByRole("button", { name: "Fjern følger" }));
     expect(followerPeople().length).toBe(before - 1);
     // No Følg tilbake once they no longer follow you.
     expect(screen.queryByLabelText("Følg tilbake Jonas Berg")).toBeNull();
-    fireEvent.press(screen.getAllByLabelText("Flere valg")[0]!);
+    rowAction("more");
     expect(screen.queryByRole("button", { name: "Fjern følger" })).toBeNull();
   });
 });
 
 describe("Filtrer", () => {
-  it("Bruk keeps the picked kind, Tøm clears the picks", () => {
+  it("Bruk keeps the picked kind, Fjern alt clears the picks", () => {
     render(<NotificationsScreen />, { wrapper });
     fireEvent.press(screen.getByLabelText("Filtrer"));
     fireEvent.press(screen.getByRole("checkbox", { name: "Følgere" }));
@@ -166,7 +212,7 @@ describe("Filtrer", () => {
       expect(screen.queryByText(n.text, { exact: false })).toBeNull();
     }
     fireEvent.press(screen.getByLabelText("Filtrer, filter på"));
-    fireEvent.press(screen.getByRole("button", { name: "Tøm" }));
+    fireEvent.press(screen.getByRole("button", { name: "Fjern alt" }));
     fireEvent.press(screen.getByRole("button", { name: "Bruk" }));
     expect(screen.getByLabelText("Filtrer")).toBeTruthy();
   });

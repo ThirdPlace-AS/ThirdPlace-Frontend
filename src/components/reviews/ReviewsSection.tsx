@@ -1,8 +1,8 @@
 // "Vurderinger" section of an experience or place page (Phase 12 H4a), laid
 // out like the founder's reference video: "★ 4,7 · 3 vurderinger" as the
 // section title, a horizontal rail of review cards with hairline dividers, a
-// grey "Vis alle vurderinger" button and the underlined "Slik fungerer
-// vurderinger" link. Count and score are derived from the list shown.
+// grey "Vis alle vurderinger" button and the "Slik fungerer vurderinger"
+// link (no underline since 2026-12-25). Count and score are derived from the list shown.
 import { useState } from "react";
 import { View } from "react-native";
 // Rails in the map page sheet scroll with Gesture Handler: its pan gesture
@@ -10,7 +10,14 @@ import { View } from "react-native";
 // 2026-11-26).
 import { ScrollView as RailScrollView } from "react-native-gesture-handler";
 
-import { Button, LINK_SLOP, Pressable, Sheet, Text } from "@/components/ui";
+import {
+  Button,
+  LINK_SLOP,
+  Pressable,
+  Sheet,
+  Section,
+  Text,
+} from "@/components/ui";
 import { ratingOf } from "@/fixtures";
 import { formatRating, reviewCountLabel } from "@/lib/format";
 
@@ -34,21 +41,22 @@ export function ratingTitleSpoken(reviews: readonly ReviewLike[]): string {
 export function ReviewsSection({
   reviews,
   onShowAll,
+  onWrite,
 }: {
   reviews: readonly ReviewLike[];
   onShowAll: () => void;
+  /** «Skriv en anmeldelse» beside the reviews, also when there are none yet
+   *  (controls review 2026-12-24, item 51). */
+  onWrite?: () => void;
 }) {
   const [infoOpen, setInfoOpen] = useState(false);
   const newest = sortReviews(reviews, "newest");
   return (
-    <View className="gap-4">
-      <Text
-        variant="h1"
-        accessibilityRole="header"
-        accessibilityLabel={ratingTitleSpoken(reviews)}
-      >
-        {ratingTitle(reviews)}
-      </Text>
+    <Section
+      size="large"
+      title={ratingTitle(reviews)}
+      accessibilityLabel={ratingTitleSpoken(reviews)}
+    >
       {newest.length > 0 ? (
         <RailScrollView
           horizontal
@@ -64,7 +72,7 @@ export function ReviewsSection({
               style={{ width: 292 }}
               className={`pr-4 ${i > 0 ? "border-l border-line pl-4" : ""}`}
             >
-              <ReviewCard review={r} />
+              <ReviewCard review={r} onMore={onShowAll} />
             </View>
           ))}
         </RailScrollView>
@@ -76,18 +84,26 @@ export function ReviewsSection({
           onPress={onShowAll}
         />
       ) : null}
+      {onWrite ? (
+        <Button
+          label="Skriv en anmeldelse"
+          icon="create-outline"
+          variant={newest.length > 0 ? "ghost" : "secondary"}
+          onPress={onWrite}
+        />
+      ) : null}
       <Pressable
         accessibilityRole="link"
         onPress={() => setInfoOpen(true)}
         hitSlop={LINK_SLOP}
         className="self-center"
       >
-        <Text variant="caption" tone="muted" className="underline">
+        <Text variant="caption" tone="muted" weight="semibold">
           Slik fungerer vurderinger
         </Text>
       </Pressable>
       <RatingsInfoSheet visible={infoOpen} onClose={() => setInfoOpen(false)} />
-    </View>
+    </Section>
   );
 }
 
@@ -104,17 +120,11 @@ export function RatingsInfoSheet({
       visible={visible}
       onClose={onClose}
       title="Slik fungerer vurderinger"
+      // The explanation is the sheet’s muted line (sheets review
+      // 2026-12-24: two ink paragraphs).
+      description="Snittet øverst er regnet ut fra alle vurderingene på denne siden. Du kan sortere dem etter dato eller antall stjerner, og søke i teksten."
     >
-      <View className="gap-3">
-        <Text variant="body">
-          Snittet øverst er regnet ut fra alle vurderingene på denne siden.
-        </Text>
-        <Text variant="body">
-          Du kan sortere dem etter dato eller antall stjerner, og søke i
-          teksten.
-        </Text>
-        <Button label="Ok" variant="ink" onPress={onClose} />
-      </View>
+      <Button label="Ok" variant="ink" onPress={onClose} />
     </Sheet>
   );
 }

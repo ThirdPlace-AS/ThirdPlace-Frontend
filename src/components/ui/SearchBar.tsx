@@ -2,15 +2,16 @@
 // shape (PDF p5/p9/p26), leading magnifier, built-in clear button when there
 // is text, optional trailing control. Local filtering only — no network search
 // (that needs an approved contract).
-import { type ReactNode, useState } from "react";
-import { Pressable, TextInput, View } from "react-native";
+import { type ReactNode, useEffect, useRef, useState } from "react";
+import { TextInput, View, type TextInputInstance } from "react-native";
 
 import { fontFamilyFor } from "@/theme/fonts";
 import { useThemeColors } from "@/theme";
 
 import { searchFieldClass, searchShellClass } from "./base/input";
 import { Icon } from "./Icon";
-import { ICON_SLOP } from "./Pressable";
+import { useCursorColors } from "./Input";
+import { ICON_SLOP, Pressable } from "./Pressable";
 import { useInAppTextScale } from "./Text";
 
 export function SearchBar({
@@ -23,11 +24,12 @@ export function SearchBar({
   onBlur,
   onSubmit,
   autoFocus = false,
+  focusAfterMs,
   editable = true,
   size = "md",
   outline = false,
   accessibilityLabel,
-  autoCapitalize,
+  autoCapitalize = "none",
   focusRing = false,
   maxLength,
 }: {
@@ -42,6 +44,10 @@ export function SearchBar({
   onBlur?: () => void;
   onSubmit?: (t: string) => void;
   autoFocus?: boolean;
+  /** Focus this long after mount instead of at mount: inside a Modal sheet,
+   *  Android gives the field the cursor but shows no keyboard while the
+   *  dialog window is still taking focus (walk 2026-12-23 W6). */
+  focusAfterMs?: number;
   editable?: boolean;
   /** "sm" for pickers inside sheets. */
   size?: "sm" | "md";
@@ -56,10 +62,17 @@ export function SearchBar({
   maxLength?: number;
 }) {
   const c = useThemeColors();
+  const cursor = useCursorColors();
   const textScale = useInAppTextScale();
   const [focused, setFocused] = useState(false);
   const ring = focusRing && focused;
   const hasText = !!value && value.length > 0 && !!onChangeText;
+  const inputRef = useRef<TextInputInstance>(null);
+  useEffect(() => {
+    if (focusAfterMs === undefined) return;
+    const t = setTimeout(() => inputRef.current?.focus(), focusAfterMs);
+    return () => clearTimeout(t);
+  }, [focusAfterMs]);
   return (
     <View
       className={
@@ -68,7 +81,8 @@ export function SearchBar({
           : searchShellClass
       }
       style={[
-        { minHeight: size === "sm" ? 44 : 48 },
+        // 48 at both sizes: the touch target (design audit 2026-12-25).
+        { minHeight: 48 },
         ring
           ? { borderWidth: 2, borderColor: c.ink, paddingHorizontal: 15 }
           : null,
@@ -78,6 +92,7 @@ export function SearchBar({
         <Icon name="search" size={size === "sm" ? "sm" : "md"} tone="muted" />
       )}
       <TextInput
+        ref={inputRef}
         className={searchFieldClass}
         style={{
           fontFamily: fontFamilyFor("regular"),
@@ -88,6 +103,7 @@ export function SearchBar({
           // after the leading icon, as on the map's search bar (0595).
           paddingHorizontal: 0,
         }}
+        {...cursor}
         placeholder={placeholder}
         placeholderTextColor={c.muted}
         value={value}
@@ -101,8 +117,12 @@ export function SearchBar({
           onBlur?.();
         }}
         autoCapitalize={autoCapitalize}
+        // Names, handles and places: no leading capital, no autocorrect
+        // (controls review 2026-12-24 item 114, as iOS search fields and Google
+        // Maps do).
+        autoCorrect={false}
         onSubmitEditing={(e) => onSubmit?.(e.nativeEvent.text)}
-        autoFocus={autoFocus}
+        autoFocus={autoFocus && focusAfterMs === undefined}
         editable={editable}
         returnKeyType="search"
         maxLength={maxLength}
@@ -113,6 +133,7 @@ export function SearchBar({
           accessibilityRole="button"
           accessibilityLabel="Tøm søk"
           hitSlop={ICON_SLOP}
+          feedback="dim"
           onPress={() => onChangeText?.("")}
         >
           <Icon name="close-circle" size="md" tone="muted" />

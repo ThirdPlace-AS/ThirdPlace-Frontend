@@ -7,7 +7,6 @@
 // something is added. A reload clears them — persistence and publishing are
 // contract-blocked (BLOCKED_CONTRACT_GAP); nothing is sent anywhere.
 import { createStore, useStore } from "zustand";
-import type { ImageSourcePropType } from "react-native";
 
 import { media } from "@/theme/media";
 
@@ -41,8 +40,10 @@ import {
 } from "./index";
 import { getMyProfile } from "@/lib/myProfile";
 import { clockLabel } from "@/lib/format";
+import { showClock } from "@/lib/dates";
 import { isNewAccount, keepWithAccount, viewer } from "@/lib/newAccount";
 
+import type { PhotoSource } from "@/fixtures/photoSource";
 const viewerActivity = () => viewer().activity;
 
 const store = createStore(() => ({ version: 0 }));
@@ -66,7 +67,7 @@ const submittedPlaceDetails: SubmittedPlace[] = [];
 export type PlaceDetails = {
   category: string | null;
   about: string;
-  photos: ImageSourcePropType[];
+  photos: PhotoSource[];
   features: string[];
   season: string;
   /** The street address as typed, or "" (no geocoding). */
@@ -139,9 +140,11 @@ export function resetCreated() {
   drop(chats, createdIds.chats);
   createdChatMembers.clear();
   for (const id of createdIds.listings) delete myListingStates[id];
+  listingOwnPhotos.clear();
   drop(listings, createdIds.listings);
   drop(experiences, createdIds.experiences);
   drop(businesses, createdIds.businesses);
+  businessExtras.clear();
   organization = null;
   submittedPlaceNames.length = 0;
   submittedPlaceDetails.length = 0;
@@ -166,6 +169,8 @@ keepWithAccount(
       listingStates: Object.fromEntries(
         [...createdIds.listings].map((id) => [id, myListingStates[id]]),
       ),
+      listingPhotos: Object.fromEntries(listingOwnPhotos),
+      businessExtras: Object.fromEntries(businessExtras),
       organization,
       submitted: [...submittedPlaceNames],
       submittedDetails: [...submittedPlaceDetails],
@@ -190,6 +195,10 @@ keepWithAccount(
     put(experiences, s.experiences, createdIds.experiences);
     put(listings, s.listings, createdIds.listings);
     Object.assign(myListingStates, s.listingStates);
+    for (const [id, uris] of Object.entries(s.listingPhotos ?? {}))
+      listingOwnPhotos.set(id, uris);
+    for (const [id, extras] of Object.entries(s.businessExtras ?? {}))
+      businessExtras.set(id, extras);
     organization = s.organization;
     submittedPlaceNames.push(...s.submitted);
     submittedPlaceDetails.push(...s.submittedDetails);
@@ -241,17 +250,59 @@ export function submitPlace(
 // business contract exists (BLOCKED_CONTRACT_GAP). Waiting on verification.
 let organization: string | null = null;
 
+/** What business onboarding's later steps asked (contact, links, goals,
+ *  tags; controls review 2026-12-24, item 3: they were asked, then dropped).
+ *  Kept for the session beside the business record; nothing is sent. */
+export type BusinessExtras = {
+  web?: string;
+  phone?: string;
+  contactEmail?: string;
+  instagram?: string;
+  facebook?: string;
+  menuUrl?: string;
+  goals?: string[];
+  tags?: string[];
+};
+
+const businessExtras = new Map<string, BusinessExtras>();
+
 export type NewBusinessInput = {
   name: string;
   category: string | null;
   about: string;
   street: string;
   area: string | null;
-};
+} & BusinessExtras;
+
+/** The extras a business set up this session was given, if any. */
+export function businessExtrasFor(id: string): BusinessExtras | undefined {
+  return businessExtras.get(id);
+}
+
+/** Only the extras that hold something (blank text and empty lists out). */
+export function filledExtras(input: BusinessExtras): BusinessExtras {
+  const out: BusinessExtras = {};
+  for (const key of [
+    "web",
+    "phone",
+    "contactEmail",
+    "instagram",
+    "facebook",
+    "menuUrl",
+  ] as const) {
+    const v = input[key]?.trim();
+    if (v) out[key] = v;
+  }
+  if (input.goals?.length) out.goals = [...input.goals];
+  if (input.tags?.length) out.tags = [...input.tags];
+  return out;
+}
 
 export function createOwnBusiness(input: NewBusinessInput): string {
   seq += 1;
   const id = `b-own-${seq}`;
+  const extras = filledExtras(input);
+  if (Object.keys(extras).length > 0) businessExtras.set(id, extras);
   businesses.push({
     id,
     name: input.name.trim(),
@@ -300,24 +351,59 @@ export type ListingDraft = {
   title: string;
   type: MockListingType;
   about: string;
+  /** Photos picked from the phone, in order, the first the cover (file
+   *  uris; they stay on the phone, BLOCKED_CONTRACT_GAP: no upload). */
+  photos?: string[];
 };
 
+// A created listing's own photos (controls review 2026-12-24, item 2: a new
+// listing showed the photos of the first listing of its type). Kept beside
+// the record because MockListing's photos are library keys.
+const listingOwnPhotos = new Map<string, string[]>();
+
+/** A listing's photos as drawn: a created listing's own (maybe none), else
+ *  the fixture's library photos. */
+export function listingPhotos(l: MockListing): PhotoRef[] {
+  if (createdIds.listings.has(l.id))
+    return (listingOwnPhotos.get(l.id) ?? []).map((uri) => ({ uri }));
+  return l.photos;
+}
+
+/** The card's photo, or null for a created listing without photos (the
+ *  card then draws a neutral placeholder). */
+export function listingCover(l: MockListing): PhotoRef | null {
+  if (createdIds.listings.has(l.id)) return listingPhotos(l)[0] ?? null;
+  return l.cover;
+}
+
+/** Whether a listing is one of the viewer's drafts: it stays out of
+ *  Marketplace until it is published. */
+export function isListingDraft(id: string): boolean {
+  return myListingStates[id] === "Utkast";
+}
+
 /** Publishes a listing from Ny listing (review 2026-11-18 H-04: Publiser
- *  only showed a toast). It goes first in Marketplace and under Aktive in
- *  Mine listings, owned by the viewer. Its photos are the first listing of
- *  the same type's (no upload yet); no price, details or tags are made up,
- *  so the listing page shows only what was written. Returns its id. */
-export function createListing(draft: ListingDraft): string {
+ *  only showed a toast), or keeps it as a draft («Lagre utkast», controls
+ *  review, item 25: Utkast had nothing in it). Published, it goes first in
+ *  Marketplace and under Aktive in Mine listings; a draft only under Utkast.
+ *  Its photos are the ones picked, or none; no price, details or tags are
+ *  made up, so the listing page shows only what was written. Returns its
+ *  id. */
+export function createListing(
+  draft: ListingDraft,
+  state: "Aktive" | "Utkast" = "Aktive",
+): string {
   seq += 1;
   const id = `l-new-${seq}`;
-  const like = listings.find((l) => l.type === draft.type) ?? listings[0]!;
   const listing: MockListing = {
     id,
     title: draft.title.trim(),
     type: draft.type,
     terms: "",
-    cover: like.cover,
-    photos: like.photos,
+    // MockListing needs a library key here; a created listing's cover is
+    // never drawn from it (listingCover reads its own photos).
+    cover: listings[0]!.cover,
+    photos: [],
     owner: getMyProfile().name,
     ownerMeta: "",
     tags: [],
@@ -325,20 +411,40 @@ export function createListing(draft: ListingDraft): string {
     description: draft.about.trim(),
   };
   listings.unshift(listing);
-  myListingStates[id] = "Aktive";
+  listingOwnPhotos.set(id, [...(draft.photos ?? [])]);
+  myListingStates[id] = state;
   createdIds.listings.add(id);
   bump();
   return id;
 }
 
-/** Saves Rediger listing's title, type and description onto the listing. */
-export function updateListing(id: string, draft: ListingDraft) {
+/** Saves Rediger listing's title, type, description and (for a listing
+ *  made here) photos onto the listing; `publish` moves a draft to Aktive. */
+export function updateListing(
+  id: string,
+  draft: ListingDraft,
+  publish = false,
+) {
   const l = listings.find((x) => x.id === id);
   if (!l) return;
   l.title = draft.title.trim();
   l.type = draft.type;
   l.description = draft.about.trim();
+  if (createdIds.listings.has(id) && draft.photos)
+    listingOwnPhotos.set(id, [...draft.photos]);
+  if (publish && myListingStates[id] === "Utkast")
+    myListingStates[id] = "Aktive";
   bump();
+}
+
+/** Whether a listing was made this session (its photos are the viewer's). */
+export function isCreatedListing(id: string): boolean {
+  return createdIds.listings.has(id);
+}
+
+/** The photos picked for a listing made here, for Rediger listing. */
+export function listingOwnPhotoUris(id: string): string[] {
+  return [...(listingOwnPhotos.get(id) ?? [])];
 }
 
 export type NewGroupInput = {
@@ -450,12 +556,6 @@ export function createChat(input: {
   return chatId;
 }
 
-/** "Maria Movik" → "Maria M." (how the chat list names a direct message). */
-const shortName = (name: string) => {
-  const [first, last] = name.trim().split(/\s+/);
-  return last ? `${first} ${last[0]}.` : (first ?? name);
-};
-
 /**
  * Melding on a person's page (PDF p13): the direct message with that person,
  * or a new empty one at the top of the chat list. Returns the chat id.
@@ -469,7 +569,9 @@ export function directChatFor(person: { id: string; name: string }): string {
   const chatId = `dx${seq}`;
   chats.unshift({
     id: chatId,
-    name: shortName(person.name),
+    // A direct message carries the person's full name, as chatTitle shows it
+    // everywhere (walk 4, 2026-12-25).
+    name: person.name,
     last: "Ingen meldinger ennå",
     time: "Nå",
     unread: 0,
@@ -491,7 +593,7 @@ export type NewExperienceInput = {
   /** A place name, or an Oslo area for "Annet sted". */
   area: string;
   meetingPoint: string;
-  photos: ImageSourcePropType[];
+  photos: PhotoSource[];
   date: string; // ISO yyyy-mm-dd
   startTime: string; // HH:MM
   duration: string;
@@ -508,7 +610,7 @@ export type NewExperienceInput = {
   /** What happens in each step, by the steps' index (optional). */
   stepTexts?: string[];
   /** Each step's own photo, by the steps' index (else the photos in turn). */
-  stepPhotos?: (ImageSourcePropType | undefined)[];
+  stepPhotos?: (PhotoSource | undefined)[];
   /** The group it belongs to (optional; one the creator is in). */
   groupId?: string;
   /** Tilgjengelighet at an area (a place keeps its own facts). */
@@ -566,7 +668,7 @@ export function buildExperience(
     id,
     title: input.title.trim(),
     host: hostLabel(input.hostName ?? getMyProfile().name),
-    when: `${WEEKDAY_SHORT[date.getDay()]} ${input.startTime}`,
+    when: `${WEEKDAY_SHORT[date.getDay()]} ${showClock(input.startTime)}`,
     firstDate: input.date,
     placeId: place?.id,
     groupId: input.groupId ?? "",

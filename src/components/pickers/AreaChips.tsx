@@ -9,7 +9,7 @@
 // 2026-12-16); areas whose own name matches come first.
 import { View } from "react-native";
 
-import { ChipGroup, Text } from "@/components/ui";
+import { ChipGroup, Section, Text } from "@/components/ui";
 import { foldText } from "@/components/map/services/mapSearch";
 import { areasByRegion, type MockArea } from "@/fixtures";
 
@@ -54,17 +54,15 @@ export function AreaChips({
       : byRegion;
   if (groups.length === 0)
     return (
-      <Text variant="label" tone="muted">
+      <Text variant="body" tone="muted" className="py-6 text-center">
         Fant ingen områder for «{query.trim()}».
       </Text>
     );
   return (
     <View className="gap-4">
       {groups.map(({ region, areas }) => (
-        <View key={region} className="gap-2">
-          <Text variant="micro" weight="semibold" tone="muted">
-            {region}
-          </Text>
+        // Sentence-case headings (sheets review 2026-12-24).
+        <Section key={region} title={region}>
           <ChipGroup
             label={region}
             options={areas.map((a) => a.name)}
@@ -74,7 +72,7 @@ export function AreaChips({
               if (a) onChange(a);
             }}
           />
-        </View>
+        </Section>
       ))}
     </View>
   );

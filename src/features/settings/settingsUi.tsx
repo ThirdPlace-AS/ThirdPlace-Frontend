@@ -1,11 +1,12 @@
 import { useState, type ReactNode } from "react";
 import { View } from "react-native";
 import {
+  Card,
   Icon,
-  ListRow,
   type IconName,
-  Text,
+  ListRow,
   Pressable as UIPressable,
+  Text,
 } from "@/components/ui";
 import { Switch } from "@/components/ui/Switch";
 
@@ -25,7 +26,6 @@ export function SettingsSection({
       {title ? (
         <Text
           variant="label"
-          weight="semibold"
           tone="muted"
           accessibilityRole="header"
           className="px-1"
@@ -43,9 +43,9 @@ export function SettingsSection({
  *  under it; the card clips the last one. */
 export function SettingsCard({ children }: { children: ReactNode }) {
   return (
-    <View className="overflow-hidden rounded-md border border-line bg-surface">
+    <Card className="overflow-hidden" padding="none">
       <View style={{ marginBottom: -1 }}>{children}</View>
-    </View>
+    </Card>
   );
 }
 
@@ -55,6 +55,7 @@ export function NavRow({
   value,
   onPress,
   danger,
+  locked,
 }: {
   icon: IconName;
   label: string;
@@ -62,6 +63,10 @@ export function NavRow({
   /** Without onPress the row is plain text (no chevron, no press). */
   onPress?: () => void;
   danger?: boolean;
+  /** A guest's account-only row: a lock where the chevron was, and the
+   *  press asks them to sign in (phone walk 2026-12-24: the rows looked
+   *  like they would open). */
+  locked?: boolean;
 }) {
   return (
     <View className="border-b border-line">
@@ -71,6 +76,13 @@ export function NavRow({
         value={value}
         onPress={onPress}
         danger={danger}
+        chevron={locked ? false : undefined}
+        trailing={
+          locked ? (
+            <Icon name="lock-closed-outline" size="sm" tone="muted" />
+          ) : undefined
+        }
+        accessibilityHint={locked ? "Krever innlogging" : undefined}
       />
     </View>
   );
@@ -90,13 +102,19 @@ export function ToggleRow({
   onValueChange: (v: boolean) => void;
 }) {
   return (
-    // The whole row toggles (the switch alone was a 27 dp target); the
-    // Switch stays the one accessible control, so the row is not focusable.
+    // The whole row toggles (the switch alone was a 27 dp target) and is
+    // the one switch the screen reader meets: label, hint and state on one
+    // node, so TalkBack reads the hint with it (controls review 2026-12-24
+    // item 96). The drawn Switch is hidden from it; a double tap presses the
+    // row.
     <UIPressable
-      accessible={false}
+      accessibilityRole="switch"
+      accessibilityLabel={label}
+      accessibilityHint={hint}
+      accessibilityState={{ checked: value }}
       onPress={() => onValueChange(!value)}
       contentClassName="flex-row items-center gap-3 border-b border-line px-gutter py-3"
-      pressedScale={0.99}
+      feedback="fill"
     >
       <Icon name={icon} size="md" tone="ink" followText />
       <View className="flex-1 gap-1">
@@ -107,13 +125,20 @@ export function ToggleRow({
           </Text>
         ) : null}
       </View>
-      <Switch value={value} onValueChange={onValueChange} label={label} />
+      <View
+        importantForAccessibility="no-hide-descendants"
+        accessibilityElementsHidden
+      >
+        <Switch value={value} onValueChange={onValueChange} label={label} />
+      </View>
     </UIPressable>
   );
 }
 
-/** A card of toggle rows: local state (export sheet), or a store's values
- *  through `values` + `onChange` (Varsler, review 2026-11-18 IJ4). */
+/** Toggle rows: local state, or a store's values through `values` +
+ *  `onChange` (Varsler, review 2026-11-18 IJ4). The rows only: put them in a
+ *  SettingsSection or SettingsCard (design audit 2026-12-25: a card of its
+ *  own inside SettingsSection's card drew a doubled border on Varsler). */
 export function ToggleList({
   items,
   initial = {},
@@ -128,7 +153,7 @@ export function ToggleList({
   const [local, setLocal] = useState(initial);
   const state = values ?? local;
   return (
-    <SettingsCard>
+    <>
       {items.map((i) => (
         <ToggleRow
           key={i.label}
@@ -143,6 +168,6 @@ export function ToggleList({
           }
         />
       ))}
-    </SettingsCard>
+    </>
   );
 }

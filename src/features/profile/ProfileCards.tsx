@@ -5,12 +5,15 @@ import { StyleSheet, View } from "react-native";
 import { planCountdown } from "@/components/CountdownChip";
 import { GoingLine } from "@/components/GoingLine";
 import {
+  Card,
   Icon,
   type IconName,
+  LINK_SLOP,
   ListRow,
   Pressable as UIPressable,
+  ProgressBar,
+  Section,
   Text,
-  LINK_SLOP,
 } from "@/components/ui";
 import { experienceById, placeById, sessionsFor } from "@/fixtures";
 import { useMyPlans } from "@/lib/myPlans";
@@ -74,35 +77,31 @@ function StepsCard({
 }) {
   const [open, setOpen] = useState(false);
   return (
-    <View className="rounded-md border border-line bg-surface">
+    <Card padding="none">
       <UIPressable
         accessibilityRole="button"
         accessibilityLabel={`${title}, ${done} av ${total} er på plass`}
         accessibilityState={{ expanded: open }}
         onPress={() => setOpen((o) => !o)}
         feedback="none"
-        contentClassName="min-h-11 flex-row items-center gap-3 px-4 py-3"
+        contentClassName="min-h-target flex-row items-center gap-3 px-4 py-3"
       >
         <View className="flex-1 gap-2">
           <View className="flex-row items-center justify-between gap-2">
-            <Text variant="label" weight="semibold" accessibilityRole="header">
+            <Text variant="title" accessibilityRole="header">
               {title}
             </Text>
             <Text variant="caption" tone="muted">
               {done} av {total}
             </Text>
           </View>
-          <View
-            accessibilityRole="progressbar"
-            accessibilityLabel={title}
-            accessibilityValue={{ min: 0, max: total, now: done }}
-            className="h-1 overflow-hidden rounded-full bg-surfaceMuted"
-          >
-            <View
-              className="h-full rounded-full bg-ink"
-              style={{ width: `${(done / total) * 100}%` }}
-            />
-          </View>
+          {/* The figures are beside it and in the row's label. */}
+          <ProgressBar
+            tone="ink"
+            inset={0}
+            fill={total > 0 ? done / total : 0}
+            decorative
+          />
         </View>
         <Icon
           name={open ? "chevron-up" : "chevron-down"}
@@ -111,7 +110,7 @@ function StepsCard({
         />
       </UIPressable>
       {open ? (
-        <View className="border-t border-line px-2 pb-1">
+        <View className="border-t border-line pb-1">
           {rows.map((r) => (
             <ListRow
               key={r.key}
@@ -122,7 +121,7 @@ function StepsCard({
           ))}
         </View>
       ) : null}
-    </View>
+    </Card>
   );
 }
 
@@ -152,21 +151,19 @@ export function NextPlanCard() {
     .filter(Boolean)
     .join(", ");
   return (
-    <View className="gap-2">
-      <View className="flex-row items-center justify-between">
-        <Text variant="label" weight="semibold">
-          Neste plan
-        </Text>
+    <Section
+      title="Neste plan"
+      trailing={
         <UIPressable
           accessibilityRole="link"
           hitSlop={LINK_SLOP}
+          feedback="dim"
           onPress={() => router.push("/plans")}
         >
-          <Text variant="label" weight="semibold" tone="ember">
-            Alle planer
-          </Text>
+          <Text variant="label">Alle planer</Text>
         </UIPressable>
-      </View>
+      }
+    >
       {/* A ticket (user 2026-12-19: «the other ticket style option»): the
           day on a stub at the left, a perforated edge with a notch top and
           bottom, then the title, time and place, the countdown and the
@@ -180,10 +177,10 @@ export function NextPlanCard() {
       >
         {start ? <TicketStub start={start} /> : null}
         <View className="flex-1 justify-center gap-1 p-4">
-          <Text variant="title" weight="bold" numberOfLines={2}>
+          <Text variant="title" numberOfLines={2}>
             {exp.title}
           </Text>
-          <Text variant="label" tone="muted" numberOfLines={1}>
+          <Text variant="label" weight="medium" tone="muted" numberOfLines={1}>
             {line}
           </Text>
           <View className="min-h-8 flex-row items-center justify-between gap-2 pt-1">
@@ -198,7 +195,7 @@ export function NextPlanCard() {
           </View>
         </View>
       </UIPressable>
-    </View>
+    </Section>
   );
 }
 

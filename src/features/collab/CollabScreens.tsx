@@ -1,28 +1,30 @@
 import { router, useLocalSearchParams, type Href } from "expo-router";
 import { useState } from "react";
-import { Pressable, ScrollView, View } from "react-native";
+import { View } from "react-native";
 
 import {
-  LINK_SLOP,
   Badge,
+  Button,
+  Card,
   CheckboxMark,
   ChipGroup,
   Field,
   FormPage,
   Icon,
   type IconName,
-  pageBody,
-  Pressable as UIPressable,
-  Screen,
-  StickyFooter,
-  Text,
-  KeyboardAvoider,
-  Button,
   Input,
+  Page,
+  Pressable as UIPressable,
+  Section,
+  Sheet,
+  SheetActions,
+  Text,
+  TextLink,
 } from "@/components/ui";
-import { showToast } from "@/components/Toast";
+import { showToast, showToastAfterSheet } from "@/components/Toast";
 import { confirmToast } from "@/copy";
-import { RouteHeader } from "@/components/RouteHeader";
+import { FooterReason } from "@/features/add/FooterReason";
+import { Stepper, type Step } from "@/features/workspace/Stepper";
 import { listingById, listings } from "@/fixtures";
 import {
   answerOffer,
@@ -35,6 +37,7 @@ import { useStepBack } from "@/lib/useStepBack";
 import { useConfirmLeave } from "@/lib/useConfirmLeave";
 import { DiscardChangesSheet } from "@/components/DiscardChangesSheet";
 import { GuestPage } from "@/components/GuestPage";
+import { presentation } from "@/theme";
 
 // Collaboration flow, per the design (PDF p16–p18): Nytt samarbeid →
 // Innkommende tilbud (Godta / Avslå / Mottilbud) → Samarbeid (parter,
@@ -44,7 +47,7 @@ import { GuestPage } from "@/components/GuestPage";
 // answer to the offer and the signature live in the session's deal
 // (src/lib/collabDeal.ts) and show on the offer, Samarbeid and Kontrakt; no
 // fixed "70 % / 30 %" split is stated as agreed (H-05).
-const TYPES = ["Co-hosting", "Sponsing", "Brand"];
+const TYPES = ["Samarrangement", "Sponsing", "Merkevare"];
 const HOSTING = ["Likeverdig 50/50", "Primær / sekundær"];
 const SPLITS = ["50 / 50", "60 / 40", "70 / 30"];
 
@@ -55,7 +58,7 @@ function NewCollabScreenContent() {
     partner?: string;
   }>();
   const listing = listingById(listingId ?? "") ?? listings[0];
-  const [type, setType] = useState("Co-hosting");
+  const [type, setType] = useState("Samarrangement");
   // Defaults agree with each other and with the design example (PDF p16:
   // primær/sekundær co-hosting, 70 / 30).
   const [hosting, setHosting] = useState(HOSTING[1] ?? "");
@@ -64,67 +67,17 @@ function NewCollabScreenContent() {
   // Leaving with unsaved input asks first (review 2026-11-18 H-12).
   const leave = useConfirmLeave(
     msg.trim().length > 0 ||
-      type !== "Co-hosting" ||
+      type !== "Samarrangement" ||
       hosting !== (HOSTING[1] ?? "") ||
       split !== "70 / 30",
   );
+  // A form opened from a listing: the form page, like Kontrakt and Tilbud
+  // (design audit 2026-12-25; it was hand-built under a hub's large title).
   return (
-    <Screen edges={["top"]}>
-      <RouteHeader title="Nytt samarbeid" />
-      <KeyboardAvoider>
-        <ScrollView
-          contentContainerClassName={pageBody.blocks}
-          keyboardShouldPersistTaps="handled"
-        >
-          <Text variant="caption" tone="muted">
-            Foreslå et samarbeid basert på en listing.
-          </Text>
-          <Field label="Knyttet listing">
-            <View className="gap-1 rounded-md border border-line bg-surface p-3">
-              <Text variant="label" weight="semibold">
-                {listing?.title}
-              </Text>
-              <Text variant="caption" tone="muted">
-                {listing?.owner} · {listing?.type}
-              </Text>
-            </View>
-          </Field>
-          {partner ? (
-            <>
-              <Field label="Partner">
-                <View className="rounded-md border border-line bg-surface p-3">
-                  <Text variant="label" weight="semibold">
-                    {partner}
-                  </Text>
-                </View>
-              </Field>
-            </>
-          ) : null}
-          <Field label="Samarbeidstype">
-            <ChipRow options={TYPES} value={type} onChange={setType} />
-          </Field>
-          <Field label="Hosting-type">
-            <ChipRow options={HOSTING} value={hosting} onChange={setHosting} />
-          </Field>
-          <Field label="Inntektsdeling (du / partner)">
-            <ChipRow options={SPLITS} value={split} onChange={setSplit} />
-          </Field>
-
-          <Input
-            label="Melding"
-            placeholder="Fortell kort hva du foreslår …"
-            value={msg}
-            onChangeText={setMsg}
-            multiline
-            maxLength={400}
-          />
-          <Button
-            label="Se pågående samarbeid"
-            variant="secondary"
-            onPress={() => router.push("/collab" as Href)}
-          />
-        </ScrollView>
-        <StickyFooter safeBottom>
+    <FormPage
+      title="Nytt samarbeid"
+      footer={
+        <>
           <Button
             label="Send forespørsel"
             variant="ink"
@@ -136,119 +89,131 @@ function NewCollabScreenContent() {
             }}
           />
           {msg.trim().length === 0 ? (
-            <Text variant="caption" tone="muted" className="text-center">
-              Skriv en melding først.
-            </Text>
+            <FooterReason text="Skriv en melding først." />
           ) : null}
-        </StickyFooter>
-      </KeyboardAvoider>
+        </>
+      }
+    >
+      <Text variant="body" tone="muted">
+        Foreslå et samarbeid basert på en listing.
+      </Text>
+      <Field label="Knyttet annonse">
+        <Card className="gap-1" padding="compact">
+          <Text variant="label">{listing?.title}</Text>
+          <Text variant="caption" tone="muted">
+            {listing?.owner} · {listing?.type}
+          </Text>
+        </Card>
+      </Field>
+      {partner ? (
+        <Field label="Partner">
+          <Card padding="compact">
+            <Text variant="label">{partner}</Text>
+          </Card>
+        </Field>
+      ) : null}
+      <Field label="Samarbeidstype">
+        <ChipRow options={TYPES} value={type} onChange={setType} />
+      </Field>
+      <Field label="Hosting-type">
+        <ChipRow options={HOSTING} value={hosting} onChange={setHosting} />
+      </Field>
+      <Field label="Inntektsdeling (du / partner)">
+        <ChipRow options={SPLITS} value={split} onChange={setSplit} />
+      </Field>
+
+      <Input
+        label="Melding"
+        placeholder="Fortell kort hva du foreslår …"
+        value={msg}
+        onChangeText={setMsg}
+        multiline
+        maxLength={400}
+      />
+      <Button
+        label="Se pågående samarbeid"
+        variant="secondary"
+        onPress={() => router.push("/collab" as Href)}
+      />
       <DiscardChangesSheet
         visible={leave.asking}
         onStay={leave.stay}
         onDiscard={leave.leave}
       />
-    </Screen>
+    </FormPage>
   );
 }
 
 function CollabDetailScreenContent() {
   const deal = useCollabDeal();
-  const timeline: { label: string; meta: string; done: boolean }[] = [
-    { label: "Foreslått", meta: "12. juli", done: true },
-    { label: "Godtatt", meta: "14. juli", done: true },
+  const timeline: Step[] = [
+    { label: "Foreslått", meta: "12. juli", state: "done" },
+    { label: "Godtatt", meta: "14. juli", state: "done" },
     {
       label: "Kontrakt signert",
       meta: deal.signedBy ? "Signert" : "Venter",
-      done: deal.signedBy !== null,
+      state: deal.signedBy !== null ? "done" : "todo",
     },
-    { label: "Opplevelse gjennomført", meta: "Planlagt 1. aug", done: false },
+    { label: "Opplevelse gjennomført", meta: "Planlagt 1. aug", state: "todo" },
   ];
+  // Opened from Samarbeid's list, so the title sits in the bar.
   return (
-    <Screen edges={["top"]}>
-      <RouteHeader title="Jazz-samarbeid" />
-      <ScrollView contentContainerClassName={pageBody.blocks}>
-        <Field label="Parter">
-          <View className="flex-row gap-3">
-            <Party name="Maria Movik" role="Skaper · Primærvert" />
-            <Party
-              name="Oslo Kaffebar"
-              role="Venue · Co-vert"
-              icon="tp-business"
-            />
-          </View>
-        </Field>
-        <View className="overflow-hidden rounded-md border border-line bg-surface">
-          {[
-            ["Type", "Co-hosting (primær/sekundær)"],
-            ["Opplevelse", "Jazzkveld"],
-            ["Startdato", "1. august"],
-            ["Betaling", "Gratis mot eksponering"],
-            ...(deal.answer
-              ? [["Innkommende tilbud", offerAnswerLabel(deal)]]
-              : []),
-          ].map(([k, v]) => (
-            <View
-              key={k}
-              className="flex-row justify-between border-b border-line px-4 py-3"
-            >
-              <Text variant="caption" tone="muted">
-                {k}
-              </Text>
-              <Text variant="label">{v}</Text>
-            </View>
-          ))}
-        </View>
-        <Label>Tidslinje</Label>
-        {timeline.map((t) => (
-          <View key={t.label} className="flex-row items-center gap-3">
-            <View
-              className={`h-4 w-4 rounded-full ${t.done ? "bg-success" : "bg-line"}`}
-            />
-            <Text
-              variant="label"
-              weight={t.done ? "semibold" : "regular"}
-              tone={t.done ? "ink" : "muted"}
-              className="flex-1"
-            >
-              {t.label}
-            </Text>
-            <Text variant="caption" tone="muted">
-              {t.meta}
-            </Text>
-          </View>
-        ))}
-        {/* Primary action full width; "Innkommende tilbud" gets its own row
-            (it wrapped to two left-aligned lines in a half-width cell). */}
-        <View className="gap-3 pt-2">
-          <Button
-            label="Kontrakt"
-            variant="ink"
-            onPress={() => router.push("/collab/contract" as Href)}
-          />
-          <Button
-            label="Innkommende tilbud"
-            variant="secondary"
-            onPress={() => router.push("/collab/offer" as Href)}
-          />
-        </View>
+    <Page title="Jazz-samarbeid">
+      <Section title="Parter">
         <View className="flex-row gap-3">
-          <View className="flex-1">
-            <Button
-              label="Betalingsstatus"
-              variant="secondary"
-              onPress={() => router.push("/collab/payment-status" as Href)}
-            />
-          </View>
-          <View className="flex-1">
-            <Button
-              label="Historikk"
-              variant="secondary"
-              onPress={() => router.push("/collab/history" as Href)}
-            />
-          </View>
+          <Party name="Maria Movik" role="Skaper · Primærvert" />
+          <Party
+            name="Oslo Kaffebar"
+            role="Lokale · Medvert"
+            icon="tp-business"
+          />
         </View>
-      </ScrollView>
-    </Screen>
+      </Section>
+      <FactRows
+        rows={[
+          ["Type", "Samarrangement (primær/sekundær)"],
+          ["Opplevelse", "Jazzkveld"],
+          ["Startdato", "1. august"],
+          ["Betaling", "Gratis mot eksponering"],
+          ...(deal.answer
+            ? ([["Innkommende tilbud", offerAnswerLabel(deal)]] as const)
+            : []),
+        ]}
+      />
+      <Section title="Tidslinje">
+        <Stepper steps={timeline} />
+      </Section>
+      {/* Primary action full width; "Innkommende tilbud" gets its own row
+          (it wrapped to two left-aligned lines in a half-width cell). */}
+      <View className="gap-3">
+        <Button
+          label="Kontrakt"
+          variant="ink"
+          onPress={() => router.push("/collab/contract" as Href)}
+        />
+        <Button
+          label="Innkommende tilbud"
+          variant="secondary"
+          onPress={() => router.push("/collab/offer" as Href)}
+        />
+      </View>
+      <View className="flex-row gap-3">
+        <View className="flex-1">
+          <Button
+            label="Betalingsstatus"
+            variant="secondary"
+            onPress={() => router.push("/collab/payment-status" as Href)}
+          />
+        </View>
+        <View className="flex-1">
+          <Button
+            label="Historikk"
+            variant="secondary"
+            onPress={() => router.push("/collab/history" as Href)}
+          />
+        </View>
+      </View>
+    </Page>
   );
 }
 
@@ -256,6 +221,9 @@ function CollabDetailScreenContent() {
 function CollabOfferScreenContent() {
   const deal = useCollabDeal();
   const [counter, setCounter] = useState(false);
+  // Avslå asks first (controls review 2026-12-24, item 74): it answered at
+  // once, with no way back.
+  const [askDecline, setAskDecline] = useState(false);
   // System back leaves the counter-offer form for the offer (0454).
   useStepBack(counter, () => setCounter(false));
   const [split, setSplit] = useState("50 / 50");
@@ -282,11 +250,7 @@ function CollabOfferScreenContent() {
               <Button
                 label="Avslå"
                 variant="secondary"
-                onPress={() => {
-                  answerOffer("Avslått");
-                  goBackOr("/collab" as Href);
-                  showToast(confirmToast.offerDeclined);
-                }}
+                onPress={() => setAskDecline(true)}
               />
             </View>
             <View className="flex-1">
@@ -304,41 +268,108 @@ function CollabOfferScreenContent() {
         )
       }
     >
-      <View className="gap-1 rounded-md border border-line bg-surface p-3">
-        <Text variant="label" weight="semibold">
-          Maria Movik
-        </Text>
+      <Card className="gap-1" padding="compact">
+        <Text variant="label">Maria Movik</Text>
         <Text variant="caption" tone="muted">
           Co-hosting · Primær/sekundær
         </Text>
-      </View>
+      </Card>
       {answered ? (
         <View className="flex-row items-center gap-2">
-          <Text variant="label">Ditt svar:</Text>
+          <Text variant="label" weight="medium">
+            Ditt svar:
+          </Text>
           <Badge kind="status" label={offerAnswerLabel(deal)} />
         </View>
       ) : counter ? (
         <>
+          {/* What the offer says, so the counter-offer is made against it
+              (item 74: the terms were hidden here). */}
+          <OfferTerms />
           <Field label="Din inntektsdeling">
             <ChipRow options={SPLITS} value={split} onChange={setSplit} />
           </Field>
         </>
       ) : (
-        <Pressable
+        <TextLink
           accessibilityRole="button"
           onPress={() => setCounter(true)}
-          hitSlop={LINK_SLOP}
+          className="self-center"
         >
-          <Text
-            variant="label"
-            weight="semibold"
-            className="text-center underline"
-          >
+          <Text variant="label" className="text-center">
             Send mottilbud
           </Text>
-        </Pressable>
+        </TextLink>
       )}
+      <Sheet
+        visible={askDecline}
+        onClose={() => setAskDecline(false)}
+        title="Avslå tilbudet?"
+        // Line and buttons in the shared sheet slots (sheets review 2026-12-24).
+        description="Maria Movik får svaret ditt. Du kan ikke angre det etterpå."
+      >
+        <SheetActions>
+          <Button
+            label="Avslå tilbudet"
+            variant="danger"
+            onPress={() => {
+              setAskDecline(false);
+              answerOffer("Avslått");
+              // After the sheet's exit: the page leaves and the toast
+              // shows over it (Toast renders under Modals).
+              setTimeout(
+                () => goBackOr("/collab" as Href),
+                presentation.afterExit,
+              );
+              showToastAfterSheet(confirmToast.offerDeclined);
+            }}
+          />
+          <Button
+            label="Behold tilbudet"
+            variant="secondary"
+            onPress={() => setAskDecline(false)}
+          />
+        </SheetActions>
+      </Sheet>
     </FormPage>
+  );
+}
+
+// The offer's terms as the collab page lists them.
+function OfferTerms() {
+  return (
+    <FactRows
+      rows={[
+        ["Type", "Samarrangement (primær/sekundær)"],
+        ["Opplevelse", "Jazzkveld"],
+        ["Startdato", "1. august"],
+        ["Betaling", "Gratis mot eksponering"],
+      ]}
+    />
+  );
+}
+
+/** A card of label · value rows with a hairline between rows only (a line
+ *  under the last one sat on the card's own border; as the listing page). */
+function FactRows({ rows }: { rows: readonly (readonly [string, string])[] }) {
+  return (
+    <Card className="overflow-hidden" padding="none">
+      {rows.map(([k, v], i) => (
+        <View
+          key={k}
+          className={`flex-row justify-between gap-3 px-4 py-3 ${
+            i > 0 ? "border-t border-line" : ""
+          }`}
+        >
+          <Text variant="caption" tone="muted">
+            {k}
+          </Text>
+          <Text variant="label" weight="medium" className="shrink text-right">
+            {v}
+          </Text>
+        </View>
+      ))}
+    </Card>
   );
 }
 
@@ -347,49 +378,67 @@ function CollabContractScreenContent() {
   const deal = useCollabDeal();
   const [name, setName] = useState("");
   const [read, setRead] = useState(false);
-  const canSign = isFullName(name) && read;
+  // Signer stays pressable and says what is missing (controls review
+  // 2026-12-24, item 74: it was greyed out with no reason).
+  const [tried, setTried] = useState(false);
+  const [nameTouched, setNameTouched] = useState(false);
+  const nameOk = isFullName(name);
+  const canSign = nameOk && read;
+  const nameError =
+    (tried || nameTouched) && !nameOk
+      ? "Skriv fornavn og etternavn"
+      : undefined;
   return (
     <FormPage
       title="Kontrakt"
       footer={
         deal.signedBy ? null : (
-          <Button
-            label="Signer"
-            variant="ink"
-            disabled={!canSign}
-            onPress={() => {
-              signContract(name);
-              showToast(confirmToast.contractSigned);
-            }}
-          />
+          <>
+            <Button
+              label="Signer"
+              variant="ink"
+              softDisabled={!canSign}
+              accessibilityHint={
+                canSign
+                  ? undefined
+                  : "Skriv fullt navn og bekreft at du har lest avtalen"
+              }
+              onPress={() => {
+                if (!canSign) return setTried(true);
+                signContract(name.trim());
+                showToast(confirmToast.contractSigned);
+              }}
+            />
+            {tried && !read ? (
+              <FooterReason text="Bekreft at du har lest avtalen." error />
+            ) : null}
+          </>
         )
       }
     >
-      <View className="gap-2 rounded-md border border-line bg-surface p-4">
+      <Card className="gap-2">
         <Text variant="title" accessibilityRole="header">
           Samarbeidsavtale
         </Text>
-        <Text variant="label" weight="regular">
-          Mellom Maria Movik og Oslo Kaffebar
-        </Text>
+        <Text variant="body">Mellom Maria Movik og Oslo Kaffebar</Text>
         {[
-          "1. Samarbeidstype: Co-hosting (primær/sekundær)",
+          "1. Samarbeidstype: Samarrangement (primær/sekundær)",
           "2. Opplevelse: Jazzkveld, 1. august",
           "3. Ansvar: lokale + utstyr / innhold og promotering",
           "4. Varighet: engangshendelse",
         ].map((c) => (
-          <Text key={c} variant="caption">
+          <Text key={c} variant="body">
             {c}
           </Text>
         ))}
-      </View>
+      </Card>
       {deal.signedBy ? (
-        <View className="flex-row items-center gap-3 rounded-md border border-line bg-surface p-4">
+        <Card className="flex-row items-center gap-3">
           <Icon name="checkmark-circle" size="lg" tone="success" />
-          <Text variant="label" className="flex-1">
+          <Text variant="label" weight="medium" className="flex-1">
             Signert av {deal.signedBy}
           </Text>
-        </View>
+        </Card>
       ) : (
         <>
           <Input
@@ -397,7 +446,12 @@ function CollabContractScreenContent() {
             placeholder="Fornavn Etternavn"
             value={name}
             onChangeText={setName}
+            onBlur={() => setNameTouched(name.trim().length > 0)}
+            error={nameError}
             autoCapitalize="words"
+            autoComplete="name"
+            autoCorrect={false}
+            returnKeyType="done"
           />
           <UIPressable
             accessibilityRole="checkbox"
@@ -405,7 +459,7 @@ function CollabContractScreenContent() {
             accessibilityLabel="Jeg har lest avtalen"
             onPress={() => setRead((v) => !v)}
             contentClassName="min-h-14 flex-row items-center gap-3 py-2"
-            pressedScale={0.99}
+            press="card"
           >
             <CheckboxMark checked={read} />
             <Text variant="body" className="flex-1">
@@ -437,23 +491,13 @@ function Party({
   icon?: IconName;
 }) {
   return (
-    <View className="flex-1 gap-1 rounded-md border border-line bg-surface p-3">
+    <Card className="flex-1 gap-1" padding="compact">
       <Icon name={icon} size="lg" tone="ink" />
-      <Text variant="label" weight="semibold">
-        {name}
-      </Text>
+      <Text variant="label">{name}</Text>
       <Text variant="caption" tone="muted">
         {role}
       </Text>
-    </View>
-  );
-}
-
-function Label({ children }: { children: string }) {
-  return (
-    <Text variant="label" weight="semibold">
-      {children}
-    </Text>
+    </Card>
   );
 }
 

@@ -1,6 +1,6 @@
 import { View } from "react-native";
 
-import { Text } from "@/components/ui";
+import { Badge } from "@/components/ui";
 import { sessionsFor, type MockExperience } from "@/fixtures";
 import { countdownLabel } from "@/lib/dates";
 
@@ -33,13 +33,11 @@ export function CountdownChip({
     <View
       accessible={false}
       importantForAccessibility="no-hide-descendants"
-      className={`self-start rounded-full px-3 py-1 ${
-        soon ? "bg-ink" : "bg-surfaceMuted"
-      }`}
+      className="self-start"
     >
-      <Text variant="caption" weight="semibold" tone={soon ? "onInk" : "ink"}>
-        {label}
-      </Text>
+      {/* A state of the plan, so the status Badge (design audit 2026-12-25:
+          it was a hand-built pill). */}
+      <Badge kind="status" tone={soon ? "ink" : "neutral"} label={label} />
     </View>
   );
 }

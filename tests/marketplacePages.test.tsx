@@ -62,36 +62,60 @@ describe("marketplace pages", () => {
       pathname: "/collab/new",
       params: { listing: other.id },
     });
-    fireEvent.press(screen.getByText("Lagre"));
-    expect(screen.getByText("Lagret")).toBeTruthy();
+    // Saved with the bookmark in the top bar (design audit 2026-12-25).
+    const save = screen.getByLabelText("Lagre");
+    expect(save.props.accessibilityState?.selected).toBeFalsy();
+    fireEvent.press(save);
+    expect(
+      screen.getByLabelText("Lagre").props.accessibilityState?.selected,
+    ).toBe(true);
   });
 
   it("your own listing offers Rediger listing, not a request (#18)", () => {
     mockParams = { id: l1.id };
     render(<ListingScreen />, { wrapper });
     expect(screen.queryByText("Send forespørsel")).toBeNull();
-    fireEvent.press(screen.getByText("Rediger listing"));
+    fireEvent.press(screen.getByText("Rediger annonse"));
     expect(mockPush).toHaveBeenCalledWith(`/my-listings/${l1.id}/edit`);
   });
 
-  it("My listings opens the editor pages", () => {
+  // Business review 2026-12-25 (B-36): the card opens the listing, whose
+  // owner view pins «Rediger listing» (tested above); the row's «Rediger»
+  // link is gone.
+  it("My listings opens Ny listing and the listing page", () => {
     render(<MyListingsScreen />, { wrapper });
-    fireEvent.press(screen.getByLabelText("Ny listing"));
+    fireEvent.press(screen.getByLabelText("Ny annonse"));
     expect(mockPush).toHaveBeenLastCalledWith("/my-listings/new");
-    fireEvent.press(screen.getByLabelText(`Rediger ${l1.title}`));
-    expect(mockPush).toHaveBeenLastCalledWith(`/my-listings/${l1.id}/edit`);
+    fireEvent.press(screen.getByText(l1.title));
+    expect(mockPush).toHaveBeenLastCalledWith(`/marketplace/${l1.id}`);
+  });
+
+  it("the listing names its type over the title and opens its owner", () => {
+    mockParams = { id: other.id };
+    render(<ListingScreen />, { wrapper });
+    expect(screen.getByRole("header", { name: other.title })).toBeTruthy();
+    // m2 is a «Skaper» listing by a Skaper: the eyebrow and the owner's line.
+    expect(screen.getAllByText(other.type)).toHaveLength(2);
+    // Its tags as a row of Tags (design audit 2026-12-25).
+    for (const t of other.tags) expect(screen.getByText(t)).toBeTruthy();
+    // m2's owner is Maria Movik, a person with a profile.
+    fireEvent.press(screen.getByText(other.owner));
+    expect(mockPush).toHaveBeenLastCalledWith("/people/u1");
   });
 
   it("a new listing needs a 3-character title, no arrow", () => {
     render(<ListingEditorScreen />, { wrapper });
-    expect(screen.getByText("Ny listing")).toBeTruthy();
-    fireEvent.press(screen.getByText("Publiser listing"));
+    expect(screen.getByText("Ny annonse")).toBeTruthy();
+    // B-41: no error on open, it shows under the field after the press.
+    expect(screen.queryByText("Tittelen trenger minst 3 tegn.")).toBeNull();
+    fireEvent.press(screen.getByText("Publiser annonse"));
     expect(mockBack).not.toHaveBeenCalled();
+    expect(screen.getByText("Tittelen trenger minst 3 tegn.")).toBeTruthy();
     fireEvent.changeText(
       screen.getByPlaceholderText("F.eks. «Koselig lokale med scene»"),
       "Scene på Løkka",
     );
-    fireEvent.press(screen.getByText("Publiser listing"));
+    fireEvent.press(screen.getByText("Publiser annonse"));
     expect(mockBack).toHaveBeenCalledTimes(1);
     expect(screen.queryByText(/→/)).toBeNull();
   });
@@ -99,7 +123,7 @@ describe("marketplace pages", () => {
   it("editing starts from the listing", () => {
     mockParams = { id: l1.id };
     render(<ListingEditorScreen />, { wrapper });
-    expect(screen.getByText("Rediger listing")).toBeTruthy();
+    expect(screen.getByText("Rediger annonse")).toBeTruthy();
     expect(screen.getByDisplayValue(l1.title)).toBeTruthy();
   });
 });
@@ -143,6 +167,9 @@ describe("collab pages", () => {
     first.unmount();
     const offer = render(<CollabOfferScreen />, { wrapper });
     fireEvent.press(screen.getByText("Avslå"));
+    // Controls review 2026-12-24, item 74: Avslå asks first.
+    expect(getCollabDeal().answer).toBeNull();
+    fireEvent.press(screen.getByText("Avslå tilbudet"));
     offer.unmount();
     render(<CollabDetailScreen />, { wrapper });
     expect(screen.getByText("Avslått")).toBeTruthy();
@@ -152,16 +179,41 @@ describe("collab pages", () => {
     render(<CollabContractScreen />, { wrapper });
     expect(screen.queryByText(/Inntektsdeling/)).toBeNull();
     const signer = () => screen.getByRole("button", { name: "Signer" });
-    expect(signer().props.accessibilityState?.disabled).toBe(true);
+    // Signer stays pressable and says what is missing (controls review
+    // 2026-12-24, item 74): its hint names it, a press signs nothing.
+    expect(signer().props.accessibilityHint).toBeTruthy();
     const name = screen.getByPlaceholderText("Fornavn Etternavn");
     fireEvent.changeText(name, "Ola");
     fireEvent.press(screen.getByLabelText("Jeg har lest avtalen"));
-    expect(signer().props.accessibilityState?.disabled).toBe(true);
+    fireEvent.press(signer());
+    expect(getCollabDeal().signedBy).toBeNull();
+    expect(screen.getByText("Skriv fornavn og etternavn")).toBeTruthy();
     fireEvent.changeText(name, "Ola Nordmann");
-    expect(signer().props.accessibilityState?.disabled).toBe(false);
+    expect(signer().props.accessibilityHint).toBeFalsy();
     fireEvent.press(signer());
     expect(getCollabDeal().signedBy).toBe("Ola Nordmann");
     expect(screen.getByText("Signert av Ola Nordmann")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Signer" })).toBeNull();
+  });
+
+  // Controls review 2026-12-24, item 74.
+  it("Signer says what is missing, and a counter-offer shows the terms", () => {
+    const contract = render(<CollabContractScreen />, { wrapper });
+    fireEvent.press(screen.getByRole("button", { name: "Signer" }));
+    expect(getCollabDeal().signedBy).toBeNull();
+    expect(screen.getByText("Skriv fornavn og etternavn")).toBeTruthy();
+    expect(screen.getByText("Bekreft at du har lest avtalen.")).toBeTruthy();
+    contract.unmount();
+    render(<CollabOfferScreen />, { wrapper });
+    fireEvent.press(screen.getByText("Send mottilbud"));
+    expect(screen.getByText("Gratis mot eksponering")).toBeTruthy();
+    expect(screen.getByText("Jazzkveld")).toBeTruthy();
+  });
+
+  it("Behold tilbudet in the decline sheet keeps the offer open", () => {
+    render(<CollabOfferScreen />, { wrapper });
+    fireEvent.press(screen.getByText("Avslå"));
+    fireEvent.press(screen.getByText("Behold tilbudet"));
+    expect(getCollabDeal().answer).toBeNull();
   });
 });

@@ -45,7 +45,8 @@ describe("the photo step", () => {
       "Sjakkvenner",
     );
     fireEvent.press(screen.getByText("Neste"));
-    fireEvent.press(screen.getAllByRole("checkbox")[0]!);
+    // The interests mount the frame after the step's title (walk 3).
+    fireEvent.press((await screen.findAllByRole("checkbox"))[0]!);
     fireEvent.press(screen.getByText("Neste"));
     fireEvent.press(screen.getByLabelText("Område, ikke valgt"));
     fireEvent.press(screen.getByLabelText("Grünerløkka"));
@@ -54,9 +55,10 @@ describe("the photo step", () => {
     // The library waits behind its row.
     expect(screen.queryByLabelText("Bilde 1")).toBeNull();
     await act(async () => {
-      fireEvent.press(screen.getByLabelText("Legg til bilde fra telefonen"));
+      fireEvent.press(screen.getByLabelText("Legg til bilder fra telefonen"));
     });
-    expect(screen.getByLabelText("Ditt bilde 1")).toBeTruthy();
+    // Picked at once, so it names its place (walk 0996).
+    expect(screen.getByLabelText("Ditt bilde 1, hovedbilde")).toBeTruthy();
     expect(screen.getByText("Hovedbilde")).toBeTruthy();
     fireEvent.press(screen.getByText("Neste"));
     fireEvent.press(screen.getByText("Opprett gruppen"));

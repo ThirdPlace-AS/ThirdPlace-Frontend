@@ -1,12 +1,15 @@
 import { Image } from "expo-image";
-import { Pressable, ScrollView, View } from "react-native";
+import type { ComponentProps } from "react";
+import { ScrollView, View } from "react-native";
 
 import {
+  Field,
   Icon,
+  IconDisc,
+  ListRow,
+  LoadingImage,
   Pressable as UIPressable,
   Sheet,
-  Text,
-  LoadingImage,
 } from "@/components/ui";
 import { interestById } from "@/fixtures/catalog/interests";
 import { showToast } from "@/components/Toast";
@@ -43,27 +46,21 @@ export function StartFromCard({
   hint: string;
   onPress: () => void;
 }) {
+  // The shared card row (title, sub-line, chevron), as Legg til's other
+  // card rows, instead of a hand-built copy of it.
   return (
-    <UIPressable
-      accessibilityRole="button"
+    <ListRow
+      variant="card"
+      leading={
+        <IconDisc>
+          <Icon name="copy-outline" size="md" tone="ink" />
+        </IconDisc>
+      }
+      title={title}
+      subtitle={hint}
       accessibilityHint="Fyller inn fra en du har laget før"
       onPress={onPress}
-      contentClassName="flex-row items-center gap-3 rounded-md border border-line bg-surface p-4"
-      pressedScale={0.99}
-    >
-      <View className="h-10 w-10 items-center justify-center rounded-full bg-surfaceMuted">
-        <Icon name="copy-outline" size="md" tone="ink" />
-      </View>
-      <View className="flex-1">
-        <Text variant="label" weight="semibold">
-          {title}
-        </Text>
-        <Text variant="caption" tone="muted">
-          {hint}
-        </Text>
-      </View>
-      <Icon name="chevron-forward" size="md" tone="muted" />
-    </UIPressable>
+    />
   );
 }
 
@@ -92,38 +89,46 @@ export function StartFromGroupSheet({
   onPick: (g: MockGroup) => void;
 }) {
   return (
-    <Sheet visible={visible} onClose={onClose} title="Start fra en tidligere">
+    <Sheet
+      visible={visible}
+      onClose={onClose}
+      title="Start fra en tidligere gruppe"
+    >
       <View className="gap-2">
+        {/* A pick with its photo: the card row (sheets review 2026-12-24:
+            bordered cards for rich items), no chevron, since a pick fills
+            the form instead of opening a page. */}
         {createdGroups().map((g) => (
-          <UIPressable
+          <ListRow
             key={g.id}
-            accessibilityRole="button"
-            accessibilityLabel={g.name}
+            variant="card"
+            leading={<PickThumb source={smallImage(g.cover)} />}
+            title={g.name}
+            chevron={false}
             onPress={() => {
               onClose();
               onPick(g);
             }}
-            contentClassName="flex-row items-center gap-3 rounded-md border border-line bg-surface p-3"
-            pressedScale={0.99}
-          >
-            <Image
-              source={smallImage(g.cover)}
-              contentFit="cover"
-              style={{ width: 48, height: 48, borderRadius: 8 }}
-              accessible={false}
-            />
-            <Text
-              variant="label"
-              weight="semibold"
-              numberOfLines={1}
-              className="flex-1"
-            >
-              {g.name}
-            </Text>
-          </UIPressable>
+          />
         ))}
       </View>
     </Sheet>
+  );
+}
+
+// A pick row's 48 pt photo, rounded like a small tile.
+function PickThumb({
+  source,
+}: {
+  source: ComponentProps<typeof Image>["source"];
+}) {
+  return (
+    <Image
+      source={source}
+      contentFit="cover"
+      style={{ width: 48, height: 48, borderRadius: 8 }}
+      accessible={false}
+    />
   );
 }
 
@@ -195,10 +200,7 @@ export function StepPhotoRow({
       ? [...draft.photos, picked]
       : draft.photos;
   return (
-    <View className="gap-2">
-      <Text variant="label" weight="medium">
-        {`Bilde til steg ${step + 1}`}
-      </Text>
+    <Field label={`Bilde til steg ${step + 1}`}>
       {/* A step field may still have focus: "handled" lets the first tap
           pick a photo instead of only closing that field (phone check of
           0831: the first tap after the keyboard closed was lost). */}
@@ -208,7 +210,7 @@ export function StepPhotoRow({
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={{ gap: 8 }}
       >
-        <Pressable
+        <UIPressable
           accessibilityRole="button"
           accessibilityLabel={`Legg til bilde til steg ${step + 1} fra telefonen`}
           onPress={() => {
@@ -223,16 +225,16 @@ export function StepPhotoRow({
           }}
         >
           <View
-            className="items-center justify-center rounded-sm border border-dashed border-line"
+            className="items-center justify-center rounded-sm border border-dashed border-edge"
             style={{ width: 64, height: 64 }}
           >
             <Icon name="camera-outline" size="md" />
           </View>
-        </Pressable>
+        </UIPressable>
         {choices.map((p, k) => {
           const on = picked === p;
           return (
-            <Pressable
+            <UIPressable
               key={p}
               accessibilityRole="radio"
               accessibilityLabel={`Bilde ${k + 1} til steg ${step + 1}`}
@@ -260,11 +262,11 @@ export function StepPhotoRow({
                   <Icon name="checkmark" size="sm" tone="onInk" />
                 </View>
               ) : null}
-            </Pressable>
+            </UIPressable>
           );
         })}
       </ScrollView>
-    </View>
+    </Field>
   );
 }
 
@@ -279,35 +281,26 @@ export function StartFromSheet({
   onPick: (e: MockExperience) => void;
 }) {
   return (
-    <Sheet visible={visible} onClose={onClose} title="Start fra en tidligere">
+    <Sheet
+      visible={visible}
+      onClose={onClose}
+      title="Start fra en tidligere opplevelse"
+    >
       <View className="gap-2">
         {hostedExperiences().map((e) => (
-          <UIPressable
+          <ListRow
             key={e.id}
-            accessibilityRole="button"
+            variant="card"
+            leading={<PickThumb source={smallImage(e.photos[0])} />}
+            title={e.title}
+            subtitle={`${e.category} · ${e.when}`}
             accessibilityLabel={`${e.title}, ${e.category}, ${e.when}`}
+            chevron={false}
             onPress={() => {
               onClose();
               onPick(e);
             }}
-            contentClassName="flex-row items-center gap-3 rounded-md border border-line bg-surface p-3"
-            pressedScale={0.99}
-          >
-            <Image
-              source={smallImage(e.photos[0])}
-              contentFit="cover"
-              style={{ width: 48, height: 48, borderRadius: 8 }}
-              accessible={false}
-            />
-            <View className="flex-1">
-              <Text variant="label" weight="semibold" numberOfLines={1}>
-                {e.title}
-              </Text>
-              <Text variant="caption" tone="muted" numberOfLines={1}>
-                {e.category} · {e.when}
-              </Text>
-            </View>
-          </UIPressable>
+          />
         ))}
       </View>
     </Sheet>

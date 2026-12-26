@@ -3,7 +3,7 @@
 // One polite busy element for screen readers.
 import { ActivityIndicator, View } from "react-native";
 
-import { useThemeColors } from "@/theme";
+import { useElevation, useRaisedEdge, useThemeColors } from "@/theme";
 
 import { Text } from "./Text";
 
@@ -18,6 +18,11 @@ export function Loader({
   variant?: "inline" | "pill";
 }) {
   const c = useThemeColors();
+  // The pill floats over the map like the other map controls: the floating
+  // shadow in light, the hairline edge in dark (no shadows there).
+  const lift = useElevation().e2;
+  const edge = useRaisedEdge();
+  const pill = variant === "pill";
   return (
     <View
       accessible
@@ -26,10 +31,11 @@ export function Loader({
       accessibilityState={{ busy: true }}
       accessibilityLiveRegion="polite"
       className={
-        variant === "pill"
-          ? "flex-row items-center gap-2 self-center rounded-full border border-line bg-surface px-4 py-2"
+        pill
+          ? `flex-row items-center gap-2 self-center rounded-full bg-surface px-4 py-2 ${edge}`
           : "flex-row items-center justify-center gap-2 py-6"
       }
+      style={pill ? lift : undefined}
     >
       <ActivityIndicator color={c.ink} />
       <Text variant="caption" tone="muted">

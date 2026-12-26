@@ -150,7 +150,7 @@ export const TRENING_B: InterestSeed[] = [
     opplevelse: {
       title: "Padel for nybegynnere",
       hostId: "u31",
-      when: "Tor 18:00",
+      when: "Tor 18.00",
       repeat: "Ukentlig",
       venue: "bedrift",
       capacity: 8,
@@ -231,7 +231,7 @@ export const TRENING_B: InterestSeed[] = [
     arrangement: {
       title: "Padelvennenes miksturnering",
       hostId: "u31",
-      when: "Lør 10:00",
+      when: "Lør 10.00",
       days: 1,
       venue: "bedrift",
       organizer: "organisasjon",
@@ -252,22 +252,22 @@ export const TRENING_B: InterestSeed[] = [
       photos: ["padel-3", "padel-5"],
       steps: [
         [
-          "Lør 10:00 · Velkommen",
+          "Lør 10.00 · Velkommen",
           "Kaffe i kafeen og en kort gjennomgang av dagen.",
           "padel-2",
         ],
         [
-          "Lør 10:30 · Første runde",
+          "Lør 10.30 · Første runde",
           "Korte kamper på alle seks banene, med ny makker hver gang.",
           "padel-1",
         ],
         [
-          "Lør 13:00 · Lunsj",
+          "Lør 13.00 · Lunsj",
           "Vi spiser sammen og ser hvem som leder.",
           "padel-3",
         ],
         [
-          "Lør 14:00 · Siste runder og premie",
+          "Lør 14.00 · Siste runder og premie",
           "Flere kamper, og premie til den som har vunnet flest.",
           "padel-5",
         ],
@@ -418,7 +418,7 @@ export const TRENING_B: InterestSeed[] = [
     opplevelse: {
       title: "Rolig grustur for nye",
       hostId: "u12",
-      when: "Tir 18:00",
+      when: "Tir 18.00",
       repeat: "Ukentlig",
       venue: "organisasjon",
       capacity: 12,
@@ -490,7 +490,7 @@ export const TRENING_B: InterestSeed[] = [
     arrangement: {
       title: "Sykkeldagen på Ammerud",
       hostId: "u12",
-      when: "Søn 12:00",
+      when: "Søn 12.00",
       days: 1,
       venue: "byrom",
       organizer: "organisasjon",
@@ -513,22 +513,22 @@ export const TRENING_B: InterestSeed[] = [
       photos: ["sykkel-4", "sykkel-2"],
       steps: [
         [
-          "Søn 12:00 · Åpent på banen",
+          "Søn 12.00 · Åpent på banen",
           "Prøv pumptracken med folk fra klubben som viser deg rytmen.",
           "sykkel-4",
         ],
         [
-          "Søn 13:30 · Tur i Lillomarka",
+          "Søn 13.30 · Tur i Lillomarka",
           "En rolig runde på stiene for dem som vil se mer av skogen.",
           "sykkel-6",
         ],
         [
-          "Søn 15:00 · Vafler og verksted",
+          "Søn 15.00 · Vafler og verksted",
           "Vi fikser det som har løsnet og deler ut vafler.",
           "sykkel-3",
         ],
         [
-          "Søn 16:00 · Siste runder",
+          "Søn 16.00 · Siste runder",
           "Banen er åpen for alle til vi rydder sammen.",
           "sykkel-2",
         ],
@@ -743,7 +743,7 @@ export const TRENING_B: InterestSeed[] = [
     opplevelse: {
       title: "Padlebrett for nybegynnere",
       hostId: "u32",
-      when: "Lør 11:00",
+      when: "Lør 11.00",
       repeat: "Ukentlig",
       venue: "bedrift",
       capacity: 8,
@@ -821,7 +821,7 @@ export const TRENING_B: InterestSeed[] = [
     arrangement: {
       title: "Brettdagen på Storøyodden",
       hostId: "u32",
-      when: "Søn 11:00",
+      when: "Søn 11.00",
       days: 1,
       venue: "byrom",
       organizer: "organisasjon",
@@ -841,22 +841,22 @@ export const TRENING_B: InterestSeed[] = [
       photos: ["vannsport-5", "vannsport-4"],
       steps: [
         [
-          "Søn 11:00 · Velkommen på stranda",
+          "Søn 11.00 · Velkommen på stranda",
           "Laget deler ut utstyr og setter folk sammen i små grupper.",
           "vannsport-4",
         ],
         [
-          "Søn 11:30 · Første tur",
+          "Søn 11.30 · Første tur",
           "Korte turer langs land, med en fra laget i hver gruppe.",
           "vannsport-5",
         ],
         [
-          "Søn 13:00 · Suppe og varme",
+          "Søn 13.00 · Suppe og varme",
           "Lunsj ved grillplassen før neste runde.",
           "vannsport-2",
         ],
         [
-          "Søn 14:00 · Prøv selv",
+          "Søn 14.00 · Prøv selv",
           "Fri padling nær stranda for dem som vil øve mer.",
           "vannsport-6",
         ],

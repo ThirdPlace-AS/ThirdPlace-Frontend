@@ -38,7 +38,9 @@ describe("app.json", () => {
 });
 
 describe("SocialAuthButtons", () => {
-  it("puts Apple first with its whole phrase, also in the grid", () => {
+  // User 2026-12-24: four equal buttons, the verb then the logo; the whole
+  // phrase is each button's label, Apple first.
+  it("puts Apple first and names each logo with its whole phrase", () => {
     render(
       <SocialAuthButtons verb="Fortsett med" onContinue={jest.fn()} grid />,
     );
@@ -51,7 +53,9 @@ describe("SocialAuthButtons", () => {
       "Fortsett med Facebook",
       "Fortsett med TikTok",
     ]);
-    expect(screen.getByText("Fortsett med Apple")).toBeTruthy();
-    expect(screen.getByText("Facebook")).toBeTruthy();
+    expect(screen.queryByText("Fortsett med Apple")).toBeNull();
+    expect(screen.queryByText("Facebook")).toBeNull();
+    // Each button reads the verb, then the logo.
+    expect(screen.getAllByText("Fortsett med")).toHaveLength(4);
   });
 });

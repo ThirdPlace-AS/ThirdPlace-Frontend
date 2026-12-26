@@ -2,16 +2,16 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import {
   type NativeScrollEvent,
   type NativeSyntheticEvent,
-  Pressable,
   ScrollView,
   View,
 } from "react-native";
-import { ICON_TARGET, Text } from "@/components/ui";
+import { ICON_TARGET, Text, Pressable } from "@/components/ui";
 
-const WEEKDAYS = ["M", "T", "O", "T", "F", "L", "S"]; // Norwegian, Monday-first
-// Each day is a 44 × 44 target around its 32 px circle (HIG review, 0836:
-// the circle alone was the target).
-const DAY_ROW = { height: 44 } as const;
+// Norwegian, Monday-first: the same names as MonthGrid.
+const WEEKDAYS = ["Ma", "Ti", "On", "To", "Fr", "Lø", "Sø"];
+// Each day is a 48 dp target around its 32 px circle (HIG review, 0836:
+// the circle alone was the target; rows were 44, so targets overlapped).
+const DAY_ROW = { height: 48 } as const;
 const MONTHS = [
   "januar",
   "februar",
@@ -26,6 +26,34 @@ const MONTHS = [
   "november",
   "desember",
 ];
+
+const WEEKDAY_NAMES = [
+  "søndag",
+  "mandag",
+  "tirsdag",
+  "onsdag",
+  "torsdag",
+  "fredag",
+  "lørdag",
+];
+
+/** A day as a screen reader says it: «tirsdag 15. desember», then its part
+ *  in the picked range (controls review 2026-12-24, item 122: the cells read
+ *  "15, button"). */
+export function dayLabel(
+  year: number,
+  month: number,
+  day: number,
+  role: { start?: boolean; end?: boolean; inRange?: boolean } = {},
+): string {
+  const weekday = WEEKDAY_NAMES[new Date(year, month, day).getDay()];
+  const parts = [`${weekday} ${day}. ${MONTHS[month]}`];
+  if (role.start && role.end) parts.push("startdato og sluttdato");
+  else if (role.start) parts.push("startdato");
+  else if (role.end) parts.push("sluttdato");
+  else if (role.inRange) parts.push("i valgt periode");
+  return parts.join(", ");
+}
 
 function iso(y: number, m: number, d: number): string {
   return `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
@@ -147,7 +175,11 @@ export function Calendar({
           <View key={`${year}-${month}`} className="gap-2 pb-4">
             {/* Month name ABOVE its grid (it sat under the grid, where it read
                 as the label of the next month). */}
-            <Text variant="body" weight="semibold" className="capitalize">
+            <Text
+              variant="label"
+              className="capitalize"
+              accessibilityRole="header"
+            >
               {MONTHS[month]} {year}
             </Text>
             <View className="flex-row flex-wrap">
@@ -171,6 +203,11 @@ export function Calendar({
                   >
                     <Pressable
                       accessibilityRole="button"
+                      accessibilityLabel={dayLabel(year, month, c.day, {
+                        start: isStart,
+                        end: isEnd,
+                        inRange,
+                      })}
                       accessibilityState={{
                         selected: endpoint,
                         disabled: past,

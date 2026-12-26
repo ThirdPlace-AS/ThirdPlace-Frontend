@@ -1,31 +1,36 @@
 import { Image } from "expo-image";
 import { router, type Href } from "expo-router";
-import { useMemo, useState } from "react";
-import { FlatList, ScrollView, TextInput, View } from "react-native";
+import { useMemo, useState, type ReactNode } from "react";
+import { FlatList, View } from "react-native";
 
 import {
-  Badge,
+  cardClass,
+  Card,
+  Chip,
+  Divider,
   EmptyState,
+  Header,
   Icon,
+  IconButton,
   pageBody,
   Pressable as UIPressable,
   Screen,
+  ScrollRow,
+  SearchBar,
   Text,
-  Button,
-  Chip,
-  Sheet,
 } from "@/components/ui";
-import { RouteHeader } from "@/components/RouteHeader";
 import {
   LISTING_TYPES,
   listings,
   type MockListing,
   type MockListingType,
 } from "@/fixtures";
-import { useCreatedVersion } from "@/fixtures/created";
+import {
+  isListingDraft,
+  listingCover,
+  useCreatedVersion,
+} from "@/fixtures/created";
 import { libThumb } from "@/fixtures/images";
-import { gutterPx, useThemeColors } from "@/theme";
-import { fontFamilyFor } from "@/theme/fonts";
 
 // Marketplace, per the design (PDF p15–p16) and master spec §13: a B2B
 // collaboration space where creators, businesses and enterprises offer
@@ -33,14 +38,15 @@ import { fontFamilyFor } from "@/theme/fonts";
 // Venue / Skaper / Sponsing / Co-hosting / Brand), listing cards; a listing
 // opens as a page (/marketplace/[id], Phase 12 H4c). BLOCKED_CONTRACT_GAP: no offers,
 // contracts or payments exist — nothing is sent, saved or signed.
+// Business review 2026-12-25 (B-28–B-31): Mine listings and Analyse are
+// header icons, «Gratis» is a chip at the end of the type row (Filtre held
+// only that one choice), and a card's type is an eyebrow above its title.
 export default function MarketplaceScreen() {
-  const colors = useThemeColors();
   const [query, setQuery] = useState("");
   const [type, setType] = useState<MockListingType | null>(null);
-  // Filtre (PDF p16): only facets the fixtures carry — 'Kun gratis' reads
-  // the display terms; no invented price logic.
+  // Filtre (PDF p16): only facets the fixtures carry — «Gratis» reads the
+  // display terms; no invented price logic.
   const [freeOnly, setFreeOnly] = useState(false);
-  const [filterOpen, setFilterOpen] = useState(false);
 
   const q = query.trim().toLowerCase();
   // A listing published this session joins the list (H-04).
@@ -49,6 +55,8 @@ export default function MarketplaceScreen() {
     () =>
       listings.filter(
         (l) =>
+          // A draft stays in Mine listings until it is published.
+          !isListingDraft(l.id) &&
           (!type || l.type === type) &&
           (!freeOnly || l.terms.toLowerCase().includes("gratis")) &&
           (!q ||
@@ -62,7 +70,24 @@ export default function MarketplaceScreen() {
 
   return (
     <Screen edges={["top"]}>
-      <RouteHeader title="Marketplace" />
+      <Header
+        title="Markedsplass"
+        size="page"
+        trailing={
+          <>
+            <IconButton
+              icon="albums-outline"
+              label="Mine annonser"
+              onPress={() => router.push("/my-listings" as Href)}
+            />
+            <IconButton
+              icon="stats-chart-outline"
+              label="Analyse"
+              onPress={() => router.push("/marketplace/analytics" as Href)}
+            />
+          </>
+        }
+      />
       <FlatList
         data={data}
         keyExtractor={(l) => l.id}
@@ -71,90 +96,58 @@ export default function MarketplaceScreen() {
         keyboardDismissMode="on-drag"
         ListHeaderComponent={
           <View className="gap-3 pb-1">
-            <Text variant="caption" tone="muted">
+            <Text variant="body" tone="muted">
               Her finner skapere og bedrifter hverandre.
             </Text>
-
-            <UIPressable
-              hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
-              accessibilityRole="button"
-              onPress={() => router.push("/my-listings" as Href)}
-              className="self-start"
-              contentClassName="flex-row items-center gap-2"
-            >
-              <Icon name="albums-outline" size="sm" tone="ember" />
-              <Text variant="label" weight="semibold" tone="ember">
-                Mine listings
-              </Text>
-            </UIPressable>
-            <View className="flex-row gap-4">
-              <UIPressable
-                accessibilityRole="button"
-                hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
-                onPress={() => setFilterOpen(true)}
-                contentClassName="flex-row items-center gap-2"
-              >
-                <Icon name="options-outline" size="sm" tone="ink" />
-                <Text variant="label" weight="semibold">
-                  Filtre{freeOnly ? " (1)" : ""}
-                </Text>
-              </UIPressable>
-              <UIPressable
-                accessibilityRole="button"
-                hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
-                onPress={() => router.push("/marketplace/analytics" as Href)}
-                contentClassName="flex-row items-center gap-2"
-              >
-                <Icon name="stats-chart-outline" size="sm" tone="ink" />
-                <Text variant="label" weight="semibold">
-                  Analyse
-                </Text>
-              </UIPressable>
-            </View>
-            <View className="flex-row items-center gap-2 rounded-full border border-line bg-surface px-4">
-              <Icon name="search" size="md" tone="muted" />
-              <TextInput
-                value={query}
-                onChangeText={setQuery}
-                placeholder="Søk listings, samarbeid …"
-                placeholderTextColor={colors.muted}
-                className="flex-1 py-3 text-ink"
-                style={{ fontSize: 16, fontFamily: fontFamilyFor("regular") }}
-                accessibilityLabel="Søk i Marketplace"
-              />
-            </View>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              // -mx-gutter generates nothing for the custom token; bleed explicitly.
-              style={{ marginHorizontal: -gutterPx }}
-              contentContainerClassName="gap-2 px-gutter"
-            >
-              <Chip
-                label="Alle"
-                selected={type === null}
-                onPress={() => setType(null)}
-              />
-              {LISTING_TYPES.map((t) => (
+            <SearchBar
+              value={query}
+              onChangeText={setQuery}
+              placeholder="Søk annonser, samarbeid …"
+              accessibilityLabel="Søk i Markedsplass"
+            />
+            {/* Type lives here only, one at a time (controls review
+                2026-12-24, items 66 and 112). «Gratis» is an on/off choice
+                of its own after a hairline, outside the type group. */}
+            <ScrollRow>
+              <View accessibilityRole="radiogroup" className="flex-row gap-2">
                 <Chip
-                  key={t}
-                  label={t}
-                  selected={type === t}
-                  onPress={() => setType(t)}
+                  role="radio"
+                  label="Alle"
+                  selected={type === null}
+                  onPress={() => setType(null)}
                 />
-              ))}
-            </ScrollView>
+                {LISTING_TYPES.map((t) => (
+                  <Chip
+                    key={t}
+                    role="radio"
+                    label={t}
+                    selected={type === t}
+                    onPress={() => setType(t)}
+                  />
+                ))}
+              </View>
+              <View className="w-px self-stretch bg-line" />
+              <Chip
+                role="checkbox"
+                label="Gratis"
+                selected={freeOnly}
+                onPress={() => setFreeOnly((f) => !f)}
+              />
+            </ScrollRow>
           </View>
         }
         ListEmptyComponent={
           <EmptyState
             fill={false}
             icon="search-outline"
-            title="Ingen listings matcher søket"
+            title="Ingen annonser matcher søket"
             actionLabel="Nullstill søk"
+            // Everything that narrows the list, Gratis too (item 10: the
+            // list could stay empty after «Nullstill søk»).
             onAction={() => {
               setQuery("");
               setType(null);
+              setFreeOnly(false);
             }}
           />
         }
@@ -165,88 +158,95 @@ export default function MarketplaceScreen() {
           />
         )}
       />
-
-      <Sheet
-        visible={filterOpen}
-        onClose={() => setFilterOpen(false)}
-        title="Filtre"
-      >
-        <View className="gap-3">
-          <Text variant="label" weight="semibold">
-            Type
-          </Text>
-          <View className="flex-row flex-wrap gap-2">
-            <Chip
-              label="Alle"
-              selected={type === null}
-              onPress={() => setType(null)}
-            />
-            {LISTING_TYPES.map((t) => (
-              <Chip
-                key={t}
-                label={t}
-                selected={type === t}
-                onPress={() => setType(t)}
-              />
-            ))}
-          </View>
-          <Text variant="label" weight="semibold">
-            Vilkår
-          </Text>
-          <View className="flex-row flex-wrap gap-2">
-            <Chip
-              label="Kun gratis / eksponering"
-              selected={freeOnly}
-              onPress={() => setFreeOnly((f) => !f)}
-            />
-          </View>
-          <Button
-            label={`Vis ${data.length} resultater`}
-            variant="ink"
-            onPress={() => setFilterOpen(false)}
-          />
-        </View>
-      </Sheet>
     </Screen>
   );
 }
 
-function ListingCard({
+/**
+ * A listing as a photo card (Marketplace, Mine listings): the 88 px photo
+ * sets the height; beside it the type as an eyebrow, the title, the terms
+ * and the owner. `footer` adds a row under a hairline inside the same card
+ * (Mine listings' Venteliste); `owner={false}` leaves the owner out where
+ * every listing is the viewer's own.
+ */
+export function ListingCard({
   listing,
   onPress,
+  owner = true,
+  footer,
 }: {
   listing: MockListing;
   onPress: () => void;
+  owner?: boolean;
+  footer?: ReactNode;
 }) {
-  return (
-    <UIPressable
-      accessibilityRole="button"
-      onPress={onPress}
-      contentClassName="flex-row gap-3 rounded-md border border-line bg-surface p-3"
-      pressedScale={0.99}
-    >
-      <Image
-        source={libThumb(listing.cover)}
-        contentFit="cover"
-        transition={150}
-        style={{ height: 88, width: 88, borderRadius: 14 }}
-        className="bg-surfaceMuted"
-        accessibilityLabel={listing.title}
-      />
+  const cover = listingCover(listing);
+  const body = (
+    <>
+      {/* A listing made here shows its own photo, or a plain tile when it
+          has none (controls review 2026-12-24, item 2). */}
+      {cover ? (
+        <Image
+          source={libThumb(cover)}
+          contentFit="cover"
+          transition={150}
+          style={{ height: 88, width: 88, borderRadius: 14 }}
+          className="bg-surfaceMuted"
+          accessibilityLabel={listing.title}
+        />
+      ) : (
+        <View
+          style={{ height: 88, width: 88 }}
+          className="items-center justify-center rounded-md bg-surfaceMuted"
+        >
+          <Icon name="pricetags-outline" size="lg" tone="muted" />
+        </View>
+      )}
       <View className="flex-1 gap-1">
-        <Text variant="body" weight="semibold" numberOfLines={1}>
+        <Text variant="micro" tone="muted" numberOfLines={1}>
+          {listing.type}
+        </Text>
+        <Text variant="body" weight="semibold" numberOfLines={2}>
           {listing.title}
         </Text>
-        <Badge kind="status" label={listing.type} />
         {listing.terms ? (
-          <Text variant="label" weight="semibold">
+          <Text variant="caption" numberOfLines={1}>
             {listing.terms}
           </Text>
         ) : null}
-        <Text variant="caption" tone="muted" numberOfLines={1}>
-          {listing.owner}
-        </Text>
+        {owner ? (
+          <Text variant="caption" tone="muted" numberOfLines={1}>
+            {listing.owner}
+          </Text>
+        ) : null}
       </View>
-    </UIPressable>
+    </>
+  );
+  if (!footer)
+    return (
+      <UIPressable
+        accessibilityRole="button"
+        onPress={onPress}
+        contentClassName={`${cardClass} flex-row gap-3 p-3`}
+        press="card"
+      >
+        {body}
+      </UIPressable>
+    );
+  return (
+    <Card padding="none" className="overflow-hidden">
+      <UIPressable
+        accessibilityRole="button"
+        onPress={onPress}
+        feedback="fill"
+        press="card"
+        // 16 at the sides, the footer row's inset, so photo and row line up.
+        contentClassName="flex-row gap-3 px-4 py-3"
+      >
+        {body}
+      </UIPressable>
+      <Divider />
+      {footer}
+    </Card>
   );
 }

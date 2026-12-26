@@ -73,12 +73,12 @@ const LOCKED: [string, () => { default: ComponentType }, string][] = [
   [
     "my-listings/new",
     () => require("../app/my-listings/new"),
-    "Logg inn for å lage en listing.",
+    "Logg inn for å lage en annonse.",
   ],
   [
     "my-listings/edit",
     () => require("../app/my-listings/[id]/edit"),
-    "Logg inn for å redigere listingen.",
+    "Logg inn for å redigere annonsen.",
   ],
   [
     "my-listings/waitlist",
@@ -157,6 +157,11 @@ const LOCKED: [string, () => { default: ComponentType }, string][] = [
     "Logg inn for å se kontoen din.",
   ],
   [
+    "privacy",
+    () => require("../app/privacy"),
+    "Logg inn for å styre hvem som ser deg og hva du deler.",
+  ],
+  [
     "settings/blocked",
     () => require("../app/settings/blocked"),
     "Logg inn for å se hvem du har blokkert.",
@@ -215,6 +220,8 @@ describe("account-only routes (0504)", () => {
     render(<Route />, { wrapper });
     expect(screen.getByText(note)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Logg inn" })).toBeTruthy();
+    // Both ways in on the page itself, no sheet between (walk 4 #41).
+    expect(screen.getByRole("button", { name: "Opprett konto" })).toBeTruthy();
   });
 });
 

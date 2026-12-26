@@ -28,12 +28,13 @@ import { isMember, resetJoinedChats } from "@/lib/joinedChats";
 const mockPush = jest.fn();
 const mockNavigate = jest.fn();
 const mockBack = jest.fn();
+const mockReplace = jest.fn();
 jest.mock("expo-router", () => ({
   router: {
     push: (h: unknown) => mockPush(h),
     navigate: (h: unknown) => mockNavigate(h),
     back: () => mockBack(),
-    replace: jest.fn(),
+    replace: (h: unknown) => mockReplace(h),
     canGoBack: () => true,
   },
   useLocalSearchParams: () => ({ id: mockChatId }),
@@ -77,7 +78,9 @@ describe("chat pages", () => {
     fireEvent.press(screen.getByRole("button", { name: "Forlat" }));
     expect(mockNavigate).not.toHaveBeenCalled();
     // The confirm names the chat (review 2026-11-18 CMP-09).
-    expect(screen.getByText(`Forlate ${chatById("c1")!.name}?`)).toBeTruthy();
+    expect(
+      screen.getByText(`Vil du forlate «${chatById("c1")!.name}»?`),
+    ).toBeTruthy();
     const buttons = screen.getAllByRole("button", { name: "Forlat" });
     fireEvent.press(buttons[buttons.length - 1]!);
     expect(mockNavigate).toHaveBeenCalledWith("/chat");
@@ -91,6 +94,11 @@ describe("chat pages", () => {
     render(<ChatInfoScreen />, { wrapper });
     expect(screen.queryByRole("button", { name: "Inviter" })).toBeNull();
     expect(screen.getByRole("button", { name: "Forlat" })).toBeTruthy();
+    // Its caption names only what it is; no made-up shared photos
+    // (emulator check 2026-12-25).
+    expect(screen.getByText("Direktemelding")).toBeTruthy();
+    expect(screen.queryByText(/Kun invitasjon/)).toBeNull();
+    expect(screen.queryByText("Delte bilder")).toBeNull();
   });
 
   it("members filter by name", () => {
@@ -132,6 +140,9 @@ describe("chat pages", () => {
     fireEvent.press(screen.getByText("Legg til"));
     const first = people[0]!;
     fireEvent.press(screen.getByText(first.name));
+    // Søk brukere takes several before «Ferdig (n)» (controls review
+    // 2026-12-24, item 81).
+    fireEvent.press(screen.getByText("Ferdig (1)"));
     expect(screen.getByLabelText(`Fjern ${first.name}`)).toBeTruthy();
     expect(blocked()).toBe(true);
     fireEvent.press(screen.getByLabelText(`Fjern ${first.name}`));
@@ -139,6 +150,42 @@ describe("chat pages", () => {
     expect(blocked()).toBe(false);
     fireEvent.press(screen.getByText(CHAT_ACCESS_LABEL.closed));
     expect(blocked()).toBe(true);
+  });
+});
+
+describe("Ny chat to one person (founder 2026-12-25, #78)", () => {
+  afterEach(() => resetCreated());
+
+  it("opens the direct message; a second person makes it a group again", () => {
+    mockReplace.mockClear();
+    render(<NewChatScreen />, { wrapper });
+    fireEvent.changeText(
+      screen.getByPlaceholderText("F.eks. «Løpegjengen på Løkka»"),
+      "Løpegjengen",
+    );
+    fireEvent.press(screen.getByText("Legg til"));
+    const [a, b] = [people[0]!, people[1]!];
+    fireEvent.press(screen.getByText(a.name));
+    fireEvent.press(screen.getByText("Ferdig (1)"));
+    // One person: no name or type, the button writes to them.
+    expect(
+      screen.queryByPlaceholderText("F.eks. «Løpegjengen på Løkka»"),
+    ).toBeNull();
+    expect(screen.queryByText(CHAT_ACCESS_LABEL.closed)).toBeNull();
+    const first = a.name.split(" ")[0]!;
+    expect(screen.getByText(`Skriv til ${first}`)).toBeTruthy();
+    // A second person brings the group fields back, the name kept.
+    fireEvent.press(screen.getByText("Legg til"));
+    fireEvent.press(screen.getByText(b.name));
+    fireEvent.press(screen.getByText("Ferdig (2)"));
+    expect(screen.getByDisplayValue("Løpegjengen")).toBeTruthy();
+    expect(screen.getByText("Opprett chat")).toBeTruthy();
+    fireEvent.press(screen.getByLabelText(`Fjern ${b.name}`));
+    fireEvent.press(screen.getByText(`Skriv til ${first}`));
+    const dm = chats.find((c) => c.type === "dm" && c.personId === a.id)!;
+    expect(dm).toBeTruthy();
+    expect(mockReplace).toHaveBeenCalledWith(`/chat/${dm.id}`);
+    expect(mockBack).not.toHaveBeenCalled();
   });
 });
 

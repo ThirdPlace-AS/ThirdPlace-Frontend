@@ -24,7 +24,7 @@ function wrapper({ children }: { children: React.ReactNode }) {
 const openURL = jest.spyOn(Linking, "openURL");
 beforeEach(() => {
   openURL.mockReset();
-  openURL.mockResolvedValue(true);
+  openURL.mockResolvedValue(undefined);
 });
 
 describe("directionsUrl", () => {
@@ -47,10 +47,7 @@ describe("directionsUrl", () => {
 describe("Veibeskrivelse", () => {
   it("on the meeting point of an experience", () => {
     const e1 = experienceById("e1")!;
-    render(
-      <MeetingSection exp={e1} hostName="Sofie Berg" onShowOnMap={jest.fn()} />,
-      { wrapper },
-    );
+    render(<MeetingSection exp={e1} onShowOnMap={jest.fn()} />, { wrapper });
     fireEvent.press(
       screen.getByLabelText(`Veibeskrivelse til ${e1.meetingPoint.name}`),
     );
@@ -59,13 +56,22 @@ describe("Veibeskrivelse", () => {
 
   it("on a place's page and in its map sheet", () => {
     const p1 = placeById("p1")!;
+    // The page has it twice since walk 4 (2026-12-25): the action row under
+    // the title and the button by the address, as Google Maps does; both go
+    // to the same directions.
     render(<PlacePage place={p1} onNavigate={jest.fn()} />, { wrapper });
-    fireEvent.press(screen.getByLabelText(`Veibeskrivelse til ${p1.name}`));
-    expect(openURL).toHaveBeenLastCalledWith(directionsUrl(p1.coord));
+    const onPage = screen.getAllByLabelText(`Veibeskrivelse til ${p1.name}`);
+    expect(onPage).toHaveLength(2);
+    for (const button of onPage) {
+      fireEvent.press(button);
+      expect(openURL).toHaveBeenLastCalledWith(directionsUrl(p1.coord));
+    }
     screen.unmount();
 
     render(<PlaceContent id="p1" />, { wrapper });
-    fireEvent.press(screen.getByLabelText(`Veibeskrivelse til ${p1.name}`));
-    expect(openURL).toHaveBeenCalledTimes(2);
+    const inSheet = screen.getAllByLabelText(`Veibeskrivelse til ${p1.name}`);
+    expect(inSheet.length).toBeGreaterThan(0);
+    fireEvent.press(inSheet[0]!);
+    expect(openURL).toHaveBeenCalledTimes(3);
   });
 });

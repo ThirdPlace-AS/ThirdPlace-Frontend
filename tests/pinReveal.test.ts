@@ -7,6 +7,7 @@ import {
   levelFor,
   MIN_LEVEL,
   pinPriorities,
+  pinTier,
   projectAt,
   revealFor,
   roomFor,
@@ -172,23 +173,94 @@ describe("buildReveal", () => {
   });
 });
 
+describe("pinTier", () => {
+  it("ranks experiences, then city spaces, organisations, businesses", () => {
+    expect(pinTier({ kind: "experience", type: "arrangement" })).toBe(0);
+    expect(pinTier({ kind: "experience", type: "opplevelse" })).toBe(0);
+    expect(pinTier({ kind: "experience" })).toBe(0);
+    expect(pinTier({ kind: "place", type: "byrom" })).toBe(1);
+    expect(pinTier({ kind: "place", type: "organisasjon" })).toBe(2);
+    expect(pinTier({ kind: "place", type: "bedrift" })).toBe(3);
+    // A place of no known kind goes with the businesses.
+    expect(pinTier({ kind: "place" })).toBe(3);
+  });
+});
+
 describe("pinPriorities", () => {
-  it("ranks experiences first, each group in list order", () => {
-    expect(
-      pinPriorities(["place", "experience", "place", "experience", "place"]),
-    ).toEqual([2, 0, 3, 1, 4]);
+  it("orders tier by tier, each tier in list order", () => {
+    expect(pinPriorities([3, 0, 1, 0, 2, 1])).toEqual([5, 0, 2, 1, 4, 3]);
     expect(pinPriorities([])).toEqual([]);
   });
 
   it("gives an experience the room over a place listed before it", () => {
-    const kinds = ["place", "experience"];
-    const [placeRank = 0, expRank = 0] = pinPriorities(kinds);
+    const tiers = [3, 0];
+    const [placeRank = 0, expRank = 0] = pinPriorities(tiers);
     const r = buildReveal([
-      pin("a-place", 10.75, 59.92, placeRank),
-      pin("b-exp", 10.75, 59.92, expRank),
+      { ...pin("a-place", 10.75, 59.92, placeRank), tier: 3 },
+      { ...pin("b-exp", 10.75, 59.92, expRank), tier: 0 },
     ]);
     expect(r.minLevel.get("b-exp")).toBe(MIN_LEVEL);
     expect(r.minLevel.get("a-place")).toBeGreaterThan(MIN_LEVEL);
+  });
+});
+
+describe("tiers", () => {
+  // Three pins on a line: the middle one sits between the other two. Placed
+  // in one pass, the outer business (first in the list) took room at a level
+  // where the experience next to it did not fit yet, and kept the experience
+  // out a step longer. Tier by tier, every experience is placed first.
+  const exp = { ...pin("exp", 10.75, 59.92, 1), tier: 0 };
+  const near = { ...pin("biz", 10.7503, 59.92, 0), tier: 3 };
+
+  it("a lower tier never shows before an upper tier's pin it blocks", () => {
+    const r = buildReveal([near, exp]);
+    expect(r.minLevel.get("exp")).toBe(MIN_LEVEL);
+    expect(r.minLevel.get("biz")!).toBeGreaterThan(MIN_LEVEL);
+  });
+
+  it("all experiences rank the same: list order only breaks ties", () => {
+    const a = { ...pin("a", 10.75, 59.92, 0), tier: 0 };
+    const b = { ...pin("b", 10.75, 59.92, 1), tier: 0 };
+    const r = buildReveal([b, a]);
+    // Same spot: the first in the list wins, whatever else is near.
+    expect(r.minLevel.get("a")).toBe(MIN_LEVEL);
+    expect(r.minLevel.get("b")!).toBeGreaterThan(MIN_LEVEL);
+  });
+
+  it("never lets two shown pins share room, across tiers", () => {
+    const pins = spread(600, 11).map((p, i) => ({ ...p, tier: i % 4 }));
+    const r = buildReveal(pins);
+    const byId = new Map(pins.map((p) => [p.id, p]));
+    for (const level of allLevels()) {
+      if (level >= LEAF_LEVEL) break;
+      const boxes = r
+        .visibleAt(level)
+        .ids.map((id) => boxOf(byId.get(id)!, level));
+      let clashes = 0;
+      for (let i = 0; i < boxes.length; i++)
+        for (let j = i + 1; j < boxes.length; j++)
+          if (overlap(boxes[i]!, boxes[j]!)) clashes++;
+      expect([level, clashes]).toEqual([level, 0]);
+    }
+  });
+
+  it("each level still holds every pin of the level below", () => {
+    const pins = Array.from({ length: 60 }, (_, i) => ({
+      ...pin(
+        `p${i}`,
+        10.7 + (i % 10) * 0.004,
+        59.9 + Math.floor(i / 10) * 0.003,
+        i,
+      ),
+      tier: i % 4,
+    }));
+    const r = buildReveal(pins);
+    let prev = new Set<string>();
+    for (let l = MIN_LEVEL; l <= 17; l += 0.5) {
+      const now = new Set(r.visibleAt(l).ids);
+      for (const id of prev) expect(now.has(id)).toBe(true);
+      prev = now;
+    }
   });
 });
 
@@ -208,6 +280,15 @@ describe("revealFor", () => {
     const ms = Date.now() - t;
     expect(r.minLevel.size).toBe(10000);
     // Generous for a shared CI runner; the phone figure is in the ledger.
+    expect(ms).toBeLessThan(3000);
+  });
+
+  it("places 10,000 pins in four tiers fast enough too", () => {
+    const pins = spread(10000, 3).map((p, i) => ({ ...p, tier: i % 4 }));
+    const t = Date.now();
+    const r = buildReveal(pins);
+    const ms = Date.now() - t;
+    expect(r.minLevel.size).toBe(10000);
     expect(ms).toBeLessThan(3000);
   });
 });
@@ -237,6 +318,19 @@ describe("createLevelStore", () => {
     expect(s.get()).toBe(11);
     s.update(12.6);
     expect(s.get()).toBe(12.5);
+  });
+  it("at rest the level is the zoom's own, without hysteresis", () => {
+    const s = createLevelStore(15.6);
+    s.aim(12);
+    s.release();
+    // A flight frame skipped past 12 to just below it, then rested at 12.
+    s.update(11.95);
+    s.update(12);
+    expect(s.get()).toBe(11.5);
+    s.settle(12);
+    expect(s.get()).toBe(12);
+    s.settle(11.97);
+    expect(s.get()).toBe(11.5);
   });
   it("aiming at the current level holds nothing", () => {
     const s = createLevelStore(13.3);

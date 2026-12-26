@@ -5,15 +5,18 @@ import Animated, { ZoomIn } from "react-native-reanimated";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { haptics } from "@/lib/haptics";
 import {
+  Button,
+  Card,
   Icon,
-  Pressable as UIPressable,
+  IconDisc,
+  ListRow,
   Sheet,
   Text,
-  Button,
 } from "@/components/ui";
 import type { MockExperience, MockSession } from "@/fixtures";
 
 import { joinedActions } from "./joinedActions";
+import { presentation } from "@/theme";
 
 // "Du er med" (Phase 18, from the screen benchmark: Airbnb's trip
 // confirmation, Uber's request card): after joining, the time and the
@@ -49,7 +52,7 @@ export function JoinedSheet({
           close={close}
           actions={joinedActions(experience, session, (run) => () => {
             close();
-            setTimeout(run, 240);
+            setTimeout(run, presentation.afterExit);
           })}
         />
       )}
@@ -72,7 +75,7 @@ function JoinedBody({
 }) {
   return (
     <View className="gap-4">
-      <View className="flex-row items-center gap-3 rounded-md border border-line bg-surface p-3">
+      <Card className="flex-row items-center gap-3" padding="compact">
         {/* The check springs in just after the sheet has slid up. The
               animated wrapper carries no className (dropped on a cold
               start, CLAUDE.md); the circle inside does. */}
@@ -81,37 +84,36 @@ function JoinedBody({
             reduced ? undefined : ZoomIn.delay(180).springify().damping(13)
           }
         >
-          <View className="h-10 w-10 items-center justify-center rounded-full bg-success/15">
+          <IconDisc tone="success">
             <Icon name="checkmark" size="md" tone="success" />
-          </View>
+          </IconDisc>
         </Animated.View>
         <View className="flex-1 gap-1">
-          <Text variant="label" weight="semibold" numberOfLines={2}>
+          {/* Sheets review 2026-12-24: the name sat at 14 pt, under the
+              rows below it. */}
+          <Text variant="title" numberOfLines={2}>
             {experience.title}
           </Text>
           <Text variant="caption" tone="muted" numberOfLines={2}>
             {when} · {experience.meetingPoint.name}
           </Text>
         </View>
-      </View>
-      <View className="gap-1">
+      </Card>
+      {/* The same sheet rows as JoinedCard (design audit 2026-12-25). */}
+      <View>
         {actions.map((a) => (
-          <UIPressable
+          <ListRow
             key={a.label}
-            accessibilityRole="button"
+            variant="sheet"
+            icon={a.icon}
+            title={a.label}
             onPress={a.onPress}
-            contentClassName="flex-row items-center gap-3 rounded-sm py-3"
-          >
-            <View className="h-10 w-10 items-center justify-center rounded-full bg-surfaceMuted">
-              <Icon name={a.icon} size="md" tone="ink" />
-            </View>
-            <Text variant="body" className="flex-1">
-              {a.label}
-            </Text>
-          </UIPressable>
+          />
         ))}
       </View>
-      <Button label="Ferdig" variant="secondary" onPress={close} />
+      {/* The sheet’s one button, filled: the grey one read as disabled
+          (sheets review 2026-12-24). */}
+      <Button label="Ferdig" variant="ink" onPress={close} />
     </View>
   );
 }

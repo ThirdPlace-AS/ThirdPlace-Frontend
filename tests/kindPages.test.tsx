@@ -97,7 +97,7 @@ describe("place pages by kind", () => {
     // fact on the page; a verified business wears the mark under its name.
     expect(screen.getByText(`Drives av ${biz.name}`)).toBeTruthy();
     expect(screen.getByText(biz.about)).toBeTruthy();
-    expect(screen.queryAllByLabelText("Verifisert bedrift")).toHaveLength(
+    expect(screen.queryAllByLabelText(/^Verifisert bedrift/)).toHaveLength(
       biz.verified ? 1 : 0,
     );
     // The opplevelse is held here.
@@ -117,7 +117,7 @@ describe("place pages by kind", () => {
     const org = organizationForPlace(club.id)!;
     const contact = personById(org.contactPersonId)!;
     const nav = jest.fn();
-    // "Lør 10:00" is a weekday label only from Sunday to Thursday (0559).
+    // "Lør 10.00" is a weekday label only from Sunday to Thursday (0559).
     jest.useFakeTimers({ now: comingWednesdayNoon() });
     render(<PlacePage place={club} onNavigate={nav} />, { wrapper });
     // The club shares its place's name: its row says what it is, with the
@@ -131,7 +131,7 @@ describe("place pages by kind", () => {
     );
     expect(nav).toHaveBeenCalledWith(`/people/${contact.id}`);
     // Hengetak-dagene: organised by the club, two days.
-    expect(screen.getByText("Festival · Lør 10:00")).toBeTruthy();
+    expect(screen.getByText("Festival · Lør 10.00")).toBeTruthy();
     expect(screen.queryByText(/^Drives av /)).toBeNull();
   });
 
@@ -192,7 +192,8 @@ describe("an Arrangement's page", () => {
     expect(nav).toHaveBeenCalledWith(`/place/${org.id}`);
     expect(screen.getByText("Program")).toBeTruthy();
     expect(screen.queryByText("Hva dere skal gjøre")).toBeNull();
-    expect(screen.getByText(/^2 dager · /)).toBeTruthy();
+    // The times' caption; the duration has its own row.
+    expect(screen.getByText("2 dager")).toBeTruthy();
     // "Festival" is in the top bar, not repeated as a chip.
     expect(fest.tags).toContain("Festival");
     expect(experienceChips(fest)).not.toContain("Festival");

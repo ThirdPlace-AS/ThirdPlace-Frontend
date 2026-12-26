@@ -166,6 +166,7 @@ describe("the Filtre sliders only report a new step", () => {
     const onChange = jest.fn();
     const ui = render(
       <SteppedSlider
+        label="Avstand"
         labels={["1 km", "5 km", "10 km", "25 km", "50 km", "Alle"]}
         index={0}
         onChange={onChange}

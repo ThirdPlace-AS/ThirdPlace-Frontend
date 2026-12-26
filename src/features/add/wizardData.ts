@@ -1,5 +1,3 @@
-import { type ImageSourcePropType } from "react-native";
-
 import { type IconName, type PinGlyphName } from "@/components/ui";
 import { interestById } from "@/fixtures/catalog/interests";
 import { getMyProfile } from "@/lib/myProfile";
@@ -22,6 +20,7 @@ import { libThumb, type LibraryKey } from "@/fixtures/images";
 import { type AddDraft } from "./types";
 import { type Choice, type Idea } from "./controls";
 
+import type { PhotoSource } from "@/fixtures/photoSource";
 // Bundled sample art reused as the demo photo pool (MOCK — no media contract).
 export const PHOTO_POOL = experiences.flatMap((e) => e.photos).slice(0, 9);
 
@@ -142,11 +141,28 @@ export const START_TIMES = ["10:00", "14:00", "18:00", "20:00"];
 
 // Each question's own control (user 2026-12-16): the choices with the icon
 // and line their card or tile shows.
+// Shown with the full stop, as the steppers below show a time (DESIGN_SYSTEM
+// Numbers: «kl. 12.00»); the stored value stays HH:MM.
 export const START_CHOICES: Choice[] = [
-  { value: "10:00", hint: "Formiddag", icon: "partly-sunny-outline" },
-  { value: "14:00", hint: "Ettermiddag", icon: "sunny-outline" },
-  { value: "18:00", hint: "Tidlig kveld", icon: "cloudy-night-outline" },
-  { value: "20:00", hint: "Kveld", icon: "moon-outline" },
+  {
+    value: "10:00",
+    title: "10.00",
+    hint: "Formiddag",
+    icon: "partly-sunny-outline",
+  },
+  {
+    value: "14:00",
+    title: "14.00",
+    hint: "Ettermiddag",
+    icon: "sunny-outline",
+  },
+  {
+    value: "18:00",
+    title: "18.00",
+    hint: "Tidlig kveld",
+    icon: "cloudy-night-outline",
+  },
+  { value: "20:00", title: "20.00", hint: "Kveld", icon: "moon-outline" },
 ];
 
 export const ACCESS_CHOICES: Choice[] = [
@@ -192,12 +208,12 @@ export const OTHER_TIME = "Annet tidspunkt";
 // The library photos a kind offers: a group's gallery keeps library keys.
 const GROUP_THUMBS = GROUP_POOL.map((k) => libThumb(k));
 
-export function photoPool(kind: AddDraft["kind"]): ImageSourcePropType[] {
+export function photoPool(kind: AddDraft["kind"]): PhotoSource[] {
   return kind === "group" ? GROUP_THUMBS : PHOTO_POOL;
 }
 
 // A draft photo by index: the kind's pool first, then the phone's picks.
-export function draftPhoto(draft: AddDraft, i: number): ImageSourcePropType {
+export function draftPhoto(draft: AddDraft, i: number): PhotoSource {
   const pool = photoPool(draft.kind);
   return i < pool.length
     ? pool[i]!
@@ -206,7 +222,7 @@ export function draftPhoto(draft: AddDraft, i: number): ImageSourcePropType {
 
 // An experience's photos back into draft indexes: pool photos by their
 // place in the pool, picked ones (a file uri) after it.
-export function draftPhotosOf(photos: readonly ImageSourcePropType[]) {
+export function draftPhotosOf(photos: readonly PhotoSource[]) {
   const own: string[] = [];
   const idx: number[] = [];
   for (const p of photos) {

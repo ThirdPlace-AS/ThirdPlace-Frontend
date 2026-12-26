@@ -13,6 +13,7 @@ import {
   LINK_TARGET,
   ROW_TARGET,
 } from "@/components/ui/Pressable";
+import { touchTarget } from "@/theme";
 
 const ROOT = path.resolve(__dirname, "..");
 
@@ -87,6 +88,33 @@ describe("design-system guard", () => {
     expect(fmt(hits)).toEqual([]);
   });
 
+  // Audit 2026-12-24 #10: a weight that repeats the variant's own default is
+  // noise and hides which texts really step off the role.
+  it("no <Text weight> that repeats its variant's default", () => {
+    const DEFAULT: Record<string, string> = {
+      display: "bold",
+      h1: "semibold",
+      h2: "semibold",
+      title: "semibold",
+      body: "regular",
+      label: "semibold",
+      caption: "regular",
+      micro: "semibold",
+    };
+    const hits: string[] = [];
+    for (const file of SOURCES.filter((f) => f.endsWith(".tsx"))) {
+      const src = fs.readFileSync(path.join(ROOT, file), "utf8");
+      for (const m of src.matchAll(/<Text\b([^>]*?)>/gs)) {
+        const variant = /variant="(\w+)"/.exec(m[1]!)?.[1] ?? "body";
+        const weight = /\sweight="(\w+)"/.exec(m[1]!)?.[1];
+        if (weight && DEFAULT[variant] === weight) {
+          hits.push(`${file}:${src.slice(0, m.index).split("\n").length}`);
+        }
+      }
+    }
+    expect(hits).toEqual([]);
+  });
+
   it("no untokenised radii (rounded-2xl/3xl, bare `rounded`, rounded-[…])", () => {
     // Tailwind's own 2xl/3xl still exist (our radius scale extends it).
     const hits = scan(
@@ -121,6 +149,19 @@ describe("design-system guard", () => {
       }
       return false;
     });
+    expect(fmt(hits)).toEqual([]);
+  });
+
+  // User 2026-12-25 («remove unnecessary underlines everywhere»): a link
+  // reads by its weight or colour and its press, as in modern apps; only a
+  // web address inside a chat message stays underlined.
+  it("no underlined text outside message links", () => {
+    const hits = scan(
+      (line) =>
+        /[cC]lassName=.*\bunderline\b/.test(line) ||
+        /textDecorationLine/.test(line),
+      (f) => f !== "src/features/chat/messageLinks.tsx",
+    );
     expect(fmt(hits)).toEqual([]);
   });
 
@@ -338,6 +379,112 @@ describe("design-system guard", () => {
     expect(fmt(hits)).toEqual([]);
   });
 
+  // Audit 2026-12-24 #8: the card shell and the icon disc are primitives.
+  // A View drawing `rounded-md border border-line bg-surface` is a <Card>; a
+  // pressable card keeps its Pressable with that shell in contentClassName.
+  it("card shells and icon discs through <Card> / <IconDisc>", () => {
+    const SHELL = ["rounded-md", "border", "border-line", "bg-surface"];
+    const isShell = (cls: string) => {
+      const set = cls.split(/\s+/);
+      // A chat bubble (a corner of its own) is not a card.
+      if (set.some((c) => /^rounded-[tblr]{1,2}-/.test(c))) return false;
+      return SHELL.every((c) => set.includes(c));
+    };
+    const hits = scan(
+      (line, prev) => {
+        const m = line.match(/className="([^"]*)"/);
+        if (!m) return false;
+        const onView =
+          /<View\b/.test(line) || /<View\s*$/.test(prev[prev.length - 1] ?? "");
+        if (!onView) return false;
+        return (
+          isShell(m[1]!) ||
+          /^h-1[0-2] w-1[0-2] items-center justify-center rounded-(full|sm) bg-/.test(
+            m[1]!,
+          )
+        );
+      },
+      (f) => !inUi(f) && !f.startsWith("app/_sandbox/"),
+    );
+    expect(fmt(hits)).toEqual([]);
+  });
+
+  // Audit 2026-12-24 #9: press feedback comes from the ui Pressable's presets.
+  it("press scales are presets: `press` not a pressedScale number outside ui", () => {
+    const hits = scan(
+      (line) => /pressedScale=\{\s*[\d.]+\s*\}/.test(line),
+      (f) => !inUi(f) && !f.startsWith("app/_sandbox/"),
+    );
+    expect(fmt(hits)).toEqual([]);
+  });
+
+  // React Native's own Pressable has no press feedback and records no tap
+  // origin. These files keep it on purpose; anything else uses the ui one.
+  it("React Native's Pressable only where it is a gesture surface, tap zone or scrim", () => {
+    const KEEP = new Set([
+      "app/chat/[id]/index.tsx", // the bubble: long-press reactions inside a pan gesture
+      "app/(tabs)/_layout.tsx", // the tab bar's button, the navigator's own
+      "src/components/map/MapCanvas.tsx", // web SoftMap: the map scrim and pin hit boxes
+      "src/components/swipe/SwipeDeck.tsx", // the card under the deck's pan gesture
+      "src/components/swipe/SwipeActions.tsx", // discs that follow the drag's own animation
+      "src/components/swipe/PhotoCarousel.tsx", // invisible left/right tap halves
+      "src/components/SteppedSlider.tsx", // invisible tap zones on the track
+      "src/features/chat/ChatRow.tsx", // swipe row and the actions behind it
+      "src/features/chat/SwipeActions.tsx", // actions behind a swipe row (chats, Varsler)
+      "src/features/chat/ChatPeek.tsx", // the scrim that closes the peek
+      "src/features/system/CrashScreen.tsx", // renders with no app providers
+    ]);
+    const hits: string[] = [];
+    for (const file of SOURCES.filter(
+      (f) => f.endsWith(".tsx") && !inUi(f) && !f.startsWith("app/_sandbox/"),
+    )) {
+      const src = fs.readFileSync(path.join(ROOT, file), "utf8");
+      const rn = src.match(/import\s*\{([^}]*)\}\s*from\s*"react-native"/);
+      if (rn && /(^|[\s,])Pressable([\s,]|$)/.test(rn[1]!) && !KEEP.has(file)) {
+        hits.push(file);
+      }
+    }
+    expect(hits).toEqual([]);
+  });
+
+  // Audit 2026-12-24 guard rules 1–3.
+  it("no hand-drawn radio rings or checkboxes (RadioMark / CheckboxMark)", () => {
+    const hits = scan(
+      (line) =>
+        /\bh-5 w-5\b[^"]*rounded-(full|xs)[^"]*\bborder(-2)? border-(line|edge|ink)\b/.test(
+          line,
+        ),
+      (f) => !inUi(f) && !f.startsWith("app/_sandbox/"),
+    );
+    expect(fmt(hits)).toEqual([]);
+  });
+
+  it("a TextInput's fontSize follows Større tekst (× useInAppTextScale)", () => {
+    const hits: string[] = [];
+    for (const file of SOURCES.filter(
+      (f) => f.endsWith(".tsx") && !inUi(f) && !f.startsWith("app/_sandbox/"),
+    )) {
+      const src = fs.readFileSync(path.join(ROOT, file), "utf8");
+      if (!src.includes("<TextInput")) continue;
+      src.split(/\r?\n/).forEach((line, i) => {
+        if (/fontSize:\s*\d+(\.\d+)?\s*[,}]/.test(line)) {
+          hits.push(`${file}:${i + 1}  ${line.trim()}`);
+        }
+      });
+    }
+    expect(hits).toEqual([]);
+  });
+
+  it("waits after a sheet use presentation.afterExit (escape: `timer-ok:` comment)", () => {
+    const hits = scan(
+      (line, prev) =>
+        /setTimeout\(.*,\s*2\d\d\s*\)|^\s*\}\s*,\s*2\d\d\s*\)/.test(line) &&
+        ![line, ...prev].some((l) => l.includes("timer-ok:")),
+      (f) => !f.startsWith("app/_sandbox/"),
+    );
+    expect(fmt(hits)).toEqual([]);
+  });
+
   it("haptics only at the chosen moments (user 2026-11-09: 'Also key taps')", () => {
     // Which file may vibrate, and how (src/lib/haptics.ts names the
     // strengths). Plain buttons, navigation, chips and switches stay silent,
@@ -391,23 +538,35 @@ describe("design-system guard", () => {
   // bare 20 px glyph 36. A pressable whose only child is a Text or an Icon
   // and that has no size of its own (no height, padding or style) takes its
   // whole target from hitSlop, so that slop is a named constant sized for
-  // 44: LINK_SLOP for text, ICON_SLOP for a glyph. A control with a look of
-  // its own uses IconButton, Button or Chip, or sets a style (ICON_TARGET,
-  // LINK_TARGET, ROW_TARGET).
-  it("text links and bare glyphs reach 44 pt (LINK_SLOP / ICON_SLOP)", () => {
+  // 48 (Android's 48 dp since the audit of 2026-12-24): LINK_SLOP for text,
+  // ICON_SLOP for a glyph. A control with a look of its own uses IconButton,
+  // Button or Chip, or sets a style (ICON_TARGET, LINK_TARGET, ROW_TARGET).
+  it("text links and bare glyphs reach 48 dp (LINK_SLOP / ICON_SLOP)", () => {
     const smallest = { caption: 16, glyph: 16 };
+    expect(touchTarget).toBe(48);
     expect(
       smallest.caption + LINK_SLOP.top + LINK_SLOP.bottom,
-    ).toBeGreaterThanOrEqual(44);
-    expect(smallest.glyph + 2 * ICON_SLOP).toBeGreaterThanOrEqual(44);
+    ).toBeGreaterThanOrEqual(touchTarget);
+    expect(smallest.glyph + 2 * ICON_SLOP).toBeGreaterThanOrEqual(touchTarget);
     expect(
       Math.min(ICON_TARGET.minWidth, ICON_TARGET.minHeight),
-    ).toBeGreaterThanOrEqual(44);
-    expect(LINK_TARGET.minHeight).toBeGreaterThanOrEqual(44);
-    expect(ROW_TARGET.minHeight).toBeGreaterThanOrEqual(44);
+    ).toBeGreaterThanOrEqual(touchTarget);
+    expect(LINK_TARGET.minHeight).toBeGreaterThanOrEqual(touchTarget);
+    expect(ROW_TARGET.minHeight).toBeGreaterThanOrEqual(touchTarget);
 
     const PRESS = /^(Pressable|UIPressable|RNPressable|TouchableOpacity)$/;
-    const SIZED = /\b(min-)?h-\d|\bp[ytb]?-\d|\bsize-\d/;
+    const SIZED = /\b(min-)?h-(\d|target)|\bp[ytb]?-\d|\bsize-\d/;
+    // The rem trap (audit 2026-12-24 #7): h-11 is 38.5 px and min-h-12 42
+    // under NativeWind's 14 px rem; a pressable sized for a target uses
+    // h-target / min-h-target (48 px) or a style.
+    const REM_TRAP = /\b(min-)?h-1[0-2]\b/;
+    // Two text links stacked with no gap split LINK_SLOP between them, or the
+    // lower one's slop wins the upper one's taps (map check 2026-12-25: the
+    // peek's «N treff» took most taps on «Oslo ⌄»). Each named here keeps
+    // LINK_SLOP on every side but the one facing its neighbour.
+    const SPLIT_SLOP: Record<string, RegExp> = {
+      "src/components/map/MapBrowseSheet.tsx": /^\{(AREA_SLOP|COUNT_SLOP)\}$/,
+    };
     const hits: string[] = [];
     for (const file of SOURCES.filter(
       (f) => f.endsWith(".tsx") && !f.startsWith("app/_sandbox/"),
@@ -421,6 +580,30 @@ describe("design-system guard", () => {
         ts.ScriptKind.TSX,
       );
       const visit = (node: ts.Node) => {
+        if (
+          (ts.isJsxElement(node) || ts.isJsxSelfClosingElement(node)) &&
+          PRESS.test(
+            (ts.isJsxElement(node)
+              ? node.openingElement
+              : node
+            ).tagName.getText(sf),
+          )
+        ) {
+          const el = ts.isJsxElement(node) ? node.openingElement : node;
+          const cls = el.attributes.properties
+            .filter(
+              (p): p is ts.JsxAttribute =>
+                ts.isJsxAttribute(p) &&
+                /^(className|contentClassName)$/.test(p.name.getText(sf)),
+            )
+            .map((p) => p.initializer?.getText(sf) ?? "")
+            .join(" ");
+          if (REM_TRAP.test(cls)) {
+            const line =
+              sf.getLineAndCharacterOfPosition(el.getStart(sf)).line + 1;
+            hits.push(`${file}:${line}  rem-trap height (use h-target)`);
+          }
+        }
         if (ts.isJsxElement(node)) {
           const open = node.openingElement;
           const kids = node.children.filter(
@@ -448,7 +631,11 @@ describe("design-system guard", () => {
             const sized =
               !!attr("style") || !!attr("contentStyle") || SIZED.test(classes);
             const slop = attr("hitSlop")?.initializer?.getText(sf) ?? "";
-            if (!sized && !/^\{(LINK_SLOP|ICON_SLOP)\}$/.test(slop)) {
+            if (
+              !sized &&
+              !/^\{(LINK_SLOP|ICON_SLOP)\}$/.test(slop) &&
+              !SPLIT_SLOP[file]?.test(slop)
+            ) {
               const line =
                 sf.getLineAndCharacterOfPosition(open.getStart(sf)).line + 1;
               hits.push(`${file}:${line}  hitSlop=${slop || "none"}`);
@@ -460,5 +647,93 @@ describe("design-system guard", () => {
       visit(sf);
     }
     expect(hits).toEqual([]);
+  });
+
+  // Hierarchy pass 2026-12-25 (1037, DESIGN_SYSTEM.md "Hierarchy and page
+  // layout"): section headings go through <Section> (`size="large"` = h1 on
+  // content pages), so a loose h1 is a page title or a figure, in these files.
+  it("h1 only as a page title or figure; section headings through <Section>", () => {
+    const H1_OK = new Set([
+      "src/components/ui/Header.tsx", // hub / tab-root large title
+      "src/components/ui/Section.tsx", // content-page section heading
+      "app/state/[kind].tsx", // system page title
+      "src/components/states/SystemState.tsx", // system page title
+      "src/features/add/KindMenu.tsx", // Legg til's page title
+      "src/components/experience/ExperiencePage.tsx", // Om verten's host name (figure, one step under the display title; founder 2026-12-25)
+      "src/features/add/ReviewSteps.tsx", // preview titles of the draft
+      "src/features/creators/CreatorWelcomeScreen.tsx", // page title
+      "src/features/marketplace/ListingScreen.tsx", // listing title
+      "src/features/onboarding/UnderageScreen.tsx", // page title
+      "src/features/onboarding/steps/startSteps.tsx", // onboarding title
+      "src/features/people/InviteScreen.tsx", // the invite code (figure)
+      "src/features/profile/ProfileCards.tsx", // a calendar date (figure)
+      "src/features/workspace/WorkspaceScreens.tsx", // a stat value (figure)
+    ]);
+    const hits = scan(
+      (line) => /variant=("h1"|\{[^}]*"h1")/.test(line),
+      (f) => !H1_OK.has(f) && !f.startsWith("app/_sandbox/"),
+    );
+    expect(fmt(hits)).toEqual([]);
+  });
+
+  it("content-page rhythm (px-6 sides, gap-8 sections) only on content pages", () => {
+    const CONTENT = new Set([
+      "src/components/experience/ExperiencePage.tsx",
+      "src/components/place/PlacePage.tsx",
+      "src/components/map/MapDetailSheet.tsx", // the map's page sheet
+      "src/features/experience/ExperienceScreen.tsx",
+      "src/features/place/PlaceScreen.tsx",
+      "src/features/entity/EntityPage.tsx", // its content variant
+      "src/features/community/CommunityScreen.tsx",
+      "src/features/enterprise/EnterpriseScreen.tsx",
+      "src/features/marketplace/ListingScreen.tsx", // a listing
+      // Full-bleed pages with their own centred column:
+      "src/components/GuestPage.tsx",
+      "src/components/WhatsNewSheet.tsx",
+      "app/index.tsx",
+      "src/features/add/ReviewSteps.tsx",
+      "src/features/people/PersonPeek.tsx",
+      "src/features/stories/StoryViewerScreen.tsx",
+    ]);
+    const hits = scan(
+      (line) => /(^|[\s"'`{])(px-6|gap-8)\b/.test(line),
+      (f) => !inUi(f) && !CONTENT.has(f) && !f.startsWith("app/_sandbox/"),
+    );
+    expect(fmt(hits)).toEqual([]);
+  });
+
+  it("siblings are spaced by the parent's gap: positive mt/mb/my only where optical", () => {
+    const OPTICAL = new Set([
+      "app/(auth)/welcome.tsx", // the tagline above the buttons
+      "app/chat/[id]/index.tsx", // a quoted reply above its message
+      "src/components/calendar/WeekCalendar.tsx", // the sheet below the strip
+      "src/components/experience/ExperiencePage.tsx", // hero tags
+      "src/components/experience/ExperienceSections.tsx", // card nudges
+      "src/components/map/content/ReviewsContent.tsx", // review dividers
+      "src/components/place/PlacePage.tsx", // tap-box compensation
+      "src/features/reviews/AllReviewsScreen.tsx", // review dividers
+      "src/features/sandbox/CatalogScreen.tsx", // dev-only
+      // Onboarding keeps its approved layout (rounds 1–42):
+      "src/features/onboarding/DoneScreen.tsx",
+      "src/features/onboarding/find/StackDeck.tsx",
+      "src/features/onboarding/steps/profileSteps.tsx",
+      "src/features/onboarding/steps/startSteps.tsx",
+    ]);
+    const hits = scan(
+      (line) => /(^|[\s"'`{])(mt|mb|my)-[0-9]+\b/.test(line),
+      (f) => !inUi(f) && !OPTICAL.has(f) && !f.startsWith("app/_sandbox/"),
+    );
+    expect(fmt(hits)).toEqual([]);
+  });
+
+  it("a pressable card's shell is cardClass, not the classes typed out", () => {
+    const hits = scan(
+      (line) =>
+        /contentClassName="[^"]*\brounded-md\b[^"]*\bborder-line\b[^"]*\bbg-surface\b(?!Muted)/.test(
+          line,
+        ) && /\bborder\b/.test(line),
+      (f) => !inUi(f) && !f.startsWith("app/_sandbox/"),
+    );
+    expect(fmt(hits)).toEqual([]);
   });
 });

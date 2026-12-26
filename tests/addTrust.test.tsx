@@ -179,7 +179,7 @@ describe("leaving the first step", () => {
 
 // Slice 2 (0812): one area row in every flow, with a search in its sheet.
 describe("one area control", () => {
-  it("a group picks its area from the row, searching the sheet", () => {
+  it("a group picks its area from the row, searching the sheet", async () => {
     render(<AddWizard />, { wrapper });
     fireEvent.press(screen.getByText("Gruppe"));
     fireEvent.changeText(
@@ -187,7 +187,8 @@ describe("one area control", () => {
       "Sjakkvenner",
     );
     fireEvent.press(screen.getByText("Neste"));
-    fireEvent.press(screen.getAllByRole("checkbox")[0]!);
+    // The interests mount the frame after the step's title (walk 3).
+    fireEvent.press((await screen.findAllByRole("checkbox"))[0]!);
     fireEvent.press(screen.getByText("Neste"));
     expect(screen.getByText("Hvor holder dere til?")).toBeTruthy();
     expect(screen.queryByLabelText("Grünerløkka")).toBeNull();
