@@ -65,7 +65,14 @@ describe("resultForMode", () => {
     // Counts are the lengths of each item's review list (no stored counts).
     const reviews = r.items.map((i) => i.reviewCount ?? 0);
     expect(reviews.every((n) => n > 0)).toBe(true);
-    expect([...reviews].sort((a, b) => b - a)).toEqual(reviews);
+    // Full experiences after the open items (user 2026-12-26), each part
+    // most-reviewed first.
+    const cut = r.items.findIndex((i) => i.full);
+    const split =
+      cut < 0 ? [reviews] : [reviews.slice(0, cut), reviews.slice(cut)];
+    if (cut >= 0) expect(r.items.slice(cut).every((i) => i.full)).toBe(true);
+    for (const part of split)
+      expect([...part].sort((a, b) => b - a)).toEqual(part);
   });
 
   it("live returns only open/waitlist experiences", () => {

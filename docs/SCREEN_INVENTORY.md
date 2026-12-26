@@ -30,6 +30,8 @@ Product answers from 2026-11-19/20 (guests, roles, business, groups, labels and 
 
 Marketplace words (user 2026-12-26, ledger 1090; the PDF p15–p16 English is replaced): Marketplace → Markedsplass, listing → annonse (Mine annonser, Ny annonse), Venue → Lokale, Co-hosting → Samarrangement, Co-vert → Medvert, Brand → Merkevare. Routes and code names keep «marketplace» / «listing».
 
+List order (user 2026-12-26, ledger 1094): Søk keeps its tiers, the item's type, then its interest, then its own words, nearest first within each (a far stronger match stays above a nearer weaker one). Full experiences (no free spots) come after the open items in the map list, Søk and Sveip, each part in its own order; nothing is hidden and the card still says so.
+
 The PDF stays the authority for layout and order. For the lines below the
 founder approved plain rewrites (ledger 0179); the app line wins over the PDF.
 Lines that state a product rule are left out or marked as an example under

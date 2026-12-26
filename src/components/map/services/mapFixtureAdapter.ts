@@ -38,7 +38,7 @@ import {
   type RatingSort,
 } from "./mapFilters";
 import { experienceMatchesQuery } from "./mapSearch";
-import { goingLine } from "@/lib/going";
+import { goingLine, isFull } from "@/lib/going";
 import { interestById } from "@/fixtures/catalog/interests";
 import { distanceMeters, formatDistance } from "@/lib/distance";
 import { isPlaceOpen } from "@/lib/openingHours";
@@ -127,6 +127,7 @@ function experienceToItem(
     // draws it live with the faces (GoingLine).
     meta: goingLine(e),
     tags: e.tags,
+    full: isFull(e),
   };
 }
 
@@ -204,9 +205,14 @@ export function orderItems(
         ? (a: DiscoveryItem, b: DiscoveryItem) =>
             (b.reviewCount ?? 0) - (a.reviewCount ?? 0) || nearest(a, b)
         : nearer;
+  // Full experiences after the open ones, whatever the order (user
+  // 2026-12-26: «Full ones last»); nothing is hidden.
+  const open = (i: DiscoveryItem) => (i.full ? 1 : 0);
   return items
     .map((item, i) => ({ item, i }))
-    .sort((x, y) => by(x.item, y.item) || x.i - y.i)
+    .sort(
+      (x, y) => open(x.item) - open(y.item) || by(x.item, y.item) || x.i - y.i,
+    )
     .map((x) => x.item);
 }
 

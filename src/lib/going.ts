@@ -68,6 +68,12 @@ export function spotsLeftLabel(e: { capacity: number; going: number }): string {
   return left > 0 ? `${left} plasser igjen` : "ingen ledige plasser";
 }
 
+/** No free spots left: the card says «ingen ledige plasser». Lists put
+ *  these last (user 2026-12-26: «Full ones last»). */
+export function isFull(e: { capacity: number; going: number }): boolean {
+  return e.capacity - e.going <= 0;
+}
+
 /** Cards: "5 skal · 3 plasser igjen" or "8 skal · ingen ledige plasser". */
 export function goingLine(e: { capacity: number; going: number }): string {
   return `${goingLabel(e.going)} · ${spotsLeftLabel(e)}`;

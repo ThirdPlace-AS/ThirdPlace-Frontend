@@ -9,7 +9,7 @@
 // opening hours ("Åpent nå" / "Stengt nå") because that is what they are.
 
 import type { IconName } from "@/components/ui";
-import { goingLine } from "@/lib/going";
+import { goingLine, isFull } from "@/lib/going";
 import {
   experienceTypeLabel,
   placeTypeLabel,
@@ -173,10 +173,20 @@ export function deckFor(
   filters: MapFilters,
   origin: Origin = getOrigin(),
 ): DeckItem[] {
-  const nearest = <T>(list: T[], coordOf: (x: T) => [number, number]) =>
+  // Full experiences after the open ones (user 2026-12-26).
+  const nearest = <T>(
+    list: T[],
+    coordOf: (x: T) => [number, number],
+    last: (x: T) => boolean = () => false,
+  ) =>
     list
-      .map((x, i) => ({ x, i, d: distanceMeters(origin.coord, coordOf(x)) }))
-      .sort((a, b) => a.d - b.d || a.i - b.i)
+      .map((x, i) => ({
+        x,
+        i,
+        end: last(x) ? 1 : 0,
+        d: distanceMeters(origin.coord, coordOf(x)),
+      }))
+      .sort((a, b) => a.end - b.end || a.d - b.d || a.i - b.i)
       .map((r) => r.x);
   return placesTab
     ? nearest(applyFilters(places, "", filters, origin), (p) => p.coord).map(
@@ -185,6 +195,7 @@ export function deckFor(
     : nearest(
         applyExperienceFilters(experiences, "", filters, origin),
         (x) => x.meetingPoint.coord,
+        isFull,
       ).map(experienceToDeckItem);
 }
 

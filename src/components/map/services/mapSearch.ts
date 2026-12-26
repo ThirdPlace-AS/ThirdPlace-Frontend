@@ -34,6 +34,7 @@ import {
 import { interestWords } from "@/fixtures/catalog/interests";
 import { distanceMeters } from "@/lib/distance";
 import { formatRating } from "@/lib/format";
+import { isFull } from "@/lib/going";
 import { distanceLabelFor, getOrigin } from "@/lib/origin";
 
 import {
@@ -328,18 +329,28 @@ function ranked<T>(
   words: (x: T) => ItemWords,
   coord: (x: T) => [number, number] | null,
   tokens: readonly Token[],
+  // Sorted after the rest (full experiences, user 2026-12-26).
+  last: (x: T) => boolean = () => false,
 ): T[] {
   const origin = getOrigin().coord;
-  const hits: { x: T; score: number; d: number }[] = [];
+  const hits: { x: T; end: number; score: number; d: number }[] = [];
   for (const x of list) {
     const score = scoreWords(words(x), tokens);
     if (score === 0) continue;
     const c = coord(x);
-    hits.push({ x, score, d: c ? distanceMeters(origin, c) : Infinity });
+    hits.push({
+      x,
+      end: last(x) ? 1 : 0,
+      score,
+      d: c ? distanceMeters(origin, c) : Infinity,
+    });
   }
   // Two hits with no place both sit at Infinity: Infinity - Infinity is
   // NaN, which breaks the sort, so equal distances compare as 0.
-  hits.sort((a, b) => b.score - a.score || (a.d === b.d ? 0 : a.d - b.d));
+  hits.sort(
+    (a, b) =>
+      a.end - b.end || b.score - a.score || (a.d === b.d ? 0 : a.d - b.d),
+  );
   return hits.map((h) => h.x);
 }
 
@@ -389,6 +400,7 @@ export function searchFixtures(
     experienceWords,
     (e) => e.meetingPoint.coord,
     tokens,
+    isFull,
   );
   const experienceResults: SearchResult[] = experienceHits
     .slice(0, GROUP_LIMIT)
