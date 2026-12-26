@@ -2,6 +2,9 @@
 // lacked. A failed photo ends its loading and shows a fallback, a failed
 // avatar falls back to initials, toasts say success or error, and rows,
 // fields, follow/save buttons and segmented controls can be disabled or busy.
+import fs from "node:fs";
+import path from "node:path";
+
 import { afterEach, describe, expect, it, jest } from "@jest/globals";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { Image } from "expo-image";
@@ -191,4 +194,23 @@ describe("Input counter", () => {
       screen.queryByText("3/40", { includeHiddenElements: true }),
     ).toBeNull();
   });
+  // Phone check 2026-12-26: Rediger profil's Bio showed «41/160» twice, its
+  // own helper and Input's count. Screens leave the count to Input.
+  it("no screen writes its own count into an Input's helper", () => {
+    const files = [
+      ...walk(path.join(__dirname, "..", "src")),
+      ...walk(path.join(__dirname, "..", "app")),
+    ].filter((f) => f.endsWith(".tsx"));
+    const offenders = files.filter((f) =>
+      /helper=\{`[^`]*\.length\}\//.test(fs.readFileSync(f, "utf8")),
+    );
+    expect(offenders.map((f) => path.relative(process.cwd(), f))).toEqual([]);
+  });
 });
+
+function walk(dir: string): string[] {
+  return fs.readdirSync(dir, { withFileTypes: true }).flatMap((d) => {
+    const p = path.join(dir, d.name);
+    return d.isDirectory() ? walk(p) : [p];
+  });
+}

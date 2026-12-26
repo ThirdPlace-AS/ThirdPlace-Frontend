@@ -230,7 +230,6 @@ export function StepBody({
               inputRef={summaryRef}
               value={draft.summary}
               onChangeText={(t) => patch({ summary: t })}
-              helper={`${draft.summary.length}/280`}
               multiline
               maxLength={280}
             />
@@ -244,7 +243,6 @@ export function StepBody({
                 placeholder="Det som gjelder hos dere"
                 value={draft.groupRules}
                 onChangeText={(t) => patch({ groupRules: t })}
-                helper={`${draft.groupRules.length}/500`}
                 multiline
                 maxLength={500}
               />
@@ -318,7 +316,6 @@ export function StepBody({
             }
             value={draft.summary}
             onChangeText={(t) => patch({ summary: t })}
-            helper={`${draft.summary.length}/280`}
             multiline
             maxLength={280}
             inputRef={summaryRef}
@@ -1001,7 +998,7 @@ export function StepBody({
                       texts[i] = t;
                       patch({ stepTexts: texts });
                     }}
-                    helper={`Valgfritt · ${(draft.stepTexts[i] ?? "").length}/200`}
+                    helper="Valgfritt"
                     multiline
                     maxLength={200}
                   />

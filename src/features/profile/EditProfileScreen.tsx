@@ -204,14 +204,14 @@ export default function EditProfileScreen() {
         autoComplete="name"
         autoCapitalize="words"
       />
-      {/* The same cap and count as the onboarding's Om deg (0870). */}
+      {/* The same cap and count as the onboarding's Om deg (0870); Input
+          draws the count for a multiline field with maxLength. */}
       <Input
         label="Bio"
         value={bio}
         onChangeText={(t) => setBio(t.slice(0, BIO_MAX))}
         maxLength={BIO_MAX}
         multiline
-        helper={`${bio.length}/${BIO_MAX}`}
       />
 
       <Field label="Interesser">

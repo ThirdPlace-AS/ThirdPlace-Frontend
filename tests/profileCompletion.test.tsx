@@ -324,7 +324,10 @@ describe("Rediger profil's pickers and links", () => {
     expect(screen.getByLabelText("Språk: Norsk, Spansk")).toBeTruthy();
 
     fireEvent.changeText(screen.getByLabelText("Bio"), "x".repeat(200));
-    expect(screen.getByText("160/160")).toBeTruthy();
+    // Input's count (hidden from screen readers, read in the hint).
+    expect(
+      screen.getByText("160/160", { includeHiddenElements: true }),
+    ).toBeTruthy();
 
     fireEvent.changeText(
       screen.getByLabelText("Instagram"),
