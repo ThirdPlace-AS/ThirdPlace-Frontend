@@ -46,6 +46,8 @@ import { areaFor, type MockWeather } from "@/fixtures";
 import { useOrigin } from "@/lib/origin";
 import { formatRating, hasScore } from "@/lib/format";
 import { GoingLine } from "@/components/GoingLine";
+import { OFFLINE_PILL_SPACE } from "@/components/OfflineBanner";
+import { useOnline } from "@/lib/network";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import { PhotoPager } from "./PhotoPager";
 import { sheetA11yChrome } from "./sheetA11y";
@@ -489,6 +491,9 @@ const MapPill = memo(function MapPill({
   onPress: () => void;
 }) {
   const elev = useElevation();
+  // Offline, «Ingen internettforbindelse» sits where this pill does, just
+  // above the tab bar: the pill moves up by its room (OfflineBanner).
+  const online = useOnline();
   const [interactive, setInteractive] = useState(false);
   const pillStyle = useAnimatedStyle(() => {
     const progress = interpolate(
@@ -518,6 +523,7 @@ const MapPill = memo(function MapPill({
     <View
       pointerEvents={interactive ? "box-none" : "none"}
       className="absolute inset-x-0 items-center bottom-8"
+      style={online ? undefined : { bottom: 32 + OFFLINE_PILL_SPACE }}
     >
       <Animated.View style={pillStyle}>
         <UIPressable
