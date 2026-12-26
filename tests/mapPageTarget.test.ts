@@ -23,7 +23,6 @@ import {
   placeById,
   places,
 } from "@/fixtures";
-import { isPlaceOpen } from "@/lib/openingHours";
 import { distanceLabelFor, type Origin } from "@/lib/origin";
 import { whenLabel } from "@/lib/whenLabel";
 
@@ -96,22 +95,26 @@ describe("page sheet targets", () => {
     const origin: Origin = { coord: MAP_CENTER, source: "default" };
     const now = new Date(2026, 11, 22, 12, 0);
 
-    // User 2026-12-26: no time and no rating in the peek.
-    it("a place: its name, then kind, open or not and distance", () => {
+    // User 2026-12-26: no time, no rating and no open-now in the peek.
+    it("a place: its name, then kind and distance", () => {
       const p = placeById("p1")!;
-      expect(peekSummaryFor({ kind: "place", id: p.id }, origin, now)).toEqual({
+      expect(peekSummaryFor({ kind: "place", id: p.id }, origin)).toEqual({
         name: p.name,
-        facts: [
-          placeTypeLabel(p),
-          isPlaceOpen(p, now) ? "Åpent nå" : "Stengt nå",
-          distanceLabelFor(p.coord, origin),
-        ],
+        facts: [placeTypeLabel(p), distanceLabelFor(p.coord, origin)],
       });
+    });
+
+    it("no place says whether it is open", () => {
+      for (const p of places) {
+        const s = peekSummaryFor({ kind: "place", id: p.id }, origin)!;
+        expect(s.facts).not.toContain("Åpent nå");
+        expect(s.facts).not.toContain("Stengt nå");
+      }
     });
 
     it("an experience: its title, then kind and distance", () => {
       const e = experienceById("e1")!;
-      const s = peekSummaryFor({ kind: "experience", id: "e1" }, origin, now)!;
+      const s = peekSummaryFor({ kind: "experience", id: "e1" }, origin)!;
       expect(s.name).toBe(e.title);
       expect(s.facts).toEqual([
         experienceKindLabel(e),
@@ -121,11 +124,7 @@ describe("page sheet targets", () => {
 
     it("shows no time and no rating", () => {
       for (const e of experiences) {
-        const s = peekSummaryFor(
-          { kind: "experience", id: e.id },
-          origin,
-          now,
-        )!;
+        const s = peekSummaryFor({ kind: "experience", id: e.id }, origin)!;
         expect(s.facts.some((x) => x.startsWith("★"))).toBe(false);
         expect(s.facts).not.toContain(whenLabel(e, now));
       }

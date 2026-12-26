@@ -8,7 +8,6 @@ import {
   placeCaption,
 } from "@/components/experience/experienceMeta";
 import { experienceById, placeById } from "@/fixtures";
-import { isPlaceOpen } from "@/lib/openingHours";
 import { distanceLabelFor, type Origin } from "@/lib/origin";
 
 import { experienceKindLabel, placeTypeLabel } from "./services/itemType";
@@ -18,20 +17,18 @@ import { markerId } from "./types/mapPresentation";
 /** The peek's name and the facts on the line under it (M1, phone review
  *  2026-12-15: the pin-tap peek showed only the kind, so you pulled up to
  *  learn what you had tapped; Google Maps and Airbnb name it at once). After
- *  the kind come, for a place, whether it is open now, then how far it is
- *  from the origin. No time and no rating (user 2026-12-26). Null when the
+ *  the kind comes how far it is from the origin. No time, no rating and no
+ *  open-now (user 2026-12-26). Null when the
  *  target is not a page. */
 export function peekSummaryFor(
   t: SheetTarget | undefined,
   origin: Origin,
-  now: Date = new Date(),
 ): { name: string; facts: string[] } | null {
   if (!t) return null;
   if (t.kind === "experience") {
     const exp = experienceById(t.id);
     if (!exp) return null;
-    // No time and no rating in the peek (user 2026-12-26): what it is and
-    // how far; the page has the rest.
+    // What it is and how far (user 2026-12-26); the page has the rest.
     return {
       name: exp.title,
       facts: [
@@ -43,13 +40,10 @@ export function peekSummaryFor(
   if (t.kind === "place") {
     const place = placeById(t.id);
     if (!place) return null;
+    // No Åpent nå / Stengt nå (user 2026-12-26): the page shows the hours.
     return {
       name: place.name,
-      facts: [
-        placeTypeLabel(place),
-        isPlaceOpen(place, now) ? "Åpent nå" : "Stengt nå",
-        distanceLabelFor(place.coord, origin),
-      ],
+      facts: [placeTypeLabel(place), distanceLabelFor(place.coord, origin)],
     };
   }
   return null;
