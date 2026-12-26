@@ -19,7 +19,7 @@ import {
   Text,
 } from "@/components/ui";
 import { ratingOf } from "@/fixtures";
-import { formatRating, reviewCountLabel } from "@/lib/format";
+import { hasScore, formatRating, reviewCountLabel } from "@/lib/format";
 
 import { ReviewCard, type ReviewLike } from "./ReviewCard";
 import { sortReviews } from "./reviewSort";
@@ -28,6 +28,7 @@ import { sortReviews } from "./reviewSort";
 export function ratingTitle(reviews: readonly ReviewLike[]): string {
   const { score, count } = ratingOf(reviews);
   if (count === 0) return "Ingen vurderinger ennå";
+  if (!hasScore(count)) return `Ny · ${reviewCountLabel(count)}`;
   return `★ ${formatRating(score)} · ${reviewCountLabel(count)}`;
 }
 
@@ -35,6 +36,7 @@ export function ratingTitle(reviews: readonly ReviewLike[]): string {
 export function ratingTitleSpoken(reviews: readonly ReviewLike[]): string {
   const { score, count } = ratingOf(reviews);
   if (count === 0) return "Ingen vurderinger ennå";
+  if (!hasScore(count)) return `Ny, ${reviewCountLabel(count)}`;
   return `${formatRating(score)} av 5, ${reviewCountLabel(count)}`;
 }
 

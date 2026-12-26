@@ -236,7 +236,9 @@ describe("Rediger profil", () => {
     expect(
       screen.getByText(me.showAge ? `Ola N., ${me.age}` : "Ola N."),
     ).toBeTruthy();
-    expect(screen.getByText("Arrangerer")).toBeTruthy();
+    // The account hosts nothing yet (every fixture experience names its
+    // own host, info walk 2026-12-26): no empty Arrangerer section.
+    expect(screen.queryByText("Arrangerer")).toBeNull();
     // Nothing was saved, and there is no Følg / Melding on your own page.
     expect(getMyProfile().name).toBe("Ola Nordmann");
     expect(screen.queryByText("Melding")).toBeNull();
@@ -322,7 +324,10 @@ describe("Rediger profil's pickers and links", () => {
     expect(screen.getByLabelText("Språk: Norsk, Spansk")).toBeTruthy();
 
     fireEvent.changeText(screen.getByLabelText("Bio"), "x".repeat(200));
-    expect(screen.getByText("160/160")).toBeTruthy();
+    // Input's count (hidden from screen readers, read in the hint).
+    expect(
+      screen.getByText("160/160", { includeHiddenElements: true }),
+    ).toBeTruthy();
 
     fireEvent.changeText(
       screen.getByLabelText("Instagram"),

@@ -51,24 +51,24 @@ describe("PlaceContent", () => {
     expect(screen.getByText("Hvor du finner oss")).toBeTruthy();
     // Vibe chips from the fixture (p1 = Rolig/Koselig).
     expect(screen.getByText("Rolig")).toBeTruthy();
-    // Veibeskrivelse and Del as labelled pills under the name (walk 4, user
-    // 2026-12-25: «Peek and page»); Hvor du finner oss keeps its own
-    // Veibeskrivelse by the address. p1 is the viewer's own business (b1),
-    // so no Lagre (B-46).
-    expect(screen.getAllByText("Veibeskrivelse").length).toBeGreaterThan(0);
-    expect(screen.getByText("Del")).toBeTruthy();
+    // Veibeskrivelse once, as a pill under the name (walk 4, user
+    // 2026-12-25: «Peek and page»); Lagre and Del only in the top bar (info
+    // walk C1: they showed twice).
+    expect(screen.getAllByText("Veibeskrivelse")).toHaveLength(1);
+    expect(screen.queryByText("Del")).toBeNull();
     expect(screen.queryByText("Lagre")).toBeNull();
   });
 
-  it("someone else's place has Lagre in its action row", () => {
+  it("the page body says each action once, also on someone else's place", () => {
     const other = places.find(
       (p) =>
         p.kind === "bedrift" &&
         !OWNED_BUSINESS_IDS.includes(businessForPlace(p.id)?.id ?? ""),
     )!;
     render(<PlaceContent id={other.id} />, { wrapper });
-    expect(screen.getByText("Lagre")).toBeTruthy();
-    expect(screen.getByText("Del")).toBeTruthy();
+    expect(screen.getAllByText("Veibeskrivelse")).toHaveLength(1);
+    expect(screen.queryByText("Lagre")).toBeNull();
+    expect(screen.queryByText("Del")).toBeNull();
   });
 
   it("a Bedrift's page is its one profile", () => {

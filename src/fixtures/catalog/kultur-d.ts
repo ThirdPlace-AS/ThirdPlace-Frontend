@@ -69,7 +69,7 @@ export const KULTUR_D: InterestSeed[] = [
       address: "Doktorvegen, 2090 Hurdal",
       hours: "Tir 18–20",
       priceNok: 0,
-      vibes: ["Rolig", "Sosial"],
+      vibes: ["Rolig", "Sosialt"],
       blurb:
         "Historiesirkel i Hurdal for voksne som vil lære mer om bygda og om sin egen slekt.",
       about:
@@ -346,7 +346,7 @@ export const KULTUR_D: InterestSeed[] = [
       address: "Fusdalenga, 1386 Asker",
       hours: "Ons 18–21",
       priceNok: 0,
-      vibes: ["Kreativ", "Sosial"],
+      vibes: ["Kreativt", "Sosialt"],
       blurb:
         "Forening i Asker for alle som liker hus, byer og å tegne det de ser.",
       about:
@@ -398,7 +398,7 @@ export const KULTUR_D: InterestSeed[] = [
       address: "Tjuvholmen allé, 0252 Oslo",
       hours: "Alltid åpent",
       priceNok: 0,
-      vibes: ["Livlig", "Sosial"],
+      vibes: ["Livlig", "Sosialt"],
       blurb:
         "Bryggeområdet ytterst på Aker brygge, med nye bygg, broer og utsikt mot fjorden.",
       about:
@@ -612,7 +612,7 @@ export const KULTUR_D: InterestSeed[] = [
       address: "Fjellveien, 1440 Drøbak",
       hours: "Lør–søn 11–16",
       priceNok: 250,
-      vibes: ["Koselig", "Sosial"],
+      vibes: ["Koselig", "Sosialt"],
       blurb:
         "Små guidede turer i Drøbak, med smale gater, trehus og historier fra havna.",
       about:
@@ -669,7 +669,7 @@ export const KULTUR_D: InterestSeed[] = [
       address: "Adolph Tidemands gate, 2000 Lillestrøm",
       hours: "Tor 18–20",
       priceNok: 0,
-      vibes: ["Sosial", "Rolig"],
+      vibes: ["Sosialt", "Rolig"],
       blurb:
         "Frivillige i Lillestrøm som går byvandringer og forteller hvordan byen vokste fram.",
       about:

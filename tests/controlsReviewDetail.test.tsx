@@ -55,6 +55,14 @@ describe("group swipe filters (item 5)", () => {
     const ids = new Set(all.map((e) => e.id));
     expect(calm.every((e) => ids.has(e.id))).toBe(true);
   });
+
+  it("keeps only what has room for the whole party (walk 2026-12-26)", () => {
+    const three = groupDeckExperiences(experiences, [], null, undefined, 3);
+    expect(three.length).toBeGreaterThan(0);
+    for (const e of three)
+      expect(e.capacity - e.going).toBeGreaterThanOrEqual(3);
+    expect(three.some((e) => e.id === "e3")).toBe(false);
+  });
 });
 
 describe("seats (item 15)", () => {

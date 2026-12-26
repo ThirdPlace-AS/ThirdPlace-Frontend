@@ -32,7 +32,7 @@ import {
 import { experienceKindLabel } from "@/components/map/services/itemType";
 import { coverForPlace, libImage } from "@/fixtures/images";
 import { Illustration } from "@/components/illustrations/Illustration";
-import { formatRating } from "@/lib/format";
+import { ratingTag } from "@/lib/format";
 import { whenLabel } from "@/lib/whenLabel";
 
 import type { PhotoSource } from "@/fixtures/photoSource";
@@ -135,9 +135,12 @@ export default function SavedScreen() {
                   kind: p.kind === "bedrift" ? "business" : "place",
                   title: p.name,
                   // No star without a review.
-                  meta: placeRating(p.id).count
-                    ? `${PLACE_KIND_LABEL[p.kind]} · ★ ${formatRating(placeRating(p.id).score)}`
-                    : PLACE_KIND_LABEL[p.kind],
+                  meta: [
+                    PLACE_KIND_LABEL[p.kind],
+                    ratingTag(placeRating(p.id).score, placeRating(p.id).count),
+                  ]
+                    .filter(Boolean)
+                    .join(" · "),
                   placeId: p.id,
                   href: `/place/${p.id}` as Href,
                   mapKey: key,

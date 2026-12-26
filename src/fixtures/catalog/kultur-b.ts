@@ -70,7 +70,7 @@ export const KULTUR_B: InterestSeed[] = [
       address: "Torggata, 3520 Jevnaker",
       hours: "Tir 19–21",
       priceNok: 0,
-      vibes: ["Rolig", "Sosial"],
+      vibes: ["Rolig", "Sosialt"],
       blurb:
         "Forening på Jevnaker for voksne som spiller eller lytter til kammermusikk.",
       about:
@@ -122,7 +122,7 @@ export const KULTUR_B: InterestSeed[] = [
       address: "Kirsten Flagstads plass, 0150 Oslo",
       hours: "Alltid åpent",
       priceNok: 0,
-      vibes: ["Rolig", "Sosial"],
+      vibes: ["Rolig", "Sosialt"],
       blurb:
         "Det skrå taket på operaen i Bjørvika, der du kan gå helt opp og se ut over fjorden.",
       about:
@@ -383,7 +383,7 @@ export const KULTUR_B: InterestSeed[] = [
       address: "Nordliveien, 1462 Lørenskog",
       hours: "Søn 16–20",
       priceNok: 0,
-      vibes: ["Kreativ", "Sosial"],
+      vibes: ["Kreativt", "Sosialt"],
       blurb:
         "Kollektiv i Lørenskog for voksne som vil lære å mikse eller spille for andre.",
       about:
@@ -438,7 +438,7 @@ export const KULTUR_B: InterestSeed[] = [
       address: "Olaf Ryes plass, 0552 Oslo",
       hours: "Alltid åpent",
       priceNok: 0,
-      vibes: ["Livlig", "Sosial"],
+      vibes: ["Livlig", "Sosialt"],
       blurb: "Parken midt på Grünerløkka, omgitt av kafeer, barer og trær.",
       about:
         "En rektangulær park med fontene, mange benker og gangveier med lys, mellom Thorvald Meyers gate og Markveien. Det er et vanlig sted å møtes før man går videre ut om kvelden.",
@@ -699,7 +699,7 @@ export const KULTUR_B: InterestSeed[] = [
       address: "Askerveien, 1384 Asker",
       hours: "Tor 19–21",
       priceNok: 0,
-      vibes: ["Koselig", "Sosial"],
+      vibes: ["Koselig", "Sosialt"],
       blurb:
         "Forening i Asker for folk som samler på plater, eller vil begynne.",
       about:

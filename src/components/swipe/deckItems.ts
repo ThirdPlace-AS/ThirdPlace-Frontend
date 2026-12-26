@@ -36,7 +36,7 @@ import {
   type MockPlace,
 } from "@/fixtures";
 import { libImage, photosForPlace } from "@/fixtures/images";
-import { formatRating, reviewCountLabel } from "@/lib/format";
+import { ratingShort, reviewCountLabel } from "@/lib/format";
 import { isPlaceOpen } from "@/lib/openingHours";
 import { distanceMeters } from "@/lib/distance";
 import { distanceLabelFor, getOrigin, type Origin } from "@/lib/origin";
@@ -90,11 +90,14 @@ export function experienceToDeckItem(e: MockExperience): DeckItem {
       },
       {
         icon: "calendar-outline",
-        // An event says so ("Festival · Lør 10:00", Phase 19).
-        text:
+        // An event says so ("Festival · Lør 10:00", Phase 19); the price
+        // follows the time, as on the map list card and the booking bar
+        // (info walk B3: the Sveip card had none).
+        text: `${
           e.format === "event"
             ? `${experienceTypeLabel(e)} · ${whenLabel(e)}`
-            : whenLabel(e),
+            : whenLabel(e)
+        } · ${e.priceNok ? `${e.priceNok} kr` : "Gratis"}`,
       },
       {
         icon: "people-outline",
@@ -149,7 +152,7 @@ export function placeToDeckItem(
         ? [
             {
               icon: "star-outline" as const,
-              text: `${formatRating(score)} · ${reviewCountLabel(count)}`,
+              text: `${ratingShort(score, count)} · ${reviewCountLabel(count)}`,
             },
           ]
         : []),

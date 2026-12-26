@@ -8,7 +8,12 @@ import { View } from "react-native";
 import { ReviewCard } from "@/components/reviews/ReviewCard";
 import { Button, Icon, Text } from "@/components/ui";
 import { placeById, ratingOf, reviewsForPlace } from "@/fixtures";
-import { formatRating, reviewCountLabel } from "@/lib/format";
+import {
+  hasScore,
+  ratingShort,
+  ratingSpoken,
+  reviewCountLabel,
+} from "@/lib/format";
 
 export function ReviewsContent({ id }: { id: string }) {
   const place = placeById(id);
@@ -21,10 +26,12 @@ export function ReviewsContent({ id }: { id: string }) {
         <View
           className="flex-row items-center gap-1"
           accessible
-          accessibilityLabel={`${formatRating(rating.score)} av 5, ${reviewCountLabel(rating.count)}, ${place.name}`}
+          accessibilityLabel={`${ratingSpoken(rating.score, rating.count)}, ${reviewCountLabel(rating.count)}, ${place.name}`}
         >
-          <Icon name="star" size="sm" tone="ink" />
-          <Text variant="title">{formatRating(rating.score)}</Text>
+          {hasScore(rating.count) ? (
+            <Icon name="star" size="sm" tone="ink" />
+          ) : null}
+          <Text variant="title">{ratingShort(rating.score, rating.count)}</Text>
           <Text
             variant="body"
             tone="muted"

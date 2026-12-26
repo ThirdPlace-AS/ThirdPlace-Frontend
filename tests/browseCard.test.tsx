@@ -104,11 +104,11 @@ describe("browse card", () => {
     },
   );
 
-  it("an Organisasjon keeps its opening in the line, no badge", () => {
+  it("an Organisasjon shows its distance and opening in the line, no badge", () => {
     for (const openNow of [true, false]) {
       const place = at(organisasjon, openNow);
       expect(browseCardLine(place)).toBe(
-        `Organisasjon · ${openNow ? "Åpent" : "Stengt"}`,
+        `Organisasjon · ${formatDistance(place.distanceM!)} · ${openNow ? "Åpent" : "Stengt"}`,
       );
       expect(browseCardOpenBadge(place)).toBeNull();
       card(place);

@@ -5,9 +5,10 @@
 //              chevron or custom). Pressable when `onPress` is set. "card"
 //              is a bordered surface; "plain" sits in a grouped list.
 import type { ReactNode } from "react";
-import { View } from "react-native";
+import { ActivityIndicator, View } from "react-native";
 
 import { haptics } from "@/lib/haptics";
+import { useThemeColors } from "@/theme";
 
 import { CheckboxMark, RadioMark } from "./CheckboxMark";
 import { Icon, type IconName } from "./Icon";
@@ -72,6 +73,8 @@ export function ListRow({
   accessibilityHint,
   selected,
   selection = "radio",
+  disabled = false,
+  busy = false,
 }: {
   title: string;
   /** Lines the title may wrap to before it is cut (default one, two with
@@ -105,9 +108,16 @@ export function ListRow({
    *  radio or checkbox. Leave unset for a plain row. */
   selected?: boolean;
   selection?: "radio" | "check";
+  /** Can't be used now: faded to 40 %, announced as dimmed, no press
+   *  (state audit 2026-12-26). */
+  disabled?: boolean;
+  /** Working on the tap (a sign-out, an export): a spinner in place of the
+   *  chevron, announced as busy, a second tap ignored. */
+  busy?: boolean;
 }) {
+  const c = useThemeColors();
   const picking = selected !== undefined;
-  const showChevron = chevron ?? (!!onPress && !picking);
+  const showChevron = !busy && (chevron ?? (!!onPress && !picking));
   const textWrap = useTitleWrap();
   const titleWrap =
     titleLines && titleLines > (textWrap.numberOfLines ?? 1)
@@ -170,12 +180,14 @@ export function ListRow({
       {showChevron ? (
         <Icon name="chevron-forward" size="md" tone="muted" />
       ) : null}
+      {busy ? <ActivityIndicator size="small" color={c.muted} /> : null}
     </>
   );
   if (!onPress) return <View className={shell}>{body}</View>;
   return (
     <Pressable
-      onPress={onPress}
+      onPress={busy ? undefined : onPress}
+      disabled={disabled}
       // A long press opens the row's menu with the platform's long-press
       // tick (user 2026-11-09); a screen reader's "Flere valg" stays silent.
       onLongPress={
@@ -190,7 +202,11 @@ export function ListRow({
       accessibilityRole={
         picking ? (selection === "check" ? "checkbox" : "radio") : "button"
       }
-      accessibilityState={picking ? { checked: !!selected } : undefined}
+      accessibilityState={{
+        ...(picking ? { checked: !!selected } : null),
+        disabled,
+        busy,
+      }}
       // The label replaces the row's own text for a screen reader, so it
       // carries the subtitle and value too (TalkBack walk 2026-12-24: the
       // title alone left «Kontoinformasjon», «Når plass åpner seg» unsaid).

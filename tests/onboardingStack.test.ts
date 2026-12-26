@@ -1,9 +1,11 @@
 import { interestById } from "@/fixtures/catalog/interests";
 import {
   findOrigin,
+  payoff,
   STACK_SIZE,
   stackItems,
 } from "@/features/onboarding/find/places";
+import { distanceFromOrigin } from "@/lib/origin";
 
 const kindOf = (interestId: string) => interestById(interestId)?.category;
 
@@ -31,5 +33,30 @@ describe("onboarding stack (spec O68)", () => {
     expect(new Set(items.map((p) => kindOf(p.interestId))).size).toBe(
       STACK_SIZE,
     );
+  });
+});
+
+describe("«Her er noen steder» (emulator walk 2026-12-26)", () => {
+  const origin = findOrigin("Grünerløkka");
+  const kinds = ["kafe", "natur"];
+  const picks = [
+    "bakst",
+    "kaffe",
+    "friluftsliv",
+    "matlaging",
+    "vin",
+    "brettspill",
+    "yoga",
+  ];
+
+  it("lists the nearest five picks, nearest first, one row per interest", () => {
+    const rows = payoff(picks, kinds, origin);
+    expect(rows).toHaveLength(5);
+    const d = rows.map((r) => distanceFromOrigin(r.place.coord, origin));
+    expect(d).toEqual([...d].sort((a, b) => a - b));
+    const ids = rows.map((r) => r.interest.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    const stack = new Set(stackItems(kinds, origin).map((p) => p.id));
+    for (const r of rows) expect(stack.has(r.place.id)).toBe(false);
   });
 });

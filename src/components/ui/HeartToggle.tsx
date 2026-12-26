@@ -27,6 +27,7 @@ export function HeartToggle({
   label,
   className,
   selectedTone = "ember",
+  disabled = false,
 }: {
   selected: boolean;
   onToggle: () => void;
@@ -40,6 +41,8 @@ export function HeartToggle({
   /** The glyph's colour when on: ember by default; ink where a page sets
    *  its own (the onboarding's «Her er noen steder», audit b12). */
   selectedTone?: "ember" | "ink";
+  /** Can't be saved now: faded, announced as dimmed, no press. */
+  disabled?: boolean;
 }) {
   // Set by a press, read when `selected` next changes.
   const pressed = useRef(false);
@@ -64,6 +67,7 @@ export function HeartToggle({
       size={size}
       selected={selected}
       pop={selected}
+      disabled={disabled}
       className={className}
       onPress={() => {
         pressed.current = true;

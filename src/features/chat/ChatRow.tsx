@@ -17,11 +17,13 @@ import {
   Text,
 } from "@/components/ui";
 import type { MockChat } from "@/fixtures";
+import { useMinute } from "@/hooks/useMinute";
 import { unreadOf, useChatReads } from "@/lib/chatReads";
 import { chatDraft } from "@/lib/chatDrafts";
 import { useIsChatMuted } from "@/lib/mutedChats";
 
 import { chatIcon, chatPicture, chatTitle } from "./chatPicture";
+import { chatTimeLabel } from "./threadLayout";
 import { SwipeActionsRow, type SwipeAction } from "./SwipeActions";
 
 export { chatIcon };
@@ -43,6 +45,8 @@ export function ChatRow({
 }) {
   const icon = chatIcon(chat);
   const title = chatTitle(chat);
+  const minute = useMinute();
+  const time = chatTimeLabel(chat.time, new Date(minute * 60_000));
   // Name and last message take two lines at large text (HIG review
   // PHONE-04, 0837: the name was mostly lost).
   const wrap = useTitleWrap();
@@ -63,7 +67,7 @@ export function ChatRow({
   return (
     <UIPressable
       accessibilityRole="button"
-      accessibilityLabel={`${title}, ${preview}, ${chat.time}${unread}${pin}${mute}`}
+      accessibilityLabel={`${title}, ${preview}, ${time}${unread}${pin}${mute}`}
       onPress={onPress}
       onLongPress={onLongPress}
       delayLongPress={320}
@@ -133,7 +137,7 @@ export function ChatRow({
           tone={count > 0 ? "ink" : "muted"}
           weight="regular"
         >
-          {chat.time}
+          {time}
         </Text>
         <View className="h-5 flex-row items-center gap-1">
           {muted ? (

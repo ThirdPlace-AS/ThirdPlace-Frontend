@@ -1,10 +1,11 @@
 // FollowButton (docs/design/DESIGN_SYSTEM.md §5) — "Følg" (ink) morphs to
 // "Følger" (quiet muted), both with Button's 8 px corner (2026-12-19). The label cross-fades to confirm the tap. Following is local demo state wherever it is used.
 import { useState } from "react";
+import { ActivityIndicator } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 
-import { duration, touchTarget } from "@/theme";
+import { duration, touchTarget, useThemeColors } from "@/theme";
 
 import { followButtonClass } from "./base/button";
 import { Pressable } from "./Pressable";
@@ -17,6 +18,8 @@ export function FollowButton({
   name,
   fullWidth = false,
   followLabel = "Følg",
+  disabled = false,
+  busy = false,
 }: {
   following: boolean;
   onPress: () => void;
@@ -30,7 +33,13 @@ export function FollowButton({
   fullWidth?: boolean;
   /** Label while not following, e.g. "Følg tilbake" for a follower (PDF p13). */
   followLabel?: string;
+  /** Can't follow now (a blocked person): faded, announced, no press. */
+  disabled?: boolean;
+  /** Waiting on the change: a spinner in the label's place, a second tap
+   *  ignored (state audit 2026-12-26). */
+  busy?: boolean;
 }) {
+  const c = useThemeColors();
   const reduced = useReducedMotion();
   // The cross-fade confirms a tap, so it plays only once the state has
   // changed. On first mount there is nothing to confirm, and a label fading
@@ -58,29 +67,34 @@ export function FollowButton({
           ? `Slutt å følge${name ? ` ${name}` : ""}`
           : `${followLabel}${name ? ` ${name}` : ""}`
       }
-      accessibilityState={{ selected: following }}
+      accessibilityState={{ selected: following, disabled, busy }}
       press="small"
-      onPress={onPress}
+      onPress={busy ? undefined : onPress}
+      disabled={disabled}
       className={fullWidth ? "w-full" : undefined}
       contentClassName={followButtonClass({ size, following })}
       contentStyle={size === "xs" ? { height, minWidth: 96 } : { height }}
     >
-      <Animated.View
-        key={following ? "on" : "off"}
-        entering={
-          reduced || !changed ? undefined : FadeIn.duration(duration.fast)
-        }
-      >
-        {/* Button's label weight, so Følg reads like Melding beside it
-            (sheets review 2026-12-24: 600 against 500). */}
-        <Text
-          variant="label"
-          weight="medium"
-          tone={following ? "ink" : "onInk"}
+      {busy ? (
+        <ActivityIndicator size="small" color={following ? c.ink : c.onInk} />
+      ) : (
+        <Animated.View
+          key={following ? "on" : "off"}
+          entering={
+            reduced || !changed ? undefined : FadeIn.duration(duration.fast)
+          }
         >
-          {following ? "Følger" : followLabel}
-        </Text>
-      </Animated.View>
+          {/* Button's label weight, so Følg reads like Melding beside it
+            (sheets review 2026-12-24: 600 against 500). */}
+          <Text
+            variant="label"
+            weight="medium"
+            tone={following ? "ink" : "onInk"}
+          >
+            {following ? "Følger" : followLabel}
+          </Text>
+        </Animated.View>
+      )}
     </Pressable>
   );
 }

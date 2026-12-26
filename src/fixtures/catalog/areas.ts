@@ -354,6 +354,23 @@ export function areaFor(coord: [number, number]): MockArea {
   return best;
 }
 
+/** A small, stable number from a string (fixture variety, not security). */
+export function seedHash(s: string): number {
+  let h = 0;
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
+  return Math.abs(h);
+}
+
+/** Where a MOCK reviewer lives: one of the five areas nearest the place,
+ *  the same one each time (info walk 2026-12-26 D2: place reviews showed a
+ *  blank line where an experience review names «Sagene»). */
+export function reviewerArea(coord: [number, number], seed: string): string {
+  const nearest = [...AREAS]
+    .sort((a, b) => near2(a.coord, coord) - near2(b.coord, coord))
+    .slice(0, 5);
+  return nearest[seedHash(seed) % nearest.length]!.name;
+}
+
 /** "Sandvika, Bærum" · "Grünerløkka, Oslo" · "Asker" (town = municipality). */
 export function areaLabel(coord: [number, number]): string {
   return labelOf(areaFor(coord));

@@ -21,7 +21,7 @@ import {
   ratingOf,
   reviewsForPlace,
 } from "@/fixtures";
-import { formatRating } from "@/lib/format";
+import { ratingShort } from "@/lib/format";
 import { isPlaceOpen } from "@/lib/openingHours";
 
 describe("deck items", () => {
@@ -55,7 +55,9 @@ describe("deck items", () => {
       expect(item.lines[0]!.text.length).toBeGreaterThan(0);
       const { score, count } = ratingOf(reviewsForPlace(p.id));
       if (count)
-        expect(item.lines[2]!.text.startsWith(formatRating(score))).toBe(true);
+        expect(item.lines[2]!.text.startsWith(ratingShort(score, count)!)).toBe(
+          true,
+        );
       expect(item.lines[3]!.text).toBe(
         isPlaceOpen(p, now) ? "Åpent nå" : "Stengt nå",
       );

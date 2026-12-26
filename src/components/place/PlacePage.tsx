@@ -21,7 +21,6 @@ import { ScrollView as RailScrollView } from "react-native-gesture-handler";
 import { ReportSheet } from "@/components/actions/ActionSheets";
 import { useGuestGate } from "@/components/useGuestGate";
 import {
-  AddressRow,
   ChatSection,
   KnowSection,
   MeetingMap,
@@ -80,12 +79,16 @@ import {
   photosForPlace,
 } from "@/fixtures/images";
 import {
-  formatRating,
+  hasScore,
   membersLabel,
   placeCountLabel,
+  ratingShort,
+  ratingSpoken,
+  ratingTag,
   reviewCountLabel,
 } from "@/lib/format";
-import { isPlaceOpen } from "@/lib/openingHours";
+import { isPlaceOpen, openStatusLine } from "@/lib/openingHours";
+import { useMinute } from "@/hooks/useMinute";
 import {
   ITEM_TYPE_ICON,
   experienceTypeLabel,
@@ -145,6 +148,31 @@ function OwnerCard({
 }
 
 /** "✓ Verifisert" under a verified business's name (PDF p6). */
+/** Open or closed with when that changes, «Åpent · stenger 17.00» (info
+ *  walk B2), read each minute; the week's hours under it. A city space open
+ *  around the clock says «Alltid åpent» once (C1: it also said «Åpent nå»). */
+function OpenStatusRow({ place }: { place: MockPlace }) {
+  const minute = useMinute();
+  const line = useMemo(
+    () => openStatusLine(place, new Date(minute * 60_000)),
+    [place, minute],
+  );
+  const always = line === "Alltid åpent";
+  return (
+    <InfoRow
+      icon="time-outline"
+      title={
+        line ??
+        (isPlaceOpen(place, new Date(minute * 60_000))
+          ? "Åpent nå"
+          : "Stengt nå")
+      }
+      subtitle={always ? undefined : place.hours}
+      lines={2}
+    />
+  );
+}
+
 function VerifiedChip() {
   // The same small tag as the ones beside it (0614). The row reads it out
   // as «Verifisert bedrift» with the tags.
@@ -153,7 +181,8 @@ function VerifiedChip() {
 
 /** Chips: vibes, then tags not already a vibe (each once). */
 export function placeChips(p: Pick<MockPlace, "vibes" | "tags">): string[] {
-  const seen = new Set<string>();
+  // «Gratis» is the Prisnivå row's word: not a chip as well (info walk C1).
+  const seen = new Set<string>(["gratis"]);
   return [...p.vibes, ...p.tags].filter((c) => {
     const k = c.toLowerCase();
     if (seen.has(k)) return false;
@@ -319,7 +348,7 @@ export function PlacePage({
     count > 0 ? (
       <UIPressable
         accessibilityRole="link"
-        accessibilityLabel={`${formatRating(score)} av 5, ${reviewCountLabel(count)}. Gå til vurderingene`}
+        accessibilityLabel={`${ratingSpoken(score, count)}, ${reviewCountLabel(count)}. Gå til vurderingene`}
         onPress={toReviews}
         hitSlop={LINK_SLOP}
         // The tag chips 12 dp below take taps in their own boxes, so
@@ -329,9 +358,9 @@ export function PlacePage({
         className="-mb-3 -mt-2"
         contentClassName="flex-row items-center gap-1 py-3"
       >
-        <Icon name="star" size="sm" tone="ink" />
+        {hasScore(count) ? <Icon name="star" size="sm" tone="ink" /> : null}
         <Text variant="caption" weight="semibold">
-          {formatRating(score)}
+          {ratingShort(score, count)}
         </Text>
         <Text variant="caption" tone="muted">
           ·
@@ -424,11 +453,12 @@ export function PlacePage({
               {chipsRow(true)}
             </View>
           )}
-          {/* Veibeskrivelse, Lagre, Del under the name (walk 4, user
-              2026-12-25: «Peek and page»); the gap above stays the
-              section gap's half. */}
+          {/* Veibeskrivelse under the name (walk 4, user 2026-12-25: «Peek
+              and page»); Lagre and Del live in the top bar, which stays
+              while you scroll (info walk C1: they showed twice). The gap
+              above stays the section gap's half. */}
           <View className="-mt-4">
-            <PlaceActions place={place} own={ownBusiness != null} />
+            <PlaceActions place={place} />
           </View>
 
           <Divider />
@@ -443,12 +473,7 @@ export function PlacePage({
               // once, in the title block and the address).
               subtitle={distanceLabelFor(place.coord, origin)}
             />
-            <InfoRow
-              icon="time-outline"
-              title={isPlaceOpen(place) ? "Åpent nå" : "Stengt nå"}
-              subtitle={place.hours}
-              lines={2}
-            />
+            <OpenStatusRow place={place} />
             <InfoRow
               icon="pricetag-outline"
               title="Prisnivå"
@@ -554,11 +579,8 @@ export function PlacePage({
               place.kind === "byrom" ? "Hvor det ligger" : "Hvor du finner oss"
             }
           >
-            <AddressRow
-              name={place.name}
-              address={place.address}
-              coord={place.coord}
-            />
+            {/* The map only: the address and Veibeskrivelse are at the top
+                (info walk C1). */}
             <MeetingMap
               coord={place.coord}
               label={place.name}
@@ -656,7 +678,7 @@ export function PlacePage({
                         </Text>
                         {r.count ? (
                           <Text variant="caption" tone="muted">
-                            {`· ★ ${formatRating(r.score)}`}
+                            {`· ${ratingTag(r.score, r.count)}`}
                           </Text>
                         ) : null}
                       </View>

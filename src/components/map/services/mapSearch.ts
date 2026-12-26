@@ -33,7 +33,7 @@ import {
 } from "@/fixtures";
 import { interestWords } from "@/fixtures/catalog/interests";
 import { distanceMeters } from "@/lib/distance";
-import { formatRating } from "@/lib/format";
+import { membersLabel, ratingTag } from "@/lib/format";
 import { isFull } from "@/lib/going";
 import { distanceLabelFor, getOrigin } from "@/lib/origin";
 
@@ -387,9 +387,7 @@ export function searchFixtures(
         placeTypeLabel(p),
         areaFor(p.coord).name,
         distanceLabelFor(p.coord, origin),
-        placeRating(p.id).count
-          ? `★ ${formatRating(placeRating(p.id).score)}`
-          : null,
+        ratingTag(placeRating(p.id).score, placeRating(p.id).count),
       ]
         .filter(Boolean)
         .join(" · "),
@@ -418,7 +416,7 @@ export function searchFixtures(
     kind: "group",
     id: g.id,
     title: g.name,
-    subtitle: `Gruppe · ${g.memberCount} medlemmer`,
+    subtitle: `Gruppe · ${membersLabel(g.memberCount)}`,
   }));
 
   return {

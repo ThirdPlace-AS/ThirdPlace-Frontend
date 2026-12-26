@@ -16,7 +16,7 @@ export const KULTUR_E: InterestSeed[] = [
       address: "Jacob Aalls gate, 0367 Oslo",
       hours: "Man–fre 10–21 · Lør 10–15",
       priceNok: 350,
-      vibes: ["Kreativ", "Rolig"],
+      vibes: ["Kreativt", "Rolig"],
       blurb:
         "Sangstudio på Majorstuen med sangtimer for voksne, øvingsrom og en liten konsertsal.",
       about:
@@ -69,7 +69,7 @@ export const KULTUR_E: InterestSeed[] = [
       address: "Bergveien, 1450 Nesoddtangen",
       hours: "Tir 19–21",
       priceNok: 0,
-      vibes: ["Sosial", "Koselig"],
+      vibes: ["Sosialt", "Koselig"],
       blurb:
         "Kor uten opptaksprøve på Nesoddtangen, startet av folk som tar fergen hver dag.",
       about:
@@ -121,7 +121,7 @@ export const KULTUR_E: InterestSeed[] = [
       address: "Ulsholtveien, 1053 Oslo",
       hours: "Alltid åpent",
       priceNok: 0,
-      vibes: ["Rolig", "Sosial"],
+      vibes: ["Rolig", "Sosialt"],
       blurb:
         "Park ved Furuset kirke med benker, piknikbord, grillplasser og lekeplasser.",
       about:
@@ -327,7 +327,7 @@ export const KULTUR_E: InterestSeed[] = [
       address: "Forneburingen, 1364 Fornebu",
       hours: "Tor–lør 19–23",
       priceNok: 250,
-      vibes: ["Livlig", "Sosial"],
+      vibes: ["Livlig", "Sosialt"],
       blurb:
         "Komikkbar på Fornebu med standup fra torsdag til lørdag og åpen scene på torsdager.",
       about:
@@ -384,7 +384,7 @@ export const KULTUR_E: InterestSeed[] = [
       address: "Rådhusveien, 1940 Bjørkelangen",
       hours: "Tor 19–21",
       priceNok: 0,
-      vibes: ["Sosial", "Kreativ"],
+      vibes: ["Sosialt", "Kreativt"],
       blurb:
         "Gjeng på Bjørkelangen som skriver vitser sammen og tester dem på hverandre.",
       about:
@@ -436,7 +436,7 @@ export const KULTUR_E: InterestSeed[] = [
       address: "Ivan Bjørndals gate, 0472 Oslo",
       hours: "Alltid åpent",
       priceNok: 0,
-      vibes: ["Sosial", "Livlig"],
+      vibes: ["Sosialt", "Livlig"],
       blurb:
         "Lite torg ved Akerselva nedenfor Torshov, med benker og opplyste gangveier.",
       about:
@@ -703,7 +703,7 @@ export const KULTUR_E: InterestSeed[] = [
       address: "Rådhusveien, 1482 Nittedal",
       hours: "Tor 18–20",
       priceNok: 0,
-      vibes: ["Rolig", "Sosial"],
+      vibes: ["Rolig", "Sosialt"],
       blurb:
         "Forening på Hagan for alle som skriver dikt eller liker å lese dem.",
       about:
@@ -755,7 +755,7 @@ export const KULTUR_E: InterestSeed[] = [
       address: "Claus Riis' gate, 0458 Oslo",
       hours: "Alltid åpent",
       priceNok: 0,
-      vibes: ["Rolig", "Sosial"],
+      vibes: ["Rolig", "Sosialt"],
       blurb: "Grønn park på Ila med mange benker, grillplasser og lekeplasser.",
       about:
         "Iladalen park ligger mellom boligblokkene på Ila, med plener, benker, piknikbord og grillplasser. Det er toalett og drikkevann i parken, og mange tar med seg en bok eller en notatblokk og finner en ledig benk.",

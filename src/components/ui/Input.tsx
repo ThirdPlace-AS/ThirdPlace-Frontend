@@ -84,6 +84,9 @@ export type InputProps = {
   autoCorrect?: boolean;
   multiline?: boolean;
   maxLength?: number;
+  /** «12/200» under the field at the right. On by default for a multiline
+   *  field with `maxLength`, where a long text meets the limit unseen. */
+  counter?: boolean;
   autoFocus?: boolean;
   /** Error message: red border + message under the field. */
   error?: string;
@@ -98,6 +101,8 @@ export type InputProps = {
   onSubmitEditing?: () => void;
   returnKeyType?: TextInputProps["returnKeyType"];
   editableOverride?: boolean;
+  /** Shown but not editable now: muted fill and text, read as dimmed. */
+  disabled?: boolean;
   inputRef?: Ref<TextInputInstance>;
   /** Something inside the field at its right edge (e.g. «Vis»). */
   trailing?: ReactNode;
@@ -151,6 +156,7 @@ export function Input({
   autoCorrect,
   multiline = false,
   maxLength,
+  counter,
   autoFocus = false,
   error,
   helper,
@@ -161,6 +167,7 @@ export function Input({
   onSubmitEditing,
   returnKeyType,
   editableOverride,
+  disabled = false,
   inputRef,
   trailing,
   trailingWidth = 72,
@@ -181,12 +188,24 @@ export function Input({
   const doneBar = needsDoneBar(keyboard);
   const [focused, setFocused] = useState(false);
   const editable =
-    typeof onChangeText === "function" && editableOverride !== false;
+    typeof onChangeText === "function" &&
+    editableOverride !== false &&
+    !disabled;
   // Border colour per state: base/input. The 2 px emphasis border is
   // compensated in padding so the text never shifts on focus/error.
-  const emphasized = !!error || focused;
-  const state = error ? "error" : focused ? "focused" : "idle";
+  const emphasized = !disabled && (!!error || focused);
+  const state = disabled
+    ? "disabled"
+    : error
+      ? "error"
+      : focused
+        ? "focused"
+        : "idle";
   const bw = emphasized ? 2 : 1;
+  const showCount = maxLength != null && (counter ?? multiline);
+  const count: Count | null = showCount
+    ? { used: (value ?? "").length, max: maxLength }
+    : null;
   // A password field shows its own «Vis» / «Skjul», as Lag kontoen din
   // does, unless the screen draws its own (HIG review PHONE-18).
   const [shown, setShown] = useState(false);
@@ -290,7 +309,11 @@ export function Input({
           textAlignVertical={multiline ? "top" : "center"}
           accessibilityLabel={label ?? placeholder}
           accessibilityLabelledBy={label ? labelId : undefined}
-          accessibilityHint={error ?? helper}
+          accessibilityHint={
+            [error ?? helper, count ? `${count.used} av ${count.max} tegn` : ""]
+              .filter(Boolean)
+              .join(". ") || undefined
+          }
           accessibilityState={{ disabled: !editable }}
         />
         {lead ? (
@@ -317,6 +340,7 @@ export function Input({
         ) : null}
         {doneBar ? <KeyboardDoneBar nativeID={doneBarId} /> : null}
       </View>
+      {count && !error && !helper ? <CounterLine {...count} /> : null}
       {error ? (
         <View
           className="flex-row items-start gap-2"
@@ -333,17 +357,45 @@ export function Input({
           <Text variant="caption" tone="danger" className="flex-1">
             {error}
           </Text>
+          {count ? <CounterText {...count} /> : null}
         </View>
       ) : helper ? (
         <View className="flex-row items-center gap-2">
           {helperTone === "success" ? (
             <Icon name="checkmark" size="sm" tone="success" followText />
           ) : null}
-          <Text variant="caption" tone={helperTone}>
+          <Text variant="caption" tone={helperTone} className="flex-1">
             {helper}
           </Text>
+          {count ? <CounterText {...count} /> : null}
         </View>
       ) : null}
+    </View>
+  );
+}
+
+type Count = { used: number; max: number };
+
+/** The count alone, at the right: muted, danger once the limit is reached.
+ *  The field's hint says it to screen readers, so the text is hidden. */
+function CounterText({ used, max }: Count) {
+  return (
+    <Text
+      variant="caption"
+      tone={used >= max ? "danger" : "muted"}
+      importantForAccessibility="no"
+      accessibilityElementsHidden
+      style={{ fontVariant: ["tabular-nums"] }}
+    >
+      {used}/{max}
+    </Text>
+  );
+}
+
+function CounterLine(count: Count) {
+  return (
+    <View className="flex-row justify-end">
+      <CounterText {...count} />
     </View>
   );
 }

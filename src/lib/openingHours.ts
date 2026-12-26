@@ -152,9 +152,75 @@ export function isPlaceOpen(
   p: { hours: string; specialHours?: string; openNow: boolean },
   now: Date = new Date(),
 ): boolean {
+  // Read like the hours row, so a night that runs past midnight into a
+  // closed day stays open until it ends (review 2026-12-26).
+  const line = openStatusLine(p, now);
+  if (line !== null && line !== "Alltid åpent") return line.startsWith("Åpent");
   const open = isOpenAt(p.hours, now);
   if (open === null) return p.openNow;
   if (open && p.specialHours && closedBySpecialHours(p.specialHours, now))
     return false;
   return open;
+}
+
+const hhmm = (minutes: number) => {
+  const m = minutes % (24 * 60);
+  return `${String(Math.floor(m / 60)).padStart(2, "0")}.${String(m % 60).padStart(2, "0")}`;
+};
+const SHORT_DAYS = ["søn.", "man.", "tir.", "ons.", "tor.", "fre.", "lør."];
+
+/**
+ * The open state with when it changes, as Google Maps and Apple Maps say it
+ * (info walk B2: «Åpent nå» never said until when):
+ * «Åpent · stenger 17.00», «Stengt · åpner 09.00» (later today),
+ * «Stengt · åpner i morgen 09.00», «Stengt · åpner søn. 09.00»,
+ * «Alltid åpent». Null when the hours can't be read (the caller keeps
+ * «Åpent nå» / «Stengt nå» from `openNow`).
+ */
+export function openStatusLine(
+  p: { hours: string; specialHours?: string },
+  now: Date = new Date(),
+): string | null {
+  const parsed = parseHours(p.hours);
+  if (parsed === "always") return "Alltid åpent";
+  if (parsed === null) return null;
+  const closedOn = (d: Date) =>
+    !!p.specialHours && closedBySpecialHours(p.specialHours, d);
+  const minute = now.getHours() * 60 + now.getMinutes();
+  const yesterday = new Date(now);
+  yesterday.setDate(now.getDate() - 1);
+  // Today's ranges count unless today is closed; last night's range that
+  // runs past midnight counts unless yesterday was (review 2026-12-26: a
+  // bar open 20–02 said «Stengt» at 00.30 on a closed New Year's Day).
+  const todayOpen = !closedOn(now);
+  const yesterdayOpen = !closedOn(yesterday);
+  for (const { days, start, end } of parsed) {
+    const inToday =
+      todayOpen &&
+      days(now) &&
+      minute >= start &&
+      (end > start ? minute < end : true);
+    const fromYesterday =
+      yesterdayOpen && end <= start && days(yesterday) && minute < end;
+    if (inToday || fromYesterday) return `Åpent · stenger ${hhmm(end)}`;
+  }
+  for (let offset = 0; offset <= 7; offset++) {
+    const day = new Date(now);
+    day.setDate(now.getDate() + offset);
+    if (closedOn(day)) continue;
+    const starts = parsed
+      .filter(({ days, start }) => days(day) && (offset > 0 || start > minute))
+      .map((s) => s.start)
+      .sort((a, b) => a - b);
+    const start = starts[0];
+    if (start === undefined) continue;
+    const when =
+      offset === 0
+        ? ""
+        : offset === 1
+          ? "i morgen "
+          : `${SHORT_DAYS[day.getDay()]} `;
+    return `Stengt · åpner ${when}${hhmm(start)}`;
+  }
+  return "Stengt";
 }

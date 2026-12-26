@@ -16,7 +16,7 @@ export const SOSIALT_C: InterestSeed[] = [
       address: "Lørenskogveien 5, 1470 Lørenskog",
       hours: "Tir–fre 12–21 · Lør 11–18",
       priceNok: 0,
-      vibes: ["Kreativ", "Sosial"],
+      vibes: ["Kreativt", "Sosialt"],
       blurb:
         "Spillbutikk med et eget rom der det spilles rollespill hver kveld.",
       about:
@@ -69,7 +69,7 @@ export const SOSIALT_C: InterestSeed[] = [
       address: "Prestegårdsveien 3, 1912 Enebakk",
       hours: "Fre 18–23",
       priceNok: 0,
-      vibes: ["Kreativ", "Koselig"],
+      vibes: ["Kreativt", "Koselig"],
       blurb: "Rollespillforening for voksne, rundt bordet og ute i skogen.",
       about:
         "Vi spiller rollespill rundt bordet på fredager og lager levende rollespill ute noen ganger i året. Nye spillere får en ferdig rollefigur og en spilleder som forklarer underveis.",
@@ -122,7 +122,7 @@ export const SOSIALT_C: InterestSeed[] = [
       address: "Ekebergskogen, 0193 Oslo",
       hours: "Alltid åpent",
       priceNok: 0,
-      vibes: ["Rolig", "Kreativ"],
+      vibes: ["Rolig", "Kreativt"],
       blurb: "Skog på Ekebergåsen med stier, benker og grillplasser.",
       about:
         "Skog på Ekebergåsen med stier på kryss og tvers og utsikt over byen fra kanten. Fortellerlaget bruker den av og til til levende rollespill.",
@@ -346,7 +346,7 @@ export const SOSIALT_C: InterestSeed[] = [
       address: "Stasjonsveien 3, 2010 Strømmen",
       hours: "Man–fre 08–20 · Lør 10–16",
       priceNok: 50,
-      vibes: ["Koselig", "Sosial"],
+      vibes: ["Koselig", "Sosialt"],
       blurb: "Nabolagskafé med språkkafé på onsdager.",
       about:
         "Kafé ved stasjonen på Strømmen med lange bord og bøker i vinduskarmene. På onsdager møtes folk her for å prate norsk, uansett hvor lenge de har lært.",
@@ -399,7 +399,7 @@ export const SOSIALT_C: InterestSeed[] = [
       address: "Gamle Fetvei 2, 1900 Fetsund",
       hours: "Man 18–20",
       priceNok: 0,
-      vibes: ["Rolig", "Sosial"],
+      vibes: ["Rolig", "Sosialt"],
       blurb: "Frivillige som prater norsk med dem som lærer språket.",
       about:
         "Vi er frivillige som møtes på mandager for å prate norsk med folk som lærer språket. Vi deler oss i små grupper, så alle får sagt noe.",
@@ -449,7 +449,7 @@ export const SOSIALT_C: InterestSeed[] = [
       address: "Vaterlandsparken, 0182 Oslo",
       hours: "Alltid åpent",
       priceNok: 0,
-      vibes: ["Sosial", "Rolig"],
+      vibes: ["Sosialt", "Rolig"],
       blurb: "Liten park ved Akerselva, mellom Grønland og Oslo S.",
       about:
         "Liten park ved Akerselva der turveien langs elva kommer ned mot sentrum. Benkene er et greit sted å møtes før man går videre til en kafé.",
@@ -662,7 +662,7 @@ export const SOSIALT_C: InterestSeed[] = [
       address: "St. Halvards gate 20, 0192 Oslo",
       hours: "Man–fre 10–17",
       priceNok: 60,
-      vibes: ["Koselig", "Sosial"],
+      vibes: ["Koselig", "Sosialt"],
       blurb: "Kafé der frivillige og ansatte lager lunsj sammen.",
       about:
         "Kafé i Gamlebyen der frivillige og ansatte lager og serverer lunsj sammen. Maten er enkel og rimelig, og alle som vil hjelpe til, kan melde seg på en vakt.",
@@ -715,7 +715,7 @@ export const SOSIALT_C: InterestSeed[] = [
       address: "Vingolfveien 25, 1170 Oslo",
       hours: "Tir 18–20",
       priceNok: 0,
-      vibes: ["Sosial", "Rolig"],
+      vibes: ["Sosialt", "Rolig"],
       blurb:
         "Naboer som rydder strender, dyrker grønnsaker og hjelper hverandre.",
       about:
@@ -769,7 +769,7 @@ export const SOSIALT_C: InterestSeed[] = [
       address: "Paradisbukta, 0287 Oslo",
       hours: "Alltid åpent",
       priceNok: 0,
-      vibes: ["Rolig", "Sosial"],
+      vibes: ["Rolig", "Sosialt"],
       blurb: "Badeplass på Bygdøy med sand, svaberg og skog rundt.",
       about:
         "Liten badeplass på Bygdøy med sand, svaberg og stier gjennom skogen rundt. Det skylles opp en del søppel her, og frivillige rydder stranden flere ganger i året.",
@@ -987,7 +987,7 @@ export const SOSIALT_C: InterestSeed[] = [
       address: "Asfaltvegen 2, 2050 Jessheim",
       hours: "Man–tor 15–00 · Fre–lør 14–02 · Søn 14–22",
       priceNok: 120,
-      vibes: ["Livlig", "Sosial"],
+      vibes: ["Livlig", "Sosialt"],
       blurb: "Biljardbar med tolv bord, rolig musikk og plass til å øve.",
       about:
         "Biljardbar ved stasjonen på Jessheim med tolv bord, lav musikk og et eget bord for dem som vil øve alene. Du leier bord per time og låner kø ved disken.",
@@ -1040,7 +1040,7 @@ export const SOSIALT_C: InterestSeed[] = [
       address: "Bruvegen 6, 2150 Årnes",
       hours: "Tor 18–22 · Søn 12–16",
       priceNok: 0,
-      vibes: ["Rolig", "Sosial"],
+      vibes: ["Rolig", "Sosialt"],
       blurb: "Biljardklubb med egne bord og trening for nye.",
       about:
         "Klubb med fire bord i et gammelt verkstedlokale ved stasjonen. Vi trener på torsdager og søndager, og de erfarne viser gjerne nye hvordan man sikter og spiller posisjon.",
@@ -1302,7 +1302,7 @@ export const SOSIALT_C: InterestSeed[] = [
       address: "Preståsvegen 1, 2030 Nannestad",
       hours: "Man–fre 15–22 · Lør–søn 11–22",
       priceNok: 150,
-      vibes: ["Livlig", "Sosial"],
+      vibes: ["Livlig", "Sosialt"],
       blurb: "Bowlinghall med åtte baner og plass til store selskaper.",
       about:
         "Bowlinghall med åtte baner, sko til utlån og et kjøkken som lager pizza. Banene kan bestilles per time, og på søndager er to baner satt av til dem som vil lære.",
@@ -1354,7 +1354,7 @@ export const SOSIALT_C: InterestSeed[] = [
       address: "Eivensstuen 4, 2022 Gjerdrum",
       hours: "Ons 19–21",
       priceNok: 0,
-      vibes: ["Sosial", "Energisk"],
+      vibes: ["Sosialt", "Energisk"],
       blurb: "Bowlinglag som trener sammen og spiller for moro skyld.",
       about:
         "Vi er et bowlinglag for voksne som møtes på klubbrommet på onsdager og bowler sammen i Nannestad i helgene. Noen spiller turneringer, de fleste spiller for moro skyld.",
@@ -1407,7 +1407,7 @@ export const SOSIALT_C: InterestSeed[] = [
       address: "Lambertseter, 1150 Oslo",
       hours: "Alltid åpent",
       priceNok: 0,
-      vibes: ["Rolig", "Sosial"],
+      vibes: ["Rolig", "Sosialt"],
       blurb: "Grusbane for petanque på Lambertseter.",
       about:
         "Grusbane på Lambertseter der man spiller petanque, kulekasting som minner om bowling, bare ute. Ta med egne kuler, eller lån av noen som står der.",

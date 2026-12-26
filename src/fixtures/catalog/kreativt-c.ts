@@ -16,7 +16,7 @@ export const KREATIVT_C: InterestSeed[] = [
       address: "Raveien, 1430 Ås",
       hours: "Tir–fre 12–21 · Lør 11–17",
       priceNok: 150,
-      vibes: ["Kreativ", "Sosial"],
+      vibes: ["Kreativt", "Sosialt"],
       blurb:
         "Verksted og kafé i Ås med loddestasjoner, 3D-skrivere og god kaffe.",
       about:
@@ -70,7 +70,7 @@ export const KREATIVT_C: InterestSeed[] = [
       address: "Vestheimveien, 1540 Vestby",
       hours: "Tor 18–21",
       priceNok: 0,
-      vibes: ["Sosial", "Kreativ"],
+      vibes: ["Sosialt", "Kreativt"],
       blurb:
         "Klubb i Vestby for voksne som liker å kode, lodde og bygge ting med elektronikk.",
       about:
@@ -122,7 +122,7 @@ export const KREATIVT_C: InterestSeed[] = [
       address: "Kirkeveien, 1400 Ski",
       hours: "Alltid åpent",
       priceNok: 0,
-      vibes: ["Rolig", "Sosial"],
+      vibes: ["Rolig", "Sosialt"],
       blurb: "Park midt i Ski sentrum, et par minutter fra stasjonen.",
       about:
         "Vestråtparken er en park i Ski sentrum, et par minutter fra stasjonen, med plener, gangveier og et par bord. Mange møtes her før de tar toget videre, og det er et greit sted å sette seg med en kaffe.",
@@ -331,7 +331,7 @@ export const KREATIVT_C: InterestSeed[] = [
       address: "Badehusgata, 1440 Drøbak",
       hours: "Ons–fre 12–18 · Lør 10–16",
       priceNok: 0,
-      vibes: ["Kreativ", "Koselig"],
+      vibes: ["Kreativt", "Koselig"],
       blurb:
         "Tegnestudio og butikk i Drøbak med skissebøker, kull og kurs om kvelden.",
       about:
@@ -381,7 +381,7 @@ export const KREATIVT_C: InterestSeed[] = [
       address: "Vestoppfaret, 1452 Nesoddtangen",
       hours: "Man 18–21",
       priceNok: 0,
-      vibes: ["Rolig", "Kreativ"],
+      vibes: ["Rolig", "Kreativt"],
       blurb:
         "Klubb på Nesodden som tegner sammen hver mandag, både modell, stilleben og hverandre.",
       about:
@@ -638,7 +638,7 @@ export const KREATIVT_C: InterestSeed[] = [
       address: "Nydalen allé, 0484 Oslo",
       hours: "Tir–fre 12–20 · Lør 11–16",
       priceNok: 0,
-      vibes: ["Kreativ", "Rolig"],
+      vibes: ["Kreativt", "Rolig"],
       blurb:
         "Malerverksted og butikk med staffelier til leie og kurs i akvarell.",
       about:
@@ -691,7 +691,7 @@ export const KREATIVT_C: InterestSeed[] = [
       address: "Hadelandsvegen, 2743 Harestua",
       hours: "Tir 18–21",
       priceNok: 0,
-      vibes: ["Rolig", "Sosial"],
+      vibes: ["Rolig", "Sosialt"],
       blurb: "Maleklubb på Harestua for alle som maler, fra akvarell til olje.",
       about:
         "Vi er en gjeng som maler sammen på tirsdager, noen med akvarell, andre med olje eller akryl. Vi deler tips, ser på hverandres bilder og drar ut og maler landskap når været tillater det. En gang i året holder vi en malehelg der alle kan være med.",

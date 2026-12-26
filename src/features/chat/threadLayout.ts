@@ -8,6 +8,9 @@
 // The fixtures and this session's sends label a message with the clock
 // today ("17.30") or with a day ("I går", "Fre", "12. juli"); nothing finer
 // is known for a day label, so its messages count as one day with no gaps.
+// A clock later than now was yesterday's (emulator walk 2026-12-26: at 16.00
+// the fixtures' «17.30» sat under «I dag», in the future, above a message
+// just sent).
 
 /** A pause this long (minutes) between two messages today gets a time line. */
 export const TIME_LINE_GAP_MIN = 15;
@@ -35,9 +38,19 @@ function minutesOf(label: string): number | null {
   return hm ? Number(hm[1]) * 60 + Number(hm[2]) : null;
 }
 
-/** The day a label belongs to: today for a clock time, else the label. */
-function dayOf(label: string): string {
-  return minutesOf(label) === null ? label : "today";
+const minuteOfDay = (now: Date) => now.getHours() * 60 + now.getMinutes();
+
+/** The day a label belongs to: today for a clock time up to now, yesterday
+ *  for a later one, else the label. */
+function dayOf(label: string, now: Date): string {
+  const min = minutesOf(label);
+  if (min === null) return label;
+  return min > minuteOfDay(now) ? "yesterday" : "today";
+}
+
+/** A chat's time as the list shows it: «I går» for a clock later than now. */
+export function chatTimeLabel(label: string, now: Date = new Date()): string {
+  return dayOf(label, now) === "yesterday" ? "I går" : label;
 }
 
 /** Minutes between two labels of the same day; 0 for day labels. */
@@ -47,12 +60,17 @@ function gapMin(a: string, b: string): number {
   return ma === null || mb === null ? 0 : Math.abs(mb - ma);
 }
 
-function timeLineFor(prev: Msg | undefined, m: Msg): string | null {
-  const day = dayOf(m.time);
-  const newDay = !prev || dayOf(prev.time) !== day;
-  if (newDay) return day === "today" ? `I dag ${m.time}` : m.time;
-  if (day === "today" && gapMin(prev.time, m.time) >= TIME_LINE_GAP_MIN)
-    return m.time;
+function timeLineFor(prev: Msg | undefined, m: Msg, now: Date): string | null {
+  const day = dayOf(m.time, now);
+  const clock = day === "today" || day === "yesterday";
+  const newDay = !prev || dayOf(prev.time, now) !== day;
+  if (newDay)
+    return day === "today"
+      ? `I dag ${m.time}`
+      : day === "yesterday"
+        ? `I går ${m.time}`
+        : m.time;
+  if (clock && gapMin(prev.time, m.time) >= TIME_LINE_GAP_MIN) return m.time;
   return null;
 }
 
@@ -66,8 +84,9 @@ export function threadRows(
    *  check 2026-12-25: the line split a run and left its second bubble
    *  nameless). */
   breakAt: readonly (string | null | undefined)[] = [],
+  now: Date = new Date(),
 ): ThreadRow[] {
-  const lines = messages.map((m, i) => timeLineFor(messages[i - 1], m));
+  const lines = messages.map((m, i) => timeLineFor(messages[i - 1], m, now));
   // Same run: the same sender (you, or one other person), no time line
   // between, close in time.
   const joined = (i: number) => {

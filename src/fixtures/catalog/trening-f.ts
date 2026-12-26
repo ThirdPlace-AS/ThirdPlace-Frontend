@@ -16,7 +16,7 @@ export const TRENING_F: InterestSeed[] = [
       address: "Smedstuvegen, 2030 Nannestad",
       hours: "Man–fre 10–18 · Lør 10–15",
       priceNok: 400,
-      vibes: ["Rolig", "Sosial"],
+      vibes: ["Rolig", "Sosialt"],
       blurb:
         "Skiverksted i Nannestad som sliper, smører og fikser ski og bindinger.",
       about:
@@ -70,7 +70,7 @@ export const TRENING_F: InterestSeed[] = [
       address: "Furuveien, 2743 Harestua",
       hours: "Ons 19–21",
       priceNok: 0,
-      vibes: ["Sosial", "Rolig"],
+      vibes: ["Sosialt", "Rolig"],
       blurb: "Turlag på Harestua for voksne som vil gå på topptur sammen.",
       about:
         "Vi er en gjeng fra Hadeland og Nittedal som går på topptur sammen, oftest i Valdres og Jotunheimen. Om vinteren møtes vi på onsdager for å planlegge turer og fikse utstyr, og om sommeren går vi i de samme fjellene til fots.",
@@ -121,7 +121,7 @@ export const TRENING_F: InterestSeed[] = [
       address: "Holmenkollveien, 0787 Oslo",
       hours: "Alltid åpent",
       priceNok: 0,
-      vibes: ["Energisk", "Sosial"],
+      vibes: ["Energisk", "Sosialt"],
       blurb: "Hoppbakken og skianlegget i Holmenkollen, med utsikt over byen.",
       about:
         "Området rundt Holmenkollbakken er åpent for alle, med stier rundt arenaen og utsikt over Oslo og fjorden. Om vinteren går skiløypene inn i Nordmarka herfra, og resten av året er det et fint sted å starte en tur.",
@@ -340,7 +340,7 @@ export const TRENING_F: InterestSeed[] = [
       address: "Minister Ditleffs vei, 0862 Oslo",
       hours: "Man–fre 11–19 · Lør 10–16",
       priceNok: 300,
-      vibes: ["Rolig", "Sosial"],
+      vibes: ["Rolig", "Sosialt"],
       blurb:
         "Liten skibutikk på Kringsjå med smøreservice og langrennsski til leie.",
       about:
@@ -394,7 +394,7 @@ export const TRENING_F: InterestSeed[] = [
       address: "Gjerivegen, 2022 Gjerdrum",
       hours: "Tir og tor 18–20",
       priceNok: 0,
-      vibes: ["Sosial", "Energisk"],
+      vibes: ["Sosialt", "Energisk"],
       blurb: "Skilag i Gjerdrum for voksne som vil gå langrenn sammen.",
       about:
         "Vi trener langrenn sammen to kvelder i uka, på ski når det er føre og på rulleski resten av året. Ingen av oss går for å vinne, men noen går turrenn for moro skyld.",
@@ -655,7 +655,7 @@ export const TRENING_F: InterestSeed[] = [
       address: "Aktivitetsvegen, 2069 Jessheim",
       hours: "Man–fre 16–22 · Lør–søn 10–20",
       priceNok: 150,
-      vibes: ["Sosial", "Rolig"],
+      vibes: ["Sosialt", "Rolig"],
       blurb:
         "Ishall på Jessheim med publikumsgåing, skøyteutleie og kurs for voksne.",
       about:
@@ -709,7 +709,7 @@ export const TRENING_F: InterestSeed[] = [
       address: "Bahusvegen, 2030 Nannestad",
       hours: "Tor 19–21",
       priceNok: 0,
-      vibes: ["Sosial", "Rolig"],
+      vibes: ["Sosialt", "Rolig"],
       blurb:
         "Lag i Nannestad for voksne som går på skøyter sammen, inne og ute.",
       about:
@@ -761,7 +761,7 @@ export const TRENING_F: InterestSeed[] = [
       address: "Lambertseterveien, 1154 Oslo",
       hours: "Alltid åpent",
       priceNok: 0,
-      vibes: ["Sosial", "Koselig"],
+      vibes: ["Sosialt", "Koselig"],
       blurb:
         "Skøytebane ute på Lambertseter, med lys om kvelden og bålplass like ved.",
       about:

@@ -5,6 +5,7 @@
 import {
   applyExperienceFilters,
   DEFAULT_FILTERS,
+  DEFAULT_GUESTS,
   type MapFilters,
 } from "@/components/map/services/mapFilters";
 import type { MockExperience } from "@/fixtures";
@@ -37,17 +38,24 @@ export function groupMapFilters(
   };
 }
 
-/** The group's deck: the experiences the lobby's choices keep. */
+/** The group's deck: the experiences the lobby's choices keep, with room
+ *  for the whole party (you and the friends invited), as Filtre's Hvem
+ *  counts it (emulator walk 2026-12-26: the group matched on a full
+ *  Naturvin-smaking it could not join). */
 export function groupDeckExperiences(
   all: MockExperience[],
   filters: readonly string[],
   time: string | null,
   origin?: Origin,
+  party = 1,
 ): MockExperience[] {
   return applyExperienceFilters(
     all,
     "",
-    groupMapFilters(filters, time),
+    {
+      ...groupMapFilters(filters, time),
+      guests: { ...DEFAULT_GUESTS, adults: party },
+    },
     origin,
   );
 }

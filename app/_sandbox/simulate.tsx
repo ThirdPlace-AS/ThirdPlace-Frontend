@@ -12,6 +12,7 @@ import {
 } from "@/components/ui";
 import { RouteHeader } from "@/components/RouteHeader";
 import { setDevSimulation, useDevSimulation } from "@/lib/devSimulation";
+import { setOnline, useOnline } from "@/lib/network";
 import { simulateUpdate } from "@/lib/whatsNew";
 
 // Dev-only: switches for states that need a real network or GPS to appear
@@ -21,6 +22,7 @@ import { simulateUpdate } from "@/lib/whatsNew";
 // `thirdplace://state/<kind>`.
 export default function SimulateSandbox() {
   const sim = useDevSimulation();
+  const online = useOnline();
   return (
     <Screen edges={["top"]}>
       <RouteHeader title="Simulering (dev)" />
@@ -28,6 +30,18 @@ export default function SimulateSandbox() {
         <Text variant="caption" tone="muted">
           Bare for utvikling. Bryterne nullstilles når appen lastes på nytt.
         </Text>
+        <ListRow
+          variant="card"
+          title="Ingen nettverk"
+          subtitle="Banneret «Ingen internettforbindelse» vises. Et lastet kart blir stående; et kart som laster nå, viser feiltilstanden til nettet er tilbake."
+          trailing={
+            <Switch
+              value={!online}
+              onValueChange={(v) => setOnline(!v)}
+              label="Ingen nettverk"
+            />
+          }
+        />
         <ListRow
           variant="card"
           title="Kartet er frakoblet"

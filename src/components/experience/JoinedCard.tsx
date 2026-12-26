@@ -10,8 +10,8 @@ import { joinedActions, useJoinSession } from "./joinedActions";
 import { presentation } from "@/theme";
 
 // «Du er med» on the page itself (review 2026-11-18 PR-03): once joined, the
-// page keeps what JoinedSheet showed for a moment (the time and meeting
-// point, then the calendar, the maps app and the chat) and the way out.
+// page keeps the time and meeting point, the reminder, the calendar and the
+// way out. The chat and the route are elsewhere on the page (info walk C2).
 // Shown only to a signed-in viewer who joined and is not the host; the page
 // decides that. Join state is local (BLOCKED_CONTRACT_GAP). Leaving says
 // nothing about joining again: founder Q5 is open.
@@ -19,7 +19,7 @@ export function JoinedCard({ experience }: { experience: MockExperience }) {
   const [, setUser] = useExperienceJoin(experience.id, "none");
   const { session, when } = useJoinSession(experience);
   const [leaving, setLeaving] = useState(false);
-  const actions = joinedActions(experience, session);
+  const actions = joinedActions(experience, session, undefined, true);
   return (
     <Card className="gap-2">
       <View className="flex-row items-center gap-3">

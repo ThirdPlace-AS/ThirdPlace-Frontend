@@ -16,7 +16,7 @@ export const TRENING_G: InterestSeed[] = [
       address: "Wismargata, 0194 Oslo",
       hours: "Man–fre 12–19 · Lør–søn 10–18",
       priceNok: 450,
-      vibes: ["Rolig", "Sosial"],
+      vibes: ["Rolig", "Sosialt"],
       blurb:
         "Kajakkutleie og kurs i Bispevika, med tørrdrakter og guidede turer i fjorden.",
       about:
@@ -73,7 +73,7 @@ export const TRENING_G: InterestSeed[] = [
       address: "Ingierveien, 1410 Kolbotn",
       hours: "Tir og tor 18–20",
       priceNok: 0,
-      vibes: ["Sosial", "Rolig"],
+      vibes: ["Sosialt", "Rolig"],
       blurb:
         "Padleklubb på Kolbotn for voksne som vil padle sammen på vann og fjord.",
       about:
@@ -128,7 +128,7 @@ export const TRENING_G: InterestSeed[] = [
       address: "Frantzebråtveien, 0282 Oslo",
       hours: "Alltid åpent",
       priceNok: 0,
-      vibes: ["Rolig", "Sosial"],
+      vibes: ["Rolig", "Sosialt"],
       blurb:
         "Badestrand ved Lysakerfjorden, med gressplen, sandstrand og lekeplass.",
       about:
@@ -345,7 +345,7 @@ export const TRENING_G: InterestSeed[] = [
       address: "Holenveien, 1900 Fetsund",
       hours: "Man og tor 19–21",
       priceNok: 0,
-      vibes: ["Sosial", "Rolig"],
+      vibes: ["Sosialt", "Rolig"],
       blurb: "Seilforening ved Øyeren for voksne som vil lære å seile jolle.",
       about:
         "Vi seiler joller på nordre del av Øyeren når sjøen er åpen, og møtes i klubbrommet resten av året til kurs, kartkvelder og vedlikehold av båtene. Mange av oss begynte å seile i voksen alder.",
@@ -614,7 +614,7 @@ export const TRENING_G: InterestSeed[] = [
       address: "Skårersletta, 1473 Lørenskog",
       hours: "Man–fre 15–22 · Lør–søn 11–20",
       priceNok: 120,
-      vibes: ["Energisk", "Sosial"],
+      vibes: ["Energisk", "Sosialt"],
       blurb:
         "Innendørs skatehall i Lørenskog med ramper i tre for alle nivåer.",
       about:
@@ -668,7 +668,7 @@ export const TRENING_G: InterestSeed[] = [
       address: "Stubberudstien, 1467 Strømmen",
       hours: "Tir 18–20",
       priceNok: 0,
-      vibes: ["Sosial", "Energisk"],
+      vibes: ["Sosialt", "Energisk"],
       blurb:
         "Skateklubb på Strømmen for voksne som skater, eller vil begynne igjen.",
       about:
@@ -723,7 +723,7 @@ export const TRENING_G: InterestSeed[] = [
       address: "Rådhusparken, 2000 Lillestrøm",
       hours: "Alltid åpent",
       priceNok: 0,
-      vibes: ["Energisk", "Sosial"],
+      vibes: ["Energisk", "Sosialt"],
       blurb: "Skatepark i betong i Rådhusparken, like ved Nitelva.",
       about:
         "En liten skatepark i betong i Rådhusparken, med gang- og sykkelvei langs Nitelva rett ved. Det er drikkevann, benker og toaletter i parken, og lys langs veiene om kvelden.",

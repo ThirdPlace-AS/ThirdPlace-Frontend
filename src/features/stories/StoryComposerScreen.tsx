@@ -238,7 +238,7 @@ export default function StoryComposerScreen() {
         value={text}
         onChangeText={setText}
         maxLength={TEXT_MAX}
-        helper={`${text.length}/${TEXT_MAX}`}
+        counter
       />
 
       {tag && tagName ? (

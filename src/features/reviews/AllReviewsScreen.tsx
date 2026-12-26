@@ -36,7 +36,12 @@ import {
   reviewsForExperience,
   reviewsForPlace,
 } from "@/fixtures";
-import { formatRating, reviewCountLabel } from "@/lib/format";
+import {
+  hasScore,
+  ratingShort,
+  ratingSpoken,
+  reviewCountLabel,
+} from "@/lib/format";
 import { goBackOr } from "@/lib/navigation";
 
 export function AllReviewsScreen({ kind }: { kind: "experience" | "place" }) {
@@ -121,11 +126,13 @@ export function AllReviewsScreen({ kind }: { kind: "experience" | "place" }) {
               <View
                 accessible
                 accessibilityRole="header"
-                accessibilityLabel={`${formatRating(score)} av 5`}
+                accessibilityLabel={ratingSpoken(score, count) ?? undefined}
                 className="flex-row items-center gap-2"
               >
-                <Icon name="star" size="xl" tone="ink" followText />
-                <Text variant="display">{formatRating(score)}</Text>
+                {hasScore(count) ? (
+                  <Icon name="star" size="xl" tone="ink" followText />
+                ) : null}
+                <Text variant="display">{ratingShort(score, count)}</Text>
               </View>
             ) : (
               <Text variant="body" tone="muted">

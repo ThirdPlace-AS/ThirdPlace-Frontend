@@ -107,9 +107,30 @@ describe("Start fra en tidligere opplevelse", () => {
   });
 
   it("the first Opplevelse step fills in from the picked one", () => {
-    // One Profil lists as Arrangert (e1 is Deltok since the phone walk
-    // 2026-12-24: Maria hosts it).
-    const hosted = experienceById("e6")!;
+    // One published this session (the fixture account hosts none: every
+    // fixture experience names its own host, info walk 2026-12-26).
+    const id = createExperience({
+      title: "Brettspillkveld",
+      about: "Vi spiller brettspill sammen.",
+      category: "Spill",
+      area: "Grünerløkka",
+      meetingPoint: "",
+      photos: experiences[0]!.photos,
+      date: "2026-11-20",
+      startTime: "18:00",
+      duration: "2 timer",
+      repeat: "Ukentlig",
+      capacity: 6,
+      priceNok: 0,
+      access: "Alle",
+      cancellation: "Gratis frem til 24 t før",
+      vibes: ["Koselig"],
+      energy: null,
+      languages: ["Norsk"],
+      included: [],
+      steps: [],
+    });
+    const hosted = experienceById(id)!;
     render(<AddWizard />, { wrapper });
     fireEvent.press(screen.getByText("Opplevelse"));
     fireEvent.press(screen.getByText("Start fra en tidligere opplevelse"));

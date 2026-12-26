@@ -16,7 +16,7 @@ export const SOSIALT_A: InterestSeed[] = [
       address: "Romsåsveien 6, 0962 Oslo",
       hours: "Tir–fre 15–23 · Lør 12–23 · Søn 12–20",
       priceNok: 60,
-      vibes: ["Sosial", "Koselig"],
+      vibes: ["Sosialt", "Koselig"],
       blurb:
         "Kafé med vegger fulle av brettspill og folk som hjelper deg å velge.",
       about:
@@ -73,7 +73,7 @@ export const SOSIALT_A: InterestSeed[] = [
       address: "Kolbotnveien 22, 1410 Kolbotn",
       hours: "Fre 18–23",
       priceNok: 0,
-      vibes: ["Sosial", "Koselig"],
+      vibes: ["Sosialt", "Koselig"],
       blurb: "Fredagsspill i et stort lokale, for alle som liker brettspill.",
       about:
         "Vi spiller brettspill hver fredag i et lokale med lange bord og god plass. Foreningen har en egen spillsamling, og de som har spilt lenge, lærer gjerne bort.",
@@ -126,7 +126,7 @@ export const SOSIALT_A: InterestSeed[] = [
       address: "Torshovparken, 0480 Oslo",
       hours: "Alltid åpent",
       priceNok: 0,
-      vibes: ["Rolig", "Sosial"],
+      vibes: ["Rolig", "Sosialt"],
       blurb: "Stor park på Torshov med benker, piknikbord og lekeplasser.",
       about:
         "Park med plener, benker og piknikbord mellom bygårdene på Torshov. Piknikbordene er fine å samles rundt med et kortspill på varme dager.",
@@ -321,7 +321,7 @@ export const SOSIALT_A: InterestSeed[] = [
       address: "Vaterlandsveien 21, 3470 Slemmestad",
       hours: "Tor 18–22",
       priceNok: 0,
-      vibes: ["Rolig", "Sosial"],
+      vibes: ["Rolig", "Sosialt"],
       blurb:
         "Sjakklubb for voksne, fra helt nye til de som har spilt i årevis.",
       about:
@@ -375,7 +375,7 @@ export const SOSIALT_A: InterestSeed[] = [
       address: "Birkelunden, 0553 Oslo",
       hours: "Alltid åpent",
       priceNok: 0,
-      vibes: ["Sosial", "Rolig"],
+      vibes: ["Sosialt", "Rolig"],
       blurb: "Parken midt på Grünerløkka, med benker under trærne.",
       about:
         "Liten park omgitt av bygårder og kafeer på Grünerløkka. Benkene under trærne er et godt sted for et parti sjakk når været er fint.",
@@ -590,7 +590,7 @@ export const SOSIALT_A: InterestSeed[] = [
       address: "Kristiansands gate 7, 0463 Oslo",
       hours: "Tir–tor 16–00 · Fre–lør 16–02",
       priceNok: 110,
-      vibes: ["Sosial", "Livlig"],
+      vibes: ["Sosialt", "Livlig"],
       blurb: "Nabolagsbar med debattkveld hver tirsdag.",
       about:
         "Bar på Sagene med lange bord og plass til å høre hverandre. På tirsdager skriver vi et tema på tavla, og den som vil, får ordet.",
@@ -649,7 +649,7 @@ export const SOSIALT_A: InterestSeed[] = [
       address: "Grønlandsleiret 30, 0190 Oslo",
       hours: "Ons 18–21",
       priceNok: 0,
-      vibes: ["Rolig", "Sosial"],
+      vibes: ["Rolig", "Sosialt"],
       blurb: "En klubb for gode samtaler om store og små spørsmål.",
       about:
         "Vi møtes på onsdager og snakker om ett spørsmål om gangen, fra arbeid og byliv til hva som gjør en god nabo. Målet er å forstå hverandre, ikke å vinne.",
@@ -705,7 +705,7 @@ export const SOSIALT_A: InterestSeed[] = [
       address: "Eidsvolls plass, 0162 Oslo",
       hours: "Alltid åpent",
       priceNok: 0,
-      vibes: ["Livlig", "Sosial"],
+      vibes: ["Livlig", "Sosialt"],
       blurb: "Parken foran Stortinget, ved Karl Johans gate.",
       about:
         "Parken foran Stortinget, ved Karl Johans gate. Her møtes folk, og det er ofte noen som holder appell eller deler ut løpesedler.",

@@ -70,7 +70,7 @@ export const KULTUR_F: InterestSeed[] = [
       address: "Prestegårdsveien, 1912 Enebakk",
       hours: "Man 18–20",
       priceNok: 0,
-      vibes: ["Rolig", "Sosial"],
+      vibes: ["Rolig", "Sosialt"],
       blurb:
         "Skrivegruppe i Enebakk for voksne som skriver noveller, dikt eller minner.",
       about:
@@ -331,7 +331,7 @@ export const KULTUR_F: InterestSeed[] = [
       address: "Nydalsveien, 0484 Oslo",
       hours: "Man–fre 09–21 · Lør 10–16",
       priceNok: 450,
-      vibes: ["Kreativ", "Rolig"],
+      vibes: ["Kreativt", "Rolig"],
       blurb:
         "Podkaststudio i Nydalen som du leier per time, med tekniker hvis du vil.",
       about:
@@ -385,7 +385,7 @@ export const KULTUR_F: InterestSeed[] = [
       address: "Asktorvet, 2022 Gjerdrum",
       hours: "Tir 19–21",
       priceNok: 0,
-      vibes: ["Sosial", "Kreativ"],
+      vibes: ["Sosialt", "Kreativt"],
       blurb:
         "Lag i Gjerdrum for folk som lager podkast eller har lyst til å starte.",
       about:
@@ -437,7 +437,7 @@ export const KULTUR_F: InterestSeed[] = [
       address: "Sandakerveien, 0473 Oslo",
       hours: "Alltid åpent",
       priceNok: 0,
-      vibes: ["Rolig", "Sosial"],
+      vibes: ["Rolig", "Sosialt"],
       blurb:
         "Park langs Akerselva ved Myrens verksted, med benker og en bålplass.",
       about:
@@ -697,7 +697,7 @@ export const KULTUR_F: InterestSeed[] = [
       address: "Rådhusplassen, 1430 Ås",
       hours: "Tor 19–21",
       priceNok: 0,
-      vibes: ["Rolig", "Sosial"],
+      vibes: ["Rolig", "Sosialt"],
       blurb:
         "Klubb i Ås for voksne som liker å stille store spørsmål og snakke om dem.",
       about:

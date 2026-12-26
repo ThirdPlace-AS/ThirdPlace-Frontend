@@ -36,6 +36,8 @@ import { goingFor, useShowMeAsAttendee } from "@/lib/going";
 import { myRatingLabel, saveMyRating, useMyRatings } from "@/lib/myRatings";
 import { joinChat } from "@/lib/joinedChats";
 import { JOINED_NOTE, useMyPlans, WAITLIST_NOTE } from "@/lib/myPlans";
+import { useViewer } from "@/lib/newAccount";
+import { pastSessionLabel } from "@/lib/whenLabel";
 import {
   chatForExperience,
   experienceById,
@@ -125,6 +127,14 @@ function PlansContent() {
   // The account's plans with this session's joins and published experiences
   // (J1 + A4, phone review 2026-12-15).
   const plans = useMyPlans();
+  // When you went: the dated session from the account's history, the same
+  // date the profile shows (emulator walk 2026-12-26: Tidligere said only
+  // «Tor 19.00», which reads as this coming Thursday).
+  const { activity } = useViewer();
+  const pastWhen = (exp: MockExperience) => {
+    const a = activity.find((x) => x.experienceId === exp.id);
+    return a ? pastSessionLabel(exp, a.daysAgo, now) : exp.when;
+  };
   // Upcoming plans by the day of their next time, earliest first.
   const byDay = useMemo(() => {
     const m = new Map<string, { exp: MockExperience; start: Date }[]>();
@@ -296,7 +306,11 @@ function PlansContent() {
             const place = exp.placeId
               ? placeById(exp.placeId)?.name
               : undefined;
-            const meta = planMeta(exp.when, place, item);
+            const meta = planMeta(
+              item.state === "past" ? pastWhen(exp) : exp.when,
+              place,
+              item,
+            );
             return (
               // Upcoming plans as photo cards with the countdown on the photo
               // (user 2026-12-18, 0863: as Airbnb's Reiser and Luma); the

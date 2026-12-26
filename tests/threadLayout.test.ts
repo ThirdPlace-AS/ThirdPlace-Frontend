@@ -1,7 +1,7 @@
 // Thread density (design audit 2026-12-25, walk 4 item 20): time lines
 // between runs instead of a time on every bubble; a sender's name once at
 // the top of a run and their face by its last bubble.
-import { threadRows } from "@/features/chat/threadLayout";
+import { chatTimeLabel, threadRows } from "@/features/chat/threadLayout";
 import { messagesForChat } from "@/fixtures";
 
 const m = (author: string, time: string, mine = false) => ({
@@ -10,7 +10,30 @@ const m = (author: string, time: string, mine = false) => ({
   mine,
 });
 
+// The fixtures' clock times count as today only once the clock has passed
+// them; read the thread late in the evening unless a test says otherwise.
+beforeAll(() => jest.useFakeTimers({ now: new Date(2026, 11, 26, 23, 0) }));
+afterAll(() => jest.useRealTimers());
+
 describe("threadRows", () => {
+  it("puts a clock later than now on yesterday (emulator walk 2026-12-26)", () => {
+    const four = new Date(2026, 11, 26, 16, 0);
+    const rows = threadRows(
+      [m("Sofie", "17.30"), m("Jonas", "17.42"), m("Du", "15.58", true)],
+      true,
+      [],
+      four,
+    );
+    expect(rows.map((r) => r.timeLine)).toEqual([
+      "I går 17.30",
+      null,
+      "I dag 15.58",
+    ]);
+    expect(chatTimeLabel("18.42", four)).toBe("I går");
+    expect(chatTimeLabel("09.12", four)).toBe("09.12");
+    expect(chatTimeLabel("Man", four)).toBe("Man");
+  });
+
   it("opens the thread with a time line and names a run once", () => {
     const rows = threadRows(
       [m("Sofie", "17.30"), m("Sofie", "17.32"), m("Jonas", "17.33")],

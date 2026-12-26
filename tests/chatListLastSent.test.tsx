@@ -110,6 +110,8 @@ describe("chat list after a send", () => {
     );
     expect(labelDaysAgo("09:12", now)).toBeLessThan(1);
     expect(labelDaysAgo("I går", now)).toBe(1);
+    // Later than now: yesterday's, like «I går» (emulator walk 2026-12-26).
+    expect(labelDaysAgo("21:15", now)).toBe(1);
     expect(labelDaysAgo("Man", now)).toBe(3);
     expect(labelDaysAgo("Tor", now)).toBe(7);
     expect(labelDaysAgo("12. juli", now)).toBe(8);
