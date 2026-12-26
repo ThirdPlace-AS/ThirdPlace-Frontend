@@ -107,7 +107,9 @@ export function Accordion({
         // A full-width row washes, as ListRow does (design audit 2026-12-25).
         feedback="fill"
         contentClassName={`flex-row items-center gap-3 ${
-          card ? "px-3 py-4" : "py-2"
+          // The card keeps the 16 of the answer cards beside it, so the
+          // words line up down the page (onboarding walk 2026-12-26).
+          card ? "px-4 py-4" : "py-2"
         }`}
         // A plain row was 40 (Filtre's Kategori; HIG review, 0836).
         contentStyle={card ? undefined : ROW_TARGET}

@@ -583,7 +583,12 @@ function ForbrukPage({ n }: StepPageProps) {
       sub="Velg det som passer best." // [F]
       art={
         big ? null : (
-          <Stage name="spend" on={{ [layer]: true }} wait={!spend} maxW={420} />
+          // The table fills its frame edge to edge, so at full width it
+          // stood taller than its neighbours' drawings and pushed «Raus»
+          // under the footer, which here also holds «Hopp over resten av
+          // delen» (phone walk 2026-12-26): at 260 all three fit on a 360 dp
+          // phone.
+          <Stage name="spend" on={{ [layer]: true }} wait={!spend} maxW={260} />
         )
       }
     >

@@ -6,7 +6,6 @@ import { useMemo } from "react";
 import { ScrollView, View } from "react-native";
 
 import { Avatar, Card, Tag, Text } from "@/components/ui";
-import { useA11yPrefs } from "@/lib/a11yPrefs";
 import { useOrigin } from "@/lib/origin";
 
 import { checkBirthday } from "../age";
@@ -16,9 +15,7 @@ import {
   type OnbAnswers,
   type OnbDraft,
 } from "../draft";
-import type { SceneName } from "../art/scenes.generated";
 import { ORDER, REVEAL, type StepId } from "../flow";
-import { SceneView } from "../art/SceneView";
 import {
   revealCards,
   revealHas,
@@ -167,21 +164,7 @@ function ProfileCard() {
   );
 }
 
-/** A part's own drawing, shown under a reveal page with one or two rows so
- *  it does not read half empty (walk 2026-12-12 S9), in its question page's
- *  resting state (some bases hold only defs, the drawing is in the layers).
- *  Om deg's page has the profile card instead. */
-const PART_ART: Partial<
-  Record<RevealStepId, { name: SceneName; on: Record<string, boolean> }>
-> = {
-  37: { name: "dayCafe", on: { Ettermiddag: true } },
-  38: { name: "picnic", on: { m: true } },
-  39: { name: "spend", on: { m: true } },
-};
-const FEW_ROWS = 2;
-
 function Reveal({ n }: StepPageProps) {
-  const { largerText } = useA11yPrefs();
   const cards = useRevealCards();
   const origin = useOrigin();
   const saved = useOnbDraft((s) => s.saved);
@@ -209,17 +192,6 @@ function Reveal({ n }: StepPageProps) {
         onToggleSave={toggle}
         profile={id === 36 ? <ProfileCard /> : undefined}
       />
-      {PART_ART[id] && cards[id].length <= FEW_ROWS && !largerText ? (
-        <View className="pt-6" importantForAccessibility="no-hide-descendants">
-          {/* SceneView, not OnbStage: a reveal page takes no part in the
-              step walk, which hid an OnbStage here (emulator check 0743). */}
-          <SceneView
-            name={PART_ART[id]!.name}
-            on={PART_ART[id]!.on}
-            style={{ width: "100%", maxWidth: 360, alignSelf: "center" }}
-          />
-        </View>
-      ) : null}
     </ScrollView>
   );
 }

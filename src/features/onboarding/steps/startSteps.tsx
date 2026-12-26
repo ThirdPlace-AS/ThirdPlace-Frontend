@@ -386,8 +386,11 @@ function IntroPage(_: StepPageProps) {
             ) : null}
           </View>
         </View>
+        {/* The four parts as a list, each with its line: the lines were
+            only in the screen reader's labels, and the centred wrap broke
+            three and one (phone walk 2026-12-26). */}
         <View
-          className="flex-row flex-wrap justify-center gap-x-3 gap-y-2"
+          className="gap-3"
           accessibilityLabel="Det du skal gjøre" // [F]
           accessibilityRole="list"
         >
@@ -400,14 +403,14 @@ function IntroPage(_: StepPageProps) {
                 key={t}
                 accessible
                 accessibilityLabel={`${t}: ${d}`}
-                className="flex-row items-center gap-1"
+                className="flex-row items-center gap-3"
                 style={{ opacity: dim ? 0.35 : 1 }}
               >
                 <View
                   className={`items-center justify-center rounded-full ${
                     cur ? "border-2 border-ink" : ""
                   }`}
-                  style={{ width: 22, height: 22, backgroundColor: fill }}
+                  style={{ width: 32, height: 32, backgroundColor: fill }}
                 >
                   <Icon
                     name={icon}
@@ -415,9 +418,12 @@ function IntroPage(_: StepPageProps) {
                     tone={g === "ink" ? "onInk" : "onMedia"}
                   />
                 </View>
-                <Text variant="caption" weight="semibold">
-                  {t}
-                </Text>
+                <View className="flex-1">
+                  <Text variant="label">{t}</Text>
+                  <Text variant="caption" tone="muted">
+                    {d}
+                  </Text>
+                </View>
               </View>
             );
           })}

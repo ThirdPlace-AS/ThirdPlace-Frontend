@@ -178,6 +178,7 @@ export const FooterMsgContext = createContext(false);
 /** How far from the end the fade still shows, and its height. */
 const END_SLACK = 8;
 const FADE_H = 32;
+const TOP_FADE_H = 20;
 
 /** The page's scroll view, with a fade at its foot while more lies below:
  *  a grid or list cut by the footer read as the end of the page (walk
@@ -226,12 +227,17 @@ function ScrollingBody({
   const pinned = keyboardEnd && kbUp;
   const [y, setY] = useState(0);
   const more = !pinned && content - box - y > END_SLACK;
+  // Scrolled down: the top fades under the progress bar, so the title is
+  // not cut by a hard edge (phone walk 2026-12-26, Fødselsdag and Mat).
+  const [below, setBelow] = useState(false);
   const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-    yNow.current = e.nativeEvent.contentOffset.y;
-    const atEnd = content - box - e.nativeEvent.contentOffset.y <= END_SLACK;
-    // Re-render only when the fade's state flips, not on every frame.
+    const off = e.nativeEvent.contentOffset.y;
+    yNow.current = off;
+    // Re-render only when a fade's state flips, not on every frame.
+    if (off > END_SLACK !== below) setBelow(off > END_SLACK);
+    const atEnd = content - box - off <= END_SLACK;
     if (atEnd === !more) return;
-    setY(e.nativeEvent.contentOffset.y);
+    setY(off);
   };
   return (
     <View className="flex-1">
@@ -261,6 +267,16 @@ function ScrollingBody({
       >
         {children}
       </ScrollView>
+      {below && c.background ? (
+        <LinearGradient
+          pointerEvents="none"
+          colors={[c.background, `${c.background}00`] as const}
+          style={[
+            StyleSheet.absoluteFill,
+            { bottom: undefined, height: TOP_FADE_H },
+          ]}
+        />
+      ) : null}
       {more && box > 0 && c.background ? (
         <LinearGradient
           pointerEvents="none"

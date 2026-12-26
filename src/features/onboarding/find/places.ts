@@ -34,26 +34,30 @@ export const KINDS: readonly {
   photo: kindPhoto(key),
 }));
 
+// Photos no place has as its cover, so «Her er noen steder» and the stack
+// do not show the tile's photo again under a place's name (phone walk
+// 2026-12-26: the Kafé and Natur tiles came back as two places' covers, and
+// Bøker og kultur showed a concert).
 function kindPhoto(k: InterestCategory): LibraryKey {
   switch (k) {
     case "kafe":
-      return "kaffe-1";
+      return "kaffe-2";
     case "mat":
-      return "mat-1";
+      return "mat-4";
     case "sosialt":
-      return "brettspill-1";
+      return "brettspill-3";
     case "natur":
-      return "friluftsliv-1";
+      return "friluftsliv-3";
     case "trening":
-      return "klatring-1";
+      return "klatring-3";
     case "kultur":
-      return "konserter-1";
+      return "litteratur-4";
     case "kreativt":
-      return "keramikk-1";
+      return "keramikk-5";
     case "velvaere":
-      // The sauna by the sea; bading-1's pier had a bottle on it, which
-      // read as drinking, not wellness (onboarding walk 2026-12-21).
-      return "badstue-1";
+      // A sauna, no bottle in view: bading-1's pier had one, which read as
+      // drinking, not wellness (onboarding walk 2026-12-21).
+      return "badstue-2";
   }
 }
 

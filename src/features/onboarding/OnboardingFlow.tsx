@@ -296,7 +296,10 @@ export default function OnboardingFlow() {
   const hero = !!def.hero;
   const header = (
     <>
-      <View className="flex-row items-center justify-between px-2">
+      {/* The row keeps the 48 dp of «Hopp over» when the link is gone (the
+          back button is 40), so the bar under it does not jump up the moment
+          a question is answered (phone walk 2026-12-26). */}
+      <View className="min-h-target flex-row items-center justify-between px-2">
         <IconButton icon={BACK_ICON} label="Tilbake" onPress={goBack} />
         {skip && !footerSkip ? (
           <Pressable

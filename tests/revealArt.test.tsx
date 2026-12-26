@@ -1,6 +1,6 @@
-// A reveal page with one or two rows shows its part's drawing under them
-// (walk 2026-12-12 S9). Some scene bases hold only defs, so the drawing must
-// come with its resting layer, or nothing is drawn (emulator check 0744).
+// Reveal pages show their rows only: the parts' drawings under one or two
+// rows (walk 2026-12-12 S9) were taken off by the user on 2026-12-26 ("I
+// don't like the drawings on the in-between pages"). Keep them off.
 import { describe, expect, it } from "@jest/globals";
 import { render } from "@testing-library/react-native";
 
@@ -12,18 +12,19 @@ const SHAPES = /RNSVGPath|RNSVGRect|RNSVGEllipse|RNSVGCircle/g;
 describe("short reveal pages", () => {
   const cases: [37 | 38 | 39, Partial<OnbAnswers>][] = [
     [37, { time: ["Kveld"] }],
-    [38, { group: "Middels" } as Partial<OnbAnswers>],
-    [39, { spend: "Moderat" }],
+    [38, { social: "Stor" }],
+    [39, { spend: "Raus" }],
   ];
   for (const [n, a] of cases) {
-    it(`reveal ${n} draws shapes under its rows`, () => {
+    it(`reveal ${n} draws no scene under its rows`, () => {
       useOnbDraft.getState().reset();
       useOnbDraft.getState().answer(a);
       const Page = REVEAL_STEPS[n]!.Page;
       const json = JSON.stringify(
         render(<Page n={n} next={() => {}} />).toJSON(),
       );
-      expect((json.match(SHAPES) ?? []).length).toBeGreaterThan(10);
+      // A row's icons are a few shapes; a scene is dozens.
+      expect((json.match(SHAPES) ?? []).length).toBeLessThan(10);
     });
   }
 });

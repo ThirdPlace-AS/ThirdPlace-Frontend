@@ -1,6 +1,9 @@
+import { places } from "@/fixtures";
 import { interestById } from "@/fixtures/catalog/interests";
+import { coverForPlace } from "@/fixtures/images";
 import {
   findOrigin,
+  KINDS,
   payoff,
   STACK_SIZE,
   stackItems,
@@ -58,5 +61,11 @@ describe("«Her er noen steder» (emulator walk 2026-12-26)", () => {
     expect(new Set(ids).size).toBe(ids.length);
     const stack = new Set(stackItems(kinds, origin).map((p) => p.id));
     for (const r of rows) expect(stack.has(r.place.id)).toBe(false);
+  });
+
+  it("gives each kind tile a photo no place has as its cover", () => {
+    // Walk 2026-12-26: the tiles' photos came back under places' names.
+    const covers = new Set(places.map((p) => coverForPlace(p)));
+    for (const k of KINDS) expect(covers.has(k.photo)).toBe(false);
   });
 });

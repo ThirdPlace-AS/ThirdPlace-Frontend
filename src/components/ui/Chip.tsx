@@ -89,7 +89,10 @@ export const Chip = memo(function Chip({
       ) : null}
       <Text
         variant={size === "sm" ? "caption" : "label"}
-        weight={selected ? "semibold" : "medium"}
+        // A filled chip says it is picked with its ink fill; turning the
+        // words bold as well widened it and shifted the chips after it
+        // (onboarding walk 2026-12-26, Interesser). Outline chips keep bold.
+        weight={selected && !filledOn ? "semibold" : "medium"}
         tone={filledOn ? "inverse" : "ink"}
       >
         {label}
