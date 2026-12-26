@@ -174,7 +174,10 @@ describe("the list order", () => {
       filters: DEFAULT_FILTERS,
       origin: o,
     }).items;
-    expect(ascending(live.map((i) => i.distanceM!))).toBe(true);
+    // Live keeps waitlisted experiences, so a full one that runs now is
+    // listed too, after the open ones (1094); each part nearest first.
+    for (const part of parts(live))
+      expect(ascending(part.map((i) => i.distanceM!))).toBe(true);
     const savedIds = ["place:p1", "place:p-klatring-r", "experience:e1"];
     const saved = resultForMode({
       mode: "saved",
