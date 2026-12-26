@@ -509,14 +509,19 @@ export function ExperiencePage({
               onPress={edit("when") ?? toTimes}
               action={action}
             />
-            <InfoRow
-              icon="clipboard-outline"
-              title="Hva er inkludert"
-              subtitle={includedLabel(exp)}
-              lines={2}
-              onPress={edit("plan")}
-              action={action}
-            />
+            {/* Nothing included: no empty row on the page (emulator walk
+                2026-12-26, a new experience showed the title alone); the
+                preview keeps it so the host can add some. */}
+            {exp.included.length > 0 || preview ? (
+              <InfoRow
+                icon="clipboard-outline"
+                title="Hva er inkludert"
+                subtitle={includedLabel(exp) || "Ikke lagt til ennå."}
+                lines={2}
+                onPress={edit("plan")}
+                action={action}
+              />
+            ) : null}
             {/* «Siste anmeldelse» left: it repeated the Vurderinger rail
                 (controls review 2026-12-24, item 50). Who is going shows
                 as faces (item 49). */}

@@ -33,7 +33,7 @@ import {
 } from "@/fixtures";
 import { interestWords } from "@/fixtures/catalog/interests";
 import { distanceMeters } from "@/lib/distance";
-import { ratingTag } from "@/lib/format";
+import { membersLabel, ratingTag } from "@/lib/format";
 import { isFull } from "@/lib/going";
 import { distanceLabelFor, getOrigin } from "@/lib/origin";
 
@@ -416,7 +416,7 @@ export function searchFixtures(
     kind: "group",
     id: g.id,
     title: g.name,
-    subtitle: `Gruppe · ${g.memberCount} medlemmer`,
+    subtitle: `Gruppe · ${membersLabel(g.memberCount)}`,
   }));
 
   return {

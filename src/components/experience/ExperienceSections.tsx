@@ -66,6 +66,7 @@ import { useGoing } from "@/components/map/hooks/useGoing";
 import { env } from "@/lib/env";
 import { isMember, joinChat, useJoinedChats } from "@/lib/joinedChats";
 import { useScheme, media, presentation } from "@/theme";
+import { membersLabel } from "@/lib/format";
 
 import { useExperienceSession } from "./useExperienceSession";
 
@@ -915,7 +916,7 @@ export function ChatSection({
               {/* Catalogue place and experience chats carry no count
                   (Phase 19): the access mode alone, never "0 medlemmer". */}
               {chat.members != null
-                ? `${chat.members} medlemmer · ${CHAT_ACCESS_LABEL[chat.access]}`
+                ? `${membersLabel(chat.members)} · ${CHAT_ACCESS_LABEL[chat.access]}`
                 : CHAT_ACCESS_LABEL[chat.access]}
             </Text>
           </View>

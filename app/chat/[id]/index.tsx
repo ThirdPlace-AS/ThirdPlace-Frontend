@@ -15,6 +15,7 @@ import Animated, {
   useSharedValue,
   withSpring,
 } from "react-native-reanimated";
+import { useMinute } from "@/hooks/useMinute";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 
 import {
@@ -262,10 +263,16 @@ export default function ChatThreadScreen() {
   // sits by its last one; a direct message shows neither, there is only one
   // other person (controls review 2026-12-24 item 87). Times sit on centred
   // lines between runs, not on every bubble (threadLayout.ts).
+  const minute = useMinute();
   const rows = useMemo(
     () =>
-      threadRows(messages, !isDm, [newFrom, joinedHere ? firstSentId : null]),
-    [messages, isDm, newFrom, joinedHere, firstSentId],
+      threadRows(
+        messages,
+        !isDm,
+        [newFrom, joinedHere ? firstSentId : null],
+        new Date(minute * 60_000),
+      ),
+    [messages, isDm, newFrom, joinedHere, firstSentId, minute],
   );
   const renderItem = useCallback(
     ({ item, index }: { item: ThreadMessage; index: number }) => {

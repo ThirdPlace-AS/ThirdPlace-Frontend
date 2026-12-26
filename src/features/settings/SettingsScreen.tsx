@@ -21,6 +21,7 @@ import { photoSource, useMyProfile } from "@/lib/myProfile";
 import { useViewer } from "@/lib/newAccount";
 import { pushSummary, useNotificationPrefs } from "@/lib/notificationPrefs";
 import { signOut } from "@/lib/signOut";
+import { useNotificationPermission } from "@/lib/useNotificationPermission";
 import { useSchemePreference } from "@/theme";
 import { useStepBack } from "@/lib/useStepBack";
 
@@ -60,6 +61,7 @@ export default function SettingsScreen() {
   const { memberSince } = useViewer();
   const me = useMyProfile();
   const notificationPrefs = useNotificationPrefs();
+  const { permission } = useNotificationPermission();
   const scheme = useSchemePreference();
   const [exportOpen, setExportOpen] = useState(false);
   const [themeOpen, setThemeOpen] = useState(false);
@@ -135,7 +137,10 @@ export default function SettingsScreen() {
         {
           icon: "notifications-outline",
           label: "Varsler",
-          value: pushSummary(notificationPrefs),
+          // The phone turned them off: «Av», whatever the switches say
+          // (emulator walk 2026-12-26: «På» here, «slått av» on the page).
+          value:
+            permission === "blocked" ? "Av" : pushSummary(notificationPrefs),
           inside: PAGE_ROWS.Varsler,
           onPress: go("/settings/notifications"),
         },
