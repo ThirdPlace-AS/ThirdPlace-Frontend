@@ -96,5 +96,32 @@
       "FORCE_REACT_RENDER_FOR_SETTLED_ANIMATIONS": false,
       "ANDROID_SYNCHRONOUSLY_UPDATE_UI_PROPS": true
     }
+  },
+  "overrides": {
+    "test-exclude": {
+      "glob": "^15.0.15",
+      "minimatch": "^11.0.27"
+    },
+    "@jest/reporters": {
+      "glob": "^15.0.15"
+    },
+    "jest-config": {
+      "glob": "^15.0.15"
+    },
+    "jest-runtime": {
+      "glob": "^15.0.15"
+    },
+    "@typescript-eslint/typescript-estree": {
+      "minimatch": "^11.0.27"
+    },
+    "@expo/fingerprint": {
+      "minimatch": "^11.0.27"
+    },
+    "jest-environment-jsdom": {
+      "jsdom": "^29.0.0"
+    },
+    "@types/jsdom": {
+      "parse5": "^8.1.1"
+    }
   }
 }
