@@ -14,23 +14,30 @@ export function pagePeekHeight(windowH: number): number {
   return Math.max(Math.round(windowH * 0.35), PAGE_PEEK_MIN);
 }
 
+/** The page sheet's middle snap: 60 % of the window (MapDetailSheet). */
+export const PAGE_MID = 0.6;
+
+export function pageMidHeight(windowH: number): number {
+  return Math.round(windowH * PAGE_MID);
+}
+
 /** How close a pin tap takes the map: once there, taps only pan. The user
  *  picked, from three device screenshots, the one "about 1 km across" with
  *  several markers and their names in view (16 showed about 250 m and left
  *  the next markers off screen). That picture was labelled 14.5 but was the
  *  old one-step zoom from the first view, measured afterwards at 13.6, so the
  *  map uses 13.6 (2026-11-11; at 14.5 the first tap also blanked the map on
- *  the emulator while it drew the closer tiles). Titles show from 13. A pick
- *  from the list or a link still zooms past the clusters (`selectionZoom` in
- *  bounds.ts: 15.5 below 15), so its pin can be seen; a tap after it then
+ *  the emulator while it drew the closer tiles). Titles show from 11. A pick
+ *  from the list or a link still zooms in (`selectionZoom` in bounds.ts: 15.5
+ *  below 15), so the pins around it show too; a tap after it then
  *  only pans. */
 export const FOCUS_ZOOM = 13.6;
 
 /** Up to FOCUS_ZOOM once, then the zoom stays: a tap at 13.6 or closer only
  *  pans, and nothing ever zooms out (a pin tapped at 17.4 keeps 17.4). A
  *  change of zoom also makes the map draw its tiles and pins again, which is
- *  slow on a phone; a pan keeps them. A tapped pin is never in a cluster,
- *  and zooming in only splits clusters, so it stays visible. */
+ *  slow on a phone; a pan keeps them. A tapped pin is shown, and zooming
+ *  in only adds pins (services/pinReveal.ts), so it stays visible. */
 export function pinTapZoom(current: number): number {
   return current < FOCUS_ZOOM ? FOCUS_ZOOM : current;
 }
@@ -70,13 +77,16 @@ export function focusPadding({
   windowH,
   mapH,
   top,
+  sheetH = pagePeekHeight(windowH),
 }: {
   windowH: number;
   mapH: number;
   top: number;
+  /** The sheet's height from the window's bottom: the peek by default. */
+  sheetH?: number;
 }): FocusPadding {
   const belowMap = Math.max(0, windowH - mapH);
-  const covered = Math.max(0, pagePeekHeight(windowH) - belowMap);
+  const covered = Math.max(0, sheetH - belowMap);
   const paddingTop = Math.max(0, Math.round(top));
   // Mapbox refuses padding that leaves no room: keep at least a third of the
   // map in view whatever the measurements say.

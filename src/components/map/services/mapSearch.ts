@@ -232,6 +232,29 @@ function groupWords(g: MockGroup): ItemWords {
   return w;
 }
 
+/** Builds every place, experience and group's search words a few at a time,
+ *  between frames, while Søk opens: the first letter typed then finds them
+ *  ready. Built on that first letter instead, they cost about 2 s of JS on
+ *  the emulator, and the field stalled (map walk 2026-12-23). Returns a
+ *  cancel; items still unbuilt when a letter comes are built then, as
+ *  before. */
+export function warmSearch(chunk = 20): () => void {
+  const jobs: (() => unknown)[] = [
+    ...places.map((p) => () => placeWords(p)),
+    ...experiences.map((e) => () => experienceWords(e)),
+    ...groups.map((g) => () => groupWords(g)),
+  ];
+  let i = 0;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const step = () => {
+    const end = Math.min(i + chunk, jobs.length);
+    for (; i < end; i++) jobs[i]?.();
+    timer = i < jobs.length ? setTimeout(step, 0) : undefined;
+  };
+  timer = setTimeout(step, 0);
+  return () => clearTimeout(timer);
+}
+
 // ── Matching ──────────────────────────────────────────────────────────────
 
 /** How well one form matches a list of words: `head` for a word that is the

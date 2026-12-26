@@ -11,7 +11,7 @@ composing hooks and components under `src/components/map/`.
 
 ## Presentation model and services
 
-- `types/mapPresentation.ts`: `DiscoveryItem` (what markers, clusters, the
+- `types/mapPresentation.ts`: `DiscoveryItem` (what markers, the
   preview and the list render) and the six `DiscoveryMode`s in PDF order (For
   deg default · Trending · Live · Utforsk · Lagret · Venner). `DEMO_MODES` (For
   deg, Venner) must stay non-personalised demo shells. One exception (D3,
@@ -86,8 +86,8 @@ composing hooks and components under `src/components/map/`.
 
 ## Rendering and memo boundaries
 
-- `MapCanvas` picks the native `MapboxMap` (pins clustered in JS per zoom
-  level, see "Clusters slide" below) or the `SoftMap` fallback.
+- `MapCanvas` picks the native `MapboxMap` (each pin shown from the zoom
+  level that gives it room, see "Pin reveal" below) or the `SoftMap` fallback.
 - Memo boundaries (speed pass 0345): `MapCanvas`, `MapboxMap` (with its
   `PinImages`, `PinsSource` and `UserPuck` parts), `MapBrowseSheet`,
   `MapDetailSheet` and `DetailContent` are memoised. Keep every prop from
@@ -160,11 +160,11 @@ composing hooks and components under `src/components/map/`.
   edge outside an experience's ink ring, which alone vanished on night maps
   (user 2026-11-11). The selection ring (`PIN_SELECTED_RING`) stays outside
   both. SoftMap draws the same with a shadow and padding.
-- Size: a full pin is 15 dp across with a 10 dp glyph (`PIN_SIZE`,
-  `PIN_GLYPH`), the size of the basemap's own icons such as its transit
-  badges (user 2026-12-23, 0950; it was 33 dp). The selection ring, the
-  title's offset (`PIN_TITLE_OFFSET`) and the cluster bubbles
-  (`CLUSTER_RADIUS`, `CLUSTER_TEXT`) scale with it; the invisible tap
+- Size: a full pin is 33 dp across with a 16 dp glyph (`PIN_SIZE`,
+  `PIN_GLYPH`). 0950 tried 15 dp, the basemap's own icon size; the user
+  put the old size back the same day (0956). The selection ring, the
+  title's offset (`PIN_TITLE_OFFSET`) and the room a pin needs to show
+  (`REVEAL_BOX`) scale with it; the invisible tap
   target stays 48 dp.
 - No colour key on the map (user 2026-11-11); the detail sheet's type label
   carries the item's pin in its colour (`MiniPin` through `SheetHeader`'s
@@ -181,12 +181,9 @@ composing hooks and components under `src/components/map/`.
   pin image once from `allPinGlyphs()` (never per filter) and re-copies them
   after mount: the interests' glyphs and each place's kind glyph, each in its
   pin group's tone (100 images).
-- Dense maps: titles from zoom 13 with `symbolSortKey` = list rank, glyphs
-  from zoom 11 (plain dots below), cluster bubbles grow smoothly with their count
-  (`CLUSTER_RADIUS`, with a soft dark shadow under them, 0621; the halo in
-  their own colour went in 0628, user 2026-11-29: "remove the gray around the
-  cluster circle"), and the
-  selected pin and its title are redrawn on top. Titles sit below the glyph
+- Dense maps: only the pins with room show ("Pin reveal" below); titles and
+  glyphs from zoom 11 (plain dots below) with `symbolSortKey` = list rank, and
+  the selected pin and its title are redrawn on top. Titles sit below the glyph
   layer (Mapbox places upper symbol layers first) and turn light on a dark halo
   at dusk/night. `thirdplace://_sandbox/pins` shows all 84.
 - Selection ring with the tap (0380, user 2026-11-11: "the red focus on the
@@ -200,7 +197,7 @@ composing hooks and components under `src/components/map/`.
   should pop in or out"): a pin that stays in view never moves. Mapbox
   transitions only a layer's own values (a per-feature value snaps), so each
   pin layer (shadow, edge, circle, glyph) has a twin (`-pop`) on the same
-  clustered source that draws only the moving pins, picked by `markerId`;
+  source that draws only the moving pins, picked by `markerId`;
   the main layers leave them out and keep one style built from the paint
   only. A change runs out, then in (`services/pinPop.ts`, a pure state
   machine): the leaving pins shrink over 150 ms while the old shape stays,
@@ -211,66 +208,78 @@ composing hooks and components under `src/components/map/`.
   style has loaded (in the render that sees it: a timer there fired a second
   late); a re-sort (a GPS fix) stays still. Titles are one layer (splitting
   it changes which title wins a collision) and fade by Mapbox's own symbol
-  fade; clusters swap with the data (their size follows their count) and
-  fade in only on the first view. Selected layers do not pop. Reduce motion:
+  fade. The pins compared are the ones on screen at the level (`shown`), so a
+  pin the new set gives room grows in and one it takes room from shrinks
+  out. The same twins draw a zoom level's fade ("Pin reveal"). Selected
+  layers do not pop. Reduce motion:
   the set swaps at once.
-- Clusters slide (0623, user 2026-11-29: "Make the clustering smoothly slide
-  in or out of each other based on zoom"): Mapbox's own clustering swaps a
-  cluster for its parts at once, so the pins are clustered in JS
-  (`services/clusterSlide.ts`, Supercluster, the algorithm Mapbox uses, with
-  its radius 24 and last cluster zoom 15) and the `discovery` source draws
-  the set for the current level. `onCameraChanged` writes the zoom and view
-  to a level store on every camera frame (no render); `PinsSource` renders
-  only when the level changes (floor of the zoom, held 0.1 past each edge so
-  a pinch resting on an edge does not flap). On a change the elements that
-  split or merge are drawn by a second source (`discovery-moving`, under the
-  selected pin), its shape set natively each frame (`setNativeProps`, about
-  60 updates a second, 260 ms ease out, `motion.duration.clusterSlide`):
-  zoom in, the parts slide out of the cluster they were in; zoom out, they
-  slide into the cluster they join, which waits hidden until they land. The
-  levels are nested, so each pin's element at the two levels gives a
-  mover's start and end, also across several levels. Only movers near the
-  view slide (at most 60), one slide at a time: a level reached during one
-  lands the running one at once and slides on from there (0626; queued
-  slides lagged behind a pinch). A camera move the app makes (a pin tap, a
-  pick from the list or a link, a cluster tap, Posisjon, the first view)
-  aims the level store at its zoom first (`levels.aim`): the levels on the
-  way are skipped and the level changes once, when the camera gets there; a
-  touch or the map at rest (`release`) ends the aim (0629, user 2026-11-29:
-  "the clustering is slow when you go from a really zoomed out map to a
-  specific marker"; a list pick from zoom 7 drew four levels with a slide
-  each and the last at +780 ms, now one at +680 ms). A jump over more than
-  three levels (`MAX_SLIDE_LEVELS`) swaps instead of sliding. A pinch never
-  aims, so it keeps a level per step. A mover's count fades in as it leaves a
-  cluster and out as it joins one, so two stacked counts never read as one
-  number. A filter switch ends a running slide, and clusters pop with the
-  pins (0626, user 2026-11-29 "make it work well with the filtering
-  pills"): clusters carry `sig`, their pins' ids, so a cluster of the same
-  pins stays put while one whose pins change shrinks out with the leaving
-  pins and the new one grows in with the arriving ones (twin cluster layers
-  `clusters-*-pop`). A cluster tap eases in over 350 ms
-  (`motion.duration.cluster`, was 600). The main shape changes once per level;
-  the waiting elements are hidden by filter (pins through the pop's hidden
-  list, clusters by their `fid`, titles too). A slide starts from a still
-  frame: the movers are drawn first and the main layers swap to the new
-  level and hide them 40 ms later (0631: hiding first left the map empty for
-  ~200 ms on a quick zoom, as the moving source's data lands a beat after a
-  filter change). At the end the main layers show them again and the movers
-  clear 80 ms after that render commits (an overlap, not a blink). The
-  moving bubbles sit under the main counts, so a mover on a main cluster
-  never hides its number, and a mover's count fades over the first half of
-  its slide only (0631: the bubbles went without numbers on a pinch). The
-  movers' glyphs and counts ignore symbol placement, so they neither push
-  titles around nor trail their circles. No slide while the pins pop, before
-  the style has loaded (the first view's fit changes the level while every
-  pin grows in), or when the level changed less than a slide ago (0631: on a
-  quick pinch each slide was cut before it moved and its movers sat stacked
-  on their parent; there the level swaps, so a fast zoom reads like Reduser
-  bevegelse and a slow one slides). The pop above still diffs the pins
-  themselves (the index is built from its drawn set). Cost on the phone
-  (0624, dev JS, 8 pans): JS thread 23–24 ticks against 19 before, the
-  per-frame camera event; Mapbox's render thread unchanged. Reduce motion:
-  the level swaps at once.
+- Pin reveal (0951–0953, user 2026-12-23: "more markers appear on zoom and
+  disappear when zooming out", like Mapbox and Google Maps; no count bubbles,
+  pins fade in place, dots while searching). Clusters, their slide and the
+  Supercluster dependency went.
+  - How the two do it, and why (Mapbox docs and GL JS source, Google Maps
+    Platform docs, both apps on the phone 2026-12-23). Priority is a property
+    of the data: Mapbox Streets gives every POI a `filterrank` (0–5, relative
+    to zoom) and places symbols in `symbol-sort-key` order, a lower key first,
+    winning a collision; Google's own markers collide as "optional" ones, the
+    higher `zIndex` winning, and its own ranking uses relevance, distance and
+    prominence. Thinning happens per area before the phone draws: Mapbox's
+    tiling keeps a capped number of points per tile ("highest where in
+    distance"), so the phone never gets a city's every point at county zoom.
+    Collision is checked on the phone against what is drawn: icon plus name,
+    `text-optional` keeping the icon when only the name collides. Stability
+    beats perfection: placement runs about every 300 ms with a 300 ms fade,
+    keeps a symbol's identity across tiles (`crossTileID`) and fades faster
+    when zooming out. On the phone, Google without a search shows about 5–10
+    named pins per screen, more on each zoom step; with a search the top
+    results are pins and the rest small red dots.
+  - Here (`services/pinReveal.ts`, pure): experiences come first (user
+    2026-12-23: "Experiences should have the highest rank of the markers on
+    the map page"), then places, each group in the list order (`orderItems`);
+    `pinPriorities` turns that into the priority and the `rank` property
+    that decides title collisions, ties by id. A grouping, nothing scored
+    (0958).
+    `buildReveal` places pins greedily on half-zoom levels from 4 to 17 in
+    world space (web mercator, 512 dp per tile, as Mapbox's zoom), each pin's
+    room the pin plus its name below it (`REVEAL_BOX`: about 6.5 dp per
+    character, two 16 dp lines at most, a 3 dp gap). The levels nest, so each
+    pin has one number, `minLevel`, the level it first shows at (the
+    `filterrank` idea): zooming in only adds pins, zooming out removes the last
+    ones added, and a pan never changes the set. From 17 every pin shows,
+    overlapping if it must; pins on one spot stack in list order. A uniform
+    grid finds the neighbours; `revealFor` reuses the last placement while the
+    ids, order, places and names stay. 10,000 pins place in about 330 ms in
+    jest.
+  - Drawing (`MapboxMap`): the shape carries `minLevel`, and every pin layer
+    filters on it against the level (`["<=", ["get", "minLevel"], level]`),
+    so a level change swaps one number in the filters and never re-sends the
+    shape. The level store (`createLevelStore`, moved from the cluster code:
+    written on every camera frame, held 0.1 past each edge, `aim` for the
+    app's own camera moves so the levels on the way are skipped, `release` on
+    a touch or at rest) renders `PinsSource` only when the level changes. The
+    pins a change adds grow in over 250 ms (`motion.duration.pinReveal`), the
+    ones it drops shrink out over 150 ms (`pinHide`), in the pop's twin layers
+    picked by a `minLevel` range; titles fade by Mapbox's own symbol fade. A
+    timed fade, not one that follows the pinch: Mapbox lets a style follow the
+    zoom only as a whole layer. A change during a fade starts from where that
+    one ends; during a pop or with Reduser bevegelse the level swaps at once.
+  - The selected pin always draws (its own layers, at any level), and the
+    shown pins its room covers step aside until it closes (Google's "required
+    and hides optional", `visibleAt(level, selected).suppressed`).
+  - Search (0953): while a query is typed (`searchActive`, from
+    `filters.query` through `MapCanvas`), the results with no room at the
+    level are dots (`PIN_DOT`: 3.5 dp in the pin group's colour, a 1 dp white
+    edge, under the pins), and a tap opens one like a pin (a 32 dp target
+    under the pins' 48 dp ones).
+  - Boxes are north-up: on a turned or tilted map a title that collides drops
+    through `textOptional`, as Mapbox's own labels do. Titles show from zoom
+    11, glyphs too.
+  - Real data (BLOCKED_CONTRACT_GAP: no endpoint or ranking contract yet): the
+    placement needs the candidates of the area (the view and about a screen
+    around it), each with its priority. A server can later send its own order
+    in `priority`, or `minLevel` itself. Far past some thousands of points in
+    one area the server should thin per area or tile first, as Mapbox's
+    tiling does, and send more as the zoom goes in.
 
 ## Camera
 
@@ -283,12 +292,28 @@ composing hooks and components under `src/components/map/`.
   (`firstViewCamera` in `services/bounds.ts`: centred on the origin, the
   nearest 30 pins in view, zoom 11.5–14). In Grünerløkka on the emulator it is
   about 12.6.
-- Cluster tap: eases (`motion.duration.cluster`, 600 ms) to where the cluster
-  splits (the JS index's `expansionZoom`, at most 16), plus 0.2 so it lands
-  past the level hysteresis (on the edge itself the cluster stayed whole).
+- New results (0959, map walk 2026-12-23): a submitted search, applied
+  filters (without a Hvor fly) or a new mode bump `frameRequest` in the same
+  commit as the new markers. When fewer than `RESULTS_IN_VIEW` (3) of them
+  draw in the view minus the controls (`countInView` on `getVisibleBounds`),
+  the camera frames them once, as Google Maps does with a new search.
+  - Only drawn results count: a pin with room at the current level
+    (`minLevel`), or, while a search is typed, a dot as well.
+  - `resultsCamera` centres on the origin and takes the closest zoom from 14
+    down to 8, in reveal steps, that draws the most results, up to 3. When
+    no frame draws more than the view already does, nothing moves.
+  - `RESULTS_PADDING` keeps clear of the search bar and chips, the peek, and
+    the Kartlag/Posisjon column: 84 dp on each side and 200 dp at the bottom.
+  - A touch on the map before the bounds come back cancels the frame.
+  - Before (0961), Kaffe (5 treff) and Live (13) left one result on screen.
+    The framings tried on the way also showed one pin each: every result
+    (one far result pulled the camera to the county), the 3 nearest by
+    distance (their pins overlapped at that zoom), and the first zoom that
+    draws 3 (results sharing a spot never do, so it fell back to the
+    county).
 - List pick or `/map?focus=` link: zooms to 15.5 when the map is below 15, so
-  the pin leaves its cluster (`focusZoomIn`, `selectionZoom`; clusters end at
-  15).
+  the pins around it show too (`focusZoomIn`, `selectionZoom`); the picked
+  pin itself draws at any level.
 - Pin tap (user 2026-11-10 and 2026-11-11: "only zoom to a cearten zoom level
   after that just move the screen to the next marker"): the camera moves from
   the press itself, before the selection renders.
@@ -312,6 +337,13 @@ composing hooks and components under `src/components/map/`.
     height and top controls; the peek's 35 % / 300 dp live there too). Nothing
     moves for the pin already open, and the selection's focus effect skips the
     pin the tap flew to.
+  - Back from the full page (0962, map walk 2026-12-23): back, ← or a drag
+    lands the page at the middle snap (60 %, `pageMidHeight`), which covered
+    the pin centred above the peek. `MapDetailSheet` calls `onCollapse` on
+    the move from the top snap to the middle one, and the map screen pans the
+    pin into the strip above the sheet while the page still hides the map
+    (`useMapCamera().panTo`, keeping the zoom, `focusPadding` with
+    `sheetH`).
 - Posisjon (user 2026-11-10: "the location button must take the user to
   their current location"): `useMapLocation().locate(onPosition)` hands the map
   the best position known at once (the app's fix, else the map engine's
@@ -450,7 +482,12 @@ clusters them on a 44 dp grid at cell centres and names the towns in view
   (`wordForms`: "parken" → "park"); every query word must match, filler words
   dropped; an area or municipality word counts only next to another word that
   matches ("park bærum"); words of up to three letters match only at a word
-  start; per-item words are built once (WeakMap).
+  start; per-item words are built once (WeakMap), a few at a time while Søk
+  opens (`warmSearch`, 0960). `foldNb` lower-cases plain and Norwegian text
+  itself and calls the locale-aware lower case and `normalize()` only for
+  anything else: on Hermes for Android those go to the platform, and the first
+  letter typed in Søk spent about 3 s of JS on them (now 0.44 s for the whole
+  index, about 0.1 s a letter, emulator).
 - The overlay ranks by match (a type word that is the query or ends with it
   first: "Skatepark" is a park), then nearest first, and offers "Vis alle N på
   kartet" (the submit) when there are more than its rows. No suggestion chips

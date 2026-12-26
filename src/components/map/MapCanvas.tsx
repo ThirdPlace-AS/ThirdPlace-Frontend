@@ -56,7 +56,7 @@ type MapProps = {
   // detail sheet), Google-Maps style. SoftMap ignores it.
   focusCoord?: [number, number] | null;
   // The pick came from the list or a link, not a pin: the native map zooms
-  // in until the pin leaves its cluster. SoftMap ignores it.
+  // in so the pins around it show too. SoftMap ignores it.
   focusZoomIn?: boolean;
   // Mapbox base-map style URL (Kartlag). SoftMap ignores it.
   styleURL?: string;
@@ -65,8 +65,8 @@ type MapProps = {
   terrain?: boolean;
   // Bottom offset of the Mapbox logo + ⓘ (above the browse peek).
   ornamentBottom?: number;
-  // True while the native basemap is dark (Satellitt, dusk, night): clusters
-  // and titles flip so they stay visible (pinStyle.ts). SoftMap follows the
+  // True while the native basemap is dark (Satellitt, dusk, night): titles
+  // flip so they stay visible (pinStyle.ts). SoftMap follows the
   // theme.
   darkBasemap?: boolean;
   // Room around a centred pin, below the top controls and above the detail
@@ -79,6 +79,13 @@ type MapProps = {
   // A linked item the native map opens on (read once): its first view starts
   // there, zoomed in. SoftMap ignores it.
   initialFocus?: [number, number] | null;
+  // A search is typed: the native map draws the results that have no room
+  // for a pin as small dots, as Google Maps does. SoftMap ignores it.
+  searchActive?: boolean;
+  // Bumped with new results (a search, filters, a mode): the native map
+  // frames them when too few are in view. SoftMap ignores it (it frames
+  // its markers itself).
+  frameRequest?: number;
 };
 
 // User-location puck for the SoftMap fallback: an ember dot with a white ring
@@ -390,6 +397,8 @@ export const MapCanvas = memo(function MapCanvas({
   focusPadding,
   onReady,
   initialFocus,
+  searchActive,
+  frameRequest,
   height = 160,
   fill = false,
 }: MapProps & { height?: number; fill?: boolean }) {
@@ -429,6 +438,8 @@ export const MapCanvas = memo(function MapCanvas({
           focusPadding={focusPadding}
           onReady={onReady}
           initialFocus={initialFocus}
+          searchActive={searchActive}
+          frameRequest={frameRequest}
         />
       ) : (
         <SoftMap

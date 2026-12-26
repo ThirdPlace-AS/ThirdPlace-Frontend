@@ -5,6 +5,20 @@
  * Map search, Område, Interesser, Språk and Nasjonalitet all use it.
  */
 export function foldNb(s: string): string {
+  // Fast path (map walk 2026-12-23): on Hermes for Android the locale-aware
+  // lower case and normalize() call out to the platform, and the map search
+  // folds every word of every place, so Søk spent about 3 s on them. A
+  // text that is plain ASCII once lower-cased and once the Norwegian and
+  // accented letters are spelled out folds to exactly that; anything else
+  // still takes the full fold below.
+  const lower = s.toLowerCase();
+  if (!NOT_PLAIN.test(lower)) return lower;
+  const quick = lower.replace(QUICK_LETTERS, (c) => QUICK[c] ?? c);
+  if (!NOT_PLAIN.test(quick)) return quick;
+  return fullFold(s);
+}
+
+function fullFold(s: string): string {
   return s
     .toLocaleLowerCase("nb")
     .normalize("NFD")
@@ -35,3 +49,9 @@ for (const [plain, letters] of [
   for (const c of letters) PLAIN[c] = plain;
 }
 const ACCENTED = new RegExp(`[${Object.keys(PLAIN).join("")}]`, "g");
+
+// The fast path's letters: the hand-spelled accents and ø, æ, å.
+const QUICK: Record<string, string> = { ...PLAIN, ø: "o", æ: "ae", å: "a" };
+const QUICK_LETTERS = new RegExp(`[${Object.keys(QUICK).join("")}]`, "g");
+// Anything but printable ASCII (a line break or a dash takes the full fold).
+const NOT_PLAIN = /[^ -~]/;

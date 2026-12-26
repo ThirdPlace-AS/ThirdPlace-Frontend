@@ -23,6 +23,7 @@ import {
   StyleSheet,
   View,
   useWindowDimensions,
+  type LayoutChangeEvent,
 } from "react-native";
 import Animated, {
   Easing,
@@ -77,7 +78,7 @@ import {
 import { useGuestMode } from "./hooks/useGuestMode";
 import { useMapSaved } from "./hooks/useMapSaved";
 import { markViewed } from "./hooks/useRecentlyViewed";
-import { pagePeekHeight } from "./services/pinCamera";
+import { pageMidHeight, pagePeekHeight } from "./services/pinCamera";
 import { registerSheetPreOpen } from "./services/sheetPreOpen";
 import {
   STAGE_FALLBACK_MS,
@@ -172,6 +173,9 @@ export const MapDetailSheet = memo(
       onClose: () => void;
       /** Reports whether the experience page is full screen (top snap). */
       onPageChange?: (isPage: boolean) => void;
+      /** The page came down from full screen to the middle snap (back, ←,
+       *  a drag): the map can bring the pin out from under the sheet. */
+      onCollapse?: () => void;
       /** The sheet's live position, shared with the browse sheet (0574). */
       position?: SharedValue<number>;
     }
@@ -184,6 +188,7 @@ export const MapDetailSheet = memo(
       onBack,
       onClose,
       onPageChange,
+      onCollapse,
       position,
     },
     ref,
@@ -278,7 +283,7 @@ export const MapDetailSheet = memo(
     const snapPoints = useMemo(
       () =>
         pageCapable
-          ? [pagePeekHeight(winH), "60%", "100%"]
+          ? [pagePeekHeight(winH), pageMidHeight(winH), "100%"]
           : ["35%", "60%", "92%"],
       [pageCapable, winH],
     );
@@ -481,8 +486,11 @@ export const MapDetailSheet = memo(
     // The backdrop catches taps only at rest above the peek (0577): set here,
     // when the sheet has stopped, never mid-drag.
     const [backdropTouchable, setBackdropTouchable] = useState(false);
+    const lastSnap = useRef(-1);
     const handleSnap = useCallback(
       (i: number) => {
+        if (pageCapable && lastSnap.current === 2 && i === 1) onCollapse?.();
+        lastSnap.current = i;
         setBackdropTouchable(i >= 1);
         if (i >= 0) {
           setSettledKey(rootKeyRef.current);
@@ -495,7 +503,7 @@ export const MapDetailSheet = memo(
           clearShown();
         }
       },
-      [clearShown, tryScrollBack],
+      [clearShown, tryScrollBack, pageCapable, onCollapse],
     );
     useEffect(() => {
       if (!open) return;
@@ -604,7 +612,16 @@ export const MapDetailSheet = memo(
     // below the status bar at the top snap.
     // Room for the sheet header, and at the top for the page top bar that
     // covers it (PageTopBar), so the content starts at the same place.
-    const pageHeaderH = Math.max(64, topPad + PAGE_BAR_ROW);
+    // With larger text the peek's name and two lines of facts outgrow that:
+    // the header takes its measured height then (fixed per item, so the
+    // drag still never relays it out), or the second line was cut off under
+    // the gallery (map walk 2026-12-23, font scale 1.3).
+    const [headerContentH, setHeaderContentH] = useState(0);
+    const onHeaderLayout = useCallback((e: LayoutChangeEvent) => {
+      const h = Math.ceil(e.nativeEvent.layout.height);
+      setHeaderContentH((prev) => (prev === h ? prev : h));
+    }, []);
+    const pageHeaderH = Math.max(64, topPad + PAGE_BAR_ROW, headerContentH);
     const headerStyle = useAnimatedStyle(() => {
       if (!pageCapable) return {};
       const t = interpolate(
@@ -702,7 +719,7 @@ export const MapDetailSheet = memo(
                     headerStyle,
                   ]}
                 >
-                  <View className="pb-2">
+                  <View className="pb-2" onLayout={onHeaderLayout}>
                     <SheetHeader
                       title={topIsPage ? undefined : titleFor(top)}
                       // Its name, then what it is beside its pin in its

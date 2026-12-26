@@ -6,6 +6,7 @@ import {
   FOCUS_ZOOM,
   PAGE_PEEK_MIN,
   focusPadding,
+  pageMidHeight,
   pagePeekHeight,
   pinTapDuration,
   pinTapZoom,
@@ -81,6 +82,30 @@ describe("focusPadding", () => {
     const p = focusPadding({ windowH: 640, mapH: 584, top: 120 });
     expect(p.paddingBottom).toBe(300 - 56 + 8);
     expect(p.paddingBottom).toBeGreaterThan(Math.round(640 * 0.35) - 56);
+  });
+
+  it("keeps the pin above the middle snap when asked for it", () => {
+    // Back from the full page lands at 60 %: the peek's padding put the pin
+    // under the sheet on a tall phone. The pin's centre must sit above the
+    // sheet's top edge.
+    for (const [windowH, mapH, top] of [
+      [914, 834, 130],
+      [640, 584, 120],
+    ] as const) {
+      const sheetTop = windowH - pageMidHeight(windowH);
+      const peek = focusPadding({ windowH, mapH, top });
+      const mid = focusPadding({
+        windowH,
+        mapH,
+        top,
+        sheetH: pageMidHeight(windowH),
+      });
+      const centre = (p: { paddingTop: number; paddingBottom: number }) =>
+        p.paddingTop + (mapH - p.paddingTop - p.paddingBottom) / 2;
+      expect(centre(mid)).toBeLessThan(centre(peek));
+      expect(centre(mid)).toBeLessThan(sheetTop - 20);
+      expect(centre(mid)).toBeGreaterThan(top);
+    }
   });
 
   it("always leaves room in view", () => {

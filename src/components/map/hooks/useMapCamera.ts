@@ -10,7 +10,8 @@ export type CameraTarget = {
   /** One per request; the map flies once per seq. */
   seq: number;
   coord: [number, number];
-  zoom: number;
+  /** Absent: a pan that keeps the zoom (panTo). */
+  zoom?: number;
   /** Room around the point (top controls, the sheet's peek). */
   padding?: FocusPadding;
   /** A refinement of an earlier fly (Posisjon's fresh fix after the position
@@ -69,5 +70,14 @@ export function useMapCamera() {
     },
     [],
   );
-  return { target, flyTo };
+  /** Move `coord` into the room `padding` leaves, keeping the zoom. */
+  const panTo = useCallback(
+    (coord: [number, number], padding: FocusPadding): number => {
+      seq.current += 1;
+      setTarget({ seq: seq.current, coord, padding });
+      return seq.current;
+    },
+    [],
+  );
+  return { target, flyTo, panTo };
 }

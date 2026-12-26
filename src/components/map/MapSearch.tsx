@@ -1,5 +1,5 @@
 import { Image } from "expo-image";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Keyboard, Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -22,7 +22,11 @@ import { SearchBar } from "@/components/SearchBar";
 
 import { useRecentSearches } from "./hooks/useRecentSearches";
 import { useRecentlyViewed, type ViewedItem } from "./hooks/useRecentlyViewed";
-import { searchFixtures, type SearchResult } from "./services/mapSearch";
+import {
+  searchFixtures,
+  warmSearch,
+  type SearchResult,
+} from "./services/mapSearch";
 
 // Every result row leads with the same 40 px square (icon disc or photo).
 const LEAD = { height: 40, width: 40 } as const;
@@ -54,6 +58,8 @@ export function MapSearch({
   const { viewed, clear: clearViewed } = useRecentlyViewed();
   const [query, setQuery] = useState(initialQuery);
 
+  // The search words build while the page opens, not on the first letter.
+  useEffect(() => warmSearch(), []);
   const results = useMemo(() => searchFixtures(query), [query]);
   const hasQuery = query.trim() !== "";
 

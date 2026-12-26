@@ -57,7 +57,10 @@ import type {
   DiscoveryMode,
 } from "@/components/map/types/mapPresentation";
 import { locateFly, useMapCamera } from "@/components/map/hooks/useMapCamera";
-import { focusPadding } from "@/components/map/services/pinCamera";
+import {
+  focusPadding,
+  pageMidHeight,
+} from "@/components/map/services/pinCamera";
 import { preOpenSheet } from "@/components/map/services/sheetPreOpen";
 import { isPageKind } from "@/components/map/pageTarget";
 import { useTimeOfDayStyle } from "@/components/map/hooks/useTimeOfDayStyle";
@@ -227,10 +230,15 @@ export default function MapScreen() {
   // The query submitted on /search: back returns there with it while the
   // map still shows it (phone sweep 2026-11-26).
   const [submitted, setSubmitted] = useState<string | null>(null);
+  // New results ask the map to bring them into view when too few of them
+  // are (MapboxMap frameRequest): a submitted search, applied filters, a
+  // mode, set in the same commit as the results.
+  const [frameRequest, setFrameRequest] = useState(0);
   if (queryKey && queryKey !== queriedKey) {
     setQueriedKey(queryKey);
     filters.setQuery(q ?? "");
     setSubmitted(q ?? "");
+    setFrameRequest((n) => n + 1);
   }
   const searchQuery =
     submitted && submitted === filters.query ? submitted : null;
@@ -407,6 +415,26 @@ export default function MapScreen() {
     return id ? (itemByMarker.get(id)?.coord ?? null) : null;
   }, [selection.selectedMarkerId, itemByMarker]);
 
+  // Back, ← or a drag from the full-screen page lands at the middle snap,
+  // which used to cover the pin (it was centred above the peek). While the
+  // page still hides the map, pan the pin into the strip left above the
+  // sheet, keeping the zoom, as Google Maps does on the way back from a place.
+  const midPadding = useMemo(
+    () =>
+      focusPadding({
+        windowH: windowHeight,
+        mapH: screenH ?? windowHeight,
+        top: topH ?? insets.top,
+        sheetH: pageMidHeight(windowHeight),
+      }),
+    [windowHeight, screenH, topH, insets.top],
+  );
+  const { panTo } = camera;
+  // Changes only with the selection, when the sheet renders anyway.
+  const handleCollapse = useCallback(() => {
+    if (focusCoord) panTo(focusCoord, midPadding);
+  }, [focusCoord, midPadding, panTo]);
+
   // Handlers passed to memoized children are stabilized so the memo holds.
   // Tapping a marker opens the detail sheet at the 16% peek (see useMapSelection).
   // Returns whether it selected: the map then keeps the ring it drew from the
@@ -469,7 +497,10 @@ export default function MapScreen() {
     (m: DiscoveryMode) => {
       // A transition (0585): the pill strip shows the pick on its own first,
       // then the map, list and pins render the new mode.
-      startTransition(() => setDiscoveryMode(m));
+      startTransition(() => {
+        setDiscoveryMode(m);
+        setFrameRequest((n) => n + 1);
+      });
     },
     [setDiscoveryMode],
   );
@@ -552,6 +583,8 @@ export default function MapScreen() {
         // Clearing Hvor goes back to your position when the phone may share
         // it (review 2026-12-19, Map #7); without permission it stays put.
         void locate(flyOnPosition());
+      } else {
+        setFrameRequest((n) => n + 1);
       }
       setFilters(next);
     },
@@ -601,6 +634,8 @@ export default function MapScreen() {
         center={initialCenter}
         onReady={handleMapReady}
         initialFocus={initialFocus}
+        searchActive={filters.query.length > 0}
+        frameRequest={frameRequest}
       />
       {/* A soft fade behind the status bar, as Google Maps has, so the clock
           and icons read over streets, labels and pins (0598). */}
@@ -860,6 +895,7 @@ export default function MapScreen() {
           ref={detailRef}
           position={detailPosition}
           onPageChange={handlePageChange}
+          onCollapse={handleCollapse}
           stack={selection.sheetStack}
           openIndex={selection.openIndex}
           openNonce={selection.openNonce}
