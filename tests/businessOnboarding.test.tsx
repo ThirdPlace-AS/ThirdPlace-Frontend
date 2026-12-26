@@ -355,6 +355,39 @@ describe("business onboarding (0638)", () => {
     expect(screen.getByText("Se bedriften på kartet")).toBeTruthy();
   });
 
+  // Walk 2026-12-26: Nettside took «osloka» and the contact address anything.
+  it("a filled-in contact field must be a web or e-mail address", () => {
+    render(<BusinessOnboarding />, { wrapper });
+    type("Ditt navn", "Kari Eier");
+    type("Fødselsdag", "01011990");
+    type("E-postadresse", "kari@bedrift.test");
+    next();
+    fillInMyself();
+    type("Bedriftsnavn", "Sjekk Kafé");
+    fireEvent.press(screen.getByText("Kafé"));
+    next();
+    pickArea("Grünerløkka");
+    next();
+    type("Nettside", "osloka");
+    type("Kontakt-e-post", "hei@");
+    type("Meny-URL", "https://sjekk.no/meny");
+    next();
+    expect(screen.getByText("Kontakt og sosialt")).toBeTruthy();
+    // On the field (and the first one again by the button).
+    expect(
+      screen.getAllByText("Skriv en gyldig nettadresse, som bedrift.no.")
+        .length,
+    ).toBeGreaterThan(0);
+    expect(
+      screen.getByText("Skriv en gyldig e-postadresse, som hei@bedrift.no."),
+    ).toBeTruthy();
+    expect(screen.queryByText(/som bedrift\.no\/meny/)).toBeNull();
+    type("Nettside", "www.sjekk.no");
+    type("Kontakt-e-post", "hei@sjekk.no");
+    next();
+    expect(screen.getByText("Hva vil dere oppnå?")).toBeTruthy();
+  });
+
   // B-54: the same screen opened with other params starts that flow fresh.
   it("new params start their own flow at its first step", () => {
     const view = render(<BusinessOnboarding />, { wrapper });

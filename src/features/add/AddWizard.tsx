@@ -162,6 +162,10 @@ export function AddWizard() {
         : undefined;
   const [seeded, setSeeded] = useState<string | undefined>(undefined);
   const [editing, setEditing] = useState(false);
+  // Opened straight on a flow from another page (`?kind=`: Arbeidsflate,
+  // Bli Skaper, Kalender, Innleveringer): its first step's back returns to
+  // that page, not to a menu the person never saw (walk 2026-12-26).
+  const [fromShortcut, setFromShortcut] = useState(false);
   // What the draft started as (a kind just picked, or the experience being
   // edited): the first step's back asks before dropping anything typed
   // since (review 2026-11-18 E-06/IJ11).
@@ -181,16 +185,19 @@ export function AddWizard() {
       setDraft(start);
       setBaseline(start);
       setEditing(false);
+      setFromShortcut(true);
     } else if (!req.edit && req.link) {
       const start: AddDraft = { ...EMPTY_DRAFT, kind: "experience" };
       setDraft({ ...start, summary: req.link });
       setBaseline(start);
       setEditing(false);
+      setFromShortcut(false);
     } else if (source) {
       const start = editOf(source);
       setDraft(start);
       setBaseline(start);
       setEditing(true);
+      setFromShortcut(false);
     } else return;
     goToStep(0);
     setSubmitted(false);
@@ -230,19 +237,22 @@ export function AddWizard() {
     setEditing(false);
     setCreated({});
     setFromReview(false);
+    setFromShortcut(false);
   };
 
   const clear = () => {
     setDraft(EMPTY_DRAFT);
     setEditing(false);
     setFromReview(false);
+    setFromShortcut(false);
   };
   // Back from the first step: a new draft returns to "Hva vil du legge til?";
-  // an edit came from Kalender's «Rediger», so it goes back there (0582).
+  // an edit came from Kalender's «Rediger», so it goes back there (0582),
+  // and a flow opened from another page goes back to that page.
   const leaveFirstStep = () => {
-    const wasEditing = editing;
+    const goBack = editing || fromShortcut;
     clear();
-    if (wasEditing) goBackOr("/map");
+    if (goBack) goBackOr("/map");
   };
   const toReview = () => {
     setFromReview(false);
@@ -284,6 +294,7 @@ export function AddWizard() {
         setStepIndex(0);
         setSubmitted(false);
         setEditing(false);
+        setFromShortcut(false);
         setCreated({});
       };
     }, [submitted]),
@@ -311,6 +322,7 @@ export function AddWizard() {
           goToStep(firstOpenStep(d));
           setEditing(false);
           setFromReview(false);
+          setFromShortcut(false);
         }}
         onPick={(kind) => {
           setDraft({ ...EMPTY_DRAFT, kind });
@@ -318,6 +330,7 @@ export function AddWizard() {
           goToStep(0);
           setEditing(false);
           setFromReview(false);
+          setFromShortcut(false);
         }}
       />
     );

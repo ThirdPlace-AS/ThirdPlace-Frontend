@@ -89,6 +89,32 @@ const PLACE_POOL: readonly PoolReview[] = [
   [3, "Litt bråkete da vi var der, ellers fint."],
   [5, "Alltid en god opplevelse å komme hit."],
   [4, "Bra sted å møte noen for første gang."],
+  [5, "Et sted jeg tar med alle som kommer på besøk."],
+  [4, "Fin atmosfære, særlig på kvelden."],
+  [5, "Har blitt et fast stopp for meg i uka."],
+  [4, "Litt bortgjemt, men verdt å lete etter."],
+  [5, "Møtte en gammel venn her helt tilfeldig. Kommer tilbake."],
+  [3, "Greit nok, men det var mer folk enn jeg likte."],
+  [4, "Rolig på formiddagen, mer liv utover dagen."],
+  [5, "Lett å bli sittende lenge her."],
+  [4, "Fint for en kort pause midt i dagen."],
+  [5, "Folk her er åpne og lette å snakke med."],
+  [4, "Godt sted å starte en kveld med venner."],
+  [5, "Føles som et lite fristed."],
+  [3, "Helt ok, men jeg savnet litt mer stemning."],
+  [4, "Fint sted, og greit å komme til med sykkel."],
+  [5, "Varmt og inkluderende. Akkurat det jeg trengte."],
+  [4, "Liker at det er så avslappet her."],
+  [5, "Vi var en stor gjeng, og det gikk helt fint."],
+  [4, "Trivelig, selv om det var litt trangt da vi kom."],
+  [5, "Kommer hit hver gang jeg er i området."],
+  [4, "Fin plass å sitte og se på folk."],
+  [5, "Et sted med sjel. Anbefales."],
+  [3, "Ok for en kort stund, men jeg ble ikke lenge."],
+  [4, "Hyggelig, og lett å finne en plass å sitte."],
+  [5, "Perfekt for en rolig ettermiddag."],
+  [4, "Gikk innom på en tilfeldighet og ble positivt overrasket."],
+  [5, "Har tatt med familien flere ganger nå."],
 ];
 
 const EXPERIENCE_POOL: readonly PoolReview[] = [
@@ -106,7 +132,35 @@ const EXPERIENCE_POOL: readonly PoolReview[] = [
   [3, "Hyggelig nok, men ikke helt det jeg ventet."],
   [5, "Følte meg velkommen fra første minutt."],
   [4, "Trivelig, og lett å komme i prat med folk."],
+  [5, "Lærte mye og hadde det gøy samtidig."],
+  [4, "Fin gjeng, og verten hadde god oversikt."],
+  [5, "Hadde aldri gjort dette før, men følte meg trygg hele tiden."],
+  [4, "Godt opplegg. Skulle gjerne vært litt lenger."],
+  [5, "Kom med en venn, dro hjem med flere."],
+  [3, "Greit, men det ble mye venting underveis."],
+  [4, "Avslappet stemning og lett å henge med."],
+  [5, "Verten var engasjert og fikk alle med."],
+  [4, "Hyggelig, selv om vi var færre enn jeg trodde."],
+  [5, "Blir med igjen neste gang, uten tvil."],
+  [4, "Fint for deg som vil bli kjent med nye folk."],
+  [5, "Et av høydepunktene i måneden min."],
+  [3, "Ok opplevelse, men litt for lite struktur for meg."],
+  [4, "God balanse mellom å gjøre noe og å prate."],
+  [5, "Varm og inkluderende gruppe. Anbefales."],
+  [4, "Litt nervøs i starten, men det gikk fort over."],
+  [5, "Gikk derfra med et stort smil."],
+  [4, "Godt planlagt, og alle fikk komme til orde."],
+  [5, "Akkurat det jeg trengte etter en lang uke."],
+  [3, "Fint nok, men ikke helt mitt tempo."],
+  [4, "Hyggelig, og godt forklart fra start."],
+  [5, "Kom hjem med nye venner og gode minner."],
+  [4, "Trivelig. Tar med meg en venn neste gang."],
+  [5, "Imponert over hvor godt alt var lagt til rette."],
+  [4, "Lett å komme inn i gruppen, selv alene."],
+  [5, "Ga meg lyst til å prøve mer av dette."],
 ];
+
+const POOL_STRIDE = 11;
 
 const POOL_NAMES = [
   "Ingrid S.",
@@ -158,10 +212,13 @@ function varyReviews<T extends { rating: number }>(
 ): T[] {
   const change = reviewCountChange(id);
   if (change < 0) return list.slice(0, 1);
+  // A stride, not the next texts in a row: neighbouring items took
+  // overlapping runs of the same pool (each pool 40 texts, a stride that
+  // shares no factor with 40; leftover 1109).
   const start = seedHash(`${id}:pool`) % pool.length;
   const added: T[] = [];
   for (let i = 0; i < change; i += 1) {
-    const [rating, text] = pool[(start + i) % pool.length]!;
+    const [rating, text] = pool[(start + i * POOL_STRIDE) % pool.length]!;
     added.push(
       extra({
         author: POOL_NAMES[(seedHash(id) + i * 7) % POOL_NAMES.length]!,

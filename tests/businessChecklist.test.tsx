@@ -43,16 +43,22 @@ afterEach(() => {
 });
 
 describe("businessSteps", () => {
-  it("verification waits, the first experience leads to Legg til", () => {
+  it("verification waits, the first experience opens the Opplevelse flow", () => {
     const steps = businessSteps({
       businessId: "b1",
       verified: false,
       hasExperience: false,
     });
-    expect(steps.map((s) => [s.key, s.done, s.status, s.href])).toEqual([
-      ["verify", false, "Venter", "/workspace/verification/b1"],
-      ["experience", false, undefined, "/add"],
+    expect(steps.map((s) => [s.key, s.done, s.status])).toEqual([
+      ["verify", false, "Venter"],
+      ["experience", false, undefined],
     ]);
+    expect(steps[0]!.href).toBe("/workspace/verification/b1");
+    // Walk 2026-12-26: «/add» alone opened the Sted/Opplevelse/Gruppe menu.
+    expect(steps[1]!.href).toEqual({
+      pathname: "/add",
+      params: { kind: "experience", at: expect.any(String) },
+    });
     const done = businessSteps({
       businessId: "b1",
       verified: true,
@@ -90,7 +96,10 @@ describe("Arbeidsflate", () => {
     fireEvent.press(screen.getByLabelText("Verifiser bedriften: venter"));
     expect(mockPush).toHaveBeenLastCalledWith("/workspace/verification/b1");
     fireEvent.press(screen.getByLabelText("Legg til en opplevelse: gjenstår"));
-    expect(mockPush).toHaveBeenLastCalledWith("/add");
+    expect(mockPush).toHaveBeenLastCalledWith({
+      pathname: "/add",
+      params: { kind: "experience", at: expect.any(String) },
+    });
   });
 
   it("Lokasjoner shows the same waiting state", () => {

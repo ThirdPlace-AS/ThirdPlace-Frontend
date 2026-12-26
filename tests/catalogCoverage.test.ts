@@ -116,6 +116,24 @@ describe("review counts vary", () => {
       for (const r of reviewsForPlace(p.id))
         expect(names.has(r.author)).toBe(false);
   });
+
+  // Leftover of 1109: a 14-text pool read in runs made neighbours share
+  // the same reviews. No item repeats a text, and no text is everywhere.
+  it("spreads the pool texts", () => {
+    const lists = [
+      ...catPlaces.map((p) => reviewsForPlace(p.id).map((r) => r.text)),
+      ...catExperiences.map((e) =>
+        reviewsForExperience(e.id).map((r) => r.text),
+      ),
+    ];
+    const uses = new Map<string, number>();
+    for (const texts of lists) {
+      expect(new Set(texts).size).toBe(texts.length);
+      for (const t of texts) uses.set(t, (uses.get(t) ?? 0) + 1);
+    }
+    const most = Math.max(...uses.values());
+    expect(most / lists.length).toBeLessThan(0.08);
+  });
 });
 
 describe("catalogue items carry full data", () => {
