@@ -29,6 +29,8 @@ export type SegmentedProps = {
   onChange: (index: number) => void;
   /** Accessible name for the group. */
   label?: string;
+  /** Can't be changed now: the whole control fades, no press. */
+  disabled?: boolean;
 };
 
 export const Segmented = memo(function Segmented({
@@ -36,6 +38,7 @@ export const Segmented = memo(function Segmented({
   index,
   onChange,
   label,
+  disabled = false,
 }: SegmentedProps) {
   const reduced = useReducedMotion();
   const lift = useElevation().e1;
@@ -99,11 +102,14 @@ export const Segmented = memo(function Segmented({
           <Pressable
             key={o}
             accessibilityRole="radio"
-            accessibilityState={{ checked: on }}
+            accessibilityState={{ checked: on, disabled }}
+            disabled={disabled}
             accessibilityLabel={o.replace(/\n/g, " ")}
             onPress={() => onChange(i)}
-            // The sliding thumb is the press answer; ours adds the focus ring.
-            feedback="none"
+            // The sliding thumb answers a press on release; while held an
+            // unpicked option dims, so the press shows (state audit
+            // 2026-12-26). The picked one stays still.
+            feedback={on ? "none" : "dim"}
             // A real 48 dp row (a style: NativeWind's height steps use a
             // 14 px rem).
             style={{ minHeight: touchTarget }}

@@ -98,6 +98,8 @@ export type InputProps = {
   onSubmitEditing?: () => void;
   returnKeyType?: TextInputProps["returnKeyType"];
   editableOverride?: boolean;
+  /** Shown but not editable now: muted fill and text, read as dimmed. */
+  disabled?: boolean;
   inputRef?: Ref<TextInputInstance>;
   /** Something inside the field at its right edge (e.g. «Vis»). */
   trailing?: ReactNode;
@@ -161,6 +163,7 @@ export function Input({
   onSubmitEditing,
   returnKeyType,
   editableOverride,
+  disabled = false,
   inputRef,
   trailing,
   trailingWidth = 72,
@@ -181,11 +184,19 @@ export function Input({
   const doneBar = needsDoneBar(keyboard);
   const [focused, setFocused] = useState(false);
   const editable =
-    typeof onChangeText === "function" && editableOverride !== false;
+    typeof onChangeText === "function" &&
+    editableOverride !== false &&
+    !disabled;
   // Border colour per state: base/input. The 2 px emphasis border is
   // compensated in padding so the text never shifts on focus/error.
-  const emphasized = !!error || focused;
-  const state = error ? "error" : focused ? "focused" : "idle";
+  const emphasized = !disabled && (!!error || focused);
+  const state = disabled
+    ? "disabled"
+    : error
+      ? "error"
+      : focused
+        ? "focused"
+        : "idle";
   const bw = emphasized ? 2 : 1;
   // A password field shows its own «Vis» / «Skjul», as Lag kontoen din
   // does, unless the screen draws its own (HIG review PHONE-18).

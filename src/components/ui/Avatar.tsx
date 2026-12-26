@@ -1,6 +1,7 @@
 // Avatar (docs/design/DESIGN_SYSTEM.md §4) — photo or initials in a circle,
 // token sizes only. `name` gives the accessible label and the initials fallback.
 import { Image, type ImageProps } from "expo-image";
+import { useState } from "react";
 
 import { imagePreview, smallImage } from "@/fixtures/images";
 import { View } from "react-native";
@@ -44,6 +45,10 @@ export function Avatar({
   decorative?: boolean;
 }) {
   const px = avatarPx[size];
+  // A photo that fails falls back to the initials or glyph (state audit
+  // 2026-12-26: a failed load left an empty circle); a new source tries again.
+  const [failedSource, setFailedSource] = useState<unknown>(null);
+  const showPhoto = !!source && failedSource !== source;
   const a11y = decorative
     ? {
         accessible: false,
@@ -56,7 +61,7 @@ export function Avatar({
       };
   return (
     <View {...a11y} className={avatarClass} style={{ width: px, height: px }}>
-      {source ? (
+      {showPhoto ? (
         <Image
           // Avatars are small: the ≤256 px portrait file, blurred preview first.
           source={smallImage(source)}
@@ -69,6 +74,7 @@ export function Avatar({
           contentPosition="top"
           transition={150}
           style={{ width: px, height: px }}
+          onError={() => setFailedSource(source)}
         />
       ) : icon ? (
         <Icon name={icon} size={avatarIcon[size]} tone="ink" />

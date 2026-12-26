@@ -30,6 +30,10 @@ export type ToastInput = {
   title: string;
   body?: string;
   icon?: keyof typeof Ionicons.glyphMap;
+  /** What kind of news (state audit 2026-12-26: every toast looked the
+   *  same): «success» a green disc with a tick, «error» a red one with an
+   *  alert, «info» (default) the neutral bell. `icon` still wins. */
+  tone?: "info" | "success" | "error";
   /** One action on the right (PDF p27 draws "Meld på" / "Bli med"), e.g.
    * "Angre" after removing something. The toast then stays 10 s, or until it
    * is closed while a screen reader is on (toastDuration). */
@@ -83,7 +87,13 @@ export function dismissToast() {
   toast.dismiss(id);
 }
 
-function ToastCard({
+const TONE = {
+  info: { disc: "bg-onInk/10", icon: "notifications-outline" },
+  success: { disc: "bg-success", icon: "checkmark" },
+  error: { disc: "bg-danger", icon: "alert" },
+} as const;
+
+export function ToastCard({
   toast: t,
   onClose,
 }: {
@@ -106,16 +116,20 @@ function ToastCard({
     >
       <Pressable
         accessibilityRole="alert"
-        accessibilityLabel={t.body ? `${t.title}. ${t.body}` : t.title}
+        accessibilityLabel={`${t.tone === "error" ? "Feil: " : ""}${
+          t.body ? `${t.title}. ${t.body}` : t.title
+        }`}
         accessibilityHint="Trykk for å lukke"
         onPress={onClose}
         press="card"
         className="flex-1"
         contentClassName="flex-row items-center gap-3 px-3 py-3"
       >
-        <View className="h-9 w-9 items-center justify-center rounded-full bg-onInk/10">
+        <View
+          className={`h-9 w-9 items-center justify-center rounded-full ${TONE[t.tone ?? "info"].disc}`}
+        >
           <Icon
-            name={t.icon ?? "notifications-outline"}
+            name={t.icon ?? TONE[t.tone ?? "info"].icon}
             size="md"
             tone="onInk"
           />

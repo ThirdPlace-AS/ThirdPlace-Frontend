@@ -66,7 +66,9 @@ export function SearchBar({
   const textScale = useInAppTextScale();
   const [focused, setFocused] = useState(false);
   const ring = focusRing && focused;
-  const hasText = !!value && value.length > 0 && !!onChangeText;
+  // No «Tøm» on a field that can't be changed (state audit 2026-12-26).
+  const hasText =
+    !!value && value.length > 0 && !!onChangeText && editable !== false;
   const inputRef = useRef<TextInputInstance>(null);
   useEffect(() => {
     if (focusAfterMs === undefined) return;

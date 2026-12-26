@@ -18,6 +18,9 @@ export const inputVariants = cva("w-full rounded-sm bg-surface text-ink", {
       idle: "border-edge",
       focused: "border-ink",
       error: "border-dangerText",
+      // Can't be changed right now (state audit 2026-12-26): a muted fill
+      // and text, so it does not look like a field waiting for input.
+      disabled: "border-edge bg-surfaceMuted text-muted",
     },
   },
   defaultVariants: { state: "idle" },
