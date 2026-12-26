@@ -55,10 +55,17 @@ describe("Tilgjengelighet", () => {
         true,
       );
     }
+    // «Vibrasjon» starts on; turning it off is the change (HIG DS-13, 0857).
+    fireEvent(
+      screen.getByRole("switch", { name: "Vibrasjon" }),
+      "valueChange",
+      false,
+    );
     expect(getA11yPrefs()).toEqual({
       largerText: true,
       reduceMotion: true,
       wheelchairOnly: true,
+      vibration: false,
     });
     expect(screen.queryByText("Høy kontrast")).toBeNull();
     expect(screen.queryByText("Skjermleser-optimalisert")).toBeNull();

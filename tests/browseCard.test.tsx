@@ -191,7 +191,7 @@ describe("browse card", () => {
     card(bedrift, true);
     expect(iconNames()).toContain("bookmark");
     expect(
-      screen.getByRole("button", { name: "Fjern fra lagret" }),
-    ).toBeTruthy();
+      screen.getByRole("button", { name: "Lagre" }).props.accessibilityState,
+    ).toMatchObject({ selected: true });
   });
 });

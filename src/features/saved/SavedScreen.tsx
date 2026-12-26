@@ -1,14 +1,22 @@
-import { Image } from "expo-image";
 import { router, type Href } from "expo-router";
 import { useMemo, useState } from "react";
-import { View } from "react-native";
-import Animated, {
-  FadeIn,
-  FadeOut,
-  LinearTransition,
-} from "react-native-reanimated";
+import {
+  type ImageSourcePropType,
+  useWindowDimensions,
+  View,
+} from "react-native";
+import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 
-import { HeartToggle, ListRow, Screen, Chip } from "@/components/ui";
+import {
+  Chip,
+  HeartToggle,
+  Icon,
+  ListRow,
+  LoadingImage,
+  Pressable,
+  Screen,
+  Text,
+} from "@/components/ui";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { gutterPx, motion } from "@/theme";
 import { RouteHeader } from "@/components/RouteHeader";
@@ -26,7 +34,7 @@ import {
   placeRating,
 } from "@/fixtures";
 import { experienceTypeLabel } from "@/components/map/services/itemType";
-import { coverForPlace, libThumb } from "@/fixtures/images";
+import { coverForPlace, libImage } from "@/fixtures/images";
 import { Illustration } from "@/components/illustrations/Illustration";
 import { formatRating } from "@/lib/format";
 import { whenLabel } from "@/lib/whenLabel";
@@ -35,11 +43,14 @@ import { whenLabel } from "@/lib/whenLabel";
 // className on an animated component); the values the classes
 // "gap-2 px-gutter pb-12 flex-grow" resolve to (true px since 0427).
 const LIST_CONTENT = {
-  gap: 8,
+  gap: 20,
   paddingHorizontal: gutterPx,
   paddingBottom: 48,
   flexGrow: 1,
 };
+
+const GAP = 12;
+const COLUMNS = { gap: GAP };
 
 type Kind = "place" | "experience" | "business";
 type Row = {
@@ -48,6 +59,8 @@ type Row = {
   title: string;
   meta: string;
   placeId?: string;
+  /** The tile's photo: the experience's own, else its place's cover. */
+  photo?: ImageSourcePropType;
   // Phase 19: every saved thing opens a page, and "Vis på kartet" focuses a
   // pin (a saved business shows its place).
   href: Href;
@@ -70,6 +83,13 @@ export default function SavedScreen() {
   const { savedIds, toggle } = useMapSaved();
   const { isGuest } = useGuestMode();
   const reduced = useReducedMotion();
+  // Half the row each, gap taken out, so a last odd tile is as wide as the
+  // others (a 50 % share ignores the gap).
+  const { width } = useWindowDimensions();
+  const tile = useMemo(
+    () => ({ width: (width - gutterPx * 2 - GAP) / 2 }),
+    [width],
+  );
   const savedExperienceCount = savedIds.filter((k) =>
     k.startsWith("experience:"),
   ).length;
@@ -126,6 +146,7 @@ export default function SavedScreen() {
                   title: e.title,
                   meta: `${experienceTypeLabel(e)} · ${whenLabel(e)}`,
                   placeId: e.placeId,
+                  photo: e.photos[0],
                   href: `/experience/${e.id}` as Href,
                   mapKey: key,
                 },
@@ -165,9 +186,12 @@ export default function SavedScreen() {
       <Animated.FlatList
         data={visible}
         keyExtractor={(r) => r.key}
-        itemLayoutAnimation={
-          reduced ? undefined : LinearTransition.duration(motion.duration.base)
-        }
+        // Two photo tiles a row (user 2026-12-18, 0864: as Airbnb's
+        // Ønskelister and Instagram's Lagret). Reanimated's layout
+        // transition works on one column only, so the tiles left close up
+        // without it.
+        numColumns={2}
+        columnWrapperStyle={COLUMNS}
         contentContainerStyle={LIST_CONTENT}
         ListHeaderComponent={
           <View className="gap-3 pb-2">
@@ -217,10 +241,13 @@ export default function SavedScreen() {
         ListFooterComponent={null}
         renderItem={({ item }) => {
           const place = item.placeId ? placeById(item.placeId) : undefined;
+          const photo =
+            item.photo ?? (place ? libImage(coverForPlace(place)) : undefined);
           return (
             // The animated wrapper carries no className (dropped on a cold
-            // start, CLAUDE.md); the row inside keeps its own.
+            // start, CLAUDE.md); the tile inside keeps its own.
             <Animated.View
+              style={tile}
               entering={
                 reduced || item.key !== restoredKey
                   ? undefined
@@ -238,6 +265,7 @@ export default function SavedScreen() {
                     label: "Fjern fra Lagret",
                     icon: "bookmark-outline",
                     afterClose: true,
+                    destructive: true,
                     onPress: () => unsave(item.key, item.title),
                   },
                   {
@@ -263,36 +291,64 @@ export default function SavedScreen() {
                 ]}
               >
                 {(openMenu) => (
-                  <ListRow
-                    variant="card"
-                    title={item.title}
-                    subtitle={item.meta}
-                    onLongPress={openMenu}
-                    // Everything opens its page (a business opens its place).
-                    onPress={() => router.push(item.href)}
-                    leading={
-                      place ? (
-                        <Image
-                          source={libThumb(coverForPlace(place))}
-                          contentFit="cover"
-                          style={{ height: 48, width: 48, borderRadius: 8 }}
-                          accessible={false}
-                        />
-                      ) : (
-                        <View className="h-12 w-12 rounded-sm bg-surfaceMuted" />
-                      )
-                    }
-                    trailing={
+                  <View>
+                    <Pressable
+                      accessibilityRole="link"
+                      accessibilityLabel={`${item.title}, ${item.meta}`}
+                      onLongPress={openMenu}
+                      // Everything opens its page (a business its place).
+                      onPress={() => router.push(item.href)}
+                      pressedScale={0.98}
+                      contentClassName="gap-2"
+                    >
+                      <View
+                        className="overflow-hidden rounded-md bg-surfaceMuted"
+                        style={{ aspectRatio: 1 }}
+                      >
+                        {photo ? (
+                          <LoadingImage
+                            source={photo}
+                            contentFit="cover"
+                            transition={150}
+                            accessible={false}
+                            style={{ flex: 1 }}
+                          />
+                        ) : (
+                          <View className="flex-1 items-center justify-center">
+                            <Icon
+                              name="bookmark-outline"
+                              size="xl"
+                              tone="muted"
+                            />
+                          </View>
+                        )}
+                      </View>
+                      <View>
+                        <Text
+                          variant="label"
+                          weight="semibold"
+                          numberOfLines={2}
+                        >
+                          {item.title}
+                        </Text>
+                        <Text variant="caption" tone="muted" numberOfLines={1}>
+                          {item.meta}
+                        </Text>
+                      </View>
+                    </Pressable>
+                    {/* A sibling over the photo, not a button inside the
+                        tile's link. */}
+                    <View className="absolute right-2 top-2">
                       <HeartToggle
                         kind="bookmark"
                         selected
-                        variant="ghost"
+                        variant="media"
                         size="sm"
                         label={`Fjern ${item.title} fra lagret`}
                         onToggle={() => unsave(item.key, item.title)}
                       />
-                    }
-                  />
+                    </View>
+                  </View>
                 )}
               </ContextMenu>
             </Animated.View>

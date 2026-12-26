@@ -18,15 +18,18 @@ import { Text } from "./Text";
 
 export type { IconButtonVariant };
 
-export type IconButtonSize = "sm" | "md" | "lg" | "xl";
+export type IconButtonSize = "xs" | "sm" | "md" | "lg" | "xl";
 
 const SIZE_PX: Record<IconButtonSize, number> = {
+  // The network logos on a profile cover (user 2026-12-19: «smaller»).
+  xs: 28,
   sm: 36,
   md: 40,
   lg: 48,
   xl: 56,
 };
-const GLYPH: Record<IconButtonSize, "md" | "lg"> = {
+const GLYPH: Record<IconButtonSize, "sm" | "md" | "lg"> = {
+  xs: "sm",
   sm: "md",
   md: "lg",
   lg: "lg",
@@ -50,6 +53,11 @@ export type IconButtonProps = {
   /** Required: what the button does, in Norwegian ("Tilbake", "Varsler"). */
   label: string;
   onPress?: () => void;
+  /** A hold (after `delayLongPress` ms) and its release, for buttons that
+   *  repeat while held (the time steppers; HIG review CREATE-12, 0850). */
+  onLongPress?: () => void;
+  onPressOut?: () => void;
+  delayLongPress?: number;
   variant?: IconButtonVariant;
   size?: IconButtonSize;
   /** Override glyph tone (e.g. ember for an active state). */
@@ -63,6 +71,10 @@ export type IconButtonProps = {
    *  place of the glyph, announced as busy. The button stays pressable. */
   busy?: boolean;
   disabled?: boolean;
+  /** Fade to 40 % when disabled (default). Off where the resting look
+   *  already says "not yet" and must stay readable (the chat's Send, HIG
+   *  review PHONE-21). */
+  dimWhenDisabled?: boolean;
   /** Layout-only classes (position/margins), not colours. */
   className?: string;
   testID?: string;
@@ -72,6 +84,9 @@ export function IconButton({
   icon,
   label,
   onPress,
+  onLongPress,
+  onPressOut,
+  delayLongPress,
   variant = "ghost",
   size = "md",
   tone,
@@ -80,6 +95,7 @@ export function IconButton({
   pop,
   busy,
   disabled,
+  dimWhenDisabled,
   className,
   testID,
 }: IconButtonProps) {
@@ -102,7 +118,11 @@ export function IconButton({
       accessibilityLabel={count !== null ? `${label}, ${count} uleste` : label}
       accessibilityState={state}
       onPress={onPress}
+      onLongPress={onLongPress}
+      onPressOut={onPressOut ? () => onPressOut() : undefined}
+      delayLongPress={delayLongPress}
       disabled={disabled}
+      dimWhenDisabled={dimWhenDisabled}
       hitSlop={slop}
       pressedScale={0.92}
       className={className}

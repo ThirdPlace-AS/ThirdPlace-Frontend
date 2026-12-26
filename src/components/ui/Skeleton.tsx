@@ -95,11 +95,13 @@ export function SkeletonRow() {
 export function SkeletonList({
   count = 3,
   variant = "row",
-  label = "Laster",
+  label,
 }: {
   count?: number;
   variant?: "row" | "card" | "mediaCard";
-  label?: string;
+  /** What is loading («Laster steder»), never a bare «Laster» (HIG review
+   *  DS-19, 0857). */
+  label: string;
 }) {
   return (
     <View

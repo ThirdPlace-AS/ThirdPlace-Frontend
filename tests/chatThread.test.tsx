@@ -13,6 +13,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import ChatThreadScreen from "../app/chat/[id]/index";
 import { messagesForChat } from "@/fixtures";
+import { chatDraft, resetChatDrafts } from "@/lib/chatDrafts";
 import {
   markChatRead,
   resetChatReads,
@@ -44,6 +45,7 @@ function wrapper({ children }: { children: React.ReactNode }) {
 beforeEach(() => {
   resetThreads();
   resetChatReads();
+  resetChatDrafts();
 });
 
 describe("thread store", () => {
@@ -117,5 +119,23 @@ describe("thread screen", () => {
     } finally {
       pan.mockRestore();
     }
+  });
+
+  // HIG review CREATE-04 (0846): leaving the thread used to drop what was
+  // typed; it now waits in the box, and goes once it is sent.
+  it("keeps an unsent message for the next visit", async () => {
+    const first = render(<ChatThreadScreen />, { wrapper });
+    await act(async () => {});
+    fireEvent.changeText(screen.getByLabelText("Melding"), "Halvskrevet");
+    first.unmount();
+    render(<ChatThreadScreen />, { wrapper });
+    await act(async () => {});
+    expect(screen.getByLabelText("Melding").props.defaultValue).toBe(
+      "Halvskrevet",
+    );
+    expect(screen.getByLabelText("Send")).toBeEnabled();
+    fireEvent.press(screen.getByLabelText("Send"));
+    expect(screen.getByText("Halvskrevet")).toBeTruthy();
+    expect(chatDraft("c1")).toBe("");
   });
 });

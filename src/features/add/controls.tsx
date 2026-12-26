@@ -9,6 +9,7 @@ import {
   createContext,
   Fragment,
   useContext,
+  useId,
   useRef,
   useState,
   type ReactNode,
@@ -18,6 +19,9 @@ import { TextInput, View } from "react-native";
 import { foldText } from "@/components/map/services/mapSearch";
 import { InterestPicker } from "@/components/pickers/InterestPicker";
 import {
+  needsDoneBar,
+  KeyboardDoneBar,
+  LINK_SLOP,
   Button,
   CheckboxMark,
   ChipGroup,
@@ -247,6 +251,8 @@ export function CountStepper({
   max?: number;
 }) {
   const c = useThemeColors();
+  const doneBarId = useId();
+  const doneBar = needsDoneBar("number-pad");
   const n = value ? Number(value) : 0;
   const set = (v: number) =>
     onChange(String(Math.max(1, Math.min(max, Math.round(v)))));
@@ -254,7 +260,7 @@ export function CountStepper({
     <View className="gap-3">
       <View
         className={`flex-row items-center gap-3 rounded-md border bg-surface px-3 py-3 ${
-          error ? "border-danger" : "border-line"
+          error ? "border-danger" : "border-edge"
         }`}
       >
         <IconButton
@@ -271,6 +277,7 @@ export function CountStepper({
             value={value}
             onChangeText={(t) => onChange(t.replace(/\D/g, "").slice(0, 4))}
             keyboardType="number-pad"
+            inputAccessoryViewID={doneBar ? doneBarId : undefined}
             placeholder="–"
             placeholderTextColor={c.muted}
             maxLength={4}
@@ -280,6 +287,7 @@ export function CountStepper({
           <Text variant="caption" tone="muted">
             {unit}
           </Text>
+          {doneBar ? <KeyboardDoneBar nativeID={doneBarId} /> : null}
         </View>
         <IconButton
           icon="add"
@@ -306,9 +314,11 @@ export function CountStepper({
               accessibilityLabel={`${p} ${unit}`}
               accessibilityState={{ selected: on }}
               onPress={() => set(p)}
+              // About 36 tall: 6 above and below make 48 (HIG review, 0836).
+              hitSlop={{ top: 6, bottom: 6 }}
               pressedScale={0.96}
               contentClassName={`items-center rounded-full border py-2 ${
-                on ? "border-ink bg-ink" : "border-line bg-surface"
+                on ? "border-ink bg-ink" : "border-edge bg-surface"
               }`}
             >
               <Text
@@ -392,8 +402,8 @@ export function LevelMeter({
 
 /**
  * The programme as a numbered timeline: a dot per step on a line, the
- * step's field beside it, a cross to take it out, and a last dot to add
- * one more.
+ * step's field beside it, a cross to take it out, arrows to move it (HIG
+ * review CREATE-10, as the photos move), and a last dot to add one more.
  */
 export function StepTimeline({
   steps,
@@ -401,6 +411,7 @@ export function StepTimeline({
   max,
   renderField,
   onRemove,
+  onMove,
 }: {
   steps: readonly string[];
   onChange: (steps: string[]) => void;
@@ -408,6 +419,8 @@ export function StepTimeline({
   renderField: (i: number) => ReactNode;
   /** Removes step i (and anything kept beside it); else the title only. */
   onRemove?: (i: number) => void;
+  /** Moves step `from` to `to` (and anything kept beside it). */
+  onMove?: (from: number, to: number) => void;
 }) {
   const canAdd = steps.length < max;
   return (
@@ -428,16 +441,36 @@ export function StepTimeline({
             <View className="flex-1 flex-row items-start gap-1 pb-4">
               <View className="flex-1">{renderField(i)}</View>
               {steps.length > 1 ? (
-                <IconButton
-                  icon="close"
-                  label={`Fjern steg ${i + 1}`}
-                  size="sm"
-                  onPress={() =>
-                    onRemove
-                      ? onRemove(i)
-                      : onChange(steps.filter((__, j) => j !== i))
-                  }
-                />
+                <View className="items-center">
+                  <IconButton
+                    icon="close"
+                    label={`Fjern steg ${i + 1}`}
+                    size="sm"
+                    onPress={() =>
+                      onRemove
+                        ? onRemove(i)
+                        : onChange(steps.filter((__, j) => j !== i))
+                    }
+                  />
+                  {onMove ? (
+                    <>
+                      <IconButton
+                        icon="arrow-up"
+                        label={`Flytt steg ${i + 1} opp`}
+                        size="sm"
+                        disabled={i === 0}
+                        onPress={() => onMove(i, i - 1)}
+                      />
+                      <IconButton
+                        icon="arrow-down"
+                        label={`Flytt steg ${i + 1} ned`}
+                        size="sm"
+                        disabled={i === steps.length - 1}
+                        onPress={() => onMove(i, i + 1)}
+                      />
+                    </>
+                  ) : null}
+                </View>
               ) : null}
             </View>
           </View>
@@ -541,7 +574,7 @@ export function OwnTags({
                 accessibilityState={{ disabled: tidy.length < 2 || taken }}
                 disabled={tidy.length < 2 || taken}
                 onPress={add}
-                hitSlop={{ top: 10, bottom: 10, left: 6, right: 6 }}
+                hitSlop={LINK_SLOP}
                 contentClassName="px-2 py-2"
               >
                 <Text

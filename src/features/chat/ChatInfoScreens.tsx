@@ -14,6 +14,7 @@ import { SearchField } from "@/components/pickers/Pickers";
 import { showToast, showToastAfterSheet } from "@/components/Toast";
 import { useGuestGate } from "@/components/useGuestGate";
 import {
+  LINK_SLOP,
   Avatar,
   EmptyState,
   Icon,
@@ -36,6 +37,7 @@ import {
   experiences,
   groups,
   people,
+  personById,
   placeById,
   type MockChat,
   type MockPerson,
@@ -43,6 +45,7 @@ import {
 import { interestById } from "@/fixtures/catalog/interests";
 import { toggleMutedChat, useIsChatMuted } from "@/lib/mutedChats";
 import { libImage, smallImage } from "@/fixtures/images";
+import { copyLink } from "@/lib/clipboard";
 import { chatInviteSlug } from "@/lib/entityRoutes";
 import { leaveChat } from "@/lib/joinedChats";
 import {
@@ -53,6 +56,10 @@ import {
   type ProfilePhoto,
 } from "@/lib/myProfile";
 import { isCreatedChat } from "@/fixtures/created";
+import {
+  openPersonPeek,
+  PEEK_ACTION_LABEL,
+} from "@/features/people/profilePeek";
 import { whenLabel } from "@/lib/whenLabel";
 
 const ROLES = ["Vert · Admin", "Deltar", "Venn", "Kun i chatten"];
@@ -182,7 +189,7 @@ export function ChatInfoScreen() {
           <Pressable
             accessibilityRole="button"
             onPress={() => router.push(`/chat/${chat.id}/members` as Href)}
-            hitSlop={8}
+            hitSlop={LINK_SLOP}
           >
             <Text variant="label" weight="semibold" className="underline">
               {`Se alle (${chat.members ?? members.length})`}
@@ -247,8 +254,19 @@ export function ChatInfoScreen() {
             contentClassName="items-center gap-1 rounded-md border border-line bg-surface py-3"
             pressedScale={0.99}
           >
-            <Icon name={a.icon} size="md" tone="ink" />
-            <Text variant="caption" weight="medium" className="text-center">
+            {/* Forlat is the one that takes something away: red (HIG
+                review PAGES-04, 0849); it still asks first. */}
+            <Icon
+              name={a.icon}
+              size="md"
+              tone={a.label === "Forlat" ? "danger" : "ink"}
+            />
+            <Text
+              variant="caption"
+              weight="medium"
+              tone={a.label === "Forlat" ? "danger" : undefined}
+              className="text-center"
+            >
               {a.label}
             </Text>
           </UIPressable>
@@ -335,8 +353,8 @@ export function ChatInviteScreen() {
           </Text>
           <UIPressable
             accessibilityRole="button"
-            hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
-            onPress={() => showToast(confirmToast.linkCopied)}
+            hitSlop={LINK_SLOP}
+            onPress={() => void copyLink(`thirdplace.app/join/${slug}`)}
             className="self-start"
           >
             <Text variant="caption" weight="semibold" tone="ember">
@@ -383,12 +401,23 @@ export function ChatInviteScreen() {
   );
 }
 
+// A member opens their page (HIG review CREATE-22); «me» is your own page
+// as others see it.
 function MemberRow({ person, role }: Member) {
   return (
     <ListRow
       variant="card"
       title={person.name}
       subtitle={role}
+      onPress={() => router.push(`/people/${person.id}` as Href)}
+      // Hold to peek at the profile (2026-12-19); ListRow gives the tick.
+      // You (and anyone without a page) have no peek.
+      onLongPress={
+        personById(person.id)
+          ? () => openPersonPeek(person.id, { haptic: false })
+          : undefined
+      }
+      longPressLabel={PEEK_ACTION_LABEL}
       leading={
         <Avatar
           name={person.name}

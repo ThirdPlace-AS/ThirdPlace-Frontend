@@ -6,9 +6,12 @@ import {
   ScrollView,
   View,
 } from "react-native";
-import { Text } from "@/components/ui";
+import { ICON_TARGET, Text } from "@/components/ui";
 
 const WEEKDAYS = ["M", "T", "O", "T", "F", "L", "S"]; // Norwegian, Monday-first
+// Each day is a 44 × 44 target around its 32 px circle (HIG review, 0836:
+// the circle alone was the target).
+const DAY_ROW = { height: 44 } as const;
 const MONTHS = [
   "januar",
   "februar",
@@ -150,7 +153,9 @@ export function Calendar({
             <View className="flex-row flex-wrap">
               {monthCells(year, month).map((c) => {
                 if (c.day === null)
-                  return <View key={c.key} className="h-9 w-[14.28%]" />;
+                  return (
+                    <View key={c.key} className="w-[14.28%]" style={DAY_ROW} />
+                  );
                 const date = c.date!;
                 const past = date < today;
                 const isStart = date === start;
@@ -159,7 +164,11 @@ export function Calendar({
                   start !== null && end !== null && date > start && date < end;
                 const endpoint = isStart || isEnd;
                 return (
-                  <View key={c.key} className="h-9 w-[14.28%] items-center">
+                  <View
+                    key={c.key}
+                    className="w-[14.28%] items-center"
+                    style={DAY_ROW}
+                  >
                     <Pressable
                       accessibilityRole="button"
                       accessibilityState={{
@@ -168,18 +177,24 @@ export function Calendar({
                       }}
                       disabled={past}
                       onPress={() => press(date)}
-                      className={`h-9 w-9 items-center justify-center rounded-full ${
-                        endpoint ? "bg-ink" : inRange ? "bg-surfaceMuted" : ""
-                      }`}
+                      style={ICON_TARGET}
                     >
-                      <Text
-                        variant="label"
-                        weight={endpoint ? "semibold" : "regular"}
-                        tone={endpoint ? "onInk" : past ? "muted" : "ink"}
-                        className={past ? "line-through opacity-50" : undefined}
+                      <View
+                        className={`h-9 w-9 items-center justify-center rounded-full ${
+                          endpoint ? "bg-ink" : inRange ? "bg-surfaceMuted" : ""
+                        }`}
                       >
-                        {c.day}
-                      </Text>
+                        <Text
+                          variant="label"
+                          weight={endpoint ? "semibold" : "regular"}
+                          tone={endpoint ? "onInk" : past ? "muted" : "ink"}
+                          className={
+                            past ? "line-through opacity-50" : undefined
+                          }
+                        >
+                          {c.day}
+                        </Text>
+                      </View>
                     </Pressable>
                   </View>
                 );

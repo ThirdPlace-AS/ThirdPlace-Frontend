@@ -585,12 +585,6 @@ export const BrowseCard = memo(function BrowseCard({
               </View>
             ) : null}
           </View>
-          {item.reason ? (
-            // For deg: why it is listed early (D3).
-            <Text variant="caption" weight="semibold" numberOfLines={1}>
-              {item.reason}
-            </Text>
-          ) : null}
           {line ? (
             <Text variant="caption" tone="muted" numberOfLines={1}>
               {line}

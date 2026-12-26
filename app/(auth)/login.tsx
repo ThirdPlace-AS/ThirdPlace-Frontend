@@ -1,14 +1,16 @@
 import { Link } from "expo-router";
-import { useState } from "react";
-import { Pressable, ScrollView, useWindowDimensions, View } from "react-native";
+import { useRef, useState } from "react";
+import { ScrollView, TextInput, useWindowDimensions, View } from "react-native";
 
 import {
+  BACK_ICON,
   Button,
+  IconButton,
   Input,
   KeyboardAvoider,
-  LINK_SLOP,
   Screen,
   Text,
+  TextLink,
 } from "@/components/ui";
 import { SocialAuthButtons } from "@/components/auth/SocialAuthButtons";
 import { LogoLockup } from "@/components/Logo";
@@ -16,7 +18,9 @@ import { ScreenHeader } from "@/components/ScreenHeader";
 import { restoreParkedAccount } from "@/lib/newAccount";
 import { setSignupEmail } from "@/lib/signupProgress";
 import { startSession } from "@/lib/startSession";
-import { useBackToSignInSpot } from "@/lib/useBackToSignInSpot";
+import { leaveSignIn, useBackToSignInSpot } from "@/lib/useBackToSignInSpot";
+
+const END = { alignSelf: "flex-end" } as const;
 
 // Sign-in. BLOCKED_CONTRACT_GAP: no auth backend; signing in leaves guest mode.
 export default function Login() {
@@ -33,6 +37,9 @@ export default function Login() {
   useBackToSignInSpot();
   // Back where sign-in was asked for, else the map (founder 2026-11-19 Q1).
   const signIn = startSession;
+  // Return on the e-mail goes to the password, return there signs in (HIG
+  // review CREATE-01, 0838).
+  const passwordRef = useRef<TextInput>(null);
   const emailError =
     tried && !email.trim() ? "Skriv inn e-postadressen din." : undefined;
   const passwordError =
@@ -61,8 +68,20 @@ export default function Login() {
           // The first tap on a button lands while the keyboard is open.
           keyboardShouldPersistTaps="handled"
         >
-          <View className="items-center">
-            <LogoLockup height={short ? 24 : 28} />
+          {/* A visible way out on every entry: iOS has no system back
+              (HIG review NAV-01, 0834). */}
+          <View className="flex-row items-center">
+            <View className="w-11">
+              <IconButton
+                icon={BACK_ICON}
+                label="Tilbake"
+                onPress={leaveSignIn}
+              />
+            </View>
+            <View className="flex-1 items-center">
+              <LogoLockup height={short ? 24 : 28} />
+            </View>
+            <View className="w-11" />
           </View>
           <ScreenHeader
             title="Velkommen tilbake"
@@ -76,6 +95,8 @@ export default function Login() {
               value={email}
               onChangeText={setEmail}
               error={emailError}
+              returnKeyType="next"
+              onSubmitEditing={() => passwordRef.current?.focus()}
             />
             <Input
               label="Passord"
@@ -84,19 +105,20 @@ export default function Login() {
               value={password}
               onChangeText={setPassword}
               error={passwordError}
+              inputRef={passwordRef}
+              returnKeyType="go"
+              onSubmitEditing={submit}
             />
             <Link href="/forgot-password" asChild>
-              <Pressable
-                accessibilityRole="link"
-                hitSlop={LINK_SLOP}
-                className="self-end"
-              >
+              <TextLink style={END}>
                 <Text variant="label" weight="semibold" tone="ember">
                   Glemt passord?
                 </Text>
-              </Pressable>
+              </TextLink>
             </Link>
-            <Button label="Logg inn" variant="ink" onPress={submit} />
+            {/* The brand's main button, as «Opprett konto» on Lag kontoen
+                din (HIG review PHONE-18). */}
+            <Button label="Logg inn" variant="ember" onPress={submit} />
             <SocialAuthButtons verb="Logg inn med" onContinue={signIn} />
           </View>
           <View className="flex-row flex-wrap items-center justify-center">
@@ -104,11 +126,11 @@ export default function Login() {
               Har du ikke konto?{" "}
             </Text>
             <Link href="/register" asChild>
-              <Pressable accessibilityRole="link" hitSlop={LINK_SLOP}>
+              <TextLink>
                 <Text variant="caption" weight="semibold" tone="ember">
                   Registrer deg
                 </Text>
-              </Pressable>
+              </TextLink>
             </Link>
           </View>
         </ScrollView>

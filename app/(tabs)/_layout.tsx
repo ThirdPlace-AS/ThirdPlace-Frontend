@@ -12,6 +12,7 @@ import { openAccountSheet } from "@/components/AccountSwitcher";
 import { markHintSeen } from "@/lib/hints";
 import { TabFade } from "@/components/TabFade";
 import { usePageCovers, useSearchCovers } from "@/lib/pageCover";
+import { ProfileTabIcon } from "@/components/ProfileTabIcon";
 import { media, palette, useThemeColors } from "@/theme";
 import { SchemeScope } from "@/theme/ThemeRoot";
 import { fontFamilyFor } from "@/theme/fonts";
@@ -32,6 +33,8 @@ function icon(idle: IconName, active: IconName) {
   Comp.displayName = `TabIcon(${idle})`;
   return Comp;
 }
+
+const TAB_CENTRE = { justifyContent: "center" } as const;
 
 // The tab bar is always visible. It used to collapse as the map browse sheet
 // reached full extent; that is gone — the sheet tops out within the screen
@@ -109,11 +112,17 @@ export default function TabsLayout() {
         // 0590) the bar came back over the page when its keyboard closed,
         // Chat and Profil drawn on top of it (user 2026-11-28, 0595).
         tabBarHideOnKeyboard: onTop && !foreignKeyboard,
-        // Active tab icon + label in Airbnb pink #FF385C (founder 2026-11-06);
-        // the filled glyph marks the active tab too, so colour isn't alone.
-        tabBarActiveTintColor: colors.ember,
-        tabBarInactiveTintColor: colors.muted,
-        tabBarLabelStyle: { fontFamily: fontFamilyFor("medium") },
+        // Instagram's bar (user 2026-12-19, «The bottom navigation need
+        // updated», picked «Instagram style»): every icon in ink, the open
+        // tab's glyph filled and the others outlined, so the shape, not a
+        // colour, says which tab is open. Was Airbnb pink for the open tab
+        // and grey for the rest (founder 2026-11-06).
+        tabBarActiveTintColor: colors.ink,
+        tabBarInactiveTintColor: colors.ink,
+        // Icons only (user 2026-12-18, 0870), as Instagram's bar: each tab's
+        // title stays its screen-reader name. This also ends the labels that
+        // grew with Android's font size (0844).
+        tabBarShowLabel: false,
         // No grey press ripple on the tab icons (user 2026-11-26): the default
         // button draws Android's borderless ripple; a core Pressable without
         // it keeps the press, long press and accessibility props.
@@ -127,6 +136,11 @@ export default function TabsLayout() {
         }) => (
           <Pressable
             {...props}
+            // The navigator lays a tab out from its top, room left for the
+            // label under the icon; with the labels gone the icons sat high
+            // and uneven (user 2026-12-19, «The bottom navigation need
+            // realigning»). Centred, every icon shares the bar's middle line.
+            style={[props.style, TAB_CENTRE]}
             importantForAccessibility={
               covered ? "no-hide-descendants" : props.importantForAccessibility
             }
@@ -166,7 +180,7 @@ export default function TabsLayout() {
         options={{
           title: "Legg til",
           // TikTok's stacked button in our colours (founder 2026-11-08); the
-          // same look open or not, the label turns ember while open.
+          // same look open or not.
           // On Sveip's black bar it takes the dark theme's look (white face).
           tabBarIcon: () =>
             onSwipe ? (
@@ -214,7 +228,8 @@ export default function TabsLayout() {
         }}
         options={{
           title: "Profil",
-          tabBarIcon: icon("person-outline", "person"),
+          // Your own photo (user 2026-12-18, 0870); a guest's person glyph.
+          tabBarIcon: ProfileTabIcon,
         }}
       />
     </Tabs>

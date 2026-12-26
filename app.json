@@ -17,6 +17,7 @@
     },
     "android": {
       "package": "com.thirdplace.app",
+      "playStoreUrl": "https://play.google.com/store/apps/details?id=com.thirdplace.app",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundImage": "./assets/adaptive-icon-bg.png",
@@ -48,6 +49,15 @@
         }
       ],
       "@rnmapbox/maps",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "ThirdPlace bruker posisjonen din til å vise steder og opplevelser i nærheten.",
+          "locationAlwaysAndWhenInUsePermission": false,
+          "locationAlwaysPermission": false,
+          "motionUsagePermission": false
+        }
+      ],
       [
         "expo-calendar",
         {

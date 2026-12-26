@@ -1,5 +1,6 @@
 import { router, type Href } from "expo-router";
 import { useMemo, useState } from "react";
+import { Linking } from "react-native";
 
 import { showToast } from "@/components/Toast";
 import type { IconName } from "@/components/ui";
@@ -149,6 +150,12 @@ function reminderToast(
         title: "Varsler er slått av for ThirdPlace",
         body: "Slå dem på i telefonens innstillinger.",
         icon: "notifications-off-outline" as const,
+        // The way back is the phone's settings: one tap there (HIG review
+        // ACCOUNT-09, 0848).
+        action: {
+          label: "Åpne innstillinger",
+          onPress: () => void Linking.openSettings(),
+        },
       };
     default:
       return {

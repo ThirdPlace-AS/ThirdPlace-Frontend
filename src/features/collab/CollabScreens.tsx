@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 
 import {
+  LINK_SLOP,
   Badge,
   CheckboxMark,
   ChipGroup,
@@ -326,7 +327,7 @@ function CollabOfferScreenContent() {
         <Pressable
           accessibilityRole="button"
           onPress={() => setCounter(true)}
-          hitSlop={8}
+          hitSlop={LINK_SLOP}
         >
           <Text
             variant="label"

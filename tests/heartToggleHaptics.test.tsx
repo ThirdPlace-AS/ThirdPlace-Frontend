@@ -30,7 +30,7 @@ describe("save toggle", () => {
     fireEvent.press(screen.getByLabelText("Lagre"));
     ui.rerender(<HeartToggle selected onToggle={onToggle} kind="bookmark" />);
     expect(mockToggleOn).toHaveBeenCalledTimes(1);
-    fireEvent.press(screen.getByLabelText("Fjern fra lagret"));
+    fireEvent.press(screen.getByLabelText("Lagre"));
     ui.rerender(
       <HeartToggle selected={false} onToggle={onToggle} kind="bookmark" />,
     );

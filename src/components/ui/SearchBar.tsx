@@ -10,6 +10,8 @@ import { useThemeColors } from "@/theme";
 
 import { searchFieldClass, searchShellClass } from "./base/input";
 import { Icon } from "./Icon";
+import { ICON_SLOP } from "./Pressable";
+import { useInAppTextScale } from "./Text";
 
 export function SearchBar({
   placeholder = "Søk",
@@ -54,6 +56,7 @@ export function SearchBar({
   maxLength?: number;
 }) {
   const c = useThemeColors();
+  const textScale = useInAppTextScale();
   const [focused, setFocused] = useState(false);
   const ring = focusRing && focused;
   const hasText = !!value && value.length > 0 && !!onChangeText;
@@ -78,7 +81,8 @@ export function SearchBar({
         className={searchFieldClass}
         style={{
           fontFamily: fontFamilyFor("regular"),
-          fontSize: size === "sm" ? 15 : 16,
+          // Grows with «Større tekst» (HIG review DS-03, 0837).
+          fontSize: (size === "sm" ? 15 : 16) * textScale,
           paddingVertical: 10,
           // Android's own 4 dp text inset off, so the text starts one gap
           // after the leading icon, as on the map's search bar (0595).
@@ -108,7 +112,7 @@ export function SearchBar({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Tøm søk"
-          hitSlop={12}
+          hitSlop={ICON_SLOP}
           onPress={() => onChangeText?.("")}
         >
           <Icon name="close-circle" size="md" tone="muted" />

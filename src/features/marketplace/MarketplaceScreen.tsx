@@ -68,6 +68,7 @@ export default function MarketplaceScreen() {
         keyExtractor={(l) => l.id}
         contentContainerClassName={pageBody.list}
         keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
         ListHeaderComponent={
           <View className="gap-3 pb-1">
             <Text variant="caption" tone="muted">

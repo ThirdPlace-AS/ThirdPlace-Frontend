@@ -145,6 +145,7 @@ export default function GroupSwipeScreen() {
             </View>
             <Input
               label="Navn på økten"
+              clearable
               placeholder="F.eks. «Lørdagsplanlegging»"
               value={name}
               onChangeText={setName}

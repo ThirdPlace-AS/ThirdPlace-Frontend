@@ -5,17 +5,27 @@
 // controlled list. The place page shows a Meny section, the menu page all of
 // it.
 import { afterEach, describe, expect, it, jest } from "@jest/globals";
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import {
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import {
+  fromPrice,
   MenuSection,
   menuHref,
   menuItemLabel,
   offeringIndex,
 } from "@/components/place/MenuSection";
 import { PlacePage } from "@/components/place/PlacePage";
-import MenuScreen, { MENU_FOOTNOTE } from "@/features/place/MenuScreen";
+import MenuScreen, {
+  filterLabels,
+  filterSections,
+  MENU_FOOTNOTE,
+} from "@/features/place/MenuScreen";
 import { placeById, places } from "@/fixtures";
 import { LIBRARY } from "@/fixtures/images";
 import {
@@ -385,5 +395,105 @@ describe("menu thumbnails (0458)", () => {
       { currentTarget: null },
     );
     expect(screen.getByLabelText("Bilder fra menyen")).toBeTruthy();
+  });
+});
+
+// After Wolt, Uber Eats and Deliveroo (2026-12-19): the sections stick in a
+// row that scrolls to them, the venue's labels filter the items, and a
+// sized item says "fra …" in the short preview.
+describe("the menu page's section row and filter (0901)", () => {
+  // A venue whose first offering has several sections and labelled items.
+  const venue = menus.find((m) => {
+    const o = m.offerings[0];
+    return (
+      o &&
+      o.sections.length > 2 &&
+      filterLabels(o).length > 0 &&
+      placeById(m.placeId)
+    );
+  });
+  if (!venue) throw new Error("no venue with sections and labels");
+  const offering = venue.offerings[0]!;
+
+  it("lists every section in the row, the first lit, and a tap lights its own", () => {
+    mockParams = { id: venue.placeId };
+    render(<MenuScreen />, { wrapper });
+    const row = screen.getByLabelText("Deler av menyen");
+    const titles = offering.sections.map((s) => s.title);
+    for (const t of titles)
+      expect(within(row).getByRole("button", { name: t })).toBeTruthy();
+    const second = within(row).getByRole("button", { name: titles[1]! });
+    expect(
+      within(row).getByRole("button", { name: titles[0]! }).props
+        .accessibilityState?.selected,
+    ).toBe(true);
+    fireEvent.press(second);
+    expect(
+      within(row).getByRole("button", { name: titles[1]! }).props
+        .accessibilityState?.selected,
+    ).toBe(true);
+  });
+
+  it("offers only the labels its items carry, never the nut warning", () => {
+    const labels = filterLabels(offering);
+    expect(labels).not.toContain("Inneholder nøtter");
+    for (const l of labels)
+      expect(
+        offering.sections.some((s) =>
+          s.items.some((it) => it.labels?.includes(l)),
+        ),
+      ).toBe(true);
+    // In the labels' own order.
+    expect(labels).toEqual(MENU_LABELS.filter((l) => labels.includes(l)));
+  });
+
+  it("narrows the items to the picked labels, and back", () => {
+    mockParams = { id: venue.placeId };
+    render(<MenuScreen />, { wrapper });
+    const label = filterLabels(offering)[0]!;
+    const all = offering.sections.flatMap((s) => s.items);
+    const kept = all.filter((it) => it.labels?.includes(label));
+    const dropped = all.find((it) => !it.labels?.includes(label));
+    const box = screen.getByRole("checkbox", { name: label });
+    fireEvent.press(box);
+    expect(
+      screen.getByRole("checkbox", { name: label }).props.accessibilityState
+        ?.checked,
+    ).toBe(true);
+    for (const it of kept)
+      expect(
+        screen.getAllByLabelText(menuItemLabel(it)).length,
+      ).toBeGreaterThan(0);
+    if (dropped)
+      expect(screen.queryByLabelText(menuItemLabel(dropped))).toBeNull();
+    // Sections left with nothing drop out of the page and the row.
+    expect(
+      filterSections(offering, [label]).every((s) => s.items.length > 0),
+    ).toBe(true);
+    fireEvent.press(screen.getByRole("checkbox", { name: label }));
+    if (dropped)
+      expect(
+        screen.getAllByLabelText(menuItemLabel(dropped)).length,
+      ).toBeGreaterThan(0);
+  });
+
+  it("says so when no item carries every picked label", () => {
+    const none = filterSections(offering, [...MENU_LABELS]);
+    expect(none).toEqual([]);
+  });
+});
+
+describe("sized items (0901)", () => {
+  it("say fra and the lowest price where a price would stand", () => {
+    const two = sized("Latte", [
+      ["Liten", 52],
+      ["Stor", 58],
+    ]);
+    expect(fromPrice(two)).toBe(`fra ${formatMoney(two.variants![0]!.price)}`);
+    // One size keeps its own line; a priced item has its price.
+    expect(
+      fromPrice(sized("Smaksmeny", [["Ti små retter", 1095]])),
+    ).toBeUndefined();
+    expect(fromPrice(item("Bolle", 45))).toBeUndefined();
   });
 });

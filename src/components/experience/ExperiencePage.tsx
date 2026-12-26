@@ -18,6 +18,7 @@ import {
   useWindowDimensions,
   type ImageSourcePropType,
 } from "react-native";
+import { MomentsRow } from "@/components/stories/StoryRows";
 import {
   Gesture,
   GestureDetector,
@@ -37,7 +38,6 @@ import { sortReviews } from "@/components/reviews/reviewSort";
 import {
   Avatar,
   Icon,
-  LoadingImage,
   PhotoViewer,
   Text,
   Pressable as UIPressable,
@@ -50,6 +50,7 @@ import {
   useOriginRect,
   LINK_SLOP,
   LINK_TARGET,
+  useTitleWrap,
 } from "@/components/ui";
 import {
   PLACE_KIND_LABEL,
@@ -79,6 +80,8 @@ import {
   MeetingSection,
   ThingsToKnowSection,
 } from "./ExperienceSections";
+import { peekProps } from "@/features/people/profilePeek";
+import { ExperienceRailCard, RAIL_CARD_STEP } from "./ExperienceRailCard";
 import { JoinedCard } from "./JoinedCard";
 import { hostPerson, moreExperiences } from "./experienceMeta";
 
@@ -352,6 +355,7 @@ export function ExperiencePage({
                 />
               }
               title={`Vert: ${hostName}`}
+              peekId={preview ? undefined : host?.id}
               subtitle={
                 host?.area ? `Bor på ${host.area}` : "Arrangerer opplevelsen"
               }
@@ -448,6 +452,9 @@ export function ExperiencePage({
           come to rest (R3a, 0381, src/components/map/sheetStage.ts). */}
       {ready ? (
         <>
+          {preview ? null : (
+            <MomentsRow tag={{ kind: "experience", id: exp.id }} />
+          )}
           <View className="h-px bg-line" />
 
           <PreviewPart preview={preview} label="stegene" onEdit={edit("plan")}>
@@ -520,45 +527,27 @@ export function ExperiencePage({
               <RailScrollView
                 horizontal
                 showsHorizontalScrollIndicator={false}
-                snapToInterval={162}
+                snapToInterval={RAIL_CARD_STEP}
                 decelerationRate="fast"
                 // Plain style: the gap and fixed card width must hold on a
                 // cold start (className on the scroll content was dropped).
                 contentContainerStyle={{ gap: 12 }}
               >
-                {more.map(({ e, r }) => {
-                  return (
-                    <UIPressable
-                      key={e.id}
-                      accessibilityRole="button"
-                      accessibilityLabel={`${e.title}, ${e.category}`}
-                      onPress={() => onNavigate(`/experience/${e.id}` as Href)}
-                      // 150 wide, as in the Airbnb app's rail (0614).
-                      style={{ width: 150 }}
-                      contentClassName="gap-2"
-                      pressedScale={0.98}
-                    >
-                      <LoadingImage
-                        thumb
-                        source={e.photos[0]}
-                        contentFit="cover"
-                        transition={150}
-                        style={{ width: 150, height: 150, borderRadius: 14 }}
-                      />
-                      <Text variant="label" weight="semibold" numberOfLines={2}>
-                        {e.title}
-                      </Text>
-                      <Text variant="caption" tone="muted" numberOfLines={1}>
-                        {`${e.category} · ${e.duration}`}
-                      </Text>
-                      <Text variant="caption" tone="muted" numberOfLines={1}>
-                        {`${e.priceNok ? `${e.priceNok} kr` : "Gratis"}${
-                          r.count ? ` · ★ ${formatRating(r.score)}` : ""
-                        }`}
-                      </Text>
-                    </UIPressable>
-                  );
-                })}
+                {more.map(({ e, r }) => (
+                  <ExperienceRailCard
+                    key={e.id}
+                    title={e.title}
+                    photo={e.photos[0]}
+                    label={`${e.title}, ${e.category}`}
+                    lines={[
+                      `${e.category} · ${e.duration}`,
+                      `${e.priceNok ? `${e.priceNok} kr` : "Gratis"}${
+                        r.count ? ` · ★ ${formatRating(r.score)}` : ""
+                      }`,
+                    ]}
+                    onPress={() => onNavigate(`/experience/${e.id}` as Href)}
+                  />
+                ))}
               </RailScrollView>
             </View>
           ) : null}
@@ -574,6 +563,7 @@ export function ExperiencePage({
               accessibilityLabel={
                 preview ? `${hostName}, vert` : `${hostName}, vert. Se profilen`
               }
+              {...(preview ? {} : peekProps(host?.id))}
               onPress={
                 host && !preview
                   ? () => onNavigate(`/people/${host.id}` as Href)
@@ -673,6 +663,7 @@ export function ExperiencePage({
                   label: `Blokker ${hostName.split(" ")[0]}`,
                   icon: "ban-outline",
                   afterClose: true,
+                  destructive: true,
                   onPress: gate("blokkere", () => setSheet("block")),
                 },
               ]}
@@ -769,6 +760,12 @@ export function HeroGallery({
           accessible
           accessibilityRole="imagebutton"
           accessibilityLabel={`${title}, ${photos.length} ${photos.length === 1 ? "bilde" : "bilder"}. Åpne bildene`}
+          // Which photo shows (HIG review PAGES-10, 0841).
+          accessibilityValue={
+            photos.length > 1
+              ? { text: `bilde ${page + 1} av ${photos.length}` }
+              : undefined
+          }
           accessibilityActions={[{ name: "activate" }]}
           onAccessibilityAction={open}
           className="-mx-1 overflow-hidden bg-surfaceMuted"
@@ -804,6 +801,7 @@ export function InfoRow({
   lines = 1,
   onPress,
   action,
+  peekId,
 }: {
   icon?: IconName;
   leading?: React.ReactNode;
@@ -813,7 +811,10 @@ export function InfoRow({
   onPress?: () => void;
   /** A word in place of the chevron (the Add preview's «Endre»). */
   action?: string;
+  /** A person row: a long press peeks at their profile (profilePeek.ts). */
+  peekId?: string;
 }) {
+  const titleWrap = useTitleWrap();
   const body = (
     <>
       {/* The Airbnb app's fact rows (phone, 2026-11-29): a big icon, the
@@ -822,7 +823,8 @@ export function InfoRow({
         {leading ?? (icon ? <Icon name={icon} size="xl" tone="ink" /> : null)}
       </View>
       <View className="flex-1">
-        <Text variant="label" weight="medium" numberOfLines={1}>
+        {/* Two lines at larger text (HIG review PAGES-12). */}
+        <Text variant="label" weight="medium" {...titleWrap}>
           {title}
         </Text>
         {subtitle ? (
@@ -851,6 +853,7 @@ export function InfoRow({
       accessibilityRole="button"
       accessibilityLabel={action ? `${action}: ${spoken}` : spoken}
       onPress={onPress}
+      {...peekProps(peekId)}
       contentClassName="flex-row items-center gap-4 rounded-sm py-2"
       pressedScale={0.99}
     >

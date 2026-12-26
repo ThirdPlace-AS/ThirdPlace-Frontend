@@ -53,6 +53,20 @@ export const media = {
    *  black one on the night map (light icons). */
   statusFadeDay: ["rgba(255,255,255,0.85)", "rgba(255,255,255,0)"] as const,
   statusFadeNight: ["rgba(0,0,0,0.5)", "rgba(0,0,0,0)"] as const,
+  /** A profile cover's top, under the status bar and the page's white bar
+   *  (← @handle •••), so they read over a bright photo (design review
+   *  2026-12-19, 0885): dark through the bar, clear below it. */
+  coverTopFade: [
+    "rgba(0,0,0,0.6)",
+    "rgba(0,0,0,0.45)",
+    "rgba(0,0,0,0)",
+  ] as const,
+  /** Where coverTopFade's stops sit: dark down to the bar's foot (white
+   *  over a white photo still reaches 3 : 1 at 0.45), then clear. */
+  coverTopFadeAt: [0, 0.75, 1] as const,
+  /** A photo card's foot, so white text reads over any photo (Profil's
+   *  Neste plan, 2026-12-19): clear at the top, dark under the words. */
+  photoFoot: ["rgba(0,0,0,0)", "rgba(0,0,0,0.2)", "rgba(0,0,0,0.7)"] as const,
   /** Swipe card foot: the photo fades into `deck`, which then stays solid
    *  down behind the action row (the shadow is the card's, not a panel's). */
   gradientFoot: [
@@ -69,6 +83,21 @@ export const media = {
  *  0.78 at the user's word, 2026-11-21, so more of the photo shows). */
 const HEAD_BAND_KEEP = 0.78;
 
+/** The brightest the head band may be: white text on it stays at 4.5:1
+ *  (HIG review PHONE-06, 0839: the Sveip tabs read about 3:1 on a light
+ *  brown photo top). Darker photos keep their own colour. */
+const HEAD_BAND_MAX_LUMINANCE = 1.05 / 4.5 - 0.05;
+
+function channel(v: number) {
+  const s = v / 255;
+  return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+}
+
+/** WCAG relative luminance of an sRGB colour (0–255 channels). */
+export function luminanceOf(r: number, g: number, b: number) {
+  return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
+}
+
 /** Swipe card head band: solid in the shown photo's own colour, darkened,
  *  behind the status bar and the filter bar, then fading into the photo
  *  (user 2026-11-18). `tint` is the photo's top colour (#rrggbb); without one
@@ -79,11 +108,19 @@ export function headBandColors(
   const m = tint
     ? /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(tint)
     : null;
-  const [r, g, b] = m
+  let [r, g, b] = m
     ? [m[1], m[2], m[3]].map((h) =>
         Math.round(parseInt(h ?? "0", 16) * HEAD_BAND_KEEP),
       )
     : [14, 15, 18];
+  // Darken a bright band step by step until white reads on it.
+  let k = 1;
+  while (
+    luminanceOf((r ?? 0) * k, (g ?? 0) * k, (b ?? 0) * k) >
+    HEAD_BAND_MAX_LUMINANCE
+  )
+    k -= 0.02;
+  [r, g, b] = [r, g, b].map((v) => Math.round((v ?? 0) * k));
   const solid = `rgb(${r},${g},${b})`;
   return [solid, solid, `rgba(${r},${g},${b},0)`] as const;
 }

@@ -165,7 +165,9 @@ export function SwipeFilterBar({
                         ? "muted"
                         : "onMedia"
                   }
-                  className={!active && !onLight ? "opacity-70" : undefined}
+                  // Every tab is white over the photo; the pill marks
+                  // the open one (HIG review PHONE-06, 0839: the dimmed
+                  // tabs were about 3:1 on a light photo top).
                 >
                   {m.label}
                 </Text>

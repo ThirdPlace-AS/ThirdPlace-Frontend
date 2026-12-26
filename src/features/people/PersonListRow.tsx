@@ -9,6 +9,8 @@ import { Avatar, Pressable, Text } from "@/components/ui";
 import type { MockPerson } from "@/fixtures";
 import { libImage } from "@/fixtures/images";
 
+import { peekProps } from "./profilePeek";
+
 export function PersonListRow({
   person,
   line,
@@ -26,6 +28,8 @@ export function PersonListRow({
         accessibilityRole="button"
         accessibilityLabel={`${person.name}, ${line}`}
         onPress={onPress}
+        // Hold to peek at the profile (2026-12-19).
+        {...peekProps(person.id)}
         pressedScale={0.99}
         className="flex-1"
         contentClassName="flex-row items-center gap-3"

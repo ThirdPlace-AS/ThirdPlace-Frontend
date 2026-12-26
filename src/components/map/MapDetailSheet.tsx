@@ -37,6 +37,7 @@ import Animated, {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import {
+  useLargeText,
   FadeSwap,
   HeartToggle,
   BACK_ICON,
@@ -268,6 +269,10 @@ export const MapDetailSheet = memo(
     // the handle and ✕ showed above the floating join card. The page peek is
     // at least PAGE_PEEK_MIN dp, so the top of the gallery shows.
     const compact = winH < 700;
+    // The stacked action card at large text is taller (PlaceChatBar,
+    // ExperienceJoinBar): the page leaves room so it hides nothing (HIG
+    // review PHONE-02, 0837).
+    const large = useLargeText();
     const snapPoints = useMemo(
       () =>
         pageCapable
@@ -713,6 +718,9 @@ export const MapDetailSheet = memo(
                 <BottomSheetScrollView
                   ref={scrollRef}
                   contentContainerClassName={`gap-4 px-6 pt-4 ${footerId ? "pb-36" : "pb-16"}`}
+                  contentContainerStyle={
+                    footerId && large ? LARGE_CARD_ROOM : undefined
+                  }
                   keyboardShouldPersistTaps="handled"
                   onScrollEndDrag={keepScrollY}
                   onMomentumScrollEnd={keepScrollY}
@@ -754,6 +762,8 @@ const FIXED_CORNERS =
   Platform.OS === "android" && (Platform.Version as number) < 31;
 
 // Sheet background whose top corners square off on the way to the page snap.
+const LARGE_CARD_ROOM = { paddingBottom: 216 } as const;
+
 function PageBackground({ style, animatedIndex }: BottomSheetBackgroundProps) {
   const elev = useElevation();
   const c = useThemeColors();
@@ -835,7 +845,6 @@ function ShareSave({ info }: { info: PageInfo }) {
       <HeartToggle
         selected={saved}
         variant="ghost"
-        label={saved ? "Fjern fra lagret" : "Lagre"}
         onToggle={() => (isGuest ? setPromptOpen(true) : toggle(info.savedKey))}
       />
       <SignInPrompt

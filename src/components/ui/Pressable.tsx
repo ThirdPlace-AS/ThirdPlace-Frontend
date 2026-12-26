@@ -16,6 +16,7 @@ import { forwardRef, useMemo, useState, type ReactNode } from "react";
 import {
   Animated as RNAnimated,
   Pressable as RNPressable,
+  StyleSheet,
   View,
   type GestureResponderEvent,
   type PressableProps as RNPressableProps,
@@ -25,9 +26,12 @@ import {
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { notePressOrigin } from "@/lib/pressOrigin";
 
-import { duration, spring } from "@/theme";
+import { duration, spring, useThemeColors } from "@/theme";
 
-export type PressFeedback = "scale" | "none";
+/** How a press shows: "scale" (default), "dim" (text links: the label fades
+ *  to 60 %), "fill" (full-width rows: a quiet tint over the row; a scale of a
+ *  few pixels was hard to see, HIG review DS-18) or "none". */
+export type PressFeedback = "scale" | "dim" | "fill" | "none";
 
 // Touch slop for a text link (review 2026-11-18 #23, CMP-04): a caption
 // (about 16 px) or label (about 20 px) line grows to 48 dp or more.
@@ -35,6 +39,20 @@ export const LINK_SLOP = { top: 16, bottom: 16, left: 12, right: 12 } as const;
 /** An inline link's own 44 pt tall box (a style: NativeWind's height steps
  *  use a 14 px rem, and a className under Link asChild can be dropped). */
 export const LINK_TARGET = { minHeight: 44, justifyContent: "center" } as const;
+/** A bare glyph's touch slop (HIG review 0836): a 16 px icon reaches 44,
+ *  a 20 px one 48. Icon-only controls with a look of their own use
+ *  IconButton. */
+export const ICON_SLOP = 14;
+/** A glyph's own 44 × 44 box, for glyphs side by side (rating stars), where
+ *  a slop would overlap the next one. */
+export const ICON_TARGET = {
+  minWidth: 44,
+  minHeight: 44,
+  alignItems: "center",
+  justifyContent: "center",
+} as const;
+/** A row's own 44 pt height; safe on a flex-row (LINK_TARGET centres). */
+export const ROW_TARGET = { minHeight: 44 } as const;
 
 export type PressableProps = Omit<RNPressableProps, "children" | "style"> & {
   children?: ReactNode;
@@ -65,7 +83,9 @@ const INTERACTIVE_VARIANT = /(^|\s)(active|focus|hover):\S+/g;
 export function stripInteractive(cls?: string): string | undefined {
   if (!cls) return cls;
   const out = cls.replace(INTERACTIVE_VARIANT, " ").replace(/\s+/g, " ").trim();
-  if (__DEV__ && out !== cls.trim()) {
+  // Compare with the spaces collapsed too: an empty `${…}` in a template
+  // leaves a double space, and that alone is not a removed variant.
+  if (__DEV__ && out !== cls.replace(/\s+/g, " ").trim()) {
     console.warn(
       `Pressable: removed interactive variants from contentClassName ("${cls}") — they block presses.`,
     );
@@ -100,10 +120,20 @@ export const Pressable = forwardRef<View, PressableProps>(function Pressable(
   ref,
 ) {
   const reduced = useReducedMotion();
+  const c = useThemeColors();
   // 0 at rest, 1 while pressed; animated natively once it has started.
   const [pressed] = useState(() => new RNAnimated.Value(0));
+  // Fades (dim, fill, and every press under reduced motion) run on a timer.
+  const fades = reduced || feedback === "dim" || feedback === "fill";
   const animated = useMemo(() => {
-    if (feedback === "none") return null;
+    if (feedback === "none" || feedback === "fill") return null;
+    if (feedback === "dim")
+      return {
+        opacity: pressed.interpolate({
+          inputRange: [0, 1],
+          outputRange: [1, 0.6],
+        }),
+      };
     if (reduced)
       return {
         opacity: pressed.interpolate({
@@ -123,8 +153,23 @@ export const Pressable = forwardRef<View, PressableProps>(function Pressable(
     };
   }, [feedback, reduced, pressed, pressedScale]);
 
+  const tint = useMemo(
+    () =>
+      feedback === "fill"
+        ? {
+            backgroundColor: c.ink,
+            opacity: pressed.interpolate({
+              inputRange: [0, 1],
+              outputRange: [0, 0.06],
+            }),
+          }
+        : null,
+    [feedback, c.ink, pressed],
+  );
+  const moves = !!animated || !!tint;
+
   const to = (v: number) =>
-    (reduced
+    (fades
       ? RNAnimated.timing(pressed, {
           toValue: v,
           duration: duration.fast,
@@ -140,11 +185,11 @@ export const Pressable = forwardRef<View, PressableProps>(function Pressable(
   const handleIn = (e: GestureResponderEvent) => {
     // A Sheet or Overlay this press opens grows from here (0457).
     notePressOrigin(e.nativeEvent.pageX, e.nativeEvent.pageY);
-    if (animated) to(1);
+    if (moves) to(1);
     onPressIn?.(e);
   };
   const handleOut = (e: GestureResponderEvent) => {
-    if (animated) to(0);
+    if (moves) to(0);
     onPressOut?.(e);
   };
   // Always hand RN a handler, so a press without onPress (a busy Button)
@@ -178,7 +223,33 @@ export const Pressable = forwardRef<View, PressableProps>(function Pressable(
         >
           {children}
         </View>
+        {tint ? (
+          <RNAnimated.View
+            pointerEvents="none"
+            style={[StyleSheet.absoluteFill, tint]}
+          />
+        ) : null}
       </RNAnimated.View>
     </RNPressable>
+  );
+});
+
+/** A text link: its own 44 pt box, the link slop, and a dim while pressed
+ *  (the raw React Native Pressable showed nothing, HIG review DS-18). Works
+ *  under expo-router's `<Link asChild>`; layout goes in `style`, since a
+ *  className there was dropped (0743). */
+export const TextLink = forwardRef<View, PressableProps>(function TextLink(
+  { style, ...rest },
+  ref,
+) {
+  return (
+    <Pressable
+      ref={ref}
+      accessibilityRole="link"
+      hitSlop={LINK_SLOP}
+      feedback="dim"
+      style={[LINK_TARGET, style]}
+      {...rest}
+    />
   );
 });

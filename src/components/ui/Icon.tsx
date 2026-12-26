@@ -9,6 +9,7 @@ import type { ComponentProps } from "react";
 import { iconSize, useThemeColors, type IconSize } from "@/theme";
 
 import { glyphs, isGlyph, type GlyphName } from "./glyphs";
+import { useTextSize } from "./Text";
 
 export type IoniconName = ComponentProps<typeof Ionicons>["name"];
 export type IconName = IoniconName | GlyphName;
@@ -30,18 +31,41 @@ export type IconProps = {
   tone?: IconTone;
   /** Escape hatch for animated/interpolated colours only. */
   color?: string;
+  /** Grows with the text beside it (the phone's font size and «Større
+   *  tekst»), up to 1.5 times (HIG review DS-08, 0857). For icons that sit
+   *  with a label in a row, chip or button; map pins, tab icons, fixed
+   *  buttons and hero glyphs keep their size. */
+  followText?: boolean;
 };
 
-export function Icon({ name, size = "lg", tone = "ink", color }: IconProps) {
+/** How far an icon beside text grows with it. */
+export const ICON_TEXT_CAP = 1.5;
+
+export function Icon(props: IconProps) {
+  return props.followText ? (
+    <TextIcon {...props} />
+  ) : (
+    <Glyph {...props} px={iconSize[props.size ?? "lg"]} />
+  );
+}
+
+function TextIcon(props: IconProps) {
+  const grow = Math.min(Math.max(useTextSize(), 1), ICON_TEXT_CAP);
+  return (
+    <Glyph {...props} px={Math.round(iconSize[props.size ?? "lg"] * grow)} />
+  );
+}
+
+function Glyph({ name, tone = "ink", color, px }: IconProps & { px: number }) {
   const c = useThemeColors();
   if (isGlyph(name)) {
-    const Glyph = glyphs[name];
-    return <Glyph size={iconSize[size]} color={String(color ?? c[tone])} />;
+    const Svg = glyphs[name];
+    return <Svg size={px} color={String(color ?? c[tone])} />;
   }
   return (
     <Ionicons
       name={name}
-      size={iconSize[size]}
+      size={px}
       color={color ?? c[tone]}
       accessible={false}
       importantForAccessibility="no"

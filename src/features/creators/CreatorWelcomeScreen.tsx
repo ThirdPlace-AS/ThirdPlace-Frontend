@@ -2,6 +2,7 @@ import { router, type Href } from "expo-router";
 import { ScrollView, View } from "react-native";
 
 import {
+  LINK_SLOP,
   Icon,
   ListRow,
   Pressable,
@@ -91,7 +92,7 @@ export default function CreatorWelcomeScreen() {
           onPress={() => router.push("/marketplace" as Href)}
         />
         <Pressable
-          hitSlop={{ top: 6, bottom: 6, left: 8, right: 8 }}
+          hitSlop={LINK_SLOP}
           accessibilityRole="button"
           onPress={leave}
           className="items-center py-2"

@@ -18,7 +18,7 @@ import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { duration, easing } from "@/theme";
 
 import { Icon, type IconName } from "./Icon";
-import { Pressable } from "./Pressable";
+import { Pressable, ROW_TARGET } from "./Pressable";
 import { Text } from "./Text";
 
 const STANDARD = Easing.bezier(...easing.standard);
@@ -103,8 +103,10 @@ export function Accordion({
         contentClassName={`flex-row items-center gap-3 ${
           card ? "px-3 py-4" : "py-2"
         }`}
+        // A plain row was 40 (Filtre's Kategori; HIG review, 0836).
+        contentStyle={card ? undefined : ROW_TARGET}
       >
-        {icon ? <Icon name={icon} size="md" tone="ink" /> : null}
+        {icon ? <Icon name={icon} size="md" tone="ink" followText /> : null}
         <View className="flex-1 gap-1">
           <Text variant="body" weight="semibold">
             {title}

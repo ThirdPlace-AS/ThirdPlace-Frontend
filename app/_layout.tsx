@@ -14,6 +14,7 @@ import {
   SafeAreaProvider,
 } from "react-native-safe-area-context";
 
+import { PersonPeekHost } from "@/features/people/PersonPeek";
 import { ToastHost } from "@/components/Toast";
 import { KeyboardRoot } from "@/components/ui/KeyboardAvoider";
 import { PIN_GLYPH_FONT } from "@/components/ui/PinGlyph";
@@ -26,6 +27,7 @@ import { useA11yPrefs } from "@/lib/a11yPrefs";
 import { setCurrentRoute } from "@/lib/signInReturn";
 import { isSplashHandoff } from "@/lib/splashHandoff";
 import { preloadWelcomePhoto, welcomePhotoRoute } from "@/lib/welcomePhoto";
+import { media } from "@/theme/media";
 import {
   hydrateDeviceSettings,
   useDeviceSettingsReady,
@@ -82,6 +84,8 @@ export default function RootLayout() {
               {/* React Native Reusables' portal (popovers, menus, tooltips from
                 src/components/ui/base); above the app, under toasts. */}
               <PortalHost />
+              {/* Hold on a person to peek at their profile (2026-12-19). */}
+              <PersonPeekHost />
               <ToastHost />
               <MotionPreference />
               <RouteTracker />
@@ -147,11 +151,29 @@ function RootStack() {
           pages unpadded and, in dark, a grey film for about four frames
           (parity audit 2026-12-13 M4). */}
       <Stack.Screen name="onboarding-done" options={{ animation: "none" }} />
+      {/* The onboarding pages are steps inside one route, so the iOS edge
+          swipe would leave the whole flow and drop the answers (HIG review
+          NAV-03, 0834). Off here; the header ← and Android back step back
+          one page (useStepBack). */}
+      <Stack.Screen name="onboarding" options={{ gestureEnabled: false }} />
       {/* Varsler slides in from the right and back out to it, the way back
           goes (0590). */}
       <Stack.Screen
         name="notifications"
         options={{ animation: "ios_from_right" }}
+      />
+      {/* Stories (user 2026-12-18) play on black and fade in, as Instagram
+          opens them; the composer rises from the bottom like a camera. */}
+      <Stack.Screen
+        name="stories/[id]"
+        options={{
+          animation: "fade",
+          contentStyle: { backgroundColor: media.black },
+        }}
+      />
+      <Stack.Screen
+        name="stories/new"
+        options={{ animation: "slide_from_bottom" }}
       />
       {/* Account switcher link (PDF p27): a guest gets its lock here; signed in, it opens Profil's account sheet (0526). */}
       <Stack.Screen

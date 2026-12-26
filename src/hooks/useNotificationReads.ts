@@ -80,6 +80,17 @@ export function useNotificationReads() {
       notInterestedIds: add(store.getState().notInterestedIds, noticeIds),
     });
   }, []);
+  /** Angre after Slett or «Ikke interessert»: the notices come back. */
+  const restore = useCallback((noticeIds: readonly string[]) => {
+    const gone = new Set(noticeIds);
+    const { dismissedIds, notInterestedIds } = store.getState();
+    store.setState({
+      dismissedIds: new Set([...dismissedIds].filter((id) => !gone.has(id))),
+      notInterestedIds: new Set(
+        [...notInterestedIds].filter((id) => !gone.has(id)),
+      ),
+    });
+  }, []);
   return {
     items,
     readIds: ids,
@@ -88,5 +99,6 @@ export function useNotificationReads() {
     markAllRead,
     dismiss,
     notInterested,
+    restore,
   };
 }

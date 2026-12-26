@@ -2,7 +2,6 @@ import { router } from "expo-router";
 import { useState } from "react";
 import {
   Image,
-  Pressable,
   ScrollView,
   View,
   type ImageSourcePropType,
@@ -37,17 +36,22 @@ export function PayoutsScreen() {
           Sett opp hvordan du mottar penger fra opplevelser.
         </Text>
 
+        {/* HIG review ACCOUNT-20 (0847): «+ Legg til bankkonto» stood
+            greyed out with no reason. A plain card says what is there and
+            why nothing can be added; no rule or date is given, since the
+            payout contract sets none. */}
         <Section title="Utbetalingsmetode">
-          <Pressable
-            accessibilityRole="button"
-            accessibilityState={{ disabled: true }}
-            disabled
-            className="items-center rounded-md border border-dashed border-line py-4 opacity-50"
+          <View
+            accessible
+            className="gap-1 rounded-md border border-line bg-surface p-4"
           >
             <Text variant="label" weight="semibold">
-              + Legg til bankkonto
+              Ingen bankkonto lagt til
             </Text>
-          </Pressable>
+            <Text variant="caption" tone="muted">
+              Bankkonto kan ikke legges til ennå.
+            </Text>
+          </View>
         </Section>
         <Section title="Valuta">
           <View className="rounded-md border border-line bg-surface p-4">

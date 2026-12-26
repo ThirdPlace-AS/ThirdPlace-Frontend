@@ -25,6 +25,11 @@ const palette = {
     surfaceRaised: "#FFFFFF", // floating controls, sheets over content
     surfaceMuted: "#F7F7F7", // secondary buttons / subtle fills
     line: "#DDDDDD", // borders / dividers
+    // The edge that tells a control apart from the page: an idle text field,
+    // an unselected outline chip, an empty checkbox, the search pill, the off
+    // switch track. 3.4:1 on white, 3.2:1 on surfaceMuted (HIG review DS-02,
+    // 0839: `line` was 1.4:1). Hairline dividers keep `line`.
+    edge: "#8A8A8A",
     ink: "#222222", // primary text; ink primary button; selection
     onInk: "#FFFFFF",
     muted: "#6A6A6A", // secondary text / placeholders
@@ -44,7 +49,9 @@ const palette = {
     onMedia: "#FFFFFF", // content over photos/video (with a scrim), any scheme
     // Status colours as TEXT on surfaces (fills keep the base keys above).
     emberText: "#DA1249", // Airbnb's link pink
-    successText: "#008A05",
+    // #008A05 was 4.2:1 on surfaceMuted (HIG review DS-01, 0839); this is
+    // 5.6:1 on white and 5.2:1 on the muted grey.
+    successText: "#007A04",
     dangerText: "#C13515",
     warningText: "#B05008",
   },
@@ -54,6 +61,7 @@ const palette = {
     surfaceRaised: "#262626",
     surfaceMuted: "#2E2E2E",
     line: "#3A3A3A",
+    edge: "#7C7C7C", // 4.5:1 on the background, 3.3:1 on surfaceMuted
     ink: "#FFFFFF",
     onInk: "#222222",
     muted: "#B0B0B0",

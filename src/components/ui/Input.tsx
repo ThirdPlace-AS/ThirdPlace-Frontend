@@ -9,7 +9,9 @@ import { useThemeColors } from "@/theme";
 
 import { inputClass } from "./base/input";
 import { Icon } from "./Icon";
-import { Text } from "./Text";
+import { KeyboardDoneBar, needsDoneBar } from "./KeyboardDoneBar";
+import { ICON_TARGET, Pressable } from "./Pressable";
+import { Text, useInAppTextScale } from "./Text";
 
 /** What the field holds; it picks the keyboard and turns off the capital
  *  letter and autocorrect where they only get in the way (review 2026-11-18
@@ -94,7 +96,15 @@ export type InputProps = {
   trailing?: ReactNode;
   /** Room kept for `trailing` at the right of the text (default 72). */
   trailingWidth?: number;
+  /** A ✕ at the right edge while the field holds text, which empties it
+   *  (a long Navn no longer has to be deleted by hand; HIG review
+   *  CREATE-03). Single-line fields without `trailing` only. */
+  clearable?: boolean;
 };
+
+// Room for the built-in «Vis»/«Skjul» and for the ✕.
+const REVEAL_WIDTH = 72;
+const CLEAR_WIDTH = 48;
 
 export function Input({
   type = "text",
@@ -121,13 +131,19 @@ export function Input({
   inputRef,
   trailing,
   trailingWidth = 72,
+  clearable = false,
 }: InputProps) {
   const c = useThemeColors();
+  const textScale = useInAppTextScale();
   // Android TalkBack reads an edit field's hint (the placeholder) before
   // its content description, so the visible label is also linked as the
   // field's label (labelFor).
   const labelId = useId();
   const typed = TYPE_DEFAULTS[type];
+  const keyboard = keyboardType ?? typed.keyboardType;
+  // «Ferdig» over an iPhone number pad, which has no return key (0838).
+  const doneBarId = useId();
+  const doneBar = needsDoneBar(keyboard);
   const [focused, setFocused] = useState(false);
   const editable =
     typeof onChangeText === "function" && editableOverride !== false;
@@ -136,6 +152,49 @@ export function Input({
   const emphasized = !!error || focused;
   const state = error ? "error" : focused ? "focused" : "idle";
   const bw = emphasized ? 2 : 1;
+  // A password field shows its own «Vis» / «Skjul», as Lag kontoen din
+  // does, unless the screen draws its own (HIG review PHONE-18).
+  const [shown, setShown] = useState(false);
+  const reveal =
+    !trailing &&
+    !!secureTextEntry &&
+    (type === "password" || type === "newPassword");
+  const clear =
+    clearable && !trailing && !reveal && !multiline && editable && !!value;
+  const end = trailing ? (
+    trailing
+  ) : reveal ? (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={shown ? "Skjul passord" : "Vis passord"} // [F]
+      onPress={() => setShown((s) => !s)}
+      feedback="dim"
+      className="h-14 justify-center px-4"
+    >
+      <Text variant="label" weight="semibold">
+        {shown ? "Skjul" : "Vis"}
+        {/* [F] */}
+      </Text>
+    </Pressable>
+  ) : clear ? (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Tøm feltet"
+      onPress={() => onChangeText?.("")}
+      feedback="dim"
+      style={ICON_TARGET}
+      className="mr-1"
+    >
+      <Icon name="close-circle" size="md" tone="muted" />
+    </Pressable>
+  ) : null;
+  const endWidth = trailing
+    ? trailingWidth
+    : reveal
+      ? REVEAL_WIDTH
+      : clear
+        ? CLEAR_WIDTH
+        : 0;
   return (
     <View className="w-full gap-2">
       {label ? (
@@ -150,10 +209,12 @@ export function Input({
           style={[
             {
               fontFamily: fontFamilyFor("regular"),
-              fontSize: 16,
+              // Grows with «Større tekst» like the label above it (HIG
+              // review DS-03, 0837); the phone's size applies on top.
+              fontSize: 16 * textScale,
               borderWidth: bw,
               paddingHorizontal: 16 - (bw - 1),
-              paddingRight: trailing ? trailingWidth : 16 - (bw - 1),
+              paddingRight: end ? endWidth : 16 - (bw - 1),
               paddingVertical: (multiline ? 12 : 14) - (bw - 1),
             },
             // The design system's 56 px field; multiline grows from 96.
@@ -175,8 +236,9 @@ export function Input({
           returnKeyType={returnKeyType}
           submitBehavior={onSubmitEditing ? "submit" : undefined}
           editable={editable}
-          secureTextEntry={secureTextEntry}
-          keyboardType={keyboardType ?? typed.keyboardType}
+          secureTextEntry={secureTextEntry && !(reveal && shown)}
+          keyboardType={keyboard}
+          inputAccessoryViewID={doneBar ? doneBarId : undefined}
           autoComplete={autoComplete ?? typed.autoComplete}
           autoCapitalize={autoCapitalize ?? typed.autoCapitalize}
           autoCorrect={typed.autoCorrect}
@@ -189,11 +251,12 @@ export function Input({
           accessibilityHint={error ?? helper}
           accessibilityState={{ disabled: !editable }}
         />
-        {trailing ? (
+        {end ? (
           <View className="absolute bottom-0 right-0 top-0 justify-center">
-            {trailing}
+            {end}
           </View>
         ) : null}
+        {doneBar ? <KeyboardDoneBar nativeID={doneBarId} /> : null}
       </View>
       {error ? (
         <View
@@ -201,7 +264,12 @@ export function Input({
           accessibilityLiveRegion="polite"
         >
           {errorIcon ? (
-            <Icon name="alert-circle-outline" size="sm" tone="danger" />
+            <Icon
+              name="alert-circle-outline"
+              size="sm"
+              tone="danger"
+              followText
+            />
           ) : null}
           <Text variant="caption" tone="danger" className="flex-1">
             {error}
@@ -210,7 +278,7 @@ export function Input({
       ) : helper ? (
         <View className="flex-row items-center gap-2">
           {helperTone === "success" ? (
-            <Icon name="checkmark" size="sm" tone="success" />
+            <Icon name="checkmark" size="sm" tone="success" followText />
           ) : null}
           <Text variant="caption" tone={helperTone}>
             {helper}

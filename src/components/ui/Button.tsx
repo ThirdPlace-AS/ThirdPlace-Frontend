@@ -109,7 +109,7 @@ export function Button({
         }
         style={loading ? { opacity: 0 } : undefined}
       >
-        {icon ? <Icon name={icon} size="md" tone={fg} /> : null}
+        {icon ? <Icon name={icon} size="md" tone={fg} followText /> : null}
         <TextClassContext.Provider value={fg}>
           <Text variant={size === "sm" ? "label" : "body"} weight="medium">
             {label}

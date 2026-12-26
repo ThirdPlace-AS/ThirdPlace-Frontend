@@ -4,6 +4,15 @@
 import { describe, expect, it } from "@jest/globals";
 import fs from "fs";
 import path from "path";
+import ts from "typescript";
+
+import {
+  ICON_SLOP,
+  ICON_TARGET,
+  LINK_SLOP,
+  LINK_TARGET,
+  ROW_TARGET,
+} from "@/components/ui/Pressable";
 
 const ROOT = path.resolve(__dirname, "..");
 
@@ -343,6 +352,8 @@ describe("design-system guard", () => {
       "src/components/ui/HeartToggle.tsx": ["toggleOn"],
       // A long press opens a row's "Flere valg" menu.
       "src/components/ui/ListRow.tsx": ["longPress"],
+      // Holding on a person peeks at their profile (2026-12-19).
+      "src/features/people/profilePeek.ts": ["longPress"],
       // Each step of the Avstand and Varighet sliders (the price slider stays silent).
       "src/components/SteppedSlider.tsx": ["selection"],
       // Joined; published, created or sent in.
@@ -374,5 +385,80 @@ describe("design-system guard", () => {
     expect((deck.match(/haptics\.\w+/g) ?? []).length).toBe(
       (deck.match(/runOnJS\(haptics\.\w+\)/g) ?? []).length,
     );
+  });
+
+  // HIG review 0836 (44 pt): a caption link with hitSlop 8 was 32 pt, a
+  // bare 20 px glyph 36. A pressable whose only child is a Text or an Icon
+  // and that has no size of its own (no height, padding or style) takes its
+  // whole target from hitSlop, so that slop is a named constant sized for
+  // 44: LINK_SLOP for text, ICON_SLOP for a glyph. A control with a look of
+  // its own uses IconButton, Button or Chip, or sets a style (ICON_TARGET,
+  // LINK_TARGET, ROW_TARGET).
+  it("text links and bare glyphs reach 44 pt (LINK_SLOP / ICON_SLOP)", () => {
+    const smallest = { caption: 16, glyph: 16 };
+    expect(
+      smallest.caption + LINK_SLOP.top + LINK_SLOP.bottom,
+    ).toBeGreaterThanOrEqual(44);
+    expect(smallest.glyph + 2 * ICON_SLOP).toBeGreaterThanOrEqual(44);
+    expect(
+      Math.min(ICON_TARGET.minWidth, ICON_TARGET.minHeight),
+    ).toBeGreaterThanOrEqual(44);
+    expect(LINK_TARGET.minHeight).toBeGreaterThanOrEqual(44);
+    expect(ROW_TARGET.minHeight).toBeGreaterThanOrEqual(44);
+
+    const PRESS = /^(Pressable|UIPressable|RNPressable|TouchableOpacity)$/;
+    const SIZED = /\b(min-)?h-\d|\bp[ytb]?-\d|\bsize-\d/;
+    const hits: string[] = [];
+    for (const file of SOURCES.filter(
+      (f) => f.endsWith(".tsx") && !f.startsWith("app/_sandbox/"),
+    )) {
+      const src = fs.readFileSync(path.join(ROOT, file), "utf8");
+      const sf = ts.createSourceFile(
+        file,
+        src,
+        ts.ScriptTarget.Latest,
+        true,
+        ts.ScriptKind.TSX,
+      );
+      const visit = (node: ts.Node) => {
+        if (ts.isJsxElement(node)) {
+          const open = node.openingElement;
+          const kids = node.children.filter(
+            (c) => !(ts.isJsxText(c) && !c.text.trim()),
+          );
+          const only = kids.length === 1 ? kids[0] : undefined;
+          const childTag =
+            only && ts.isJsxElement(only)
+              ? only.openingElement.tagName.getText(sf)
+              : only && ts.isJsxSelfClosingElement(only)
+                ? only.tagName.getText(sf)
+                : "";
+          if (
+            PRESS.test(open.tagName.getText(sf)) &&
+            (childTag === "Text" || childTag === "Icon")
+          ) {
+            const attr = (name: string) =>
+              open.attributes.properties.find(
+                (p): p is ts.JsxAttribute =>
+                  ts.isJsxAttribute(p) && p.name.getText(sf) === name,
+              );
+            const classes = ["className", "contentClassName"]
+              .map((n) => attr(n)?.initializer?.getText(sf) ?? "")
+              .join(" ");
+            const sized =
+              !!attr("style") || !!attr("contentStyle") || SIZED.test(classes);
+            const slop = attr("hitSlop")?.initializer?.getText(sf) ?? "";
+            if (!sized && !/^\{(LINK_SLOP|ICON_SLOP)\}$/.test(slop)) {
+              const line =
+                sf.getLineAndCharacterOfPosition(open.getStart(sf)).line + 1;
+              hits.push(`${file}:${line}  hitSlop=${slop || "none"}`);
+            }
+          }
+        }
+        ts.forEachChild(node, visit);
+      };
+      visit(sf);
+    }
+    expect(hits).toEqual([]);
   });
 });

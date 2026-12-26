@@ -38,7 +38,12 @@ jest.mock("expo-notifications", () => ({
   SchedulableTriggerInputTypes: { DATE: "date" },
 }));
 
-import { cancelReminders, reminderTimes, setReminders } from "@/lib/reminders";
+import {
+  cancelReminders,
+  readNotificationPermission,
+  reminderTimes,
+  setReminders,
+} from "@/lib/reminders";
 
 // The native side the module checks for before it loads expo-notifications
 // (added to jest-expo's own registry, not replacing it).
@@ -60,6 +65,15 @@ describe("reminders (D4)", () => {
     mockRequest.mockClear();
     mockPermissions.granted = false;
     mockPermissions.canAskAgain = true;
+  });
+
+  it("reads the permission without asking (Varsler, 0848)", async () => {
+    expect(await readNotificationPermission()).toBe("ask");
+    mockPermissions.canAskAgain = false;
+    expect(await readNotificationPermission()).toBe("blocked");
+    mockPermissions.granted = true;
+    expect(await readNotificationPermission()).toBe("granted");
+    expect(mockRequest).not.toHaveBeenCalled();
   });
 
   it("keeps only the reminder times still ahead", () => {

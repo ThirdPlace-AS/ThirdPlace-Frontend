@@ -9,6 +9,10 @@ const ok = "checkmark-circle-outline" as const;
 
 export const confirmToast = {
   profileSaved: { title: "Profilen er oppdatert", icon: ok },
+  // Stories (user 2026-12-18): shared for 24 hours, kept when pinned.
+  storyPosted: { title: "Historien er delt", icon: ok },
+  storyDeleted: { title: "Historien er slettet", icon: "trash-outline" },
+  storyPinned: { title: "Festet til høydepunktet", icon: "bookmark-outline" },
   preferencesSaved: { title: "Preferansene er lagret", icon: ok },
   privacyChecked: { title: "Personvernsjekken er ferdig", icon: ok },
   accountSaved: { title: "Kontoinformasjonen er oppdatert", icon: ok },
@@ -27,6 +31,7 @@ export const confirmToast = {
   notificationDeleted: { title: "Varselet er slettet", icon: "trash-outline" },
   notificationHidden: { title: "Varselet er skjult", icon: "eye-off-outline" },
   linkCopied: { title: "Lenken er kopiert", icon: "copy-outline" },
+  textCopied: { title: "Teksten er kopiert", icon: "copy-outline" },
   sharedInMessage: { title: "Delt i en melding", icon: "paper-plane-outline" },
   reminderSent: {
     title: "Påminnelsen er sendt",
@@ -44,7 +49,14 @@ export const confirmToast = {
   listingSaved: { title: "Endringene er lagret", icon: ok },
   complaintSent: { title: "Klagen er sendt", icon: ok },
   inviteShared: { title: "Invitasjonen er delt", icon: "paper-plane-outline" },
-  contactsSynced: { title: "Kontaktene er hentet", icon: "people-outline" },
+  twoFactorOn: {
+    title: "Totrinnsbekreftelse er slått på",
+    icon: "shield-checkmark-outline",
+  },
+  twoFactorOff: {
+    title: "Totrinnsbekreftelse er slått av",
+    icon: "shield-outline",
+  },
   photoAdded: { title: "Profilbildet er lagt til", icon: "camera-outline" },
   photoUnavailable: {
     title: "Fikk ikke åpnet bildene",
@@ -62,8 +74,12 @@ export const confirmToast = {
   saved: { title: "Lagret", icon: ok },
 } satisfies Record<string, ToastInput>;
 
-export function blockedToast(name: string): ToastInput {
-  return { title: `${name} er blokkert`, icon: ok };
+export function blockedToast(name: string, undo?: () => void): ToastInput {
+  return {
+    title: `${name} er blokkert`,
+    icon: ok,
+    ...(undo ? { action: { label: "Angre", onPress: undo } } : {}),
+  };
 }
 
 /** Varsler's «…» Fjern følger (user 2026-11-27). */

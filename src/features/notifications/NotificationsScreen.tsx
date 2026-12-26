@@ -19,8 +19,20 @@
 // keeps chosen kinds of notice or only people you follow.
 // User 2026-11-27: «…» also offers Fjern følger for a follower, Filtrer adds
 // Verifisert, and "Merk alle lest" moved from the header into Filtrer's sheet.
+// 0872 (user 2026-12-18, «the notification page need an update like the
+// others»): laid out as Innstillinger since 0865, each time group under a
+// small muted heading with its rows in one rounded card, hairlines between.
+// 0874 (user 2026-12-18, «make the notification page look more like
+// Instagram»): back to Instagram's activity list: flat rows on the page with
+// no cards or lines, each time group under a bold heading, the actor's photo
+// alone (two overlapping photos on a row of several people), square-ish
+// thumbnails and a compact Følg tilbake.
+// 0883 (user 2026-12-19, «make the notification page look like Instagram»):
+// no unread dots (Instagram has none: «Nye» holds what is new, and a screen
+// reader still hears «ulest»), Instagram's sections (I dag, I går, Siste 7
+// dager, Siste 30 dager, Tidligere), and a place that is the actor shows its
+// own photo in the circle, with no second copy on the right.
 // BLOCKED_CONTRACT_GAP: no push, inbox or notification feed exists.
-import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { Pressable, View, type ImageSourcePropType } from "react-native";
@@ -56,9 +68,7 @@ import {
   notificationGroup,
   notificationTimeLabel,
   type MockNotification,
-  type NotificationType,
 } from "@/fixtures";
-import { libImage } from "@/fixtures/images";
 import { useNotificationReads } from "@/hooks/useNotificationReads";
 import {
   collapseNotifications,
@@ -74,24 +84,18 @@ import {
   useRemovedFollowers,
 } from "@/lib/following";
 
+import { peekProps } from "@/features/people/profilePeek";
 import { NotificationFilterSheet } from "./NotificationFilterSheet";
 import {
   NO_NOTIFICATION_FILTER,
   applyNotificationFilter,
   isNotificationFilterOn,
+  notificationActorPhoto,
   notificationPerson,
   notificationThumb,
   type NotificationFilter,
 } from "./notificationFilters";
 import { GuestPage } from "@/components/GuestPage";
-
-const TYPE_ICON: Record<NotificationType, keyof typeof Ionicons.glyphMap> = {
-  join: "people-outline",
-  message: "chatbubble-outline",
-  review: "star-outline",
-  follow: "person-add-outline",
-  invite: "mail-outline",
-};
 
 export default function NotificationsScreen() {
   return (
@@ -115,6 +119,7 @@ function NotificationsContent() {
     markAllRead,
     dismiss,
     notInterested,
+    restore,
   } = useNotificationReads();
   const following = useFollowing();
   useRemovedFollowers();
@@ -138,13 +143,33 @@ function NotificationsContent() {
   }, []);
   const filterOn = isNotificationFilterOn(filter);
   const shown = applyNotificationFilter(items, filter, following);
-  const groups = NOTIFICATION_GROUPS.map((title) => ({
-    title,
-    entries: collapseNotifications(
-      shown.filter((n) => notificationGroup(n.minutesAgo) === title),
-    ),
-  })).filter((g) => g.entries.length > 0);
+  // Hierarchy (user 2026-12-19, «Nye first»): several new followers fold
+  // into one «Nye følgere» row at the very top, as Instagram's follow
+  // requests row, opening Følgere (where each has Følg tilbake); one new
+  // follower keeps a row of their own. Then what you have not read, under
+  // «Nye», then the rest by time.
+  const followNotes = shown.filter((n) => n.type === "follow");
+  const followers: NotificationEntry | null =
+    followNotes.length > 1 ? { key: "followers", items: followNotes } : null;
+  const listed = followers ? shown.filter((n) => n.type !== "follow") : shown;
+  const fresh = listed.filter((n) => !readIds.has(n.id));
+  const seen = listed.filter((n) => readIds.has(n.id));
+  const groups = [
+    { title: NEW_GROUP, entries: collapseNotifications(fresh) },
+    ...NOTIFICATION_GROUPS.map((title) => ({
+      title,
+      entries: collapseNotifications(
+        seen.filter((n) => notificationGroup(n.minutesAgo) === title),
+      ),
+    })),
+  ].filter((g) => g.entries.length > 0);
   const idsOf = (entry: NotificationEntry) => entry.items.map((n) => n.id);
+  // Slett and Ikke interessert can be taken back from the toast (HIG review
+  // DS-06, 0840).
+  const undo = (ids: readonly string[]) => ({
+    label: "Angre",
+    onPress: () => restore(ids),
+  });
   const menuActions = (entry: NotificationEntry): ItemAction[] => {
     const first = entry.items[0];
     const person =
@@ -155,8 +180,12 @@ function NotificationsContent() {
         label: "Ikke interessert",
         icon: "eye-off-outline",
         onPress: () => {
-          notInterested(idsOf(entry));
-          showToastAfterSheet(confirmToast.notificationHidden);
+          const ids = idsOf(entry);
+          notInterested(ids);
+          showToastAfterSheet({
+            ...confirmToast.notificationHidden,
+            action: undo(ids),
+          });
         },
       },
       ...(person && isFollower(person.id)
@@ -164,6 +193,7 @@ function NotificationsContent() {
             {
               label: "Fjern følger",
               icon: "person-remove-outline" as const,
+              destructive: true,
               onPress: () => {
                 removeFollower(person.id);
                 showToastAfterSheet(followerRemovedToast(firstName));
@@ -177,6 +207,7 @@ function NotificationsContent() {
               label: "Blokker " + firstName,
               icon: "ban-outline" as const,
               afterClose: true,
+              destructive: true,
               onPress: () => setBlockFor({ id: person.id, name: person.name }),
             },
           ]
@@ -216,6 +247,9 @@ function NotificationsContent() {
           fill={false}
           icon="notifications-outline"
           title="Ingen varsler ennå"
+          message="Varsler om opplevelser, venner og chat vises her."
+          actionLabel="Varslingsinnstillinger"
+          onAction={() => router.push("/settings/notifications")}
         />
       ) : (
         <>
@@ -229,7 +263,14 @@ function NotificationsContent() {
           ) : null}
         </>
       )}
-      {items.length > 0 && filterOn && groups.length === 0 ? (
+      {followers ? (
+        <FollowersRow
+          entry={followers}
+          unread={followers.items.some((n) => !readIds.has(n.id))}
+          onOpen={() => open(followers)}
+        />
+      ) : null}
+      {items.length > 0 && filterOn && groups.length === 0 && !followers ? (
         <EmptyState
           fill={false}
           icon="options-outline"
@@ -239,47 +280,52 @@ function NotificationsContent() {
         />
       ) : null}
       {groups.map((g) => (
-        <View key={g.title}>
-          <Text variant="body" weight="semibold" accessibilityRole="header">
+        <View key={g.title} className="gap-1" testID="notification-group">
+          {/* Instagram's bold section title over flat rows (0874). */}
+          <Text variant="title" weight="bold" accessibilityRole="header">
             {g.title}
           </Text>
-          {g.entries.map((entry) => {
-            const n = entry.items[0];
-            if (!n) return null;
-            // Follow back on a row of one new follower, while they still
-            // follow you (none after Fjern følger, user 2026-11-27).
-            const person =
-              entry.items.length === 1 &&
-              n.type === "follow" &&
-              n.target.kind === "person" &&
-              isFollower(n.target.id)
-                ? n.target.id
-                : null;
-            return (
-              <SwipeRow
-                key={entry.key}
-                onOpen={onRowOpen}
-                onMore={() => setMenuFor(entry)}
-                onDelete={() => setDeleteFor(entry)}
-              >
-                <NotificationRow
-                  n={n}
-                  actor={entryActor(entry)}
-                  isRead={entry.items.every((x) => readIds.has(x.id))}
-                  onOpen={() => open(entry)}
-                  follow={
-                    person
-                      ? {
-                          following: following.has(person),
-                          onPress: () =>
-                            isGuest ? setSignIn(true) : toggleFollow(person),
-                        }
-                      : undefined
-                  }
-                />
-              </SwipeRow>
-            );
-          })}
+          <View>
+            {g.entries.map((entry) => {
+              const n = entry.items[0];
+              if (!n) return null;
+              // Follow back on a row of one new follower, while they still
+              // follow you (none after Fjern følger, user 2026-11-27).
+              const person =
+                entry.items.length === 1 &&
+                n.type === "follow" &&
+                n.target.kind === "person" &&
+                isFollower(n.target.id)
+                  ? n.target.id
+                  : null;
+              return (
+                <SwipeRow
+                  key={entry.key}
+                  onOpen={onRowOpen}
+                  onMore={() => setMenuFor(entry)}
+                  onDelete={() => setDeleteFor(entry)}
+                >
+                  <NotificationRow
+                    n={n}
+                    second={entry.items[1]}
+                    actor={entryActor(entry)}
+                    isRead={entry.items.every((x) => readIds.has(x.id))}
+                    onOpen={() => open(entry)}
+                    onMore={() => setMenuFor(entry)}
+                    follow={
+                      person
+                        ? {
+                            following: following.has(person),
+                            onPress: () =>
+                              isGuest ? setSignIn(true) : toggleFollow(person),
+                          }
+                        : undefined
+                    }
+                  />
+                </SwipeRow>
+              );
+            })}
+          </View>
         </View>
       ))}
       <SignInPrompt
@@ -318,10 +364,14 @@ function NotificationsContent() {
                 label="Slett"
                 variant="danger"
                 onPress={() => {
-                  dismiss(idsOf(deleteFor));
+                  const ids = idsOf(deleteFor);
+                  dismiss(ids);
                   close();
                   openRow.current = null;
-                  showToastAfterSheet(confirmToast.notificationDeleted);
+                  showToastAfterSheet({
+                    ...confirmToast.notificationDeleted,
+                    action: undo(ids),
+                  });
                 }}
               />
               <Button
@@ -346,6 +396,9 @@ function NotificationsContent() {
     </Page>
   );
 }
+
+// What you have not read yet, above the time groups.
+const NEW_GROUP = "Nye";
 
 // Width of each swipe action («…» and Slett).
 const ACTION_W = 72;
@@ -413,31 +466,128 @@ function SwipeRow({
   );
 }
 
-// The type badge on the actor's photo (24 px, an exact size).
-const BADGE = { width: 24, height: 24 };
+// Two people's photos overlapping in a 44 px square, as Instagram draws a
+// row of several people (0874); a single photo sits centred in the same
+// slot so the sentences line up.
+// 52 wide (design review 2026-12-19, 0885): two 32 px faces overlap by 12 px
+// across, so the one behind shows its middle, not only a corner.
+const STACK = { width: 52, height: 44 };
 // The thumbnail of what the notice names (44 px).
 const THUMB = { width: 44, height: 44 };
+
+// The actor's photo, or two overlapping on a row of several people, as
+// Instagram draws them (0874), in one 44 px square so the words line up.
+function Faces({
+  n,
+  second,
+}: {
+  n: MockNotification;
+  second?: MockNotification;
+}) {
+  const photo = notificationActorPhoto(n);
+  const secondPhoto = second ? notificationActorPhoto(second) : undefined;
+  return second ? (
+    <View style={STACK} testID="notification-avatar-stack">
+      <View className="absolute right-0 top-0">
+        <Avatar
+          decorative
+          size="sm"
+          name={second.actorName}
+          initials={second.actorInitials}
+          source={secondPhoto}
+        />
+      </View>
+      <View className="absolute bottom-0 left-0 rounded-full border-2 border-background">
+        <Avatar
+          decorative
+          size="sm"
+          name={n.actorName}
+          initials={n.actorInitials}
+          source={photo}
+        />
+      </View>
+    </View>
+  ) : (
+    <View style={STACK} className="items-center justify-center">
+      <Avatar
+        decorative
+        size="md"
+        name={n.actorName}
+        initials={n.actorInitials}
+        source={photo}
+      />
+    </View>
+  );
+}
+
+// «Nye følgere» at the top of Varsler: the newest two faces, a bold title,
+// who they are, and a chevron to Følgere.
+function FollowersRow({
+  entry,
+  unread,
+  onOpen,
+}: {
+  entry: NotificationEntry;
+  unread: boolean;
+  onOpen: () => void;
+}) {
+  const first = entry.items[0];
+  if (!first) return null;
+  const who = entryActor(entry);
+  return (
+    <UIPressable
+      testID="notification-followers"
+      accessibilityRole="button"
+      accessibilityLabel={`Nye følgere: ${who}${unread ? ", ulest" : ""}`}
+      accessibilityHint="Åpner Følgere"
+      onPress={onOpen}
+      contentClassName="flex-row items-center gap-3 py-2"
+      pressedScale={0.99}
+    >
+      <Faces n={first} second={entry.items[1]} />
+      <View className="flex-1">
+        <Text variant="label" weight="semibold">
+          Nye følgere
+        </Text>
+        <Text variant="label" tone="muted" numberOfLines={1}>
+          {who}
+        </Text>
+      </View>
+      <Icon name="chevron-forward" size="sm" tone="muted" />
+    </UIPressable>
+  );
+}
 
 // One row. The follow button is a sibling of the row's tap area, never inside
 // it (a button in a button is invalid on web).
 function NotificationRow({
   n,
+  second,
   actor,
   isRead,
   onOpen,
+  onMore,
   follow,
 }: {
   n: MockNotification;
+  /** The next person on a collapsed row; their photo sits behind. */
+  second?: MockNotification;
   /** "Erik Haug", or "Erik Haug og 2 andre" for a collapsed row. */
   actor: string;
   isRead: boolean;
   onOpen: () => void;
+  /** A long press opens the row's Flere valg, as the swipe does
+   *  (HIG review ACCOUNT-12, 0856). */
+  onMore?: () => void;
   follow?: { following: boolean; onPress: () => void };
 }) {
-  const person = notificationPerson(n);
   const thumb: ImageSourcePropType | undefined = follow
     ? undefined
     : notificationThumb(n);
+  // A row about one person: holding it peeks at their profile, as
+  // Instagram (2026-12-19); Flere valg stays on the swipe and the screen
+  // reader's actions. A row of several people keeps the long press menu.
+  const peek = second ? {} : peekProps(notificationPerson(n)?.id);
   return (
     <View className="flex-row items-center gap-3">
       <UIPressable
@@ -445,28 +595,13 @@ function NotificationRow({
         accessibilityLabel={`${actor} ${n.text}${isRead ? "" : ", ulest"}`}
         accessibilityHint="Åpner det varselet gjelder"
         onPress={onOpen}
+        onLongPress={onMore}
+        {...peek}
         className="flex-1"
-        contentClassName="flex-row items-center gap-3 py-3"
+        contentClassName="flex-row items-center gap-3 py-2"
         pressedScale={0.99}
       >
-        <View className="w-2 items-center">
-          {!isRead ? <View className="h-2 w-2 rounded-full bg-ember" /> : null}
-        </View>
-        <View>
-          <Avatar
-            decorative
-            size="md"
-            name={n.actorName}
-            initials={n.actorInitials}
-            source={person ? libImage(person.avatar) : undefined}
-          />
-          <View
-            className="absolute -bottom-1 -right-1 items-center justify-center rounded-full border-2 border-background bg-surfaceMuted"
-            style={BADGE}
-          >
-            <Icon name={TYPE_ICON[n.type]} size="sm" tone="ink" />
-          </View>
-        </View>
+        <Faces n={n} second={second} />
         <Text variant="label" numberOfLines={3} className="flex-1">
           <Text variant="label" weight="semibold">
             {actor}
@@ -480,7 +615,7 @@ function NotificationRow({
         {thumb ? (
           <View
             testID="notification-thumb"
-            className="overflow-hidden rounded-sm bg-surfaceMuted"
+            className="overflow-hidden rounded-xs bg-surfaceMuted"
             style={THUMB}
           >
             <LoadingImage

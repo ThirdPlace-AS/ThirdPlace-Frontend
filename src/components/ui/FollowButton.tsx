@@ -1,5 +1,5 @@
-// FollowButton (docs/design/DESIGN_SYSTEM.md §5) — "Følg" (ink pill) morphs to
-// "Følger" (quiet muted pill). The label cross-fades to confirm the tap. Following is local demo state wherever it is used.
+// FollowButton (docs/design/DESIGN_SYSTEM.md §5) — "Følg" (ink) morphs to
+// "Følger" (quiet muted), both with Button's 8 px corner (2026-12-19). The label cross-fades to confirm the tap. Following is local demo state wherever it is used.
 import Animated, { FadeIn } from "react-native-reanimated";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 
@@ -19,7 +19,8 @@ export function FollowButton({
 }: {
   following: boolean;
   onPress: () => void;
-  /** sm = list rows (36), md = profile header (48, same as Button md). */
+  /** sm = list rows (36), md = a person page (40, same as Button sm; user
+   *  2026-12-18: «follow and message button need to be smaller»). */
   size?: "sm" | "md";
   /** Who is followed — makes the label specific for screen readers. */
   name?: string;
@@ -28,12 +29,13 @@ export function FollowButton({
   followLabel?: string;
 }) {
   const reduced = useReducedMotion();
-  const height = size === "md" ? 48 : 36;
+  const height = size === "md" ? 40 : 36;
   return (
     <Pressable
       accessibilityRole="button"
-      // sm is 36 dp tall: top up to the 44 dp target.
-      hitSlop={size === "md" ? undefined : { top: 4, bottom: 4 }}
+      // 36 or 40 dp tall: topped up to the 44 dp target (md since the
+      // design review of 2026-12-19, 0885).
+      hitSlop={size === "md" ? { top: 2, bottom: 2 } : { top: 4, bottom: 4 }}
       accessibilityLabel={
         following
           ? `Slutt å følge${name ? ` ${name}` : ""}`
@@ -51,7 +53,7 @@ export function FollowButton({
         entering={reduced ? undefined : FadeIn.duration(duration.fast)}
       >
         <Text
-          variant={size === "md" ? "body" : "label"}
+          variant="label"
           weight="semibold"
           tone={following ? "ink" : "onInk"}
         >

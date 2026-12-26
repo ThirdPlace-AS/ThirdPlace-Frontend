@@ -30,7 +30,7 @@ import { imagePreview, libImage } from "@/fixtures/images";
 import { useKeyboardUp } from "@/hooks/useKeyboardUp";
 import { resetTo } from "@/lib/navigation";
 import { startSession } from "@/lib/startSession";
-import { useBackToSignInSpot } from "@/lib/useBackToSignInSpot";
+import { leaveSignIn, useBackToSignInSpot } from "@/lib/useBackToSignInSpot";
 import {
   getSignupEmail,
   markAccountCreated,
@@ -174,17 +174,17 @@ export default function Register() {
       <KeyboardAvoider>
         <View className="flex-row items-center px-2">
           <View className="w-11">
-            {onboarded ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Tilbake"
-                onPress={back}
-                hitSlop={8}
-                className="h-11 w-11 items-center justify-center"
-              >
-                <Icon name={BACK_ICON} />
-              </Pressable>
-            ) : null}
+            {/* Shown on every entry, not only after onboarding: iOS has no
+                system back (HIG review NAV-02, 0834). */}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Tilbake"
+              onPress={onboarded ? back : leaveSignIn}
+              hitSlop={8}
+              className="h-11 w-11 items-center justify-center"
+            >
+              <Icon name={BACK_ICON} />
+            </Pressable>
           </View>
           <View className="flex-1 items-center">
             <LogoLockup height={24} />

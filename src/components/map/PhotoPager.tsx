@@ -16,12 +16,15 @@ import { ScrollView } from "react-native-gesture-handler";
 
 import { LoadingImage } from "@/components/ui/LoadingImage";
 import { pageAfterDrag } from "@/components/ui/pageAfterDrag";
+import { ON_MEDIA_HALO } from "@/theme";
 
 export {
   PAGE_TURN_SHARE,
   PAGE_TURN_SPEED,
   pageAfterDrag,
 } from "@/components/ui/pageAfterDrag";
+
+const DOT = { width: 8, height: 8, ...ON_MEDIA_HALO };
 
 export function PhotoPager({
   photos,
@@ -135,7 +138,10 @@ export function PhotoPager({
           {photos.slice(0, 5).map((_, i) => (
             <View
               key={i}
-              className={`h-1.5 w-1.5 rounded-full ${
+              // 8 pt with a soft shadow, so the current dot shows on a bright
+              // photo too (HIG review PAGES-10).
+              style={DOT}
+              className={`rounded-full ${
                 i === Math.min(index, 4) ? "bg-white" : "bg-white/60"
               }`}
             />

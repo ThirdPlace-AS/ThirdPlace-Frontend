@@ -5,6 +5,7 @@ import { GuestLock } from "@/components/GuestLock";
 import { useGuestMode } from "@/components/map/hooks/useGuestMode";
 import { RouteHeader } from "@/components/RouteHeader";
 import {
+  LINK_SLOP,
   Badge,
   Icon,
   pageBody,
@@ -158,7 +159,7 @@ function VerificationBody({
       <UIPressable
         accessibilityRole="link"
         onPress={() => router.push("/settings/support" as Href)}
-        hitSlop={8}
+        hitSlop={LINK_SLOP}
         contentClassName="items-center py-2"
       >
         <Text variant="label" weight="semibold" className="underline">

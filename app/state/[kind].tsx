@@ -6,7 +6,9 @@ import { showToast } from "@/components/Toast";
 import { confirmToast } from "@/copy";
 import { experienceById } from "@/fixtures";
 import NotFoundScreen from "@/features/system/NotFoundScreen";
-import { goBackOr, resetTo } from "@/lib/navigation";
+import { resetTo } from "@/lib/navigation";
+import { storeUrl } from "@/lib/storeLink";
+import { signOut } from "@/lib/signOut";
 
 // System screens, per the design (PDF p26–p27): offline, error,
 // maintenance, suspended account, required update, and the invite landing
@@ -28,13 +30,16 @@ export default function SystemStateRoute() {
   // Review PR-05: one system page (SystemState). Suspended (copy waiting on
   // the founder, docs/decisions/COPY_DRAFT_SUPPORT_2026-11-23.md) and the
   // invite page keep their own layout.
+  // PDF p26's «Prøv igjen» only went back (HIG review ACCOUNT-05, 0835):
+  // there is no load here to retry, and the ← already goes back. The button
+  // says where it goes until a real retry exists (BLOCKED_CONTRACT_GAP).
   if (kind === "offline")
     return (
       <SystemState
         art="offline"
         title="Du er offline"
         body="Du ser kartet slik det var sist du hadde nett. Prøv igjen når du er tilkoblet."
-        action={{ label: "Prøv igjen", onPress: () => goBackOr() }}
+        action={{ label: "Til kartet", onPress: () => resetTo("/map") }}
       />
     );
   if (kind === "error")
@@ -43,8 +48,7 @@ export default function SystemStateRoute() {
         art="error"
         title="Noe gikk galt"
         body="Prøv igjen om litt."
-        action={{ label: "Prøv igjen", onPress: () => goBackOr() }}
-        secondary={{ label: "Til kartet", onPress: () => resetTo("/map") }}
+        action={{ label: "Til kartet", onPress: () => resetTo("/map") }}
       />
     );
   // No "snart tilbake": the app knows no time (no status page either; PDF
@@ -57,23 +61,27 @@ export default function SystemStateRoute() {
         body="ThirdPlace er nede for vedlikehold."
       />
     );
-  if (kind === "update")
+  if (kind === "update") {
+    // This phone's store (HIG review ACCOUNT-07, 0842); none known yet on
+    // an iPhone (BLOCKED: no App Store id), so no button that goes nowhere.
+    const store = storeUrl();
     return (
       <SystemState
         art="update"
         title="Oppdatering kreves"
         body="Denne versjonen er for gammel. Oppdater appen for å fortsette."
         back={false}
-        action={{
-          label: "Oppdater nå",
-          // The store listing (BLOCKED: the app is not published yet).
-          onPress: () =>
-            void Linking.openURL(
-              "https://play.google.com/store/apps/details?id=com.thirdplace.app",
-            ),
-        }}
+        action={
+          store
+            ? {
+                label: "Oppdater nå",
+                onPress: () => void Linking.openURL(store),
+              }
+            : undefined
+        }
       />
     );
+  }
   if (kind === "suspended" || kind === "invite")
     return (
       <Screen>
@@ -100,6 +108,14 @@ export default function SystemStateRoute() {
                 variant="ink"
                 onPress={() => showToast(confirmToast.complaintSent)}
               />
+              {/* A way out (HIG review ACCOUNT-04, 0835): help, and signing
+                  out to the welcome screen. */}
+              <Button
+                label="Få hjelp"
+                variant="secondary"
+                onPress={() => router.push("/settings/help")}
+              />
+              <Button label="Logg ut" variant="ghost" onPress={signOut} />
             </State>
           ) : (
             <Invite />

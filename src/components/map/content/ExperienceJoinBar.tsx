@@ -9,7 +9,7 @@ import {
 } from "@/components/actions/ActionSheets";
 import { JoinedSheet } from "@/components/experience/JoinedSheet";
 import { SignInPrompt } from "@/components/SignInPrompt";
-import { Text, Button } from "@/components/ui";
+import { Text, Button, useLargeText } from "@/components/ui";
 import { chatForExperience, experienceById } from "@/fixtures";
 import { isHostedByMe } from "@/fixtures/created";
 import { goingLabel } from "@/lib/going";
@@ -44,6 +44,9 @@ export function ExperienceJoinBar({
   );
   const { isGuest } = useGuestMode();
   const going = useGoing(id);
+  // At large text the facts and the button stack (HIG review PHONE-02,
+  // 0837), as on the place's chat card.
+  const large = useLargeText();
   const [promptOpen, setPromptOpen] = useState(false);
   const { session, when } = useJoinSession(experience);
   // PDF p23: leaving, paying and joining the waitlist confirm in a sheet.
@@ -103,9 +106,9 @@ export function ExperienceJoinBar({
     // right. The faces of who is going moved off the bar; they stay in Se
     // deltakere, and a screen reader still hears the count here.
     <View>
-      <View className="flex-row items-center gap-3">
+      <View className={large ? "gap-3" : "flex-row items-center gap-3"}>
         <View
-          className="flex-1"
+          className={large ? undefined : "flex-1"}
           accessible
           accessibilityLabel={[
             experience.priceNok ? `${experience.priceNok} kr` : "Gratis",
@@ -139,7 +142,7 @@ export function ExperienceJoinBar({
             </Text>
           ) : null}
         </View>
-        <View style={{ minWidth: 150 }}>
+        <View style={large ? undefined : { minWidth: 150 }}>
           <Button
             label={primary.label}
             rounded="full"

@@ -19,7 +19,7 @@ export const checkboxVariants = cva(
     variants: {
       checked: {
         true: "border-ink bg-ink",
-        false: "border-line bg-surface",
+        false: "border-edge bg-surface",
       },
     },
     defaultVariants: { checked: false },
