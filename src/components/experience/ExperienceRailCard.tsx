@@ -10,6 +10,7 @@ import {
   LoadingImage,
   Pressable as UIPressable,
   Text,
+  useTitleWrap,
 } from "@/components/ui";
 
 export const RAIL_CARD_WIDTH = 150;
@@ -32,6 +33,9 @@ export function ExperienceRailCard({
   /** Without it the card is not a link (Rediger profil's Forhåndsvis). */
   onPress?: () => void;
 }) {
+  // A detail line holds to one line, two with Større tekst on (emulator walk
+  // 2026-12-27, 1130: «Brettspill · I morg…» at large text).
+  const lineWrap = useTitleWrap();
   const body = (
     <>
       {photo ? (
@@ -68,7 +72,7 @@ export function ExperienceRailCard({
             variant="label"
             weight="regular"
             tone="muted"
-            numberOfLines={1}
+            {...lineWrap}
           >
             {l}
           </Text>
