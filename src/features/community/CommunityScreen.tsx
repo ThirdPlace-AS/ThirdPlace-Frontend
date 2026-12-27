@@ -106,7 +106,7 @@ export default function CommunityScreen() {
             />
 
             {groupsOf.length > 0 ? (
-              <Section size="large" title="Grupper">
+              <Section size="medium" title="Grupper">
                 {/* Plain rows with each group's photo, as the place page's
                     «Grupper som møtes her» (design audit 2026-12-25: the
                     bordered card was a second look for the same list). */}
@@ -134,7 +134,7 @@ export default function CommunityScreen() {
             ) : null}
 
             {places.length > 0 ? (
-              <Section size="large" title="Møtes på">
+              <Section size="medium" title="Møtes på">
                 <View className="gap-1">
                   {places.map((p: MockPlace) => (
                     <InfoRow

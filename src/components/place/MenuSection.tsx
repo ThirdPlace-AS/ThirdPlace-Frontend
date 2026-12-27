@@ -293,7 +293,7 @@ export function MenuSection({
     .slice(0, MENU_PREVIEW_ITEMS);
 
   return (
-    <Section size="large" title="Meny">
+    <Section size="medium" title="Meny">
       {!menu || !offering ? (
         <Text variant="body" tone="muted">
           {NO_MENU_TEXT}

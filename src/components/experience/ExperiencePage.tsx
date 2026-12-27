@@ -587,7 +587,7 @@ export function ExperiencePage({
             {preview && exp.itinerary.length === 0 ? (
               // Se over with no programme (phone check of 0807: an empty
               // gap above «Endre programmet», now «Endre stegene»): say it is not there yet.
-              <Section size="large" title="Hva dere skal gjøre">
+              <Section size="medium" title="Hva dere skal gjøre">
                 <Text variant="body" tone="muted">
                   Ikke lagt til ennå.
                 </Text>
@@ -655,7 +655,7 @@ export function ExperiencePage({
           )}
 
           {more.length > 0 ? (
-            <Section size="large" title="Flere opplevelser i området">
+            <Section size="medium" title="Flere opplevelser i området">
               <RailScrollView
                 horizontal
                 showsHorizontalScrollIndicator={false}
@@ -706,7 +706,7 @@ export function ExperiencePage({
 
           {/* Om verten: a centred card, then the bio and the message button, as
           in the reference. */}
-          <Section size="large" title="Om verten">
+          <Section size="medium" title="Om verten">
             <UIPressable
               accessibilityRole="button"
               accessibilityLabel={

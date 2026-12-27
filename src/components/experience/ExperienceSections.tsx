@@ -79,7 +79,7 @@ export function ItinerarySection({ exp }: { exp: MockExperience }) {
   if (steps.length === 0) return null;
   return (
     <Section
-      size="large"
+      size="medium"
       // An Arrangement shows its steps as the program (Phase 19).
       title={exp.format === "event" ? "Program" : "Hva dere skal gjøre"}
     >
@@ -377,7 +377,7 @@ export function AvailabilitySection({ exp }: { exp: MockExperience }) {
   if (sessions.length === 0) return null;
   return (
     <Section
-      size="large"
+      size="medium"
       title="Ledige tider"
       // No duration (layout review 2026-12-24: shown once, in its row).
       subtitle={
@@ -633,7 +633,7 @@ export function MeetingSection({
 }) {
   const mp = exp.meetingPoint;
   return (
-    <Section size="large" title="Hvor vi møtes">
+    <Section size="medium" title="Hvor vi møtes">
       <AddressRow name={mp.name} address={mp.address} coord={mp.coord} />
       <MeetingMap coord={mp.coord} onShowOnMap={onShowOnMap} />
     </Section>
@@ -883,13 +883,10 @@ function MapFullScreen({
 export function ChatSection({
   chat,
   onNavigate,
-  size = "large",
 }: {
   /** The experience's or the place's chat (none: no section). */
   chat: MockChat | undefined;
   onNavigate: (href: Href) => void;
-  /** The page's section size (the group page: "medium"). */
-  size?: "medium" | "large";
 }) {
   const joined = useJoinedChats();
   const { isGuest } = useGuestMode();
@@ -908,7 +905,7 @@ export function ChatSection({
     onNavigate(`/chat/${chat.id}` as Href);
   };
   return (
-    <Section size={size} title="Samtalen">
+    <Section size="medium" title="Samtalen">
       <Card className="gap-3">
         <View className="flex-row items-center gap-3">
           <Avatar name={chat.name} icon="chatbubbles-outline" size="md" />
@@ -1053,7 +1050,7 @@ export function ThingsToKnowSection({ exp }: { exp: MockExperience }) {
 export function KnowSection({ items }: { items: Know[] }) {
   const [open, setOpen] = useState<Know | null>(null);
   return (
-    <Section size="large" title="Ting å vite" rows>
+    <Section size="medium" title="Ting å vite" rows>
       {items.map((k) =>
         k.more ? (
           <Pressable
