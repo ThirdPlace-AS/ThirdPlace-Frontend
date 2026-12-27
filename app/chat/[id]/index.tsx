@@ -384,10 +384,12 @@ export default function ChatThreadScreen() {
             <Text variant="body" weight="semibold" numberOfLines={1}>
               {chatTitle(chat)}
             </Text>
-            {/* When and where, or how many (info walk B6); two lines: on
-              a 360 pt phone the count was cut off (HIG review PHONE-21). */}
+            {/* When and where, or how many (info walk B6). One line under
+              the name (user 2026-12-27, 1131: the second line made the bar
+              grow); on a narrow phone the end can cut, Chat-info shows it
+              whole. PHONE-21 had allowed two lines. */}
             {headerLine ? (
-              <Text variant="caption" tone="muted" numberOfLines={2}>
+              <Text variant="caption" tone="muted" numberOfLines={1}>
                 {headerLine}
               </Text>
             ) : null}
