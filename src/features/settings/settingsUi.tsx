@@ -120,7 +120,7 @@ export function ToggleRow({
       <View className="flex-1 gap-1">
         <Text variant="body">{label}</Text>
         {hint ? (
-          <Text variant="caption" tone="muted">
+          <Text variant="label" weight="regular" tone="muted">
             {hint}
           </Text>
         ) : null}

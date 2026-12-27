@@ -35,7 +35,7 @@ export function HostContent({ id, push }: { id: string; push: PushFn }) {
 
   if (!exp) {
     return (
-      <Text variant="caption" tone="muted">
+      <Text variant="label" weight="regular" tone="muted">
         Fant ikke arrangementet.
       </Text>
     );
@@ -49,7 +49,7 @@ export function HostContent({ id, push }: { id: string; push: PushFn }) {
         <Text variant="body" weight="semibold">
           {exp.title}
         </Text>
-        <Text variant="caption" tone="muted">
+        <Text variant="label" weight="regular" tone="muted">
           {exp.when} · Status: {status ? statusLabel[status] : "—"}
         </Text>
       </View>

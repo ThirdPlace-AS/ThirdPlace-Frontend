@@ -958,7 +958,8 @@ const PeekTitle = memo(function PeekTitle({
                 (user 2026-12-26). */}
             {target.kind === "place" ? <MiniPin target={target} /> : null}
             <Text
-              variant="caption"
+              variant="label"
+              weight="regular"
               tone="muted"
               numberOfLines={2}
               className="flex-1"

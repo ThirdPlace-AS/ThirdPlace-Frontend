@@ -170,7 +170,7 @@ export function GroupContent({
 
   if (!group) {
     return (
-      <Text variant="caption" tone="muted">
+      <Text variant="label" weight="regular" tone="muted">
         Fant ikke gruppen.
       </Text>
     );

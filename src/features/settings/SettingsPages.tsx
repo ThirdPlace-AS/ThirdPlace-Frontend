@@ -508,7 +508,7 @@ export function LinkedAccountsScreen() {
       {/* The on-screen way to switch (HIG review NAV-08, 0849): the rows
           above. Profil keeps its long hold as the quick way (user
           2026-11-26, 0537: no chip on Profil). */}
-      <Text variant="caption" tone="muted">
+      <Text variant="label" weight="regular" tone="muted">
         {how}
       </Text>
     </Page>
@@ -532,7 +532,7 @@ function PhonePermissionCard() {
             ? "Varsler er slått av for ThirdPlace"
             : "Varsler er ikke slått på ennå"}
         </Text>
-        <Text variant="caption" tone="muted">
+        <Text variant="label" weight="regular" tone="muted">
           {blocked
             ? "Slå dem på i telefonens innstillinger."
             : "Telefonen spør deg først. Valgene under gjelder når varsler er på."}

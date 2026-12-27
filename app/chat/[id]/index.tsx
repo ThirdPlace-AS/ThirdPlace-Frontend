@@ -539,7 +539,12 @@ export default function ChatThreadScreen() {
 
         {chat.status === "archived" ? (
           <View className="border-t border-line px-gutter py-3">
-            <Text variant="caption" tone="muted" className="text-center">
+            <Text
+              variant="label"
+              weight="regular"
+              tone="muted"
+              className="text-center"
+            >
               Arkivert. Du kan lese, men ikke sende meldinger.
             </Text>
           </View>
@@ -613,7 +618,12 @@ function Composer({
             <Text variant="caption" weight="semibold">
               Svarer {replyTo.author}
             </Text>
-            <Text variant="caption" tone="muted" numberOfLines={1}>
+            <Text
+              variant="label"
+              weight="regular"
+              tone="muted"
+              numberOfLines={1}
+            >
               {replyTo.text}
             </Text>
           </View>
@@ -980,7 +990,8 @@ function Quote({
         {reply.author.charAt(0).toUpperCase() + reply.author.slice(1)}
       </Text>
       <Text
-        variant="caption"
+        variant="label"
+        weight="regular"
         tone={onInk ? "onInk" : "muted"}
         numberOfLines={2}
       >

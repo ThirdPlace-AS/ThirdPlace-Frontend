@@ -24,7 +24,7 @@ export default function ArchivedChatsScreen() {
           {/* The read-only note only over the chats it is about; an empty
               page shows its empty state alone, centred (component pass
               2026-12-25). */}
-          <Text variant="caption" tone="muted">
+          <Text variant="label" weight="regular" tone="muted">
             Bare lesing. Du kan ikke sende nye meldinger.
           </Text>
           <View className="gap-3">

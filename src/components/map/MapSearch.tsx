@@ -442,7 +442,7 @@ function ResultGroup({
             <Text variant="body" {...wrap}>
               {r.title}
             </Text>
-            <Text variant="caption" tone="muted" {...wrap}>
+            <Text variant="label" weight="regular" tone="muted" {...wrap}>
               {wrapFactsLine(r.subtitle)}
             </Text>
           </View>

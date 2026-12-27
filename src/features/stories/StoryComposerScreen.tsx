@@ -220,7 +220,12 @@ export default function StoryComposerScreen() {
           <Text variant="label" className="text-center">
             {canPlayVideo() ? "Velg bilde eller video" : "Velg bilde"}
           </Text>
-          <Text variant="caption" tone="muted" className="text-center">
+          <Text
+            variant="label"
+            weight="regular"
+            tone="muted"
+            className="text-center"
+          >
             Fra telefonen din
           </Text>
         </Pressable>
@@ -274,7 +279,7 @@ export default function StoryComposerScreen() {
 
       <View className="flex-row items-start gap-2">
         <Icon name="time-outline" size="sm" tone="muted" />
-        <Text variant="caption" tone="muted" className="flex-1">
+        <Text variant="label" weight="regular" tone="muted" className="flex-1">
           Historien vises i {STORY_HOURS} timer. Fest den til et høydepunkt for
           å ha den på profilen lenger.
         </Text>

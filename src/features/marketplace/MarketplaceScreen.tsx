@@ -210,12 +210,12 @@ export function ListingCard({
           {listing.title}
         </Text>
         {listing.terms ? (
-          <Text variant="caption" numberOfLines={1}>
+          <Text variant="label" weight="regular" numberOfLines={1}>
             {listing.terms}
           </Text>
         ) : null}
         {owner ? (
-          <Text variant="caption" tone="muted" numberOfLines={1}>
+          <Text variant="label" weight="regular" tone="muted" numberOfLines={1}>
             {listing.owner}
           </Text>
         ) : null}

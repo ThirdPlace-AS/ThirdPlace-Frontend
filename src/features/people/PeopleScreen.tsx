@@ -114,7 +114,7 @@ export default function PeopleScreen() {
         }
         ListHeaderComponent={
           <View className="gap-3 pb-3 pt-1">
-            <Text variant="caption" tone="muted">
+            <Text variant="label" weight="regular" tone="muted">
               Folk du kanskje vil bli kjent med.
             </Text>
             {/* No "N felles" counts: the spec defines no mutual-friend

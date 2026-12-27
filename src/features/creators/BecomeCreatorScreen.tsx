@@ -36,7 +36,7 @@ export default function BecomeCreatorScreen() {
     <Screen edges={["top"]}>
       <RouteHeader title="Bli Skaper" />
       <ScrollView contentContainerClassName={pageBody.blocks}>
-        <Text variant="caption" tone="muted">
+        <Text variant="label" weight="regular" tone="muted">
           Kravene under viser veien til Skaper-rollen.
         </Text>
 

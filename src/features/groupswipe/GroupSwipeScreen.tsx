@@ -383,7 +383,7 @@ export default function GroupSwipeScreen() {
             {fromSaved ? (
               <Card className="gap-1" padding="compact">
                 <Text variant="label">Kortstokk: Lagret ({deck.length})</Text>
-                <Text variant="caption" tone="muted">
+                <Text variant="label" weight="regular" tone="muted">
                   Dere sveiper på opplevelsene du har lagret.
                 </Text>
               </Card>

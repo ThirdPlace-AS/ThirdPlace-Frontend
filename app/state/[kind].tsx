@@ -200,7 +200,12 @@ function Invite() {
         <Text variant="body" weight="semibold" className="text-center">
           Du er invitert!
         </Text>
-        <Text variant="caption" tone="muted" className="text-center">
+        <Text
+          variant="label"
+          weight="regular"
+          tone="muted"
+          className="text-center"
+        >
           Vert: {exp?.host}
         </Text>
       </Card>

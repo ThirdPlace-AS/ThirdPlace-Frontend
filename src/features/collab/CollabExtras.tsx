@@ -50,7 +50,7 @@ export function PaymentStatusScreen() {
   // Opened from Jazz-samarbeid, so the title sits in the bar.
   return (
     <Page title="Betalingsstatus" density="sections">
-      <Text variant="caption" tone="muted">
+      <Text variant="label" weight="regular" tone="muted">
         Jazz-samarbeid · Oslo Kaffebar
       </Text>
 
@@ -62,7 +62,7 @@ export function PaymentStatusScreen() {
           <Text variant="body" weight="semibold">
             {deal.signedBy ? "Kontrakten er signert" : "Venter på kontrakt"}
           </Text>
-          <Text variant="caption" tone="muted">
+          <Text variant="label" weight="regular" tone="muted">
             {next ? `Neste steg: ${next.label.toLowerCase()}` : "Fullført"}
           </Text>
         </View>
@@ -96,7 +96,7 @@ export function PaymentStatusScreen() {
       <Section title="Utbetaling">
         <Card className="gap-1">
           <Text variant="label">Ikke planlagt ennå</Text>
-          <Text variant="caption" tone="muted">
+          <Text variant="label" weight="regular" tone="muted">
             Til bankkonto
           </Text>
         </Card>
@@ -166,7 +166,7 @@ export function CollabHistoryScreen() {
                 label={c.status}
               />
             </View>
-            <Text variant="caption" tone="muted">
+            <Text variant="label" weight="regular" tone="muted">
               med {c.partner} · {collabMonth(c.daysAgo)}
             </Text>
             {c.status !== "Fullført" ? null : rated ? (

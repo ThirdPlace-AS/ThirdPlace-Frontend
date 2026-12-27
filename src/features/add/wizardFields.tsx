@@ -386,7 +386,7 @@ export function SelectRow({
         <Text variant="body" weight="semibold">
           {title}
         </Text>
-        <Text variant="caption" tone="muted">
+        <Text variant="label" weight="regular" tone="muted">
           {hint}
         </Text>
       </View>

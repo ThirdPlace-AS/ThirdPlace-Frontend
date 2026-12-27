@@ -97,7 +97,7 @@ export function LicensesScreen() {
         contentContainerClassName={cn(pageBody.items, "gap-0")}
         ListHeaderComponent={
           <View className="gap-3 pb-4">
-            <Text variant="caption" tone="muted">
+            <Text variant="label" weight="regular" tone="muted">
               {/* The rows' chevrons say they open; no «Trykk på …» line. */}
               ThirdPlace bygger på programvare med åpen kildekode.
             </Text>
@@ -109,7 +109,7 @@ export function LicensesScreen() {
                   {i > 0 ? <Divider /> : null}
                   <View className="gap-1 px-gutter py-3">
                     <Text variant="label">{c.title}</Text>
-                    <Text variant="caption" tone="muted">
+                    <Text variant="label" weight="regular" tone="muted">
                       {c.detail}
                     </Text>
                   </View>

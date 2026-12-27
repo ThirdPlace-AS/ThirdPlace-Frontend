@@ -91,7 +91,7 @@ export function AttendeesContent({
         </View>
       ) : null}
       {total === 0 ? (
-        <Text variant="caption" tone="muted">
+        <Text variant="label" weight="regular" tone="muted">
           Ingen deltakere ennå.
         </Text>
       ) : (

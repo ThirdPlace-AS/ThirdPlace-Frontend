@@ -423,7 +423,7 @@ export function AvailabilitySection({ exp }: { exp: MockExperience }) {
               <Text variant="label" {...dayWrap}>
                 {dayLabel(s.start, now)}
               </Text>
-              <Text variant="caption" tone="muted">
+              <Text variant="label" weight="regular" tone="muted">
                 {timeRange(s.start, s.end)}
               </Text>
               <Text
@@ -602,7 +602,7 @@ export function SessionSheet({
           <Text variant="label">
             {picked ? shortSessionLabel(picked.start, now) : "Velg en tid"}
           </Text>
-          <Text variant="caption" tone="muted">
+          <Text variant="label" weight="regular" tone="muted">
             {price}
           </Text>
         </View>
@@ -780,7 +780,7 @@ export function AddressRow({
     <View className={large ? "gap-3" : "flex-row items-start gap-3"}>
       <View className={large ? "gap-1" : "flex-1 gap-1"}>
         <Text variant="label">{name}</Text>
-        <Text variant="caption" tone="muted" selectable>
+        <Text variant="label" weight="regular" tone="muted" selectable>
           {address}
         </Text>
       </View>
@@ -916,7 +916,7 @@ export function ChatSection({
             <Text variant="label" numberOfLines={1}>
               {chat.name}
             </Text>
-            <Text variant="caption" tone="muted">
+            <Text variant="label" weight="regular" tone="muted">
               {/* Catalogue place and experience chats carry no count
                   (Phase 19): the access mode alone, never "0 medlemmer". */}
               {chat.members != null

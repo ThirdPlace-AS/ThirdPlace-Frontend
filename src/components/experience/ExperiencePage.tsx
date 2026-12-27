@@ -438,7 +438,7 @@ export function ExperiencePage({
                 <Text variant="label" tone="danger">
                   Avlyst
                 </Text>
-                <Text variant="caption" tone="muted">
+                <Text variant="label" weight="regular" tone="muted">
                   Denne opplevelsen blir ikke noe av.
                 </Text>
               </View>

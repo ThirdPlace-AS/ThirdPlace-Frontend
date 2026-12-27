@@ -479,7 +479,12 @@ export function ReviewsList() {
                     <Text variant="title" tone="onMedia" numberOfLines={1}>
                       {place.name}
                     </Text>
-                    <Text variant="caption" tone="onMedia" numberOfLines={1}>
+                    <Text
+                      variant="label"
+                      weight="regular"
+                      tone="onMedia"
+                      numberOfLines={1}
+                    >
                       {place.category}
                     </Text>
                   </View>

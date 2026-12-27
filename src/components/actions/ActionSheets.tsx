@@ -88,7 +88,7 @@ export function ShareSheet({
         <View className="gap-4">
           <Card className="gap-1" padding="compact">
             <Text variant="label">{title}</Text>
-            <Text variant="caption" tone="muted">
+            <Text variant="label" weight="regular" tone="muted">
               thirdplace.app/{slug}
             </Text>
           </Card>
@@ -470,7 +470,7 @@ export function PaySheet({
           <Card className="gap-3" padding="compact">
             <View className="gap-1">
               <Text variant="title">{title}</Text>
-              <Text variant="caption" tone="muted">
+              <Text variant="label" weight="regular" tone="muted">
                 {when}
               </Text>
             </View>

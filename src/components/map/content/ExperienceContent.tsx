@@ -15,7 +15,7 @@ export function ExperienceContent({ id, push }: { id: string; push: PushFn }) {
   const experience = experienceById(id);
   if (!experience) {
     return (
-      <Text variant="caption" tone="muted">
+      <Text variant="label" weight="regular" tone="muted">
         Fant ikke arrangementet.
       </Text>
     );

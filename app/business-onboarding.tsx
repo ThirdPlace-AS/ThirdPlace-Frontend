@@ -518,7 +518,7 @@ function BusinessOnboardingFlow({
                     />
                   ))}
                   {fold(find).length >= 2 && matches.length === 0 ? (
-                    <Text variant="caption" tone="muted">
+                    <Text variant="label" weight="regular" tone="muted">
                       {`Fant ingen treff for «${find.trim()}».`}
                     </Text>
                   ) : null}
@@ -859,7 +859,7 @@ function ReviewPart({
         </TextLink>
       </View>
       {filled.length === 0 ? (
-        <Text variant="caption" tone="muted">
+        <Text variant="label" weight="regular" tone="muted">
           Ikke fylt ut
         </Text>
       ) : (

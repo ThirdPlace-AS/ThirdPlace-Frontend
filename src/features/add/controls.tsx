@@ -123,7 +123,7 @@ export function ChoiceCards({
                 {titleOf(c)}
               </Text>
               {c.hint ? (
-                <Text variant="caption" tone="muted">
+                <Text variant="label" weight="regular" tone="muted">
                   {c.hint}
                 </Text>
               ) : null}
@@ -212,7 +212,8 @@ export function ChoiceTiles({
                 </Text>
                 {c.hint ? (
                   <Text
-                    variant="caption"
+                    variant="label"
+                    weight="regular"
                     tone="muted"
                     className="text-center"
                     numberOfLines={2}
@@ -732,7 +733,7 @@ export function CategoryTiles({
         />
         <View className="flex-1">
           <Text variant="label">{extra ?? "Flere kategorier"}</Text>
-          <Text variant="caption" tone="muted">
+          <Text variant="label" weight="regular" tone="muted">
             {extra ? "Trykk for å endre" : "Alle typer, eller skriv din egen"}
           </Text>
         </View>
@@ -968,7 +969,7 @@ export function MoreOptions({
       >
         <View className="flex-1 gap-1">
           <Text variant="label">{title}</Text>
-          <Text variant="caption" tone="muted" numberOfLines={1}>
+          <Text variant="label" weight="regular" tone="muted" numberOfLines={1}>
             {names.join(" · ")}
           </Text>
         </View>

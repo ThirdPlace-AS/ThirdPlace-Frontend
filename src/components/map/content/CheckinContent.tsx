@@ -14,7 +14,7 @@ export function CheckinContent({ id }: { id: string }) {
 
   if (!exp) {
     return (
-      <Text variant="caption" tone="muted">
+      <Text variant="label" weight="regular" tone="muted">
         Fant ikke arrangementet.
       </Text>
     );
@@ -26,7 +26,7 @@ export function CheckinContent({ id }: { id: string }) {
         <Text variant="title" accessibilityRole="header">
           {exp.title}
         </Text>
-        <Text variant="caption" tone="muted">
+        <Text variant="label" weight="regular" tone="muted">
           {exp.when}
         </Text>
       </View>
@@ -52,7 +52,12 @@ export function CheckinContent({ id }: { id: string }) {
               ? "Du er fremme!"
               : "For langt unna"}
         </Text>
-        <Text variant="caption" tone="muted" className="text-center">
+        <Text
+          variant="label"
+          weight="regular"
+          tone="muted"
+          className="text-center"
+        >
           {checkedIn
             ? "God tur!"
             : near

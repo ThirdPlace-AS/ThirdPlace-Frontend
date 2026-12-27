@@ -85,7 +85,12 @@ export function ReviewCard({
               {review.author}
             </Text>
             {review.area ? (
-              <Text variant="caption" tone="muted" numberOfLines={1}>
+              <Text
+                variant="label"
+                weight="regular"
+                tone="muted"
+                numberOfLines={1}
+              >
                 {review.area}
               </Text>
             ) : null}

@@ -226,7 +226,7 @@ export function KindMenu({
                   arrows on buttons; the whole card is the press. */}
               <View className="gap-1">
                 <Text variant="title">{r.label}</Text>
-                <Text variant="caption" tone="muted">
+                <Text variant="label" weight="regular" tone="muted">
                   {r.hint}
                 </Text>
               </View>
@@ -245,7 +245,7 @@ export function KindMenu({
         {/* Under the three kinds, with what it does (Add review
             2026-12-15: a lone link above them read as unrelated). */}
         <View className="gap-1 pt-2">
-          <Text variant="caption" tone="muted">
+          <Text variant="label" weight="regular" tone="muted">
             Har du det allerede på en annen side?
           </Text>
           <TextLink
