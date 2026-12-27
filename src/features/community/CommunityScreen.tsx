@@ -41,7 +41,7 @@ const THUMB = { width: "100%", height: "100%" } as const;
 /** A row's photo, the 48 pt square the Enterprise page's places show. */
 function RowThumb({ source }: { source: PhotoSource }) {
   return (
-    <View className="h-12 w-12 overflow-hidden rounded-sm bg-surfaceMuted">
+    <View className="h-11 w-11 overflow-hidden rounded-sm bg-surfaceMuted">
       <LoadingImage
         source={source}
         contentFit="cover"
@@ -106,7 +106,7 @@ export default function CommunityScreen() {
             />
 
             {groupsOf.length > 0 ? (
-              <Section size="large" title="Grupper">
+              <Section size="medium" title="Grupper">
                 {/* Plain rows with each group's photo, as the place page's
                     «Grupper som møtes her» (design audit 2026-12-25: the
                     bordered card was a second look for the same list). */}
@@ -134,7 +134,7 @@ export default function CommunityScreen() {
             ) : null}
 
             {places.length > 0 ? (
-              <Section size="large" title="Møtes på">
+              <Section size="medium" title="Møtes på">
                 <View className="gap-1">
                   {places.map((p: MockPlace) => (
                     <InfoRow

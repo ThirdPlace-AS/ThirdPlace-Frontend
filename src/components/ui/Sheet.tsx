@@ -119,7 +119,7 @@ export function SheetHandle({ tone = "light" }: { tone?: SheetTone }) {
     <View
       accessible={false}
       importantForAccessibility="no-hide-descendants"
-      className={`h-1 w-10 self-center rounded-full ${
+      className={`h-1 w-9 self-center rounded-full ${
         tone === "dark" ? "bg-onMedia/25" : "bg-line"
       }`}
     />

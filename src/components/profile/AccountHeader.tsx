@@ -97,7 +97,12 @@ export function AccountHeader({
           <Text variant="display" accessibilityRole="header">
             {name}
           </Text>
-          <Text variant="caption" tone="muted" testID="account-line">
+          <Text
+            variant="label"
+            weight="regular"
+            tone="muted"
+            testID="account-line"
+          >
             {line}
           </Text>
           {badge ? <View className="flex-row">{badge}</View> : null}

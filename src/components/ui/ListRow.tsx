@@ -119,10 +119,14 @@ export function ListRow({
   const picking = selected !== undefined;
   const showChevron = !busy && (chevron ?? (!!onPress && !picking));
   const textWrap = useTitleWrap();
+  // A trailing value keeps its width, so the title wraps to a second line
+  // rather than cutting («Språk og reg…» beside «Norsk (bokmål)», phone
+  // walk 2026-12-27, 1125).
+  const wantLines = value ? Math.max(titleLines ?? 1, 2) : titleLines;
   const titleWrap =
-    titleLines && titleLines > (textWrap.numberOfLines ?? 1)
+    wantLines && wantLines > (textWrap.numberOfLines ?? 1)
       ? {
-          numberOfLines: titleLines,
+          numberOfLines: wantLines,
           android_hyphenationFrequency: "normal" as const,
         }
       : textWrap;
@@ -155,7 +159,12 @@ export function ListRow({
           {title}
         </Text>
         {subtitle ? (
-          <Text variant="caption" tone={subtitleTone} numberOfLines={2}>
+          <Text
+            variant="label"
+            weight="regular"
+            tone={subtitleTone}
+            numberOfLines={2}
+          >
             {subtitle}
           </Text>
         ) : null}

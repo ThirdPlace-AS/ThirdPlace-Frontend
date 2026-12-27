@@ -110,8 +110,7 @@ export const Segmented = memo(function Segmented({
             // unpicked option dims, so the press shows (state audit
             // 2026-12-26). The picked one stays still.
             feedback={on ? "none" : "dim"}
-            // A real 48 dp row (a style: NativeWind's height steps use a
-            // 14 px rem).
+            // A real 48 dp row.
             style={{ minHeight: touchTarget }}
             className="flex-1 items-center justify-center px-2 py-2"
           >

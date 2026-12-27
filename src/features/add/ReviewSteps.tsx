@@ -128,7 +128,7 @@ function SummaryReview({
           </View>
         ) : null}
         {isGroup ? (
-          <Text variant="caption" tone="muted">
+          <Text variant="label" weight="regular" tone="muted">
             {`${membersLabel(1)} · ${area}`}
           </Text>
         ) : draft.street.trim() ? (
@@ -189,7 +189,7 @@ function SummaryReview({
         </>
       ) : draft.season ? (
         <>
-          <Text variant="caption" tone="muted">
+          <Text variant="label" weight="regular" tone="muted">
             {`Sesong: ${draft.season}`}
           </Text>
           <EditLinks

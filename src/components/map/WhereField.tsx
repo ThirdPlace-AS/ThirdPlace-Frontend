@@ -105,7 +105,7 @@ export function WhereField({
 
   return (
     <View className="gap-4">
-      <View className="min-h-14 flex-row items-center gap-3 rounded-md border border-edge bg-surface px-4">
+      <View className="min-h-12 flex-row items-center gap-3 rounded-md border border-edge bg-surface px-4">
         <Icon name="search" size="md" tone="muted" />
         <TextInput
           {...cursor}
@@ -134,8 +134,8 @@ export function WhereField({
               onSelect(null);
             }}
             hitSlop={ICON_SLOP}
-            className="w-7"
-            contentClassName="h-7 items-center justify-center rounded-full bg-surfaceMuted"
+            className="w-6"
+            contentClassName="h-6 items-center justify-center rounded-full bg-surfaceMuted"
           >
             <Icon name="close" size="sm" tone="muted" />
           </UIPressable>

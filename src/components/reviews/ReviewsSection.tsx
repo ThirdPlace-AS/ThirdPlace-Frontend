@@ -55,7 +55,7 @@ export function ReviewsSection({
   const newest = sortReviews(reviews, "newest");
   return (
     <Section
-      size="large"
+      size="medium"
       title={ratingTitle(reviews)}
       accessibilityLabel={ratingTitleSpoken(reviews)}
     >

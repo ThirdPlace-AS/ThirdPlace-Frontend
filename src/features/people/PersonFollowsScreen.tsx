@@ -126,7 +126,7 @@ function YouRow({
         <Text variant="label" numberOfLines={1}>
           {name}
         </Text>
-        <Text variant="caption" tone="muted" numberOfLines={1}>
+        <Text variant="label" weight="regular" tone="muted" numberOfLines={1}>
           Deg
         </Text>
       </View>

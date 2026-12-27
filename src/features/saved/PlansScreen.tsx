@@ -355,14 +355,14 @@ function PlansContent() {
                       {/* Room on the right for the ⋯ button over it. */}
                       <View className="gap-1 pb-4 pl-4 pr-16 pt-3">
                         <Text variant="title">{exp.title}</Text>
-                        <Text variant="caption" tone="muted">
+                        <Text variant="label" weight="regular" tone="muted">
                           {meta}
                         </Text>
                       </View>
                     </>
                   ) : (
                     <>
-                      <View className="h-16 w-16 overflow-hidden rounded-sm bg-surfaceMuted">
+                      <View className="h-14 w-14 overflow-hidden rounded-sm bg-surfaceMuted">
                         {photo ? (
                           <LoadingImage
                             source={photo}
@@ -374,7 +374,7 @@ function PlansContent() {
                       </View>
                       <View className="flex-1 gap-1">
                         <Text variant="title">{exp.title}</Text>
-                        <Text variant="caption" tone="muted">
+                        <Text variant="label" weight="regular" tone="muted">
                           {meta}
                         </Text>
                       </View>

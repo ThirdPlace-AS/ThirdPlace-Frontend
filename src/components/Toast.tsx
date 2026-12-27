@@ -126,7 +126,7 @@ export function ToastCard({
         contentClassName="flex-row items-center gap-3 px-3 py-3"
       >
         <View
-          className={`h-9 w-9 items-center justify-center rounded-full ${TONE[t.tone ?? "info"].disc}`}
+          className={`h-8 w-8 items-center justify-center rounded-full ${TONE[t.tone ?? "info"].disc}`}
         >
           <Icon
             name={t.icon ?? TONE[t.tone ?? "info"].icon}
@@ -139,7 +139,12 @@ export function ToastCard({
             {t.title}
           </Text>
           {t.body ? (
-            <Text variant="caption" tone="onInk" numberOfLines={2}>
+            <Text
+              variant="label"
+              weight="regular"
+              tone="onInk"
+              numberOfLines={2}
+            >
               {t.body}
             </Text>
           ) : null}

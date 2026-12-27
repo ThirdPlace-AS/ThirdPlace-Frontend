@@ -244,13 +244,14 @@ function MenuItemText({
       {/* With several sizes the page section says "fra …"; the whole menu
           lists every size. */}
       {sizes && !(compact && fromPrice(item)) ? (
-        <Text variant="caption" tone="ink">
+        <Text variant="label" weight="regular" tone="ink">
           {sizes}
         </Text>
       ) : null}
       {item.description ? (
         <Text
-          variant="caption"
+          variant="label"
+          weight="regular"
           tone="muted"
           numberOfLines={compact ? 2 : undefined}
         >
@@ -258,7 +259,7 @@ function MenuItemText({
         </Text>
       ) : null}
       {showNote ? (
-        <Text variant="caption" tone="muted">
+        <Text variant="label" weight="regular" tone="muted">
           {item.note}
         </Text>
       ) : null}
@@ -292,7 +293,7 @@ export function MenuSection({
     .slice(0, MENU_PREVIEW_ITEMS);
 
   return (
-    <Section size="large" title="Meny">
+    <Section size="medium" title="Meny">
       {!menu || !offering ? (
         <Text variant="body" tone="muted">
           {NO_MENU_TEXT}

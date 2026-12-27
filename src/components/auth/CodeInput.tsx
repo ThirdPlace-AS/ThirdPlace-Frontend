@@ -95,7 +95,7 @@ function Slot({ char, isActive, danger }: SlotProps & { danger: boolean }) {
             ? "border-2 border-ink"
             : "border border-edge"
       }`}
-      // 56 px boxes (design system); a style, since h-14 is 49 under rem 14.
+      // 56 px boxes (design system); set as a style.
       style={{ height: 56 }}
     >
       <Text variant="h2">{char ?? ""}</Text>

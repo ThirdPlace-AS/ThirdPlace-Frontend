@@ -116,7 +116,7 @@ export function PickerField({
         onPress={onPress}
         press="card"
         // Rediger profil's text field look (Input: 56 px, edge border).
-        contentClassName="min-h-14 flex-row items-center gap-2 rounded-sm border border-edge bg-surface px-4 py-3"
+        contentClassName="min-h-12 flex-row items-center gap-2 rounded-sm border border-edge bg-surface px-4 py-3"
       >
         <View className="flex-1">
           {empty ? (

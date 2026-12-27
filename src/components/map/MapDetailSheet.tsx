@@ -958,7 +958,8 @@ const PeekTitle = memo(function PeekTitle({
                 (user 2026-12-26). */}
             {target.kind === "place" ? <MiniPin target={target} /> : null}
             <Text
-              variant="caption"
+              variant="label"
+              weight="regular"
               tone="muted"
               numberOfLines={2}
               className="flex-1"
@@ -1223,7 +1224,7 @@ function PeekSkeleton({ pulse }: { pulse: SharedValue<number> }) {
       pointerEvents="none"
     >
       <View
-        className="h-12 flex-row items-center gap-3 pb-2"
+        className="h-11 flex-row items-center gap-3 pb-2"
         style={HEADER_SIDE}
       >
         {/* The name and its line (PeekTitle). */}

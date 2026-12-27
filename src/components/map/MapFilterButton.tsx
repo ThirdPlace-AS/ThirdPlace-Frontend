@@ -37,7 +37,7 @@ export const MapFilterButton = memo(function MapFilterButton({
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
-      className="w-12"
+      className="w-11"
       contentClassName="items-center justify-center h-full"
     >
       {/* The count sits on the glyph corner, as the Varsler bell badge beside

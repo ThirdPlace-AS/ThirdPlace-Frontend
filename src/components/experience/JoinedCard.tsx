@@ -30,7 +30,7 @@ export function JoinedCard({ experience }: { experience: MockExperience }) {
           <Text variant="title" accessibilityRole="header">
             Du er med
           </Text>
-          <Text variant="caption" tone="muted" numberOfLines={2}>
+          <Text variant="label" weight="regular" tone="muted" numberOfLines={2}>
             {when} · {experience.meetingPoint.name}
           </Text>
         </View>

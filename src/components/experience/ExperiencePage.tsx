@@ -438,7 +438,7 @@ export function ExperiencePage({
                 <Text variant="label" tone="danger">
                   Avlyst
                 </Text>
-                <Text variant="caption" tone="muted">
+                <Text variant="label" weight="regular" tone="muted">
                   Denne opplevelsen blir ikke noe av.
                 </Text>
               </View>
@@ -506,6 +506,9 @@ export function ExperiencePage({
                   ? `${nextTime.hours ?? durationLabel(exp)} · ${languageLabel(exp)}`
                   : languageLabel(exp)
               }
+              // Hours and two languages run past one line on a phone
+              // (phone walk 2026-12-27, 1125): wrap, never cut the language.
+              lines={2}
               onPress={edit("when") ?? toTimes}
               action={action}
             />
@@ -529,7 +532,7 @@ export function ExperiencePage({
               icon="people-outline"
               leading={
                 !preview && goingFaces.count > 0 ? (
-                  <View className="w-12 items-start">
+                  <View className="w-11 items-start">
                     <FaceStack faces={goingFaces.faces.slice(0, 2)} />
                   </View>
                 ) : undefined
@@ -584,7 +587,7 @@ export function ExperiencePage({
             {preview && exp.itinerary.length === 0 ? (
               // Se over with no programme (phone check of 0807: an empty
               // gap above «Endre programmet», now «Endre stegene»): say it is not there yet.
-              <Section size="large" title="Hva dere skal gjøre">
+              <Section size="medium" title="Hva dere skal gjøre">
                 <Text variant="body" tone="muted">
                   Ikke lagt til ennå.
                 </Text>
@@ -652,7 +655,7 @@ export function ExperiencePage({
           )}
 
           {more.length > 0 ? (
-            <Section size="large" title="Flere opplevelser i området">
+            <Section size="medium" title="Flere opplevelser i området">
               <RailScrollView
                 horizontal
                 showsHorizontalScrollIndicator={false}
@@ -703,7 +706,7 @@ export function ExperiencePage({
 
           {/* Om verten: a centred card, then the bio and the message button, as
           in the reference. */}
-          <Section size="large" title="Om verten">
+          <Section size="medium" title="Om verten">
             <UIPressable
               accessibilityRole="button"
               accessibilityLabel={
@@ -963,7 +966,7 @@ export function InfoRow({
     <>
       {/* The Airbnb app's fact rows (phone, 2026-11-29): a big icon, the
           title 14 px medium and the subtitle 14 px muted, about 60 apart. */}
-      <View className="h-12 w-12 items-center justify-center">
+      <View className="h-11 w-11 items-center justify-center">
         {leading ?? (icon ? <Icon name={icon} size="xl" tone="ink" /> : null)}
       </View>
       <View className="flex-1">

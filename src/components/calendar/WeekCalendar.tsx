@@ -245,7 +245,7 @@ export function CalendarRow({
             {meta.map((m) => (
               <View key={m.icon} className="flex-row items-center gap-1">
                 <Icon name={m.icon} size="sm" tone="muted" followText />
-                <Text variant="caption" tone="muted">
+                <Text variant="label" weight="regular" tone="muted">
                   {m.text}
                 </Text>
               </View>
@@ -255,7 +255,8 @@ export function CalendarRow({
             <View className="flex-row items-center gap-2">
               <FaceStack faces={shown} />
               <Text
-                variant="caption"
+                variant="label"
+                weight="regular"
                 tone="muted"
                 numberOfLines={1}
                 className="flex-1"

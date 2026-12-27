@@ -206,8 +206,7 @@ export function ExperienceJoinBar({
               {/* Waitlisted: «Venteliste ·» may take a line of its own,
                   the date and time stay together on the next. */}
               <Text
-                variant="caption"
-                weight="semibold"
+                variant="label"
                 numberOfLines={user === "waitlisted" ? 2 : 1}
                 adjustsFontSizeToFit
                 minimumFontScale={0.85}
@@ -224,7 +223,8 @@ export function ExperienceJoinBar({
             // A cancelled time keeps its date whole; with no session the
             // listing's own text may run long and wraps as before.
             <Text
-              variant="caption"
+              variant="label"
+              weight="regular"
               tone="muted"
               numberOfLines={2}
               adjustsFontSizeToFit={session !== undefined}

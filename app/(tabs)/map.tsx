@@ -833,7 +833,7 @@ export default function MapScreen() {
                 inside the search"). A divider stays between Filtre and
                 Varsler only (user 2026-11-28, 0594). Back inside after 0600 (user
                 2026-11-29, 0602: "Put the bell inside the search again"). */}
-            <View className="w-px h-6 bg-line" />
+            <View className="w-px h-5 bg-line" />
             <IconButton
               icon="notifications-outline"
               label="Varsler"

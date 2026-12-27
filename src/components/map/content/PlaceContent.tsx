@@ -18,7 +18,7 @@ export function PlaceContent({ id }: { id: string }) {
   const place = placeById(id);
   if (!place) {
     return (
-      <Text variant="caption" tone="muted">
+      <Text variant="label" weight="regular" tone="muted">
         Fant ikke stedet.
       </Text>
     );

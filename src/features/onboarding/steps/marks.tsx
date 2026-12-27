@@ -37,7 +37,7 @@ export function OnbMark({
   const c = useThemeColors();
   return (
     <View
-      className={`h-6 w-6 items-center justify-center border-2 ${
+      className={`h-5 w-5 items-center justify-center border-2 ${
         square ? "rounded-xs" : "rounded-full"
       } ${checked ? "border-ink bg-ink" : "border-muted bg-surface"}`}
     >

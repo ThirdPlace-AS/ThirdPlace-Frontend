@@ -124,7 +124,7 @@ export function StoryCircle({
           hitSlop={14}
           className="absolute"
           style={{ top: outer - 24, right: 4 }}
-          contentClassName="h-6 w-6 items-center justify-center rounded-full border-2 border-background bg-ink"
+          contentClassName="h-5 w-5 items-center justify-center rounded-full border-2 border-background bg-ink"
         >
           <Icon name="add" size="sm" tone="onInk" />
         </Pressable>

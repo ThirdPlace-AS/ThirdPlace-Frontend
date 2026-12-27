@@ -33,8 +33,7 @@ const FILL: Record<ProgressTone, string> = {
   ink: "bg-ink",
   warning: "bg-warning",
 };
-// Heights in real pt as a style: h-1/h-2 use the 14 px rem (3.5/7 pt; phone
-// check 2026-12-25 measured the meter at 7).
+// Heights in real pt as a style (phone check 2026-12-25 measured the meter).
 const HEIGHT = { sm: 4, md: 8 } as const;
 
 export function ProgressBar({

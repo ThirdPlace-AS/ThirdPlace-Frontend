@@ -114,9 +114,11 @@ export function ChatRow({
           decorative
         />
       </Pressable>
-      {/* Unread rows read as unread: bold name, ink preview and time. */}
+      {/* Unread rows read as unread: bold name, ink preview and time. A read
+          name is medium (500): at 600 it sat one step from the unread 700 and
+          the two looked alike (emulator check 2026-12-27, 1129). */}
       <View className="flex-1 gap-1">
-        <Text variant="body" weight={count > 0 ? "bold" : "semibold"} {...wrap}>
+        <Text variant="body" weight={count > 0 ? "bold" : "medium"} {...wrap}>
           {title}
         </Text>
         {/* layout review 2026-12-24: the preview reads a step above the time.

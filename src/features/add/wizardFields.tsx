@@ -386,7 +386,7 @@ export function SelectRow({
         <Text variant="body" weight="semibold">
           {title}
         </Text>
-        <Text variant="caption" tone="muted">
+        <Text variant="label" weight="regular" tone="muted">
           {hint}
         </Text>
       </View>
@@ -595,7 +595,7 @@ function MonthPicker({
               contentStyle={DAY_CELL}
             >
               <View
-                className={`h-9 w-9 items-center justify-center rounded-full ${
+                className={`h-8 w-8 items-center justify-center rounded-full ${
                   selected ? "bg-ink" : ""
                 }`}
               >

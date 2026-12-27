@@ -171,7 +171,7 @@ export function MapLayerSheet({
         >
           {info ? (
             <View className="gap-1">
-              <Text variant="caption" tone="muted">
+              <Text variant="label" weight="regular" tone="muted">
                 Auto bytter kartstil etter tiden på døgnet: daggry 05–08, dag
                 08–17, skumring 17–20 og natt fra 20. Når telefonen er i mørk
                 modus, viser Auto natt.

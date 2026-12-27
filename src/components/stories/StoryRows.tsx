@@ -181,7 +181,6 @@ export function MomentsRow({
   ownerId,
   title = "Øyeblikk herfra",
   divider = true,
-  size = "large",
 }: {
   tag?: StoryTag;
   /** The page's own stories (`placeOwner` / `groupOwner`). */
@@ -189,8 +188,6 @@ export function MomentsRow({
   title?: string;
   /** A line above, as the place and experience pages' sections. */
   divider?: boolean;
-  /** The page's section size (the group page: "medium"). */
-  size?: "medium" | "large";
 }) {
   const state = useStoriesState();
   const me = useMyProfile();
@@ -208,7 +205,7 @@ export function MomentsRow({
   return (
     <>
       {divider ? <Divider /> : null}
-      <Section size={size} title={title}>
+      <Section size="medium" title={title}>
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}

@@ -214,7 +214,7 @@ const CheckRow = memo(function CheckRow({
       contentStyle={{ minHeight: 56 }}
     >
       <View
-        className={`h-9 w-9 items-center justify-center rounded-sm ${
+        className={`h-8 w-8 items-center justify-center rounded-sm ${
           checked ? "bg-ink" : "bg-surfaceMuted"
         }`}
       >

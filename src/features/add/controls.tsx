@@ -109,7 +109,7 @@ export function ChoiceCards({
             accessibilityState={{ checked: on }}
             onPress={() => onChange(c.value)}
             press="card"
-            contentClassName={`min-h-14 flex-row items-center gap-3 rounded-md border bg-surface px-4 py-3 ${
+            contentClassName={`min-h-12 flex-row items-center gap-3 rounded-md border bg-surface px-4 py-3 ${
               on ? "border-ink" : "border-line"
             }`}
           >
@@ -123,7 +123,7 @@ export function ChoiceCards({
                 {titleOf(c)}
               </Text>
               {c.hint ? (
-                <Text variant="caption" tone="muted">
+                <Text variant="label" weight="regular" tone="muted">
                   {c.hint}
                 </Text>
               ) : null}
@@ -212,7 +212,8 @@ export function ChoiceTiles({
                 </Text>
                 {c.hint ? (
                   <Text
-                    variant="caption"
+                    variant="label"
+                    weight="regular"
                     tone="muted"
                     className="text-center"
                     numberOfLines={2}
@@ -311,7 +312,7 @@ export function CountStepper({
               keyboardType="number-pad"
               inputAccessoryViewID={doneBar ? doneBarId : undefined}
               maxLength={4}
-              className="min-w-16 text-center text-display text-ink"
+              className="min-w-14 text-center text-display text-ink"
               style={{ fontFamily: fontFamilyFor("bold") }}
             />
           </View>
@@ -397,7 +398,7 @@ export function LevelMeter({
               on ? "border-ink bg-surfaceMuted" : "border-line bg-surface"
             }`}
           >
-            <View className="h-8 flex-row items-end gap-1">
+            <View className="h-7 flex-row items-end gap-1">
               {options.map((_, b) => (
                 <View
                   key={b}
@@ -452,7 +453,7 @@ export function StepTimeline({
         <Fragment key={i}>
           <View className="flex-row gap-3">
             <View className="items-center">
-              <View className="h-8 w-8 items-center justify-center rounded-full bg-ink">
+              <View className="h-7 w-7 items-center justify-center rounded-full bg-ink">
                 <Text variant="caption" weight="bold" tone="onInk">
                   {String(i + 1)}
                 </Text>
@@ -507,7 +508,7 @@ export function StepTimeline({
           contentClassName="min-h-target flex-row items-center gap-3"
           feedback="dim"
         >
-          <View className="h-8 w-8 items-center justify-center rounded-full border border-dashed border-edge">
+          <View className="h-7 w-7 items-center justify-center rounded-full border border-dashed border-edge">
             <Icon name="add" size="sm" tone="ink" />
           </View>
           <Text variant="label">Legg til et steg</Text>
@@ -642,7 +643,7 @@ export function OwnTags({
           contentClassName="min-h-target flex-row items-center gap-3"
           feedback="dim"
         >
-          <View className="h-8 w-8 items-center justify-center rounded-full border border-dashed border-edge">
+          <View className="h-7 w-7 items-center justify-center rounded-full border border-dashed border-edge">
             <Icon name="add" size="sm" tone="ink" />
           </View>
           <Text variant="label">Legg til egen</Text>
@@ -732,7 +733,7 @@ export function CategoryTiles({
         />
         <View className="flex-1">
           <Text variant="label">{extra ?? "Flere kategorier"}</Text>
-          <Text variant="caption" tone="muted">
+          <Text variant="label" weight="regular" tone="muted">
             {extra ? "Trykk for å endre" : "Alle typer, eller skriv din egen"}
           </Text>
         </View>
@@ -968,7 +969,7 @@ export function MoreOptions({
       >
         <View className="flex-1 gap-1">
           <Text variant="label">{title}</Text>
-          <Text variant="caption" tone="muted" numberOfLines={1}>
+          <Text variant="label" weight="regular" tone="muted" numberOfLines={1}>
             {names.join(" · ")}
           </Text>
         </View>

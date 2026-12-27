@@ -258,7 +258,7 @@ export function StepPhotoRow({
                 />
               </View>
               {on ? (
-                <View className="absolute right-1 top-1 h-6 w-6 items-center justify-center rounded-full bg-ink">
+                <View className="absolute right-1 top-1 h-5 w-5 items-center justify-center rounded-full bg-ink">
                   <Icon name="checkmark" size="sm" tone="onInk" />
                 </View>
               ) : null}

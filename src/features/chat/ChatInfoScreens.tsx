@@ -250,7 +250,12 @@ export function ChatInfoScreen() {
           <Text variant="h2" className="text-center">
             {title}
           </Text>
-          <Text variant="caption" tone="muted" className="text-center">
+          <Text
+            variant="label"
+            weight="regular"
+            tone="muted"
+            className="text-center"
+          >
             {/* A DM has no way in to describe (emulator check 2026-12-25:
                 «Direktemelding · Kun invitasjon»). */}
             {chat.type === "dm"
@@ -268,7 +273,7 @@ export function ChatInfoScreen() {
                 act(a.label),
               )}
               press="small"
-              contentClassName="w-20 items-center gap-1"
+              contentClassName="w-18 items-center gap-1"
             >
               <IconDisc size="lg">
                 <Icon name={a.icon} size="md" tone="ink" />

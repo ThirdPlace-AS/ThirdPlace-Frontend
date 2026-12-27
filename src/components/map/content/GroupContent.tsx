@@ -170,7 +170,7 @@ export function GroupContent({
 
   if (!group) {
     return (
-      <Text variant="caption" tone="muted">
+      <Text variant="label" weight="regular" tone="muted">
         Fant ikke gruppen.
       </Text>
     );
@@ -250,7 +250,6 @@ export function GroupContent({
 
       {/* The group's own stories (2026-12-19: groups post stories too). */}
       <MomentsRow
-        size="medium"
         ownerId={groupOwner(group.id)}
         title="Historier"
         divider={false}
@@ -297,9 +296,7 @@ export function GroupContent({
         </View>
       </Section>
 
-      {chatVisible ? (
-        <ChatSection chat={chat} onNavigate={open} size="medium" />
-      ) : null}
+      {chatVisible ? <ChatSection chat={chat} onNavigate={open} /> : null}
 
       {actionInCard ? null : sheets}
     </View>

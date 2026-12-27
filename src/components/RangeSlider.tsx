@@ -357,7 +357,7 @@ function RangeSliderBody({
     <View
       {...pan.panHandlers}
       onLayout={onLayout}
-      className="h-7 justify-center"
+      className="h-6 justify-center"
     >
       {/* One track for every slider: 2 px, as SteppedSlider (design audit
           2026-12-25). */}

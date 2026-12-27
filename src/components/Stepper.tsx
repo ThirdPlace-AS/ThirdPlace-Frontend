@@ -8,7 +8,6 @@ const TABULAR = { fontVariant: ["tabular-nums" as const] };
 // Clamps to [min, max]. Demo-only where used (no backend).
 export function Stepper({
   label,
-  hint,
   value,
   onChange,
   min = 0,
@@ -16,7 +15,6 @@ export function Stepper({
   divider = false,
 }: {
   label: string;
-  hint?: string;
   value: number;
   onChange: (next: number) => void;
   min?: number;
@@ -34,14 +32,9 @@ export function Stepper({
         divider ? "border-b border-line" : ""
       }`}
     >
-      <View className="flex-1 pr-3">
-        <Text variant="body">{label}</Text>
-        {hint ? (
-          <Text variant="caption" tone="muted">
-            {hint}
-          </Text>
-        ) : null}
-      </View>
+      <Text variant="body" className="flex-1 pr-3">
+        {label}
+      </Text>
       <View className="flex-row items-center gap-4">
         <IconButton
           icon="remove"
@@ -55,7 +48,7 @@ export function Stepper({
             screen reader too; even-width digits so the buttons stay put. */}
         <Text
           variant="body"
-          className="min-w-6 text-center"
+          className="min-w-5 text-center"
           style={TABULAR}
           accessibilityLabel={`${value} ${label}`}
           accessibilityLiveRegion="polite"

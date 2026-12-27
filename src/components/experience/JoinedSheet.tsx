@@ -94,7 +94,7 @@ function JoinedBody({
           <Text variant="title" numberOfLines={2}>
             {experience.title}
           </Text>
-          <Text variant="caption" tone="muted" numberOfLines={2}>
+          <Text variant="label" weight="regular" tone="muted" numberOfLines={2}>
             {when} · {experience.meetingPoint.name}
           </Text>
         </View>

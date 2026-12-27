@@ -761,7 +761,7 @@ function LocationRow({ business: b }: { business: MockBusiness }) {
           <Text variant="body" weight="semibold">
             {b.name}
           </Text>
-          <Text variant="caption" tone="muted">
+          <Text variant="label" weight="regular" tone="muted">
             {b.address}
           </Text>
         </UIPressable>

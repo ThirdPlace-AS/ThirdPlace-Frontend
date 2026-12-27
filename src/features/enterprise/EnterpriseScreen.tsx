@@ -92,7 +92,7 @@ export default function EnterpriseScreen() {
             ) : null}
 
             {places.length > 0 ? (
-              <Section size="large" title="Steder">
+              <Section size="medium" title="Steder">
                 {/* Each place with its photo (B-45), in plain rows as the
                     place page's lists (design audit 2026-12-25: not a
                     bordered card). */}
@@ -101,7 +101,7 @@ export default function EnterpriseScreen() {
                     <InfoRow
                       key={p.id}
                       leading={
-                        <View className="h-12 w-12 overflow-hidden rounded-sm bg-surfaceMuted">
+                        <View className="h-11 w-11 overflow-hidden rounded-sm bg-surfaceMuted">
                           <LoadingImage
                             source={libThumb(coverForPlace(p))}
                             contentFit="cover"

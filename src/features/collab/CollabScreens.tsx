@@ -100,7 +100,7 @@ function NewCollabScreenContent() {
       <Field label="Knyttet annonse">
         <Card className="gap-1" padding="compact">
           <Text variant="label">{listing?.title}</Text>
-          <Text variant="caption" tone="muted">
+          <Text variant="label" weight="regular" tone="muted">
             {listing?.owner} · {listing?.type}
           </Text>
         </Card>
@@ -270,7 +270,7 @@ function CollabOfferScreenContent() {
     >
       <Card className="gap-1" padding="compact">
         <Text variant="label">Maria Movik</Text>
-        <Text variant="caption" tone="muted">
+        <Text variant="label" weight="regular" tone="muted">
           Co-hosting · Primær/sekundær
         </Text>
       </Card>
@@ -458,7 +458,7 @@ function CollabContractScreenContent() {
             accessibilityState={{ checked: read }}
             accessibilityLabel="Jeg har lest avtalen"
             onPress={() => setRead((v) => !v)}
-            contentClassName="min-h-14 flex-row items-center gap-3 py-2"
+            contentClassName="min-h-12 flex-row items-center gap-3 py-2"
             press="card"
           >
             <CheckboxMark checked={read} />
@@ -494,7 +494,7 @@ function Party({
     <Card className="flex-1 gap-1" padding="compact">
       <Icon name={icon} size="lg" tone="ink" />
       <Text variant="label">{name}</Text>
-      <Text variant="caption" tone="muted">
+      <Text variant="label" weight="regular" tone="muted">
         {role}
       </Text>
     </Card>

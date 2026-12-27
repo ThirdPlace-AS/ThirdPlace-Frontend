@@ -85,7 +85,7 @@ function TwoFactorPage() {
           <Text variant="body" weight="semibold">
             {inUse ? "På" : "Av"}
           </Text>
-          <Text variant="caption" tone="muted">
+          <Text variant="label" weight="regular" tone="muted">
             {inUse
               ? `Du bekrefter med ${inUse.key === "sms" ? "SMS" : "autentiseringsappen"} når du logger inn.`
               : "Du logger inn med passordet alene."}
@@ -137,7 +137,7 @@ function TwoFactorPage() {
                       <Text variant="body" weight="semibold">
                         {m.label}
                       </Text>
-                      <Text variant="caption" tone="muted">
+                      <Text variant="label" weight="regular" tone="muted">
                         {hint}
                       </Text>
                     </View>

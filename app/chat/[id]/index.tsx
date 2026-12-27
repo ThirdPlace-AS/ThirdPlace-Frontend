@@ -384,10 +384,12 @@ export default function ChatThreadScreen() {
             <Text variant="body" weight="semibold" numberOfLines={1}>
               {chatTitle(chat)}
             </Text>
-            {/* When and where, or how many (info walk B6); two lines: on
-              a 360 pt phone the count was cut off (HIG review PHONE-21). */}
+            {/* When and where, or how many (info walk B6). One line under
+              the name (user 2026-12-27, 1131: the second line made the bar
+              grow); on a narrow phone the end can cut, Chat-info shows it
+              whole. PHONE-21 had allowed two lines. */}
             {headerLine ? (
-              <Text variant="caption" tone="muted" numberOfLines={2}>
+              <Text variant="caption" tone="muted" numberOfLines={1}>
                 {headerLine}
               </Text>
             ) : null}
@@ -537,7 +539,12 @@ export default function ChatThreadScreen() {
 
         {chat.status === "archived" ? (
           <View className="border-t border-line px-gutter py-3">
-            <Text variant="caption" tone="muted" className="text-center">
+            <Text
+              variant="label"
+              weight="regular"
+              tone="muted"
+              className="text-center"
+            >
               Arkivert. Du kan lese, men ikke sende meldinger.
             </Text>
           </View>
@@ -611,7 +618,12 @@ function Composer({
             <Text variant="caption" weight="semibold">
               Svarer {replyTo.author}
             </Text>
-            <Text variant="caption" tone="muted" numberOfLines={1}>
+            <Text
+              variant="label"
+              weight="regular"
+              tone="muted"
+              numberOfLines={1}
+            >
               {replyTo.text}
             </Text>
           </View>
@@ -627,7 +639,7 @@ function Composer({
       <View className="flex-row items-end gap-2">
         <TextInput
           accessibilityLabel="Melding"
-          className="max-h-28 flex-1 rounded-lg border border-edge bg-surface px-4 py-3 text-ink"
+          className="max-h-24 flex-1 rounded-lg border border-edge bg-surface px-4 py-3 text-ink"
           style={{
             fontFamily: fontFamilyFor("regular"),
             fontSize: 16 * textScale,
@@ -978,7 +990,8 @@ function Quote({
         {reply.author.charAt(0).toUpperCase() + reply.author.slice(1)}
       </Text>
       <Text
-        variant="caption"
+        variant="label"
+        weight="regular"
         tone={onInk ? "onInk" : "muted"}
         numberOfLines={2}
       >

@@ -46,6 +46,7 @@ import {
   type IconName,
   Button,
   useLargeText,
+  useTitleWrap,
 } from "@/components/ui";
 import {
   ACCESSIBILITY_ICONS,
@@ -78,7 +79,7 @@ export function ItinerarySection({ exp }: { exp: MockExperience }) {
   if (steps.length === 0) return null;
   return (
     <Section
-      size="large"
+      size="medium"
       // An Arrangement shows its steps as the program (Phase 19).
       title={exp.format === "event" ? "Program" : "Hva dere skal gjøre"}
     >
@@ -189,7 +190,7 @@ function StepCards({
     <View className="flex-1" style={{ paddingTop: insets.top + 52 }}>
       <StatusBarStyle style="light" />
       <View className="flex-row items-center justify-between px-gutter py-2">
-        <View className="w-10" />
+        <View className="w-9" />
         <Text variant="label" tone="onMedia">
           {`${current + 1} av ${steps.length}`}
         </Text>
@@ -370,10 +371,13 @@ export function AvailabilitySection({ exp }: { exp: MockExperience }) {
   // Who is going belongs to the next time (the join card's «N skal»), so
   // only its card shows faces; later times keep their places left.
   const going = useGoing(exp.id);
+  // «Onsdag 30. desember» runs past the 200 px card with Større tekst on, so
+  // the day wraps to two lines there (emulator walk 2026-12-27, 1127).
+  const dayWrap = useTitleWrap();
   if (sessions.length === 0) return null;
   return (
     <Section
-      size="large"
+      size="medium"
       title="Ledige tider"
       // No duration (layout review 2026-12-24: shown once, in its row).
       subtitle={
@@ -416,10 +420,10 @@ export function AvailabilitySection({ exp }: { exp: MockExperience }) {
                 on ? "border-2 border-ink" : "border border-line"
               }`}
             >
-              <Text variant="label" numberOfLines={1}>
+              <Text variant="label" {...dayWrap}>
                 {dayLabel(s.start, now)}
               </Text>
-              <Text variant="caption" tone="muted">
+              <Text variant="label" weight="regular" tone="muted">
                 {timeRange(s.start, s.end)}
               </Text>
               <Text
@@ -598,7 +602,7 @@ export function SessionSheet({
           <Text variant="label">
             {picked ? shortSessionLabel(picked.start, now) : "Velg en tid"}
           </Text>
-          <Text variant="caption" tone="muted">
+          <Text variant="label" weight="regular" tone="muted">
             {price}
           </Text>
         </View>
@@ -629,7 +633,7 @@ export function MeetingSection({
 }) {
   const mp = exp.meetingPoint;
   return (
-    <Section size="large" title="Hvor vi møtes">
+    <Section size="medium" title="Hvor vi møtes">
       <AddressRow name={mp.name} address={mp.address} coord={mp.coord} />
       <MeetingMap coord={mp.coord} onShowOnMap={onShowOnMap} />
     </Section>
@@ -689,7 +693,7 @@ export function MeetingMap({
           <MapPin label={label} />
         </View>
         <View className="absolute right-3 top-3" pointerEvents="none">
-          <View className="h-9 w-9 items-center justify-center rounded-full bg-surface">
+          <View className="h-8 w-8 items-center justify-center rounded-full bg-surface">
             <Icon name="expand-outline" size="md" tone="ink" />
           </View>
         </View>
@@ -746,8 +750,8 @@ function MapCredit({ bottom = 8 }: { bottom?: number }) {
 function MapPin({ label }: { label: string }) {
   return (
     <>
-      <View className="h-9 w-9 items-center justify-center rounded-full border-2 border-surface bg-ink">
-        <View className="h-2.5 w-2.5 rounded-full bg-surface" />
+      <View className="h-8 w-8 items-center justify-center rounded-full border-2 border-surface bg-ink">
+        <View className="h-2 w-2 rounded-full bg-surface" />
       </View>
       <View className="mt-1 rounded-full bg-surface px-2 py-1">
         <Text variant="caption" weight="semibold" numberOfLines={1}>
@@ -776,7 +780,7 @@ export function AddressRow({
     <View className={large ? "gap-3" : "flex-row items-start gap-3"}>
       <View className={large ? "gap-1" : "flex-1 gap-1"}>
         <Text variant="label">{name}</Text>
-        <Text variant="caption" tone="muted" selectable>
+        <Text variant="label" weight="regular" tone="muted" selectable>
           {address}
         </Text>
       </View>
@@ -879,13 +883,10 @@ function MapFullScreen({
 export function ChatSection({
   chat,
   onNavigate,
-  size = "large",
 }: {
   /** The experience's or the place's chat (none: no section). */
   chat: MockChat | undefined;
   onNavigate: (href: Href) => void;
-  /** The page's section size (the group page: "medium"). */
-  size?: "medium" | "large";
 }) {
   const joined = useJoinedChats();
   const { isGuest } = useGuestMode();
@@ -904,7 +905,7 @@ export function ChatSection({
     onNavigate(`/chat/${chat.id}` as Href);
   };
   return (
-    <Section size={size} title="Samtalen">
+    <Section size="medium" title="Samtalen">
       <Card className="gap-3">
         <View className="flex-row items-center gap-3">
           <Avatar name={chat.name} icon="chatbubbles-outline" size="md" />
@@ -912,7 +913,7 @@ export function ChatSection({
             <Text variant="label" numberOfLines={1}>
               {chat.name}
             </Text>
-            <Text variant="caption" tone="muted">
+            <Text variant="label" weight="regular" tone="muted">
               {/* Catalogue place and experience chats carry no count
                   (Phase 19): the access mode alone, never "0 medlemmer". */}
               {chat.members != null
@@ -1049,7 +1050,7 @@ export function ThingsToKnowSection({ exp }: { exp: MockExperience }) {
 export function KnowSection({ items }: { items: Know[] }) {
   const [open, setOpen] = useState<Know | null>(null);
   return (
-    <Section size="large" title="Ting å vite" rows>
+    <Section size="medium" title="Ting å vite" rows>
       {items.map((k) =>
         k.more ? (
           <Pressable

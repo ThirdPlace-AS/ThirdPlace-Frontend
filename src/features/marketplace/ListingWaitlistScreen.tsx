@@ -95,7 +95,7 @@ export default function ListingWaitlistScreen() {
                     <Text
                       variant="label"
                       tone="muted"
-                      className="w-8 text-center"
+                      className="w-7 text-center"
                     >
                       #{i + 1}
                     </Text>

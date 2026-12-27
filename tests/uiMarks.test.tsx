@@ -39,7 +39,7 @@ describe("selection marks", () => {
       expect(render(<CheckboxMark checked={on} />).toJSON()).toEqual(
         render(
           <View
-            className={`h-6 w-6 items-center justify-center rounded-xs border ${
+            className={`h-5 w-5 items-center justify-center rounded-xs border ${
               // An empty box keeps a 3:1 edge (HIG review DS-02, 0839).
               on ? "border-ink bg-ink" : "border-edge bg-surface"
             }`}

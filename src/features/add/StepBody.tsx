@@ -558,7 +558,7 @@ export function StepBody({
               style={{ aspectRatio: 1, width: "100%", borderRadius: 8 }}
             />
             {pos >= 0 ? (
-              <View className="absolute right-1.5 top-1.5 h-6 min-w-6 items-center justify-center rounded-full bg-ink px-2">
+              <View className="absolute right-1.5 top-1.5 h-5 min-w-5 items-center justify-center rounded-full bg-ink px-2">
                 <Text variant="caption" weight="bold" tone="onInk">
                   {pos + 1}
                 </Text>

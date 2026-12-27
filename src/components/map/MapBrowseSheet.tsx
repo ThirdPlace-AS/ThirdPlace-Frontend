@@ -699,7 +699,12 @@ export const BrowseCard = memo(function BrowseCard({
             ) : null}
           </View>
           {line ? (
-            <Text variant="caption" tone="muted" numberOfLines={1}>
+            <Text
+              variant="label"
+              weight="regular"
+              tone="muted"
+              numberOfLines={1}
+            >
               {line}
             </Text>
           ) : null}

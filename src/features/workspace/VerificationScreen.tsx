@@ -134,7 +134,7 @@ function VerificationBody({
           // Said plainly (controls review 2026-12-24, item 24): it told the
           // person to send documents with no way to do it. No upload is
           // invented (BLOCKED_CONTRACT_GAP: no verification contract).
-          <Text variant="caption" tone="muted" className="pt-2">
+          <Text variant="label" weight="regular" tone="muted" className="pt-2">
             Dokumenter kan ikke sendes inn i appen ennå. Når det går, ser du dem
             og hvor langt vurderingen har kommet her.
           </Text>
@@ -145,7 +145,7 @@ function VerificationBody({
 
       <Section title="Dokumenter">
         {docs.length === 0 ? (
-          <Text variant="caption" tone="muted">
+          <Text variant="label" weight="regular" tone="muted">
             Ingen dokumenter er sendt inn ennå.
           </Text>
         ) : (
