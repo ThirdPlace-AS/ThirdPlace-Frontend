@@ -46,6 +46,7 @@ import {
   type IconName,
   Button,
   useLargeText,
+  useTitleWrap,
 } from "@/components/ui";
 import {
   ACCESSIBILITY_ICONS,
@@ -370,6 +371,9 @@ export function AvailabilitySection({ exp }: { exp: MockExperience }) {
   // Who is going belongs to the next time (the join card's «N skal»), so
   // only its card shows faces; later times keep their places left.
   const going = useGoing(exp.id);
+  // «Onsdag 30. desember» runs past the 200 px card with Større tekst on, so
+  // the day wraps to two lines there (emulator walk 2026-12-27, 1127).
+  const dayWrap = useTitleWrap();
   if (sessions.length === 0) return null;
   return (
     <Section
@@ -416,7 +420,7 @@ export function AvailabilitySection({ exp }: { exp: MockExperience }) {
                 on ? "border-2 border-ink" : "border border-line"
               }`}
             >
-              <Text variant="label" numberOfLines={1}>
+              <Text variant="label" {...dayWrap}>
                 {dayLabel(s.start, now)}
               </Text>
               <Text variant="caption" tone="muted">
