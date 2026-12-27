@@ -6,11 +6,11 @@
 export const fontSize = {
   display: 26,
   h1: 22,
-  h2: 20,
+  h2: 18,
   title: 16,
   body: 16,
   label: 14,
-  caption: 13,
+  caption: 12,
   micro: 11,
 } as const;
 

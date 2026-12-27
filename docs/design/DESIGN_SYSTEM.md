@@ -70,20 +70,20 @@ Opacity modifiers (`bg-scrim/40`, `bg-danger/15`) work on every token but only i
 
 ### Typography
 
-One family, weight-led hierarchy. Use the `Text` primitive's `variant`, not raw size classes.
+One family, three weights (400 / 500 / 600), size-led hierarchy. Use the `Text` primitive's `variant`, not raw size classes.
 
 | Variant   | Size / line | Weight        | Tracking |
 | --------- | ----------- | ------------- | -------- |
-| `display` | 26 / 30     | 600           | −0.52 px |
-| `h1`      | 22 / 26     | 600           | −0.44 px |
-| `h2`      | 20 / 24     | 600           | −0.18 px |
+| `display` | 26 / 32     | 600           | −0.52 px |
+| `h1`      | 22 / 28     | 600           | −0.44 px |
+| `h2`      | 18 / 24     | 600           | −0.18 px |
 | `title`   | 16 / 20     | 600           |          |
 | `body`    | 16 / 24     | 400           |          |
-| `label`   | 14 / 18     | 600           |          |
-| `caption` | 13 / 16     | 400           |          |
-| `micro`   | 11 / 13     | 600, capitals | 0.32 px  |
+| `label`   | 14 / 20     | 600           |          |
+| `caption` | 12 / 16     | 400           |          |
+| `micro`   | 11 / 14     | 600, capitals | 0.32 px  |
 
-Sizes, line heights and tracking follow shadcn.io's Airbnb DESIGN.md (user 2026-11-15), rounded to whole px. One change: `h1` is 600, not the design's 500, which read weaker than the 600 `h2` below it on the emulator. `display` is 26 / 30 with −0.52 px tracking, the title of airbnb.no's experience page as measured (user 2026-11-29, 0611; it was 28 / 39). Button labels are 500 (`body`, `label` for `sm`).
+The scale started from shadcn.io's Airbnb DESIGN.md (user 2026-11-15). The type audit of 2026-12-27 (1123, user's call) opened up the tiers that sat too close: `h2` is 18 (it was 20, 2 px under `h1` at the same weight), `caption` 12 (it was 13, 1 px under `label`), and every line height is on the 4-pt grid (display 32, h1 28, label 20, micro 14). `display` keeps 26 px and −0.52 px tracking, the title of airbnb.no's experience page as measured (user 2026-11-29, 0611); it is 600 since 1122, when 700 was dropped. Button labels are 500 (`body`, `label` for `sm`). Ratio check: 26 / 22 / 18 / 16 / 14 / 12 / 11, each step at least 2 px apart (micro, the badge size, 1 px under caption) and about 1.2× at the top.
 
 `label` is 600 since the audit of 2026-12-24 (#10): 176 of 281 labels set semibold by hand, so the role now matches its use. A label that should read lighter says `weight="medium"` (chip text, button labels, a secondary row line) or `"regular"`. A `weight` that repeats the variant's default is noise; the guard rejects it. `body` with `weight="semibold"` stays for emphasis inside running text (it keeps the 24 px line height; `title` is 20).
 

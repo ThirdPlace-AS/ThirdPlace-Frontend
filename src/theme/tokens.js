@@ -209,18 +209,20 @@ const touchTarget = 48;
 
 /**
  * Type scale: [size, { lineHeight, letterSpacing? }] — Tailwind fontSize form.
- * Sizes, line heights and tracking follow shadcn.io's Airbnb DESIGN.md
- * (user 2026-11-15), rounded to whole px; weights live in the Text primitive.
+ * Started from shadcn.io's Airbnb DESIGN.md (user 2026-11-15); tiers opened
+ * up in 1123 (user 2026-12-27): h2 18 so it reads a step below h1, caption 12
+ * (meta only) a clear step below label 14, and every line height on the
+ * 4-pt grid. Weights live in the Text primitive.
  */
 const fontSize = {
-  display: ["26px", { lineHeight: "30px", letterSpacing: "-0.52px" }],
-  h1: ["22px", { lineHeight: "26px", letterSpacing: "-0.44px" }],
-  h2: ["20px", { lineHeight: "24px", letterSpacing: "-0.18px" }],
+  display: ["26px", { lineHeight: "32px", letterSpacing: "-0.52px" }],
+  h1: ["22px", { lineHeight: "28px", letterSpacing: "-0.44px" }],
+  h2: ["18px", { lineHeight: "24px", letterSpacing: "-0.18px" }],
   title: ["16px", { lineHeight: "20px" }],
   body: ["16px", { lineHeight: "24px" }],
-  label: ["14px", { lineHeight: "18px" }],
-  caption: ["13px", { lineHeight: "16px" }],
-  micro: ["11px", { lineHeight: "13px", letterSpacing: "0.32px" }],
+  label: ["14px", { lineHeight: "20px" }],
+  caption: ["12px", { lineHeight: "16px" }],
+  micro: ["11px", { lineHeight: "14px", letterSpacing: "0.32px" }],
 };
 
 /** Inter family name per weight (loaded in app/_layout via src/theme/fonts.ts). */
