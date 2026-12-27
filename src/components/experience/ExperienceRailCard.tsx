@@ -1,5 +1,5 @@
 // One card of a sideways experience rail: a square photo, then the title on up
-// to two lines with its one-line details tight under it. The experience page's «Flere opplevelser
+// to two lines with its details tight under it. The experience page's «Flere opplevelser
 // i området» (150 wide, as in the Airbnb app's rail, 0614) and a profile's
 // «Arrangerer» (0861) share it.
 import type { ImageProps } from "expo-image";
@@ -10,7 +10,6 @@ import {
   LoadingImage,
   Pressable as UIPressable,
   Text,
-  useTitleWrap,
 } from "@/components/ui";
 
 export const RAIL_CARD_WIDTH = 150;
@@ -33,9 +32,10 @@ export function ExperienceRailCard({
   /** Without it the card is not a link (Rediger profil's Forhåndsvis). */
   onPress?: () => void;
 }) {
-  // A detail line holds to one line, two with Større tekst on (emulator walk
-  // 2026-12-27, 1130: «Brettspill · I morg…» at large text).
-  const lineWrap = useTitleWrap();
+  // A detail line takes up to two lines at any text size: the card is 150
+  // wide, and «Brettspill · I morgen 19.00» was cut at large text on the
+  // emulator (1130) and at the phone's 0.85 with Større tekst (≈0.98, under
+  // the large-text step; phone check 1135).
   const body = (
     <>
       {photo ? (
@@ -72,7 +72,7 @@ export function ExperienceRailCard({
             variant="label"
             weight="regular"
             tone="muted"
-            {...lineWrap}
+            numberOfLines={2}
           >
             {l}
           </Text>
