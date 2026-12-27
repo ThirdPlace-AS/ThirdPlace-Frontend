@@ -259,7 +259,7 @@ function MenuItemText({
         </Text>
       ) : null}
       {showNote ? (
-        <Text variant="caption" tone="muted">
+        <Text variant="label" weight="regular" tone="muted">
           {item.note}
         </Text>
       ) : null}

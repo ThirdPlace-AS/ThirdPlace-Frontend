@@ -181,8 +181,7 @@ export function PersonProfileBody({
                     {" "}
                   </Text>
                   <Text
-                    variant="caption"
-                    weight="semibold"
+                    variant="label"
                     numberOfLines={1}
                     testID="profile-handle"
                   >

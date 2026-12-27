@@ -548,7 +548,7 @@ function BusinessOnboardingFlow({
                 }
               >
                 {filledFrom ? (
-                  <Text variant="caption" tone="muted">
+                  <Text variant="label" weight="regular" tone="muted">
                     {`Fylt inn fra «${filledFrom}». Se over og endre det som trengs.`}
                   </Text>
                 ) : null}

@@ -398,7 +398,7 @@ function RecentlyViewed({
               <Text variant="body" {...wrap}>
                 {v.title}
               </Text>
-              <Text variant="caption" tone="muted">
+              <Text variant="label" weight="regular" tone="muted">
                 {v.kind === "place" ? "Sted" : "Opplevelse"}
               </Text>
             </View>
