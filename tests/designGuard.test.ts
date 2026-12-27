@@ -668,12 +668,11 @@ describe("design-system guard", () => {
   });
 
   // Hierarchy pass 2026-12-25 (1037, DESIGN_SYSTEM.md "Hierarchy and page
-  // layout"): section headings go through <Section> (`size="large"` = h1 on
-  // content pages), so a loose h1 is a page title or a figure, in these files.
+  // layout"): section headings go through <Section> (`size="large"`, h2 since 1126,
+  // on content pages), so a loose h1 is a page title or a figure, in these files.
   it("h1 only as a page title or figure; section headings through <Section>", () => {
     const H1_OK = new Set([
       "src/components/ui/Header.tsx", // hub / tab-root large title
-      "src/components/ui/Section.tsx", // content-page section heading
       "app/state/[kind].tsx", // system page title
       "src/components/states/SystemState.tsx", // system page title
       "src/features/add/KindMenu.tsx", // Legg til's page title

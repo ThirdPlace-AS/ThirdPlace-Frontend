@@ -4,7 +4,8 @@
 //
 //   <Section title>   a page section: title, then its block 12 below
 //   size="large"      on a content page (place, experience, community): the
-//                     heading is h1 under the page's display hero;
+//                     heading is h2 under the page's display hero (26 : 18;
+//                     h1 22 sat too close to the name, phone walk 1126);
 //                     "medium" (h2) where the name sits in the bar (the
 //                     group page); utility
 //                     pages keep title under their h2 bar (DESIGN_SYSTEM.md
@@ -20,7 +21,7 @@ import { Text } from "./Text";
 const SECTION_VARIANT = {
   default: "title",
   medium: "h2",
-  large: "h1",
+  large: "h2",
 } as const;
 
 export function Section({
@@ -43,7 +44,7 @@ export function Section({
    * first row's text still sits 12 below the title.
    */
   rows?: boolean;
-  /** "large" = a content page's section (h1), "medium" = h2 under a
+  /** "large" = a content page's section (h2 under the display hero, 1126), "medium" = h2 under a
    *  bar title (the group page), "default" = title. */
   size?: "default" | "medium" | "large";
   /** Spoken in place of the title (a rating said in words). */
