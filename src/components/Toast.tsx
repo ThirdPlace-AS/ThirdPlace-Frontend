@@ -139,7 +139,12 @@ export function ToastCard({
             {t.title}
           </Text>
           {t.body ? (
-            <Text variant="caption" tone="onInk" numberOfLines={2}>
+            <Text
+              variant="label"
+              weight="regular"
+              tone="onInk"
+              numberOfLines={2}
+            >
               {t.body}
             </Text>
           ) : null}

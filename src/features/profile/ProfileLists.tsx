@@ -195,7 +195,7 @@ function TicketRow({ ticket: t, now }: { ticket: Ticket; now: Date }) {
         <Text variant="title" numberOfLines={2}>
           {t.title}
         </Text>
-        <Text variant="caption" tone="muted" numberOfLines={1}>
+        <Text variant="label" weight="regular" tone="muted" numberOfLines={1}>
           {t.line}
         </Text>
         <View className="flex-row pt-1">
@@ -351,7 +351,12 @@ export function HostingList({
               <Text variant="title" numberOfLines={2}>
                 {h.title}
               </Text>
-              <Text variant="caption" tone="muted" numberOfLines={1}>
+              <Text
+                variant="label"
+                weight="regular"
+                tone="muted"
+                numberOfLines={1}
+              >
                 {line}
               </Text>
             </View>
@@ -411,7 +416,12 @@ export function PlacesList() {
                   <Text variant="title" numberOfLines={1}>
                     {place.name}
                   </Text>
-                  <Text variant="caption" tone="muted" numberOfLines={1}>
+                  <Text
+                    variant="label"
+                    weight="regular"
+                    tone="muted"
+                    numberOfLines={1}
+                  >
                     {`${place.category} · ${v.when}`}
                   </Text>
                 </View>

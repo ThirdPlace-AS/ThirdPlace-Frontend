@@ -120,7 +120,12 @@ export function Accordion({
             <Text variant="title">{title}</Text>
           )}
           {subtitle ? (
-            <Text variant="caption" tone="muted" numberOfLines={subtitleLines}>
+            <Text
+              variant="label"
+              weight="regular"
+              tone="muted"
+              numberOfLines={subtitleLines}
+            >
               {subtitle}
             </Text>
           ) : null}

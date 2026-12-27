@@ -63,7 +63,13 @@ export function ExperienceRailCard({
           {title}
         </Text>
         {lines.map((l) => (
-          <Text key={l} variant="caption" tone="muted" numberOfLines={1}>
+          <Text
+            key={l}
+            variant="label"
+            weight="regular"
+            tone="muted"
+            numberOfLines={1}
+          >
             {l}
           </Text>
         ))}

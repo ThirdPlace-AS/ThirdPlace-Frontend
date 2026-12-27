@@ -38,7 +38,7 @@ export function PersonListRow({
           {person.name}
         </Text>
         {line ? (
-          <Text variant="caption" tone="muted" numberOfLines={1}>
+          <Text variant="label" weight="regular" tone="muted" numberOfLines={1}>
             {line}
           </Text>
         ) : null}

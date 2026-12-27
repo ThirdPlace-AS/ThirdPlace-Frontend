@@ -8,7 +8,7 @@ export function GuestLock({ message }: { message: string }) {
   return (
     <View className="flex-row items-center gap-2 rounded-sm border border-line bg-surfaceMuted px-3 py-2">
       <Icon name="lock-closed-outline" size="sm" tone="muted" />
-      <Text variant="caption" tone="muted" className="flex-1">
+      <Text variant="label" weight="regular" tone="muted" className="flex-1">
         {message}
       </Text>
     </View>

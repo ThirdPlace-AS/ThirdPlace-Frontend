@@ -155,7 +155,12 @@ export function ListRow({
           {title}
         </Text>
         {subtitle ? (
-          <Text variant="caption" tone={subtitleTone} numberOfLines={2}>
+          <Text
+            variant="label"
+            weight="regular"
+            tone={subtitleTone}
+            numberOfLines={2}
+          >
             {subtitle}
           </Text>
         ) : null}

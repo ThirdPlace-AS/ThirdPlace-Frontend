@@ -373,7 +373,12 @@ export default function SavedScreen() {
                         <Text variant="label" numberOfLines={2}>
                           {item.title}
                         </Text>
-                        <Text variant="caption" tone="muted" numberOfLines={1}>
+                        <Text
+                          variant="label"
+                          weight="regular"
+                          tone="muted"
+                          numberOfLines={1}
+                        >
                           {item.meta}
                         </Text>
                       </View>

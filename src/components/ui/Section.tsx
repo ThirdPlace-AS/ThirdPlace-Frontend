@@ -61,7 +61,7 @@ export function Section({
         {title}
       </Text>
       {subtitle ? (
-        <Text variant="caption" tone="muted">
+        <Text variant="label" weight="regular" tone="muted">
           {subtitle}
         </Text>
       ) : null}

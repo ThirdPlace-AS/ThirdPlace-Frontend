@@ -113,7 +113,12 @@ function DraftCard({
           <Icon name="document-text-outline" size="md" tone="ink" />
           <View className="flex-1">
             <Text variant="label">Fortsett på utkastet</Text>
-            <Text variant="caption" tone="muted" numberOfLines={1}>
+            <Text
+              variant="label"
+              weight="regular"
+              tone="muted"
+              numberOfLines={1}
+            >
               {line}
             </Text>
           </View>
