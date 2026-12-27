@@ -92,7 +92,7 @@ describe("design-system guard", () => {
   // noise and hides which texts really step off the role.
   it("no <Text weight> that repeats its variant's default", () => {
     const DEFAULT: Record<string, string> = {
-      display: "semibold",
+      display: "bold",
       h1: "semibold",
       h2: "semibold",
       title: "semibold",

@@ -52,6 +52,7 @@ export const MapFilterButton = memo(function MapFilterButton({
         >
           <Text
             variant="micro"
+            weight="bold"
             tone="onEmber"
             className="normal-case"
             // A fixed-size mark, like the tab badge (0976).

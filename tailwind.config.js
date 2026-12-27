@@ -73,8 +73,8 @@ module.exports = {
         ".font-normal": { fontFamily: fontFamily.regular },
         ".font-medium": { fontFamily: fontFamily.medium },
         ".font-semibold": { fontFamily: fontFamily.semibold },
-        ".font-bold": { fontFamily: fontFamily.semibold },
-        ".font-extrabold": { fontFamily: fontFamily.semibold },
+        ".font-bold": { fontFamily: fontFamily.bold },
+        ".font-extrabold": { fontFamily: fontFamily.bold },
       });
     }),
   ],

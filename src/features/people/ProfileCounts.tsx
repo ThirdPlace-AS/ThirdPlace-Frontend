@@ -72,7 +72,9 @@ function Stat({
 }) {
   const body = (
     <>
-      <Text variant="title">{value}</Text>
+      <Text variant="title" weight="bold">
+        {value}
+      </Text>
       <Text variant="caption" tone="muted" numberOfLines={1}>
         {label}
       </Text>

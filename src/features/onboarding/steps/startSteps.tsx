@@ -476,7 +476,7 @@ function NamePage(_: StepPageProps) {
             // size (0.3 of the width per letter left no room for wide ones).
             adjustsFontSizeToFit
             minimumFontScale={0.5}
-            weight="semibold"
+            weight="bold"
             style={{
               color: colors.ink, // the sticker is white in both themes
               fontSize: tagSize,
@@ -725,7 +725,7 @@ function AgePage(_: StepPageProps) {
               style={sceneBox("bdayCake", BIRTH.mo, "percent")}
             >
               <Text
-                weight="semibold"
+                weight="bold"
                 numberOfLines={1}
                 style={{
                   color: colors.surface, // white on the card's band, both themes
@@ -745,7 +745,7 @@ function AgePage(_: StepPageProps) {
             style={sceneBox("bdayCake", BIRTH.dd, "percent")}
           >
             <Text
-              weight="semibold"
+              weight="bold"
               numberOfLines={1}
               style={{
                 color: colors.ink, // the card is white in both themes
@@ -1068,7 +1068,7 @@ function AreaPage(_: StepPageProps) {
           style={sceneBox("placeSign", SIGN_BOX, "percent")}
         >
           <Text
-            weight="semibold"
+            weight="bold"
             numberOfLines={1}
             style={{ fontSize: fs, lineHeight: fs * 1.15, letterSpacing: -0.1 }}
           >

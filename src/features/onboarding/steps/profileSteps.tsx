@@ -473,7 +473,7 @@ function PhotoPage({ n }: StepPageProps) {
                   height: "18%",
                 }}
               >
-                <Text variant="label" numberOfLines={1}>
+                <Text variant="label" weight="bold" numberOfLines={1}>
                   {firstName(name)}
                 </Text>
               </View>

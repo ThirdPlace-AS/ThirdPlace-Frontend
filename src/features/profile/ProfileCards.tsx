@@ -226,7 +226,9 @@ export function TicketStub({
       <Text variant="caption" tone="muted">
         {weekdayShort(start)}
       </Text>
-      <Text variant="h1">{start.getDate()}</Text>
+      <Text variant="h1" weight="bold">
+        {start.getDate()}
+      </Text>
       <Text variant="caption" tone="muted">
         {monthShort(start)}
       </Text>

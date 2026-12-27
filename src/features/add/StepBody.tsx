@@ -559,7 +559,7 @@ export function StepBody({
             />
             {pos >= 0 ? (
               <View className="absolute right-1.5 top-1.5 h-5 min-w-5 items-center justify-center rounded-full bg-ink px-2">
-                <Text variant="caption" weight="semibold" tone="onInk">
+                <Text variant="caption" weight="bold" tone="onInk">
                   {pos + 1}
                 </Text>
               </View>

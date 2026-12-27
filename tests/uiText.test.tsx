@@ -42,8 +42,9 @@ describe("Text primitive", () => {
     ).toBeUndefined();
   });
 
-  it("defines three weights, none above 600 (1122)", () => {
+  it("defines all four weights", () => {
     expect(Object.keys(FONT_FAMILY).sort()).toEqual([
+      "bold",
       "medium",
       "regular",
       "semibold",

@@ -575,7 +575,7 @@ function StackEnd({
                 </Text>
                 <Text
                   variant="caption"
-                  weight="semibold"
+                  weight="bold"
                   tone="onMedia"
                   numberOfLines={2}
                   style={nameFit(x.p.name, cw - 16)}
