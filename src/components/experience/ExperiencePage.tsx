@@ -505,6 +505,9 @@ export function ExperiencePage({
                   ? `${nextTime.hours ?? durationLabel(exp)} · ${languageLabel(exp)}`
                   : languageLabel(exp)
               }
+              // Hours and two languages run past one line on a phone
+              // (phone walk 2026-12-27, 1125): wrap, never cut the language.
+              lines={2}
               onPress={edit("when") ?? toTimes}
               action={action}
             />
