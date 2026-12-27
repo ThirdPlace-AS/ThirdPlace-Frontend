@@ -35,9 +35,9 @@ export default function SandboxPins() {
               <Text variant="label">{PIN_GROUP_LABEL[group]}</Text>
               <View className="flex-row flex-wrap gap-4">
                 {interests.map((i) => (
-                  <View key={i.id} className="w-16 items-center gap-1">
+                  <View key={i.id} className="w-14 items-center gap-1">
                     <View
-                      className="h-8 w-8 items-center justify-center rounded-full border-2"
+                      className="h-7 w-7 items-center justify-center rounded-full border-2"
                       style={{
                         backgroundColor: fill,
                         borderColor: pin.surface,

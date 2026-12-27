@@ -9,7 +9,7 @@ export function UnderageScreen() {
   return (
     <Screen>
       <View className="flex-1 items-center justify-center gap-4 p-gutter">
-        <View className="h-16 w-16 items-center justify-center rounded-full bg-surfaceMuted">
+        <View className="h-14 w-14 items-center justify-center rounded-full bg-surfaceMuted">
           <Icon name="hand-left-outline" size="xl" tone="ink" />
         </View>
         <Text variant="h1" className="text-center">

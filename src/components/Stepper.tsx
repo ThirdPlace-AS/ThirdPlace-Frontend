@@ -55,7 +55,7 @@ export function Stepper({
             screen reader too; even-width digits so the buttons stay put. */}
         <Text
           variant="body"
-          className="min-w-6 text-center"
+          className="min-w-5 text-center"
           style={TABULAR}
           accessibilityLabel={`${value} ${label}`}
           accessibilityLiveRegion="polite"

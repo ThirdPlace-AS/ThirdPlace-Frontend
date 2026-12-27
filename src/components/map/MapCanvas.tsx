@@ -235,12 +235,12 @@ function SoftMap({
       />
       <View
         pointerEvents="none"
-        className="absolute h-24 w-24 rounded-full bg-success/20"
+        className="absolute h-21 w-21 rounded-full bg-success/20"
         style={{ top: 16, left: 24 }}
       />
       <View
         pointerEvents="none"
-        className="absolute h-20 w-20 rounded-full bg-ember/10"
+        className="absolute h-18 w-18 rounded-full bg-ember/10"
         style={{ bottom: 12, right: 28 }}
       />
 
@@ -289,7 +289,7 @@ function SoftMap({
                 transform: [{ translateX: -24 }, { translateY: -24 }],
               }}
             >
-              <View className="h-8 w-8 items-center justify-center rounded-full border-2 border-surface bg-ink">
+              <View className="h-7 w-7 items-center justify-center rounded-full border-2 border-surface bg-ink">
                 <Text variant="caption" weight="bold" tone="onInk">
                   {c.items.length}
                 </Text>
@@ -328,7 +328,7 @@ function SoftMap({
             >
               <View
                 className={`items-center justify-center rounded-full border-2 ${
-                  selected ? "h-10 w-10" : "h-8 w-8"
+                  selected ? "h-9 w-9" : "h-7 w-7"
                 }`}
                 // Same paint as the native pins (pin group fill, kind ring);
                 // the selected pin gets the brand ring.

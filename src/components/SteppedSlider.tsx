@@ -179,7 +179,7 @@ export function SteppedSlider({
       <View
         {...pan.panHandlers}
         onLayout={onLayout}
-        className="h-7 justify-center"
+        className="h-6 justify-center"
         accessible
         accessibilityRole="adjustable"
         accessibilityLabel={label}

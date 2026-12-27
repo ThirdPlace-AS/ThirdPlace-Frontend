@@ -101,7 +101,7 @@ export default function EnterpriseScreen() {
                     <InfoRow
                       key={p.id}
                       leading={
-                        <View className="h-12 w-12 overflow-hidden rounded-sm bg-surfaceMuted">
+                        <View className="h-11 w-11 overflow-hidden rounded-sm bg-surfaceMuted">
                           <LoadingImage
                             source={libThumb(coverForPlace(p))}
                             contentFit="cover"

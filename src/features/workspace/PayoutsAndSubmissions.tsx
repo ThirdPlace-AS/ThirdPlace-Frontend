@@ -237,7 +237,7 @@ function SubThumb({ photo }: { photo?: PhotoSource }) {
       </IconDisc>
     );
   return (
-    <View className="h-10 w-10 overflow-hidden rounded-sm bg-surfaceMuted">
+    <View className="h-9 w-9 overflow-hidden rounded-sm bg-surfaceMuted">
       <LoadingImage
         source={photo}
         thumb

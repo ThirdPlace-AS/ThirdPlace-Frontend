@@ -529,7 +529,7 @@ export function ExperiencePage({
               icon="people-outline"
               leading={
                 !preview && goingFaces.count > 0 ? (
-                  <View className="w-12 items-start">
+                  <View className="w-11 items-start">
                     <FaceStack faces={goingFaces.faces.slice(0, 2)} />
                   </View>
                 ) : undefined
@@ -963,7 +963,7 @@ export function InfoRow({
     <>
       {/* The Airbnb app's fact rows (phone, 2026-11-29): a big icon, the
           title 14 px medium and the subtitle 14 px muted, about 60 apart. */}
-      <View className="h-12 w-12 items-center justify-center">
+      <View className="h-11 w-11 items-center justify-center">
         {leading ?? (icon ? <Icon name={icon} size="xl" tone="ink" /> : null)}
       </View>
       <View className="flex-1">

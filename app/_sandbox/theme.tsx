@@ -151,7 +151,7 @@ export default function ThemeSandbox() {
                   onPress={() => setSchemePreference(p)}
                   accessibilityRole="radio"
                   accessibilityState={{ checked: selected }}
-                  className={`h-11 justify-center rounded-full px-4 ${
+                  className={`h-10 justify-center rounded-full px-4 ${
                     selected ? "bg-ink" : "bg-surfaceMuted"
                   }`}
                 >
@@ -172,7 +172,7 @@ export default function ThemeSandbox() {
             {Object.keys(hex).map((key) => (
               <View key={key} className="w-[30%] gap-1">
                 <View
-                  className={`h-14 rounded-md border border-line ${SWATCH_CLASS[key] ?? ""}`}
+                  className={`h-12 rounded-md border border-line ${SWATCH_CLASS[key] ?? ""}`}
                 />
                 <UIText variant="caption" weight="medium">
                   {key}
@@ -232,7 +232,7 @@ export default function ThemeSandbox() {
             {RADII.map((r) => (
               <View key={r} className="items-center gap-1">
                 <View
-                  className={`h-14 w-14 border border-line bg-surface ${RADIUS_CLASS[r]}`}
+                  className={`h-12 w-12 border border-line bg-surface ${RADIUS_CLASS[r]}`}
                 />
                 <UIText variant="caption" tone="muted">
                   {r} · {radius[r]}
@@ -248,7 +248,7 @@ export default function ThemeSandbox() {
               <View
                 key={e}
                 style={elev[e]}
-                className="h-20 flex-1 items-center justify-center rounded-lg bg-surfaceRaised"
+                className="h-18 flex-1 items-center justify-center rounded-lg bg-surfaceRaised"
               >
                 <UIText variant="label">{e}</UIText>
               </View>
@@ -258,12 +258,12 @@ export default function ThemeSandbox() {
 
         <Section title="Knapper">
           <View className="gap-3">
-            <View className="h-12 items-center justify-center rounded-full bg-ink">
+            <View className="h-11 items-center justify-center rounded-full bg-ink">
               <UIText variant="label" weight="semibold" className="text-onInk">
                 Logg inn
               </UIText>
             </View>
-            <View className="h-12 items-center justify-center rounded-full bg-emberStrong">
+            <View className="h-11 items-center justify-center rounded-full bg-emberStrong">
               <UIText
                 variant="label"
                 weight="semibold"
@@ -272,12 +272,12 @@ export default function ThemeSandbox() {
                 Opprett konto
               </UIText>
             </View>
-            <View className="h-12 items-center justify-center rounded-full bg-surfaceMuted">
+            <View className="h-11 items-center justify-center rounded-full bg-surfaceMuted">
               <UIText variant="label" weight="semibold">
                 Fortsett med Google
               </UIText>
             </View>
-            <View className="h-12 items-center justify-center rounded-full bg-danger/15">
+            <View className="h-11 items-center justify-center rounded-full bg-danger/15">
               <UIText
                 variant="label"
                 weight="semibold"

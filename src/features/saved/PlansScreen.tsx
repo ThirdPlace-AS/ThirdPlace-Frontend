@@ -362,7 +362,7 @@ function PlansContent() {
                     </>
                   ) : (
                     <>
-                      <View className="h-16 w-16 overflow-hidden rounded-sm bg-surfaceMuted">
+                      <View className="h-14 w-14 overflow-hidden rounded-sm bg-surfaceMuted">
                         {photo ? (
                           <LoadingImage
                             source={photo}

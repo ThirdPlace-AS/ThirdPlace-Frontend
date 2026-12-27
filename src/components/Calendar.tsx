@@ -158,7 +158,7 @@ export function Calendar({
             variant="caption"
             weight="medium"
             tone="muted"
-            className="w-9 text-center"
+            className="w-8 text-center"
           >
             {w}
           </Text>
@@ -217,7 +217,7 @@ export function Calendar({
                       style={ICON_TARGET}
                     >
                       <View
-                        className={`h-9 w-9 items-center justify-center rounded-full ${
+                        className={`h-8 w-8 items-center justify-center rounded-full ${
                           endpoint ? "bg-ink" : inRange ? "bg-surfaceMuted" : ""
                         }`}
                       >

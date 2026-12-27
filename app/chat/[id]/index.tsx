@@ -627,7 +627,7 @@ function Composer({
       <View className="flex-row items-end gap-2">
         <TextInput
           accessibilityLabel="Melding"
-          className="max-h-28 flex-1 rounded-lg border border-edge bg-surface px-4 py-3 text-ink"
+          className="max-h-24 flex-1 rounded-lg border border-edge bg-surface px-4 py-3 text-ink"
           style={{
             fontFamily: fontFamilyFor("regular"),
             fontSize: 16 * textScale,

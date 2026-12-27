@@ -1223,7 +1223,7 @@ function PeekSkeleton({ pulse }: { pulse: SharedValue<number> }) {
       pointerEvents="none"
     >
       <View
-        className="h-12 flex-row items-center gap-3 pb-2"
+        className="h-11 flex-row items-center gap-3 pb-2"
         style={HEADER_SIDE}
       >
         {/* The name and its line (PeekTitle). */}

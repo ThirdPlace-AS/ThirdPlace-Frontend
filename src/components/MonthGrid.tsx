@@ -105,7 +105,7 @@ export function MonthGrid({
                 contentClassName="min-h-target items-center justify-center gap-1"
               >
                 <View
-                  className={`h-9 w-9 items-center justify-center rounded-full ${
+                  className={`h-8 w-8 items-center justify-center rounded-full ${
                     isSel ? "bg-ink" : ""
                   }`}
                 >
@@ -129,7 +129,7 @@ export function MonthGrid({
                   </Text>
                 </View>
                 <View
-                  className={`h-1.5 w-1.5 rounded-full ${
+                  className={`h-1 w-1 rounded-full ${
                     count > 0 ? "bg-ember" : ""
                   }`}
                 />

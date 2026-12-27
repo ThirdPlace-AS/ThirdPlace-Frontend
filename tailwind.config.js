@@ -13,8 +13,7 @@ const defaultTheme = require("tailwindcss/defaultTheme");
 // Padding, margin, gap and inset in real px (0427). NativeWind's rem is 14 on
 // native, so Tailwind's rem scale rendered p-4 as 14 px next to the 16 px
 // gutter. Here every step is its web value in px (p-4 = 16, gap-6 = 24), the
-// 4-pt scale DESIGN_SYSTEM.md "Spacing" names. Width and height keep the rem
-// scale (component and touch-target sizes were tuned on it).
+// 4-pt scale DESIGN_SYSTEM.md "Spacing" names.
 const pxScale = Object.fromEntries(
   Object.entries(defaultTheme.spacing).map(([k, v]) => [
     k,
@@ -22,6 +21,14 @@ const pxScale = Object.fromEntries(
   ]),
 );
 const layoutSpacing = { ...pxScale, ...spacing };
+
+// Width, height and their min/max in real px on the 4-pt grid (1121): every
+// whole step k is 4k px (h-11 = 44, h-12 = 48, h-18 = 72), plus h-px and the
+// 2 px hairline h-0.5. Tailwind's half steps (1.5, 2.5, 3.5) are left out, so
+// they keep the 14 px rem and the design guard rejects them.
+const sizeScale = { px: "1px", "0.5": "2px" };
+for (let k = 0; k <= 96; k++) sizeScale[k] = `${k * 4}px`;
+const sizes = { ...sizeScale, target: `${touchTarget}px` };
 
 /** @type {import('tailwindcss').Config} */
 module.exports = {
@@ -39,12 +46,14 @@ module.exports = {
       gap: layoutSpacing,
       space: layoutSpacing,
       inset: layoutSpacing,
-      // The touch target in real px (h-target, min-h-target, w-target …):
-      // the numeric h-/w- steps use the 14 px rem (h-11 = 38.5 px).
-      height: { target: `${touchTarget}px` },
-      width: { target: `${touchTarget}px` },
-      minHeight: { target: `${touchTarget}px` },
-      minWidth: { target: `${touchTarget}px` },
+      // Sizes in real px plus the touch target (h-target, min-h-target …).
+      height: sizes,
+      width: sizes,
+      minHeight: sizes,
+      minWidth: sizes,
+      maxHeight: sizes,
+      maxWidth: sizes,
+      size: sizes,
       // Named type scale (text-display … text-micro); Tailwind's defaults stay.
       fontSize,
     },

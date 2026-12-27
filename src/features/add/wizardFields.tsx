@@ -595,7 +595,7 @@ function MonthPicker({
               contentStyle={DAY_CELL}
             >
               <View
-                className={`h-9 w-9 items-center justify-center rounded-full ${
+                className={`h-8 w-8 items-center justify-center rounded-full ${
                   selected ? "bg-ink" : ""
                 }`}
               >

@@ -35,7 +35,7 @@ export function CheckinContent({ id }: { id: string }) {
           its headline carries the state, the line under it the next step. */}
       <Card className="items-center gap-3 p-6">
         <View
-          className={`h-20 w-20 items-center justify-center rounded-full ${
+          className={`h-18 w-18 items-center justify-center rounded-full ${
             checkedIn ? "bg-success" : near ? "bg-ember" : "bg-surfaceMuted"
           }`}
         >

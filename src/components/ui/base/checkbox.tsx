@@ -14,7 +14,7 @@ import type { IconName } from "../Icon";
 
 // Literal class names so Tailwind generates them.
 export const checkboxVariants = cva(
-  "h-6 w-6 items-center justify-center rounded-xs border",
+  "h-5 w-5 items-center justify-center rounded-xs border",
   {
     variants: {
       checked: {

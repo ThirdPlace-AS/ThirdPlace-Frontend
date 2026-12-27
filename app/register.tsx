@@ -187,7 +187,7 @@ export default function Register() {
       <KeyboardAvoider>
         {/* pt-1 puts the wordmark at Logg inn's height. */}
         <View className="flex-row items-center px-2 pt-1">
-          <View className="w-11">
+          <View className="w-10">
             {/* Shown on every entry, not only after onboarding: iOS has no
                 system back (HIG review NAV-02, 0834). */}
             <IconButton
@@ -200,7 +200,7 @@ export default function Register() {
             {/* The wordmark alone on the sign-in pages (user 2026-12-24). */}
             <LogoWordmark height={22} />
           </View>
-          <View className="w-11" />
+          <View className="w-10" />
         </View>
         {onboarded ? (
           <View className="pb-2 pt-1">
@@ -315,7 +315,7 @@ export default function Register() {
                     accessibilityLabel={show ? "Skjul passord" : "Vis passord"} // [F]
                     onPress={toggleShow}
                     feedback="dim"
-                    className="h-14 justify-center px-4"
+                    className="h-12 justify-center px-4"
                   >
                     <Text variant="label">
                       {show ? "Skjul" : "Vis"}

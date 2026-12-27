@@ -106,7 +106,7 @@ function InterestCard({
             contentClassName="flex-row items-center gap-2 py-1"
           >
             <Icon name={SLOT_ICON[k]} size="sm" tone="muted" />
-            <Text variant="caption" tone="muted" className="w-24">
+            <Text variant="caption" tone="muted" className="w-21">
               {SLOT_LABEL[k]}
             </Text>
             <Text

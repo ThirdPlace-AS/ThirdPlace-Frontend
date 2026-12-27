@@ -56,7 +56,7 @@ export function SystemState({
   const showBack = back ?? true;
   return (
     <Screen edges={["top", "bottom"]}>
-      <View className="h-12 flex-row items-center px-2">
+      <View className="h-11 flex-row items-center px-2">
         {showBack ? (
           <IconButton
             icon={BACK_ICON}

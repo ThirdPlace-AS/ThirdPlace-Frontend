@@ -202,8 +202,8 @@ const spacing = {
 /**
  * The one touch-target size (Android's 48 dp; audit 2026-12-24 #6). A
  * number for styles and hitSlop maths; `target` in tailwind.config.js gives
- * `h-target`, `w-target`, `min-h-target` and `min-w-target` (width and height
- * classes keep NativeWind's 14 px rem, so h-11 is 38.5 px and min-h-12 is 42).
+ * `h-target`, `w-target`, `min-h-target` and `min-w-target`. Numbered width
+ * and height classes are real px on the 4-pt grid since 1121 (h-12 = 48).
  */
 const touchTarget = 48;
 

@@ -183,7 +183,7 @@ export function NextPlanCard() {
           <Text variant="label" weight="medium" tone="muted" numberOfLines={1}>
             {line}
           </Text>
-          <View className="min-h-8 flex-row items-center justify-between gap-2 pt-1">
+          <View className="min-h-7 flex-row items-center justify-between gap-2 pt-1">
             {countdown ? (
               <Text variant="caption" weight="semibold" tone="ember">
                 {countdown}

@@ -346,9 +346,9 @@ function InterestsRow({
             accessibilityHint="Viser alle interessene"
             onPress={() => setAll(true)}
             press="small"
-            // 28 high (h-8 on NativeWind's 14 px rem): up to the 48 dp target.
+            // 28 high (h-7): up to the 48 dp target.
             hitSlop={10}
-            contentClassName="h-8 items-center justify-center rounded-full bg-surfaceMuted px-3"
+            contentClassName="h-7 items-center justify-center rounded-full bg-surfaceMuted px-3"
           >
             <Text variant="caption" weight="semibold">
               +{rest}
@@ -393,7 +393,7 @@ function InterestChip({
       testID={testID}
       accessible
       accessibilityLabel={shared ? `${label}, felles` : label}
-      className={`h-8 flex-row items-center gap-2 rounded-full border pr-3 ${
+      className={`h-7 flex-row items-center gap-2 rounded-full border pr-3 ${
         glyph ? "pl-1" : "pl-3"
       } ${shared ? "border-ink bg-surface" : "border-transparent bg-surfaceMuted"}`}
     >
@@ -476,7 +476,7 @@ function ProfilePhoto({
           onPress={onAdd}
           hitSlop={10}
           className="absolute bottom-1 right-1"
-          contentClassName="h-8 w-8 items-center justify-center rounded-full border-2 border-background bg-ink"
+          contentClassName="h-7 w-7 items-center justify-center rounded-full border-2 border-background bg-ink"
         >
           <Icon name="add" size="sm" tone="onInk" />
         </Pressable>
@@ -486,7 +486,7 @@ function ProfilePhoto({
           testID="profile-flag"
           accessible
           accessibilityLabel={flag.spoken}
-          className="absolute bottom-1 left-1 h-8 w-8 items-center justify-center rounded-full border-2 border-background bg-surface"
+          className="absolute bottom-1 left-1 h-7 w-7 items-center justify-center rounded-full border-2 border-background bg-surface"
         >
           <Text variant="label" weight="medium" importantForAccessibility="no">
             {flag.flag}

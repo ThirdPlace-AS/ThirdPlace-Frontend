@@ -189,7 +189,7 @@ function StepCards({
     <View className="flex-1" style={{ paddingTop: insets.top + 52 }}>
       <StatusBarStyle style="light" />
       <View className="flex-row items-center justify-between px-gutter py-2">
-        <View className="w-10" />
+        <View className="w-9" />
         <Text variant="label" tone="onMedia">
           {`${current + 1} av ${steps.length}`}
         </Text>
@@ -689,7 +689,7 @@ export function MeetingMap({
           <MapPin label={label} />
         </View>
         <View className="absolute right-3 top-3" pointerEvents="none">
-          <View className="h-9 w-9 items-center justify-center rounded-full bg-surface">
+          <View className="h-8 w-8 items-center justify-center rounded-full bg-surface">
             <Icon name="expand-outline" size="md" tone="ink" />
           </View>
         </View>
@@ -746,8 +746,8 @@ function MapCredit({ bottom = 8 }: { bottom?: number }) {
 function MapPin({ label }: { label: string }) {
   return (
     <>
-      <View className="h-9 w-9 items-center justify-center rounded-full border-2 border-surface bg-ink">
-        <View className="h-2.5 w-2.5 rounded-full bg-surface" />
+      <View className="h-8 w-8 items-center justify-center rounded-full border-2 border-surface bg-ink">
+        <View className="h-2 w-2 rounded-full bg-surface" />
       </View>
       <View className="mt-1 rounded-full bg-surface px-2 py-1">
         <Text variant="caption" weight="semibold" numberOfLines={1}>

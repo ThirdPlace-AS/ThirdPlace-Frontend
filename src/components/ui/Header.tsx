@@ -50,7 +50,7 @@ export function Header({
     // large title (phone check 2026-12-25: the actions sat alone above it).
     return (
       <View
-        className={`min-h-12 flex-row items-center gap-3 pb-2 ${inset ? "px-gutter" : ""}`}
+        className={`min-h-11 flex-row items-center gap-3 pb-2 ${inset ? "px-gutter" : ""}`}
       >
         <Text
           variant="h1"
@@ -69,7 +69,7 @@ export function Header({
   if (size === "page") {
     return (
       <View className={`gap-4 pb-2 ${inset ? "px-gutter" : ""}`}>
-        <View className="min-h-12 flex-row items-center justify-between">
+        <View className="min-h-11 flex-row items-center justify-between">
           <IconButton icon={BACK_ICON} label="Tilbake" onPress={onBack} />
           {trailing ? (
             <View className="flex-row items-center gap-1">{trailing}</View>
@@ -85,7 +85,7 @@ export function Header({
   const showBorder = border ?? !large;
   return (
     <View
-      className={`min-h-12 flex-row items-center gap-3 ${inset ? "px-gutter" : ""} ${
+      className={`min-h-11 flex-row items-center gap-3 ${inset ? "px-gutter" : ""} ${
         showBorder ? "border-b border-line pb-3" : ""
       }`}
     >

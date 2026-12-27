@@ -458,7 +458,7 @@ function CollabContractScreenContent() {
             accessibilityState={{ checked: read }}
             accessibilityLabel="Jeg har lest avtalen"
             onPress={() => setRead((v) => !v)}
-            contentClassName="min-h-14 flex-row items-center gap-3 py-2"
+            contentClassName="min-h-12 flex-row items-center gap-3 py-2"
             press="card"
           >
             <CheckboxMark checked={read} />

@@ -85,7 +85,7 @@ export default function Login() {
           {/* A visible way out on every entry: iOS has no system back
               (HIG review NAV-01, 0834). */}
           <View className="flex-row items-center">
-            <View className="w-11">
+            <View className="w-10">
               <IconButton
                 icon={BACK_ICON}
                 label="Tilbake"
@@ -97,7 +97,7 @@ export default function Login() {
                   2026-12-24). */}
               <LogoWordmark height={short ? 20 : 22} />
             </View>
-            <View className="w-11" />
+            <View className="w-10" />
           </View>
           {/* One title in the same size as Lag kontoen din's (display),
               then the fields, the button, and the other ways in. */}

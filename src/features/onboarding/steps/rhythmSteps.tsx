@@ -245,7 +245,7 @@ function BrukPage({ n }: StepPageProps) {
         accessibilityState={{ expanded: more }}
         onPress={toggleMore}
         press="card"
-        contentClassName={`${cardClass} min-h-14 flex-row items-center gap-3 px-3 py-2`}
+        contentClassName={`${cardClass} min-h-12 flex-row items-center gap-3 px-3 py-2`}
       >
         <View className="flex-1 gap-px">
           <Text variant="body" weight="semibold">
@@ -258,7 +258,7 @@ function BrukPage({ n }: StepPageProps) {
           </Text>
         </View>
         {!more && hidden > 0 ? (
-          <View className="min-w-6 items-center justify-center rounded-full bg-ink px-2 py-px">
+          <View className="min-w-5 items-center justify-center rounded-full bg-ink px-2 py-px">
             <Text variant="caption" tone="onInk" weight="semibold">
               {hidden}
             </Text>
@@ -408,12 +408,12 @@ function TidPage({ n }: StepPageProps) {
               accessibilityState={{ checked }}
               onPress={() => toggle(label)}
               feedback="fill"
-              contentClassName={`min-h-14 flex-row items-center gap-3 py-2 pl-3 pr-4 ${
+              contentClassName={`min-h-12 flex-row items-center gap-3 py-2 pl-3 pr-4 ${
                 i > 0 ? "border-t border-line" : ""
               }`}
             >
               <View
-                className={`h-9 w-9 items-center justify-center rounded-sm ${
+                className={`h-8 w-8 items-center justify-center rounded-sm ${
                   checked ? "bg-ink" : "bg-surfaceMuted"
                 }`}
               >

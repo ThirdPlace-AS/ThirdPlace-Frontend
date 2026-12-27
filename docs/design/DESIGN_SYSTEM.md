@@ -91,9 +91,11 @@ No `font-*` weight classes: on Android they rendered Roboto (2026-11-15). Set we
 
 ### Spacing
 
-4-point scale in **real px** (0427). Padding, margin, gap, space and inset take Tailwind's numbers at their web value in px: `p-1` = 4, `p-2` = 8, `p-3` = 12, `p-4` = 16, `p-6` = 24, `p-8` = 32, `p-12` = 48 (`tailwind.config.js` builds the scale from Tailwind's defaults × 16). The one named step is `gutter` (16), the screen side padding. Width and height keep Tailwind's rem scale (NativeWind's rem is 14 on native), so component sizes stay as tuned.
+4-point scale in **real px** (0427). Padding, margin, gap, space and inset take Tailwind's numbers at their web value in px: `p-1` = 4, `p-2` = 8, `p-3` = 12, `p-4` = 16, `p-6` = 24, `p-8` = 32, `p-12` = 48 (`tailwind.config.js` builds the scale from Tailwind's defaults × 16). The one named step is `gutter` (16), the screen side padding.
 
-**The rem trap:** `h-11` renders 38.5 px and `min-h-12` 42 px, not 44 and 48. A touch target never takes a numbered height: use the named size `h-target` / `w-target` / `min-h-target` / `min-w-target` (48 px, `touchTarget` in `src/theme/tokens.js`, also exported from `@/theme` for styles and `hitSlop` maths). The guard rejects `h-10`…`h-12` and their `min-` forms on any pressable.
+**Sizes** (width, height, their `min-`/`max-` forms and `size-`) are real px on the 4-pt grid too since 1121: whole step k is 4k px (`h-7` = 28, `w-10` = 40, `h-12` = 48, `h-18` = 72), plus `h-px` and the 2 px hairline `h-0.5`. Tailwind's half steps (`1.5`, `2.5`, `3.5`) still read NativeWind's 14 px rem, so the guard rejects them. Before 1121 these classes used that rem (`h-11` was 38.5 px); every class was renamed to the same px, snapped to the nearest 4 where none matched (31.5 → 32, 38.5 → 40, 42 → 44, 49 → 48, 70 → 72).
+
+A touch target uses the named size `h-target` / `w-target` / `min-h-target` / `min-w-target` (48 px, `touchTarget` in `src/theme/tokens.js`, also exported from `@/theme` for styles and `hitSlop` maths). The guard rejects `h-10` / `h-11` (40 / 44) and their `min-` forms on any pressable.
 
 Why: NativeWind renders `rem` at 14 px on native, so before 0427 `p-4` was 14 px next to the 16 px `gutter` and the named steps (`xs` … `section`) were a second vocabulary for the same numbers. Both are gone; the guard (`tests/designGuard.test.ts`, "spacing stays on the 4-pt scale") fails on named steps, arbitrary values (`gap-[3px]`), half steps (2 px micro gaps only in the badge tag and the price histogram) and 5/7/9/11 outside `src/components/ui/` (the Button sizes keep `px-5`).
 

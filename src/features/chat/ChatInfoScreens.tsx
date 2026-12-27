@@ -268,7 +268,7 @@ export function ChatInfoScreen() {
                 act(a.label),
               )}
               press="small"
-              contentClassName="w-20 items-center gap-1"
+              contentClassName="w-18 items-center gap-1"
             >
               <IconDisc size="lg">
                 <Icon name={a.icon} size="md" tone="ink" />

@@ -161,7 +161,7 @@ function Column({
       />
       {/* The time is the point of the control: display size, as a time
           picker shows it, with even-width digits so 11 and 18 sit alike. */}
-      <Text variant="display" className="min-w-12 text-center" style={TABULAR}>
+      <Text variant="display" className="min-w-11 text-center" style={TABULAR}>
         {value}
       </Text>
       <IconButton

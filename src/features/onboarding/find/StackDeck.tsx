@@ -174,7 +174,7 @@ function Stamp({
   return (
     <View pointerEvents="none" className={`absolute ${pos}`}>
       <Animated.View style={style}>
-        <View className="h-16 w-16 items-center justify-center rounded-full bg-surface">
+        <View className="h-14 w-14 items-center justify-center rounded-full bg-surface">
           <Icon name={icon} size="xl" tone={tone} />
         </View>
       </Animated.View>
@@ -584,7 +584,7 @@ function StackEnd({
                 </Text>
               </View>
               {x.how !== "nope" ? (
-                <View className="absolute right-1 top-1 h-6 w-6 items-center justify-center rounded-full bg-surface">
+                <View className="absolute right-1 top-1 h-5 w-5 items-center justify-center rounded-full bg-surface">
                   <Icon name={MARK[x.how]} size="sm" tone="ember" />
                 </View>
               ) : null}

@@ -152,6 +152,19 @@ describe("design-system guard", () => {
     expect(fmt(hits)).toEqual([]);
   });
 
+  it("sizes stay on the 4-pt grid (DESIGN_SYSTEM.md Spacing, 1121)", () => {
+    // Width, height, min/max and size are real px since 1121: whole steps are
+    // 4k px. Tailwind's half steps (1.5, 2.5, 3.5) still read the 14 px rem,
+    // so only the 2 px hairline (0.5) and px are allowed besides whole steps.
+    const cls =
+      /(^|[\s"'`{(:,])(w|h|min-w|min-h|max-w|max-h|size)-(\d+\.5)(?![\d./])/;
+    const hits = scan((line) => {
+      const m = cls.exec(line);
+      return Boolean(m && m[3] !== "0.5");
+    });
+    expect(fmt(hits)).toEqual([]);
+  });
+
   // User 2026-12-25 («remove unnecessary underlines everywhere»): a link
   // reads by its weight or colour and its press, as in modern apps; only a
   // web address inside a chat message stays underlined.
@@ -399,7 +412,7 @@ describe("design-system guard", () => {
         if (!onView) return false;
         return (
           isShell(m[1]!) ||
-          /^h-1[0-2] w-1[0-2] items-center justify-center rounded-(full|sm) bg-/.test(
+          /^h-(9|1[01]) w-(9|1[01]) items-center justify-center rounded-(full|sm) bg-/.test(
             m[1]!,
           )
         );
@@ -454,7 +467,12 @@ describe("design-system guard", () => {
         /\bh-5 w-5\b[^"]*rounded-(full|xs)[^"]*\bborder(-2)? border-(line|edge|ink)\b/.test(
           line,
         ),
-      (f) => !inUi(f) && !f.startsWith("app/_sandbox/"),
+      // The workspace Stepper's step dots share the mark's 20 px since 1121;
+      // they are a timeline, not a choice.
+      (f) =>
+        !inUi(f) &&
+        !f.startsWith("app/_sandbox/") &&
+        f !== "src/features/workspace/Stepper.tsx",
     );
     expect(fmt(hits)).toEqual([]);
   });
@@ -556,10 +574,10 @@ describe("design-system guard", () => {
 
     const PRESS = /^(Pressable|UIPressable|RNPressable|TouchableOpacity)$/;
     const SIZED = /\b(min-)?h-(\d|target)|\bp[ytb]?-\d|\bsize-\d/;
-    // The rem trap (audit 2026-12-24 #7): h-11 is 38.5 px and min-h-12 42
-    // under NativeWind's 14 px rem; a pressable sized for a target uses
-    // h-target / min-h-target (48 px) or a style.
-    const REM_TRAP = /\b(min-)?h-1[0-2]\b/;
+    // Short of the target (audit 2026-12-24 #7, real px since 1121): h-10
+    // is 40 px and h-11 44; a pressable sized for a target uses h-target /
+    // min-h-target (48 px) or a style.
+    const REM_TRAP = /\b(min-)?h-1[01]\b/;
     // Two text links stacked with no gap split LINK_SLOP between them, or the
     // lower one's slop wins the upper one's taps (map check 2026-12-25: the
     // peek's «N treff» took most taps on «Oslo ⌄»). Each named here keeps

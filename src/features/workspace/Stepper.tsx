@@ -31,15 +31,15 @@ export function Stepper({ steps }: { steps: readonly Step[] }) {
         >
           <View className="items-center">
             {s.state === "done" ? (
-              <View className="h-6 w-6 items-center justify-center rounded-full bg-success">
+              <View className="h-5 w-5 items-center justify-center rounded-full bg-success">
                 <Icon name="checkmark" size="sm" tone="onEmber" />
               </View>
             ) : s.state === "current" ? (
-              <View className="h-6 w-6 items-center justify-center rounded-full border-2 border-ink bg-surface">
+              <View className="h-5 w-5 items-center justify-center rounded-full border-2 border-ink bg-surface">
                 <View className="h-2 w-2 rounded-full bg-ink" />
               </View>
             ) : (
-              <View className="h-6 w-6 rounded-full border-2 border-line bg-surface" />
+              <View className="h-5 w-5 rounded-full border-2 border-line bg-surface" />
             )}
             {i < steps.length - 1 ? (
               <View

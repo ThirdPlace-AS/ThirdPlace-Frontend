@@ -223,7 +223,7 @@ export function Input({
       accessibilityLabel={shown ? "Skjul passord" : "Vis passord"} // [F]
       onPress={() => setShown((s) => !s)}
       feedback="dim"
-      className="h-14 justify-center px-4"
+      className="h-12 justify-center px-4"
     >
       <Text variant="label">
         {shown ? "Skjul" : "Vis"}
