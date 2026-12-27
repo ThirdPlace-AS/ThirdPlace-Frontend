@@ -312,7 +312,7 @@ export function CountStepper({
               inputAccessoryViewID={doneBar ? doneBarId : undefined}
               maxLength={4}
               className="min-w-14 text-center text-display text-ink"
-              style={{ fontFamily: fontFamilyFor("bold") }}
+              style={{ fontFamily: fontFamilyFor("semibold") }}
             />
           </View>
           <Text variant="caption" tone="muted">
@@ -453,7 +453,7 @@ export function StepTimeline({
           <View className="flex-row gap-3">
             <View className="items-center">
               <View className="h-7 w-7 items-center justify-center rounded-full bg-ink">
-                <Text variant="caption" weight="bold" tone="onInk">
+                <Text variant="caption" weight="semibold" tone="onInk">
                   {String(i + 1)}
                 </Text>
               </View>

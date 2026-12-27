@@ -116,7 +116,11 @@ export function ChatRow({
       </Pressable>
       {/* Unread rows read as unread: bold name, ink preview and time. */}
       <View className="flex-1 gap-1">
-        <Text variant="body" weight={count > 0 ? "bold" : "semibold"} {...wrap}>
+        <Text
+          variant="body"
+          weight={count > 0 ? "semibold" : "medium"}
+          {...wrap}
+        >
           {title}
         </Text>
         {/* layout review 2026-12-24: the preview reads a step above the time.
@@ -148,7 +152,6 @@ export function ChatRow({
             <View className="h-5 min-w-5 items-center justify-center rounded-full bg-emberStrong px-2">
               <Text
                 variant="micro"
-                weight="bold"
                 tone="onEmber"
                 className="normal-case"
                 // Fixed size like the tab badge: at large text the count

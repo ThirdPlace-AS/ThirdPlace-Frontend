@@ -196,7 +196,6 @@ export function IconButton({
             <Text
               variant="micro"
               tone="onEmber"
-              weight="bold"
               className="normal-case"
               // A fixed-size mark, like an app icon badge: at the phone's
               // largest text the count outgrew its 20 dp circle (0976).

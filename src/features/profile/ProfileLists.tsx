@@ -343,9 +343,7 @@ export function HostingList({
                   <Text variant="caption" weight="semibold" tone="ember">
                     {monthShort(start)}
                   </Text>
-                  <Text variant="title" weight="bold">
-                    {start.getDate()}
-                  </Text>
+                  <Text variant="title">{start.getDate()}</Text>
                 </View>
               ) : null}
             </View>

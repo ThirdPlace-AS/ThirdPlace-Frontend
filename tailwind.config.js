@@ -26,7 +26,7 @@ const layoutSpacing = { ...pxScale, ...spacing };
 // whole step k is 4k px (h-11 = 44, h-12 = 48, h-18 = 72), plus h-px and the
 // 2 px hairline h-0.5. Tailwind's half steps (1.5, 2.5, 3.5) are left out, so
 // they keep the 14 px rem and the design guard rejects them.
-const sizeScale = { px: "1px", "0.5": "2px" };
+const sizeScale = { px: "1px", 0.5: "2px" };
 for (let k = 0; k <= 96; k++) sizeScale[k] = `${k * 4}px`;
 const sizes = { ...sizeScale, target: `${touchTarget}px` };
 
@@ -73,8 +73,8 @@ module.exports = {
         ".font-normal": { fontFamily: fontFamily.regular },
         ".font-medium": { fontFamily: fontFamily.medium },
         ".font-semibold": { fontFamily: fontFamily.semibold },
-        ".font-bold": { fontFamily: fontFamily.bold },
-        ".font-extrabold": { fontFamily: fontFamily.bold },
+        ".font-bold": { fontFamily: fontFamily.semibold },
+        ".font-extrabold": { fontFamily: fontFamily.semibold },
       });
     }),
   ],

@@ -358,7 +358,6 @@ export function ExperiencePage({
           <View className="items-center gap-3 px-2">
             <Text
               variant="display"
-              weight="semibold"
               className="text-center"
               accessibilityRole="header"
             >

@@ -269,7 +269,7 @@ export default function TabsLayout() {
           tabBarBadgeStyle: {
             backgroundColor: colors.emberStrong,
             color: colors.onEmber,
-            fontFamily: fontFamilyFor("bold"),
+            fontFamily: fontFamilyFor("semibold"),
             fontSize: 11 / Math.max(1, fontScale),
             height: BADGE,
             minWidth: BADGE,

@@ -24,7 +24,7 @@ import {
 export type { TextTone, TextVariant };
 
 const DEFAULT_WEIGHT: Record<TextVariant, FontWeight> = {
-  display: "bold",
+  display: "semibold",
   h1: "semibold",
   h2: "semibold",
   title: "semibold",

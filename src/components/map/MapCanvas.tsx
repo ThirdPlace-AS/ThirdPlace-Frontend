@@ -290,7 +290,7 @@ function SoftMap({
               }}
             >
               <View className="h-7 w-7 items-center justify-center rounded-full border-2 border-surface bg-ink">
-                <Text variant="caption" weight="bold" tone="onInk">
+                <Text variant="caption" weight="semibold" tone="onInk">
                   {c.items.length}
                 </Text>
               </View>
