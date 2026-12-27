@@ -665,22 +665,30 @@ export function PlacePage({
                       <Text variant="title" numberOfLines={1}>
                         {p.name}
                       </Text>
-                      {/* The rating keeps its place; the category gives way
-                          (design audit 2026-12-25: «★ 4..» was cut). */}
-                      <View className="flex-row items-center gap-1">
+                      {/* Category on its own line, distance and rating on the
+                          next: at 14 px one line cut the distance
+                          («Pingpongbar · 15… · ★ 4,7», 640 pt pass 2026-12-27,
+                          1133; the rating was cut before, design audit
+                          2026-12-25). */}
+                      <View className="gap-1">
                         <Text
-                          variant="caption"
+                          variant="label"
+                          weight="regular"
                           tone="muted"
                           numberOfLines={1}
-                          className="shrink"
                         >
-                          {`${p.category} · ${distanceLabelFor(p.coord, origin)}`}
+                          {p.category}
                         </Text>
-                        {r.count ? (
-                          <Text variant="caption" tone="muted">
-                            {`· ${ratingTag(r.score, r.count)}`}
-                          </Text>
-                        ) : null}
+                        <Text
+                          variant="label"
+                          weight="regular"
+                          tone="muted"
+                          numberOfLines={1}
+                        >
+                          {r.count
+                            ? `${distanceLabelFor(p.coord, origin)} · ${ratingTag(r.score, r.count)}`
+                            : distanceLabelFor(p.coord, origin)}
+                        </Text>
                       </View>
                     </UIPressable>
                   );
